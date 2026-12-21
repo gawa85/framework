@@ -1,0 +1,19 @@
+/*
+ * fw.h - Cabecera paraguas. Incluir solo esta para tener todo el framework.
+ * Cada modulo puede incluirse por separado (Segregacion de Interfaces).
+ */
+#ifndef FW_H
+#define FW_H
+
+#include "fw_types.h"
+#include "fw_core.h"
+#include "fw_window.h"
+#include "fw_graphics.h"
+#include "fw_texture.h"
+#include "fw_input.h"
+#include "fw_audio.h"
+#include "fw_text.h"
+#include "fw_time.h"
+#include "fw_util.h"
+
+#endif /* FW_H */

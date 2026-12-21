@@ -1,0 +1,90 @@
+# Makefile de fw: atajos sobre CMake + bindings + ejemplos en los 3 lenguajes.
+#
+#   make                 todo: libreria, bindings, ejemplos C / Python / Pascal
+#   make c               solo ejemplos en C
+#   make python          solo Python (bindings; no hay nada que compilar)
+#   make pascal          solo ejemplos en Pascal (requiere fpc)
+#   make test            tests del nucleo + chequeo de nombres
+#   make run EJ=01       corre el ejemplo 01 en los 3 lenguajes
+#   make run-c EJ=01     ...solo en C   (tambien run-py, run-pas)
+#   make clean
+#
+# En Windows usar la terminal "MSYS2 UCRT64" (gcc, cmake y SDL3 en el PATH).
+
+BUILD      ?= build
+BUILD_TYPE ?= Debug
+EJ         ?= 01
+# Python: el primero que exista (en MSYS2 el de Windows se ve con MSYS2_PATH_TYPE=inherit)
+PYTHON     ?= $(firstword $(foreach p,python3 python py,$(shell command -v $(p) 2>/dev/null)))
+ifeq ($(PYTHON),)
+  $(error No se encontro Python. Instalarlo o usar: make PYTHON=/ruta/a/python)
+endif
+# Free Pascal: el del PATH o el instalador oficial en C:\FPC. -Px86_64 porque fw.dll es de 64 bits.
+FPC        ?= $(firstword $(shell command -v fpc 2>/dev/null) $(wildcard /c/FPC/*/bin/i386-win32/fpc.exe))
+FPCFLAGS   ?= -Px86_64 -O2
+
+UNAME := $(shell uname -s 2>/dev/null)
+ifneq ($(filter Windows_NT,$(OS))$(findstring MINGW,$(UNAME))$(findstring MSYS,$(UNAME)),)
+  EXE := .exe
+else
+  EXE :=
+endif
+
+PAS_EXAMPLES := $(sort $(patsubst examples/%/,%,$(dir $(wildcard examples/[0-9]*/main.pas))))
+EJ_DIR       = $(firstword $(patsubst examples/%/,%,$(dir $(wildcard examples/$(EJ)_*/main.*))))
+
+.PHONY: all lib bindings c python pascal test run run-c run-py run-pas clean
+
+all: c python pascal
+
+# ---- Libreria -----------------------------------------------------------
+$(BUILD)/build.ninja:
+	cmake -S . -B $(BUILD) -G Ninja -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)
+
+lib: $(BUILD)/build.ninja
+	cmake --build $(BUILD) --target fw
+
+bindings: lib
+	$(PYTHON) tools/gen_bindings.py $(BUILD)/fw.dll
+
+# ---- Lenguajes ----------------------------------------------------------
+c: $(BUILD)/build.ninja
+	cmake --build $(BUILD)
+
+python: bindings
+	@echo "Python listo: $(PYTHON) examples/<NN_nombre>/main.py"
+
+pascal: bindings
+	@if [ -z "$(FPC)" ]; then \
+	  echo "AVISO: no se encontro fpc, se omiten los ejemplos Pascal"; exit 0; fi; \
+	mkdir -p $(BUILD)/pas_units; \
+	for ej in $(PAS_EXAMPLES); do \
+	  echo "fpc $$ej"; \
+	  rm -f $(BUILD)/pas_units/*; \
+	  "$(FPC)" $(FPCFLAGS) -Mobjfpc -Fubindings/pascal -FU$(BUILD)/pas_units -o$(BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas >/dev/null || exit 1; \
+	done
+
+# ---- Tests --------------------------------------------------------------
+test: $(BUILD)/build.ninja
+	cmake --build $(BUILD)
+	ctest --test-dir $(BUILD) --output-on-failure
+	$(PYTHON) tools/check_abi.py
+
+# ---- Correr un ejemplo (EJ=01) -----------------------------------------
+run: run-c run-py run-pas
+
+run-c: c
+	@echo "== C: $(EJ_DIR) =="
+	cd $(BUILD) && ./$(EJ_DIR)$(EXE)
+
+run-py: python
+	@echo "== Python: $(EJ_DIR) =="
+	$(PYTHON) examples/$(EJ_DIR)/main.py
+
+run-pas: pascal
+	@echo "== Pascal: $(EJ_DIR) =="
+	@if [ -f $(BUILD)/$(EJ_DIR)_pas$(EXE) ]; then cd $(BUILD) && ./$(EJ_DIR)_pas$(EXE); \
+	else echo "(sin fpc: omitido)"; fi
+
+clean:
+	rm -rf $(BUILD)

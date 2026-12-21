@@ -1,0 +1,122 @@
+# fw — Arquitectura
+
+Objetivo: escribir un juego en **C, Python o Pascal** sin tocar SDL ni hacer el seteo inicial.
+Una sola librería nativa (`fw.dll` / `libfw.so`) con API C plana; Python (ctypes) y Pascal
+(`external`) la consumen directamente, sin wrappers con lógica propia.
+
+## Capas
+
+```
+  Juego (C / Python / Pascal)
+        │   solo conoce include/fw/*.h  (o su traducción 1:1 en bindings/)
+        ▼
+  API pública   fw_core · fw_window · fw_graphics · fw_texture · fw_input
+                fw_audio · fw_text · fw_time · fw_util
+        ▼
+  Núcleo (src/core)  bucle, tiempo, estado de input, cámara/escala,
+                     tabla de handles, errores — NO incluye SDL
+        ▼
+  Contratos (src/backend/fw_backend.h)
+        FwPlatformApi · FwRenderApi · FwAudioApi · FwFontApi
+        ▼
+  Implementaciones   sdl3 (real)   ·   null (tests sin ventana)
+```
+
+## SOLID aplicado
+
+| Principio | Cómo se cumple |
+|---|---|
+| **S** Responsabilidad única | Un header por tema. `fw_core` solo ciclo de vida; dibujar está en `fw_graphics`; imágenes en `fw_texture`; etc. En el backend, plataforma/render/audio/fuentes son interfaces separadas. |
+| **O** Abierto/Cerrado | Agregar un backend o un módulo nuevo no modifica los existentes: se agrega un archivo que implementa `FwRenderApi`, o un header `fw_xxx.h` nuevo. |
+| **L** Sustitución de Liskov | Cualquier backend que cumpla los contratos es intercambiable: el backend `null` reemplaza a SDL3 en tests (`FW_INIT_HEADLESS`) y el juego no se entera. Audio y fuentes pueden faltar (puntero NULL) y el núcleo degrada con un error, no con un crash. |
+| **I** Segregación de interfaces | El juego incluye solo lo que usa (`fw_input.h` sin `fw_audio.h`). Un backend sin audio no implementa `FwAudioApi`. |
+| **D** Inversión de dependencias | El núcleo depende de `fw_backend.h` (abstracciones), nunca de `SDL.h`. SDL3 se inyecta en `fw_init` mediante `fw_backend_sdl3_create()`. |
+
+## Reglas de ABI (por qué la API se ve así)
+
+Definidas en `include/fw/fw_types.h`:
+
+1. Solo tipos de tamaño fijo y `const char*` UTF-8 → mapeo trivial en ctypes y Pascal.
+2. Recursos = **handles `uint32`** (índice + generación), no punteros: un handle viejo da error, no crash.
+3. Colores = `uint32` `0xRRGGBBAA` → `FW_RED`, `0xFF8800FF` o `fw_rgb(255,136,0)`.
+4. Sin estado oculto de "color actual": cada llamada de dibujo recibe su color.
+5. Sin callbacks: modelo de **polling** dentro de `while fw_frame()`. Callbacks entre lenguajes son la principal fuente de bugs.
+6. Nombres únicos ignorando mayúsculas (Pascal). Lo verifica `python tools/check_abi.py`.
+
+## El mismo juego en los 3 lenguajes
+
+**C**
+```c
+#include <fw/fw.h>
+int main(void) {
+    if (!fw_init("Demo", 800, 600, FW_INIT_DEFAULT)) return 1;
+    float x = 400, y = 300;
+    while (fw_frame()) {
+        x += fw_axis_x() * 200 * fw_delta();
+        y += fw_axis_y() * 200 * fw_delta();
+        fw_fill_circle(x, y, 20, FW_YELLOW);
+        fw_draw_debug_text("Flechas para mover", 10, 10, FW_WHITE);
+    }
+    fw_shutdown();
+    return 0;
+}
+```
+
+**Python**
+```python
+from fw import *
+fw_init("Demo", 800, 600)
+x, y = 400.0, 300.0
+while fw_frame():
+    x += fw_axis_x() * 200 * fw_delta()
+    y += fw_axis_y() * 200 * fw_delta()
+    fw_fill_circle(x, y, 20, FW_YELLOW)
+    fw_draw_debug_text("Flechas para mover", 10, 10, FW_WHITE)
+fw_shutdown()
+```
+
+**Pascal (Free Pascal)**
+```pascal
+program Demo;
+uses fw;
+var x, y: Single;
+begin
+  if not fw_init('Demo', 800, 600, FW_INIT_DEFAULT) then Halt(1);
+  x := 400; y := 300;
+  while fw_frame() do
+  begin
+    x := x + fw_axis_x() * 200 * fw_delta();
+    y := y + fw_axis_y() * 200 * fw_delta();
+    fw_fill_circle(x, y, 20, FW_YELLOW);
+    fw_draw_debug_text('Flechas para mover', 10, 10, FW_WHITE);
+  end;
+  fw_shutdown();
+end.
+```
+
+## Estructura del repo
+
+```
+include/fw/          API pública (contrato con el juego)
+src/core/            núcleo independiente de SDL
+src/backend/         fw_backend.h + sdl3/ + null/
+bindings/python/     fw.py (ctypes, 1:1 con los headers)
+bindings/pascal/     fw.pas (unit, 1:1 con los headers)
+examples/{c,python,pascal}/
+tools/check_abi.py   verificación de nombres para Pascal
+tools/gen_bindings.py genera bindings/ desde los headers (solo funciones ya implementadas)
+Makefile             make / make c / make python / make pascal / make run EJ=NN
+```
+
+## Roadmap (de lo grande a lo chico)
+
+1. **Arquitectura e interfaces** — headers públicos y contratos de backend. ✅
+2. **Núcleo + backend null** — `fw_init/fw_frame/fw_shutdown`, tiempo, errores, tabla de handles. Testeable sin ventana. ✅ (ejemplo 01)
+3. **Backend SDL3: ventana + render** — primitivas, resolución lógica, cámara. ✅ (ejemplos 02 y 03)
+4. **Bindings Python y Pascal** — generados automáticamente; Python (ctypes) y Free Pascal 3.2.4 (64 bits) verificados. ✅
+5. **Input** — teclado, mouse, ejes virtuales, gamepads, texto.
+6. **Texturas** — carga (SDL3_image), sprites, sprite sheets, render targets.
+7. **Audio** — efectos y música (SDL3_mixer).
+8. **Texto** — fuente debug y TTF (SDL3_ttf).
+9. **Utilidades** — azar, colisiones, rutas.
+10. **Build y distribución** — CMake, DLL + SDL empaquetados, ejemplos.

@@ -1,0 +1,229 @@
+{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar. }
+unit fw;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}
+
+type
+  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }
+  FwColor = LongWord;
+  FwTexture = LongWord;
+  FwFont = LongWord;
+  FwSound = LongWord;
+  FwMusic = LongWord;
+  FwVoice = LongWord;
+
+const
+  { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
+  { fw_types.h }
+  FW_FALSE = False;
+  FW_TRUE = True;
+  FW_NONE = 0;
+  { fw_core.h }
+  FW_VERSION_MAJOR = 0;
+  FW_VERSION_MINOR = 1;
+  FW_VERSION_PATCH = 0;
+  FW_INIT_DEFAULT = $0000;
+  FW_INIT_RESIZABLE = $0001;
+  FW_INIT_FULLSCREEN = $0002;
+  FW_INIT_BORDERLESS = $0004;
+  FW_INIT_NO_VSYNC = $0008;
+  FW_INIT_NO_AUDIO = $0010;
+  FW_INIT_HIGH_DPI = $0020;
+  FW_INIT_HEADLESS = $0040;
+  FW_LOG_DEBUG = 0;
+  FW_LOG_INFO = 1;
+  FW_LOG_WARN = 2;
+  FW_LOG_ERROR = 3;
+  { fw_window.h }
+  FW_SCALE_STRETCH = 0;
+  FW_SCALE_LETTERBOX = 1;
+  FW_SCALE_INTEGER = 2;
+  FW_SCALE_OVERSCAN = 3;
+  { fw_graphics.h }
+  FW_BLACK = $000000FF;
+  FW_WHITE = $FFFFFFFF;
+  FW_GRAY = $808080FF;
+  FW_RED = $E63946FF;
+  FW_GREEN = $2A9D8FFF;
+  FW_BLUE = $457B9DFF;
+  FW_YELLOW = $F4D35EFF;
+  FW_ORANGE = $F4A261FF;
+  FW_PURPLE = $7B2CBFFF;
+  FW_TRANSPARENT = $00000000;
+  FW_BLEND_NONE = 0;
+  FW_BLEND_ALPHA = 1;
+  FW_BLEND_ADD = 2;
+  FW_BLEND_MUL = 3;
+  { fw_texture.h }
+  FW_FLIP_NONE = 0;
+  FW_FLIP_H = 1;
+  FW_FLIP_V = 2;
+  FW_FILTER_NEAREST = 0;
+  FW_FILTER_LINEAR = 1;
+  { fw_input.h }
+  FW_KEY_UNKNOWN = 0;
+  FW_KEY_A = 4;
+  FW_KEY_B = 5;
+  FW_KEY_C = 6;
+  FW_KEY_D = 7;
+  FW_KEY_E = 8;
+  FW_KEY_F = 9;
+  FW_KEY_G = 10;
+  FW_KEY_H = 11;
+  FW_KEY_I = 12;
+  FW_KEY_J = 13;
+  FW_KEY_K = 14;
+  FW_KEY_L = 15;
+  FW_KEY_M = 16;
+  FW_KEY_N = 17;
+  FW_KEY_O = 18;
+  FW_KEY_P = 19;
+  FW_KEY_Q = 20;
+  FW_KEY_R = 21;
+  FW_KEY_S = 22;
+  FW_KEY_T = 23;
+  FW_KEY_U = 24;
+  FW_KEY_V = 25;
+  FW_KEY_W = 26;
+  FW_KEY_X = 27;
+  FW_KEY_Y = 28;
+  FW_KEY_Z = 29;
+  FW_KEY_1 = 30;
+  FW_KEY_2 = 31;
+  FW_KEY_3 = 32;
+  FW_KEY_4 = 33;
+  FW_KEY_5 = 34;
+  FW_KEY_6 = 35;
+  FW_KEY_7 = 36;
+  FW_KEY_8 = 37;
+  FW_KEY_9 = 38;
+  FW_KEY_0 = 39;
+  FW_KEY_ENTER = 40;
+  FW_KEY_ESCAPE = 41;
+  FW_KEY_BACKSPACE = 42;
+  FW_KEY_TAB = 43;
+  FW_KEY_SPACE = 44;
+  FW_KEY_F1 = 58;
+  FW_KEY_F2 = 59;
+  FW_KEY_F3 = 60;
+  FW_KEY_F4 = 61;
+  FW_KEY_F5 = 62;
+  FW_KEY_F6 = 63;
+  FW_KEY_F7 = 64;
+  FW_KEY_F8 = 65;
+  FW_KEY_F9 = 66;
+  FW_KEY_F10 = 67;
+  FW_KEY_F11 = 68;
+  FW_KEY_F12 = 69;
+  FW_KEY_INSERT = 73;
+  FW_KEY_HOME = 74;
+  FW_KEY_PAGEUP = 75;
+  FW_KEY_DELETE = 76;
+  FW_KEY_END = 77;
+  FW_KEY_PAGEDOWN = 78;
+  FW_KEY_RIGHT = 79;
+  FW_KEY_LEFT = 80;
+  FW_KEY_DOWN = 81;
+  FW_KEY_UP = 82;
+  FW_KEY_LCTRL = 224;
+  FW_KEY_LSHIFT = 225;
+  FW_KEY_LALT = 226;
+  FW_KEY_RCTRL = 228;
+  FW_KEY_RSHIFT = 229;
+  FW_KEY_RALT = 230;
+  FW_KEY_COUNT = 512;
+  FW_MOUSE_LEFT = 1;
+  FW_MOUSE_MIDDLE = 2;
+  FW_MOUSE_RIGHT = 3;
+  FW_PAD_A = 0;
+  FW_PAD_B = 1;
+  FW_PAD_X = 2;
+  FW_PAD_Y = 3;
+  FW_PAD_BACK = 4;
+  FW_PAD_GUIDE = 5;
+  FW_PAD_START = 6;
+  FW_PAD_LSTICK = 7;
+  FW_PAD_RSTICK = 8;
+  FW_PAD_LSHOULDER = 9;
+  FW_PAD_RSHOULDER = 10;
+  FW_PAD_DPAD_UP = 11;
+  FW_PAD_DPAD_DOWN = 12;
+  FW_PAD_DPAD_LEFT = 13;
+  FW_PAD_DPAD_RIGHT = 14;
+  FW_AXIS_LEFT_X = 0;
+  FW_AXIS_LEFT_Y = 1;
+  FW_AXIS_RIGHT_X = 2;
+  FW_AXIS_RIGHT_Y = 3;
+  FW_AXIS_TRIGGER_L = 4;
+  FW_AXIS_TRIGGER_R = 5;
+  { fw_text.h }
+  FW_ALIGN_LEFT = 0;
+  FW_ALIGN_CENTER = 1;
+  FW_ALIGN_RIGHT = 2;
+
+{ fw_core.h }
+function fw_init(title: PAnsiChar; width: LongInt; height: LongInt; flags: LongWord): FwBool; cdecl; external FWLIB;
+procedure fw_shutdown(); cdecl; external FWLIB;
+function fw_is_initialized(): FwBool; cdecl; external FWLIB;
+function fw_frame(): FwBool; cdecl; external FWLIB;
+procedure fw_quit(); cdecl; external FWLIB;
+function fw_last_error(): PAnsiChar; cdecl; external FWLIB;
+procedure fw_clear_error(); cdecl; external FWLIB;
+procedure fw_log(level: LongInt; message: PAnsiChar); cdecl; external FWLIB;
+procedure fw_set_log_level(min_level: LongInt); cdecl; external FWLIB;
+function fw_version(): PAnsiChar; cdecl; external FWLIB;
+function fw_backend_name(): PAnsiChar; cdecl; external FWLIB;
+{ fw_window.h }
+procedure fw_window_set_title(title: PAnsiChar); cdecl; external FWLIB;
+procedure fw_window_set_size(width: LongInt; height: LongInt); cdecl; external FWLIB;
+function fw_window_width(): LongInt; cdecl; external FWLIB;
+function fw_window_height(): LongInt; cdecl; external FWLIB;
+procedure fw_window_set_fullscreen(on: FwBool); cdecl; external FWLIB;
+function fw_window_is_fullscreen(): FwBool; cdecl; external FWLIB;
+function fw_window_has_focus(): FwBool; cdecl; external FWLIB;
+function fw_window_was_resized(): FwBool; cdecl; external FWLIB;
+procedure fw_set_logical_size(width: LongInt; height: LongInt; scale_mode: LongInt); cdecl; external FWLIB;
+function fw_screen_width(): LongInt; cdecl; external FWLIB;
+function fw_screen_height(): LongInt; cdecl; external FWLIB;
+procedure fw_cursor_show(visible: FwBool); cdecl; external FWLIB;
+{ fw_graphics.h }
+function fw_rgba(r: LongInt; g: LongInt; b: LongInt; a: LongInt): FwColor; cdecl; external FWLIB;
+function fw_rgb(r: LongInt; g: LongInt; b: LongInt): FwColor; cdecl; external FWLIB;
+function fw_hsv(h: Single; s: Single; v: Single; a: Single): FwColor; cdecl; external FWLIB;
+function fw_color_lerp(from: FwColor; to_: FwColor; t: Single): FwColor; cdecl; external FWLIB;
+procedure fw_set_clear_color(color: FwColor); cdecl; external FWLIB;
+procedure fw_clear(color: FwColor); cdecl; external FWLIB;
+procedure fw_set_blend_mode(mode: LongInt); cdecl; external FWLIB;
+function fw_save_screenshot(bmp_path: PAnsiChar): FwBool; cdecl; external FWLIB;
+procedure fw_draw_pixel(x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_line(x1: Single; y1: Single; x2: Single; y2: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_rect(x: Single; y: Single; w: Single; h: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_rect(x: Single; y: Single; w: Single; h: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_circle(cx: Single; cy: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_circle(cx: Single; cy: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_triangle(x1: Single; y1: Single; x2: Single; y2: Single; x3: Single; y3: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_camera_set(x: Single; y: Single; zoom: Single; rotation_deg: Single); cdecl; external FWLIB;
+procedure fw_camera_reset(); cdecl; external FWLIB;
+function fw_screen_to_world_x(sx: Single; sy: Single): Single; cdecl; external FWLIB;
+function fw_screen_to_world_y(sx: Single; sy: Single): Single; cdecl; external FWLIB;
+procedure fw_clip_set(x: LongInt; y: LongInt; w: LongInt; h: LongInt); cdecl; external FWLIB;
+procedure fw_clip_reset(); cdecl; external FWLIB;
+{ fw_text.h }
+procedure fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
+{ fw_time.h }
+function fw_delta(): Single; cdecl; external FWLIB;
+function fw_time(): Double; cdecl; external FWLIB;
+function fw_fps(): LongInt; cdecl; external FWLIB;
+function fw_frame_count(): Int64; cdecl; external FWLIB;
+procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
+procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
+procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
+
+implementation
+
+end.

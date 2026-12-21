@@ -1,0 +1,186 @@
+/* fw_backend_null.c - Implementacion vacia de todos los contratos. */
+#include "fw_backend_null.h"
+#include "core/fw_internal.h"
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#  define WIN32_LEAN_AND_MEAN
+#  include <windows.h>
+#else
+#  include <time.h>
+#endif
+
+#define QUEUE_SIZE 256
+
+typedef struct NullState {
+    FwNullStats stats;
+    FwEvent     queue[QUEUE_SIZE];
+    int32_t     head, count;
+} NullState;
+
+typedef struct NullTexture { int32_t w, h; } NullTexture;
+
+#define S ((NullState *)self)
+
+/* ---- Plataforma ---------------------------------------------------------- */
+static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32_t flags)
+{
+    (void)title; (void)flags;
+    S->stats.width = w; S->stats.height = h;
+    return FW_TRUE;
+}
+static void   p_close(void *self) { (void)self; }
+static FwBool p_poll(void *self, FwEvent *out)
+{
+    if (S->count == 0) return FW_FALSE;
+    *out = S->queue[S->head];
+    S->head = (S->head + 1) % QUEUE_SIZE;
+    S->count--;
+    return FW_TRUE;
+}
+static void p_set_title(void *self, const char *t) { (void)self; (void)t; }
+static void p_set_size(void *self, int32_t w, int32_t h) { S->stats.width = w; S->stats.height = h; }
+static void p_get_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }
+static void p_fullscreen(void *self, FwBool on) { (void)self; (void)on; }
+static void p_cursor(void *self, FwBool on) { (void)self; (void)on; }
+static void p_text_input(void *self, FwBool on) { (void)self; (void)on; }
+static void p_rumble(void *self, int32_t pad, float s, int32_t ms) { (void)self; (void)pad; (void)s; (void)ms; }
+
+static uint64_t p_ticks_ns(void *self)
+{
+    (void)self;
+#ifdef _WIN32
+    static LARGE_INTEGER freq;
+    LARGE_INTEGER c;
+    if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&c);
+    return (uint64_t)((double)c.QuadPart * 1e9 / (double)freq.QuadPart);
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+#endif
+}
+
+static void p_delay_ns(void *self, uint64_t ns)
+{
+#ifdef _WIN32
+    /* Sleep() de Windows tiene saltos de ~15 ms: se usa un timer de alta
+     * resolucion para casi todo el tramo y se espera activamente el resto. */
+    const uint64_t spin_ns = 1000000ull;
+    uint64_t end = p_ticks_ns(self) + ns;
+    if (ns > spin_ns) {
+        HANDLE t = CreateWaitableTimerExW(NULL, NULL, 0x00000002 /* HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
+        if (t) {
+            LARGE_INTEGER due;
+            due.QuadPart = -(LONGLONG)((ns - spin_ns) / 100ull);   /* relativo, en 100 ns */
+            if (SetWaitableTimer(t, &due, 0, NULL, NULL, FALSE))
+                WaitForSingleObject(t, INFINITE);
+            CloseHandle(t);
+        }
+    }
+    while (p_ticks_ns(self) < end)
+        YieldProcessor();
+#else
+    (void)self;
+    struct timespec ts = { (time_t)(ns / 1000000000ull), (long)(ns % 1000000000ull) };
+    nanosleep(&ts, NULL);
+#endif
+}
+
+static const FwPlatformApi k_platform = {
+    p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
+    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns
+};
+
+/* ---- Render -------------------------------------------------------------- */
+static FwBool r_begin(void *self)   { S->stats.frames_begun++; return FW_TRUE; }
+static void   r_present(void *self) { S->stats.frames_presented++; }
+static void   r_clear(void *self, FwColor c) { S->stats.clears++; S->stats.last_clear = c; }
+static void   r_logical(void *self, int32_t w, int32_t h, int32_t m) { (void)self; (void)w; (void)h; (void)m; }
+static void   r_blend(void *self, int32_t m) { (void)self; (void)m; }
+static void   r_clip(void *self, int32_t x, int32_t y, int32_t w, int32_t h, FwBool on) { (void)self; (void)x; (void)y; (void)w; (void)h; (void)on; }
+static void   r_lines(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+static void   r_points(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+static void   r_fill_rect(void *self, float x, float y, float w, float h, FwColor c) { (void)x; (void)y; (void)w; (void)h; (void)c; S->stats.draw_calls++; }
+static void   r_triangles(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+
+static void *r_tex_load(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
+{
+    (void)self; (void)data; (void)size;
+    NullTexture *t = malloc(sizeof *t);
+    if (!t) return NULL;
+    t->w = t->h = 1;
+    *w = t->w; *h = t->h;
+    return t;
+}
+static void *r_tex_create(void *self, int32_t w, int32_t h)
+{
+    (void)self;
+    NullTexture *t = malloc(sizeof *t);
+    if (t) { t->w = w; t->h = h; }
+    return t;
+}
+static void r_tex_free(void *self, void *tex) { (void)self; free(tex); }
+static void r_tex_filter(void *self, void *tex, int32_t f) { (void)self; (void)tex; (void)f; }
+static void r_tex_draw(void *self, void *tex, const float src[4], const float dst[4],
+                       float ox, float oy, float a, int32_t flip, FwColor tint)
+{
+    (void)tex; (void)src; (void)dst; (void)ox; (void)oy; (void)a; (void)flip; (void)tint;
+    S->stats.draw_calls++;
+}
+static void r_target(void *self, void *tex) { (void)self; (void)tex; }
+static void r_debug_text(void *self, const char *t, float x, float y, FwColor c) { (void)t; (void)x; (void)y; (void)c; S->stats.draw_calls++; }
+
+static void   r_output_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }
+static FwBool r_screenshot(void *self, const char *path) { (void)self; (void)path; return FW_FALSE; }
+
+static const FwRenderApi k_render = {
+    r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
+    r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
+    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
+};
+
+/* Sin audio ni fuentes: el nucleo debe tolerar NULL (Liskov + Segregacion). */
+
+/* ---- Fabrica ------------------------------------------------------------- */
+static void null_destroy(FwBackend *b)
+{
+    if (!b) return;
+    free(b->self);
+    free(b);
+}
+
+FwBackend *fw_backend_null_create(void)
+{
+    FwBackend *b = calloc(1, sizeof *b);
+    NullState *s = calloc(1, sizeof *s);
+    if (!b || !s) {
+        free(b); free(s);
+        fw__set_error("backend null: sin memoria");
+        return NULL;
+    }
+    b->name = "null";
+    b->destroy = null_destroy;
+    b->self = s;
+    b->platform = &k_platform;
+    b->render = &k_render;
+    b->audio = NULL;
+    b->font = NULL;
+    return b;
+}
+
+FwBool fw_backend_null_push_event(FwBackend *backend, const FwEvent *ev)
+{
+    NullState *s = backend->self;
+    if (s->count == QUEUE_SIZE) return FW_FALSE;
+    s->queue[(s->head + s->count) % QUEUE_SIZE] = *ev;
+    s->count++;
+    return FW_TRUE;
+}
+
+const FwNullStats *fw_backend_null_stats(const FwBackend *backend)
+{
+    return &((const NullState *)backend->self)->stats;
+}

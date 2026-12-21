@@ -1,0 +1,126 @@
+/*
+ * fw_backend.h - INTERNO. Contratos que debe cumplir un backend.
+ *
+ * Inversion de Dependencias: el nucleo de fw (src/core) solo conoce estas
+ * interfaces. SDL3 es un detalle que las implementa (src/backend/sdl3).
+ * Agregar otro backend (null para tests, SDL2, web...) = escribir otra
+ * implementacion, sin tocar el nucleo ni la API publica (Abierto/Cerrado).
+ *
+ * Cada interfaz es chica y de una sola responsabilidad (Segregacion). Todas
+ * reciben un puntero "self" de estado propio del backend.
+ */
+#ifndef FW_BACKEND_H
+#define FW_BACKEND_H
+
+#include "fw/fw_types.h"
+
+/* Evento normalizado: el nucleo nunca ve SDL_Event. */
+typedef enum FwEventType {
+    FW_EV_NONE = 0,
+    FW_EV_QUIT,
+    FW_EV_WINDOW_RESIZED,  /* a, b = nuevo tamano de la ventana        */
+    FW_EV_WINDOW_FOCUS,    /* a = 1 gana foco / 0 lo pierde            */
+    FW_EV_KEY,             /* a = tecla, b = 1 apretada / 0 suelta     */
+    FW_EV_MOUSE_MOVE,      /* fx, fy = posicion en coords logicas      */
+    FW_EV_MOUSE_BUTTON,    /* a = boton, b = 1/0                       */
+    FW_EV_MOUSE_WHEEL,     /* fy = delta                               */
+    FW_EV_TEXT,            /* text = UTF-8                             */
+    FW_EV_PAD_ADDED,       /* a = pad                                  */
+    FW_EV_PAD_REMOVED,     /* a = pad                                  */
+    FW_EV_PAD_BUTTON,      /* a = pad, b = boton, c = 1/0              */
+    FW_EV_PAD_AXIS         /* a = pad, b = eje, fx = valor -1..1       */
+} FwEventType;
+
+typedef struct FwEvent {
+    FwEventType type;
+    int32_t a, b, c;
+    float fx, fy;
+    char text[32];
+} FwEvent;
+
+/* ---- Plataforma: ventana, eventos, reloj -------------------------------- */
+typedef struct FwPlatformApi {
+    FwBool  (*open)(void *self, const char *title, int32_t w, int32_t h, uint32_t flags);
+    void    (*close)(void *self);
+    FwBool  (*poll_event)(void *self, FwEvent *out);
+    void    (*set_title)(void *self, const char *title);
+    void    (*set_size)(void *self, int32_t w, int32_t h);
+    void    (*get_size)(void *self, int32_t *w, int32_t *h);
+    void    (*set_fullscreen)(void *self, FwBool on);
+    void    (*show_cursor)(void *self, FwBool on);
+    void    (*text_input)(void *self, FwBool on);
+    void    (*pad_rumble)(void *self, int32_t pad, float strength, int32_t ms);
+    uint64_t(*ticks_ns)(void *self);
+    void    (*delay_ns)(void *self, uint64_t ns);
+} FwPlatformApi;
+
+/* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */
+typedef struct FwRenderApi {
+    FwBool (*begin)(void *self);
+    void   (*present)(void *self);
+    void   (*clear)(void *self, FwColor c);
+    void   (*set_logical)(void *self, int32_t w, int32_t h, int32_t mode);
+    void   (*set_blend)(void *self, int32_t mode);
+    void   (*set_clip)(void *self, int32_t x, int32_t y, int32_t w, int32_t h, FwBool on);
+    void   (*lines)(void *self, const float *xy, int32_t count, FwColor c);    /* polilinea */
+    void   (*points)(void *self, const float *xy, int32_t count, FwColor c);
+    void   (*fill_rect)(void *self, float x, float y, float w, float h, FwColor c);
+    void   (*triangles)(void *self, const float *xy, int32_t vertex_count, FwColor c);
+    void  *(*texture_load)(void *self, const void *data, int32_t size, int32_t *w, int32_t *h);
+    void  *(*texture_create)(void *self, int32_t w, int32_t h);
+    void   (*texture_free)(void *self, void *tex);
+    void   (*texture_filter)(void *self, void *tex, int32_t filter);
+    void   (*texture_draw)(void *self, void *tex,
+                           const float src[4], const float dst[4],
+                           float ox, float oy, float angle, int32_t flip, FwColor tint);
+    void   (*set_target)(void *self, void *tex);   /* NULL = pantalla */
+    void   (*debug_text)(void *self, const char *text, float x, float y, FwColor c);
+    void   (*output_size)(void *self, int32_t *w, int32_t *h);  /* area de dibujo en pixeles */
+    FwBool (*screenshot)(void *self, const char *bmp_path);       /* frame actual a BMP */
+} FwRenderApi;
+
+/* ---- Audio --------------------------------------------------------------- */
+typedef struct FwAudioApi {
+    FwBool (*open)(void *self);
+    void   (*close)(void *self);
+    void  *(*sound_load)(void *self, const char *path);
+    void   (*sound_free)(void *self, void *snd);
+    int32_t(*sound_play)(void *self, void *snd, float vol, float pan, float pitch, FwBool loop);
+    void   (*voice_stop)(void *self, int32_t voice);
+    void   (*voice_volume)(void *self, int32_t voice, float vol);
+    FwBool (*voice_playing)(void *self, int32_t voice);
+    void  *(*music_load)(void *self, const char *path);
+    void   (*music_free)(void *self, void *mus);
+    void   (*music_play)(void *self, void *mus, FwBool loop, float fade_in);
+    void   (*music_stop)(void *self, float fade_out);
+    void   (*music_pause)(void *self, FwBool paused);
+    void   (*music_volume)(void *self, float vol);
+    FwBool (*music_playing)(void *self);
+    void   (*master_volume)(void *self, float vol);
+} FwAudioApi;
+
+/* ---- Fuentes ------------------------------------------------------------- */
+typedef struct FwFontApi {
+    void   *(*load)(void *self, const char *path, float size_px);
+    void    (*free)(void *self, void *font);
+    void    (*draw)(void *self, void *font, const char *text, float x, float y, FwColor c);
+    void    (*measure)(void *self, void *font, const char *text, int32_t *w, int32_t *h);
+} FwFontApi;
+
+/* ---- Backend completo: composicion de interfaces ------------------------ */
+typedef struct FwBackend {
+    const char          *name;
+    void               (*destroy)(struct FwBackend *self_backend); /* libera todo */
+    void                *self;       /* estado privado del backend */
+    const FwPlatformApi *platform;
+    const FwRenderApi   *render;
+    const FwAudioApi    *audio;      /* puede ser NULL (FW_INIT_NO_AUDIO)  */
+    const FwFontApi     *font;       /* puede ser NULL (sin SDL_ttf)        */
+} FwBackend;
+
+/* Fabricas: cada backend expone una sola funcion. */
+FwBackend *fw_backend_sdl3_create(void);
+FwBackend *fw_backend_null_create(void);
+void       fw_backend_destroy(FwBackend *backend);   /* llama a backend->destroy */
+
+#endif /* FW_BACKEND_H */

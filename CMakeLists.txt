@@ -1,0 +1,88 @@
+cmake_minimum_required(VERSION 3.20)
+project(fw VERSION 0.1.0 LANGUAGES C CXX)
+
+option(FW_BUILD_TESTS    "Compilar tests"            ON)
+option(FW_BUILD_EXAMPLES "Compilar ejemplos en C"    ON)
+option(FW_WITH_SDL3      "Incluir backend SDL3"      ON)
+
+set(FW_SOURCES
+    src/core/fw_core.c
+    src/core/fw_error.c
+    src/core/fw_handles.c
+    src/core/fw_time.c
+    src/core/fw_window.c
+    src/core/fw_graphics.c
+    src/backend/fw_backend.c
+    src/backend/null/fw_backend_null.c
+)
+
+if(FW_WITH_SDL3)
+    find_package(SDL3 CONFIG REQUIRED)
+    list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
+endif()
+
+function(fw_setup target)
+    target_include_directories(${target} PUBLIC include PRIVATE src)
+    set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
+                                               C_VISIBILITY_PRESET hidden)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    if(FW_WITH_SDL3)
+        target_compile_definitions(${target} PRIVATE FW_HAS_SDL3)
+        target_link_libraries(${target} PRIVATE SDL3::SDL3)
+    endif()
+    if(NOT WIN32)
+        target_link_libraries(${target} PRIVATE m)
+    endif()
+endfunction()
+
+# Libreria compartida: la que usan Python, Pascal y C.
+add_library(fw SHARED ${FW_SOURCES})
+fw_setup(fw)
+target_compile_definitions(fw PRIVATE FW_BUILD_DLL)
+set_target_properties(fw PROPERTIES PREFIX "")          # fw.dll, no libfw.dll
+if(MINGW)
+    target_link_options(fw PRIVATE -static-libgcc)      # una DLL menos que distribuir
+endif()
+if(FW_WITH_SDL3 AND WIN32)
+    # SDL3.dll junto a fw.dll: los .exe y Python la encuentran sin tocar el PATH
+    add_custom_command(TARGET fw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                       $<TARGET_FILE:SDL3::SDL3-shared> $<TARGET_FILE_DIR:fw>)
+endif()
+
+# Libreria estatica: para tests que espian el backend null.
+add_library(fw_static STATIC ${FW_SOURCES})
+fw_setup(fw_static)
+target_compile_definitions(fw_static PUBLIC FW_STATIC)
+
+if(FW_BUILD_TESTS)
+    enable_testing()
+    add_executable(test_core tests/test_core.c)
+    target_link_libraries(test_core PRIVATE fw_static)
+    target_include_directories(test_core PRIVATE src)
+    add_test(NAME core COMMAND test_core)
+
+    # Los headers publicos deben compilar limpios en C y C++.
+    add_executable(test_headers_c tests/test_headers.c)
+    add_executable(test_headers_cpp tests/test_headers.cpp)
+    foreach(t test_headers_c test_headers_cpp)
+        target_include_directories(${t} PRIVATE include)
+        target_compile_definitions(${t} PRIVATE FW_STATIC)
+        target_compile_options(${t} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endforeach()
+endif()
+
+if(FW_BUILD_EXAMPLES)
+    # Cada examples/NN_nombre/main.c genera build/NN_nombre.exe
+    file(GLOB FW_EXAMPLE_MAINS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/examples/*/main.c)
+    foreach(main ${FW_EXAMPLE_MAINS})
+        get_filename_component(dir ${main} DIRECTORY)
+        get_filename_component(name ${dir} NAME)
+        if(TRUE)
+            add_executable(ej_${name} ${dir}/main.c)
+            target_link_libraries(ej_${name} PRIVATE fw)
+            set_target_properties(ej_${name} PROPERTIES OUTPUT_NAME ${name})
+        endif()
+    endforeach()
+endif()

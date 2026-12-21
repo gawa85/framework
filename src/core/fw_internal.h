@@ -1,0 +1,51 @@
+/*
+ * fw_internal.h - INTERNO. Estado global del nucleo y herramientas comunes.
+ * Nada aqui incluye SDL: el nucleo solo habla con FwBackend.
+ */
+#ifndef FW_INTERNAL_H
+#define FW_INTERNAL_H
+
+#include "fw/fw.h"
+#include "backend/fw_backend.h"
+#include <stdbool.h>
+
+/* Subsistema del nucleo (tiempo, input, graficos...).
+ * fw_core los recorre en orden: agregar uno = agregar una linea a la tabla. */
+typedef struct FwSubsystem {
+    const char *name;
+    bool (*init)(void);                      /* puede ser NULL */
+    void (*shutdown)(void);                  /* puede ser NULL */
+    void (*begin_frame)(void);               /* antes de procesar eventos */
+    void (*on_event)(const FwEvent *ev);     /* cada evento del frame      */
+} FwSubsystem;
+
+typedef struct FwContext {
+    bool              initialized;
+    bool              quit_requested;
+    bool              frame_open;     /* hay un frame dibujandose sin presentar */
+    uint32_t          flags;
+    FwBackend        *backend;
+    const FwAudioApi *audio;          /* NULL si no hay audio disponible        */
+    FwColor           clear_color;
+    int64_t           max_frames;       /* FW_MAX_FRAMES: salir solo (pruebas)   */
+    char              screenshot[260];  /* FW_SCREENSHOT: captura al salir       */
+} FwContext;
+
+extern FwContext fw__ctx;
+
+/* Camara (fw_graphics.c): transforma coords del mundo a pantalla */
+bool  fw__cam_active(void);
+void  fw__cam_apply(float *x, float *y);
+float fw__cam_zoom(void);
+float fw__cam_rotation(void);   /* grados */
+
+/* Errores y log (fw_error.c) */
+void fw__set_error(const char *fmt, ...);
+void fw__logf(int32_t level, const char *fmt, ...);
+
+#define FW_CHECK_INIT(ret) \
+    do { if (!fw__ctx.initialized) { fw__set_error("%s: fw no esta inicializado (llamar fw_init primero)", __func__); return ret; } } while (0)
+#define FW_CHECK_INIT_VOID() \
+    do { if (!fw__ctx.initialized) { fw__set_error("%s: fw no esta inicializado (llamar fw_init primero)", __func__); return; } } while (0)
+
+#endif /* FW_INTERNAL_H */

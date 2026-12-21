@@ -1,0 +1,332 @@
+"""fw - binding Python (ctypes). GENERADO por tools/gen_bindings.py: no editar."""
+import ctypes, os, sys
+
+def _load():
+    here = os.path.dirname(os.path.abspath(__file__))
+    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'
+    candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),
+                  os.path.join(here, '..', '..', 'build', name)]
+    if sys.platform == 'win32':  # dependencias (SDL3.dll...) no se buscan en PATH desde Python 3.8
+        for d in [os.environ.get('FW_DLL_PATH', ''), r'C:\msys64\ucrt64\bin']:
+            if d and os.path.isdir(d):
+                os.add_dll_directory(d)
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return ctypes.CDLL(os.path.abspath(c))
+    raise OSError('No se encontro %s. Compilar con cmake o definir FW_LIB.' % name)
+
+_lib = _load()
+
+def _s(v):  # str -> bytes UTF-8 para const char*
+    return v.encode('utf-8') if isinstance(v, str) else v
+
+# ---- Constantes ----
+# fw_types.h
+FW_FALSE = 0
+FW_TRUE = 1
+FW_NONE = 0
+# fw_core.h
+FW_VERSION_MAJOR = 0
+FW_VERSION_MINOR = 1
+FW_VERSION_PATCH = 0
+FW_INIT_DEFAULT = 0x0000
+FW_INIT_RESIZABLE = 0x0001
+FW_INIT_FULLSCREEN = 0x0002
+FW_INIT_BORDERLESS = 0x0004
+FW_INIT_NO_VSYNC = 0x0008
+FW_INIT_NO_AUDIO = 0x0010
+FW_INIT_HIGH_DPI = 0x0020
+FW_INIT_HEADLESS = 0x0040
+FW_LOG_DEBUG = 0
+FW_LOG_INFO = 1
+FW_LOG_WARN = 2
+FW_LOG_ERROR = 3
+# fw_window.h
+FW_SCALE_STRETCH = 0
+FW_SCALE_LETTERBOX = 1
+FW_SCALE_INTEGER = 2
+FW_SCALE_OVERSCAN = 3
+# fw_graphics.h
+FW_BLACK = 0x000000FF
+FW_WHITE = 0xFFFFFFFF
+FW_GRAY = 0x808080FF
+FW_RED = 0xE63946FF
+FW_GREEN = 0x2A9D8FFF
+FW_BLUE = 0x457B9DFF
+FW_YELLOW = 0xF4D35EFF
+FW_ORANGE = 0xF4A261FF
+FW_PURPLE = 0x7B2CBFFF
+FW_TRANSPARENT = 0x00000000
+FW_BLEND_NONE = 0
+FW_BLEND_ALPHA = 1
+FW_BLEND_ADD = 2
+FW_BLEND_MUL = 3
+# fw_texture.h
+FW_FLIP_NONE = 0
+FW_FLIP_H = 1
+FW_FLIP_V = 2
+FW_FILTER_NEAREST = 0
+FW_FILTER_LINEAR = 1
+# fw_input.h
+FW_KEY_UNKNOWN = 0
+FW_KEY_A = 4
+FW_KEY_B = 5
+FW_KEY_C = 6
+FW_KEY_D = 7
+FW_KEY_E = 8
+FW_KEY_F = 9
+FW_KEY_G = 10
+FW_KEY_H = 11
+FW_KEY_I = 12
+FW_KEY_J = 13
+FW_KEY_K = 14
+FW_KEY_L = 15
+FW_KEY_M = 16
+FW_KEY_N = 17
+FW_KEY_O = 18
+FW_KEY_P = 19
+FW_KEY_Q = 20
+FW_KEY_R = 21
+FW_KEY_S = 22
+FW_KEY_T = 23
+FW_KEY_U = 24
+FW_KEY_V = 25
+FW_KEY_W = 26
+FW_KEY_X = 27
+FW_KEY_Y = 28
+FW_KEY_Z = 29
+FW_KEY_1 = 30
+FW_KEY_2 = 31
+FW_KEY_3 = 32
+FW_KEY_4 = 33
+FW_KEY_5 = 34
+FW_KEY_6 = 35
+FW_KEY_7 = 36
+FW_KEY_8 = 37
+FW_KEY_9 = 38
+FW_KEY_0 = 39
+FW_KEY_ENTER = 40
+FW_KEY_ESCAPE = 41
+FW_KEY_BACKSPACE = 42
+FW_KEY_TAB = 43
+FW_KEY_SPACE = 44
+FW_KEY_F1 = 58
+FW_KEY_F2 = 59
+FW_KEY_F3 = 60
+FW_KEY_F4 = 61
+FW_KEY_F5 = 62
+FW_KEY_F6 = 63
+FW_KEY_F7 = 64
+FW_KEY_F8 = 65
+FW_KEY_F9 = 66
+FW_KEY_F10 = 67
+FW_KEY_F11 = 68
+FW_KEY_F12 = 69
+FW_KEY_INSERT = 73
+FW_KEY_HOME = 74
+FW_KEY_PAGEUP = 75
+FW_KEY_DELETE = 76
+FW_KEY_END = 77
+FW_KEY_PAGEDOWN = 78
+FW_KEY_RIGHT = 79
+FW_KEY_LEFT = 80
+FW_KEY_DOWN = 81
+FW_KEY_UP = 82
+FW_KEY_LCTRL = 224
+FW_KEY_LSHIFT = 225
+FW_KEY_LALT = 226
+FW_KEY_RCTRL = 228
+FW_KEY_RSHIFT = 229
+FW_KEY_RALT = 230
+FW_KEY_COUNT = 512
+FW_MOUSE_LEFT = 1
+FW_MOUSE_MIDDLE = 2
+FW_MOUSE_RIGHT = 3
+FW_PAD_A = 0
+FW_PAD_B = 1
+FW_PAD_X = 2
+FW_PAD_Y = 3
+FW_PAD_BACK = 4
+FW_PAD_GUIDE = 5
+FW_PAD_START = 6
+FW_PAD_LSTICK = 7
+FW_PAD_RSTICK = 8
+FW_PAD_LSHOULDER = 9
+FW_PAD_RSHOULDER = 10
+FW_PAD_DPAD_UP = 11
+FW_PAD_DPAD_DOWN = 12
+FW_PAD_DPAD_LEFT = 13
+FW_PAD_DPAD_RIGHT = 14
+FW_AXIS_LEFT_X = 0
+FW_AXIS_LEFT_Y = 1
+FW_AXIS_RIGHT_X = 2
+FW_AXIS_RIGHT_Y = 3
+FW_AXIS_TRIGGER_L = 4
+FW_AXIS_TRIGGER_R = 5
+# fw_text.h
+FW_ALIGN_LEFT = 0
+FW_ALIGN_CENTER = 1
+FW_ALIGN_RIGHT = 2
+
+# ---- Funciones ----
+# fw_core.h
+_lib.fw_init.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_init.restype = ctypes.c_int32
+def fw_init(title, width, height, flags): return _lib.fw_init(_s(title), width, height, flags)
+_lib.fw_shutdown.argtypes = []
+_lib.fw_shutdown.restype = None
+def fw_shutdown(): return _lib.fw_shutdown()
+_lib.fw_is_initialized.argtypes = []
+_lib.fw_is_initialized.restype = ctypes.c_int32
+def fw_is_initialized(): return _lib.fw_is_initialized()
+_lib.fw_frame.argtypes = []
+_lib.fw_frame.restype = ctypes.c_int32
+def fw_frame(): return _lib.fw_frame()
+_lib.fw_quit.argtypes = []
+_lib.fw_quit.restype = None
+def fw_quit(): return _lib.fw_quit()
+_lib.fw_last_error.argtypes = []
+_lib.fw_last_error.restype = ctypes.c_char_p
+def fw_last_error(): return (_lib.fw_last_error() or b'').decode('utf-8')
+_lib.fw_clear_error.argtypes = []
+_lib.fw_clear_error.restype = None
+def fw_clear_error(): return _lib.fw_clear_error()
+_lib.fw_log.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_log.restype = None
+def fw_log(level, message): return _lib.fw_log(level, _s(message))
+_lib.fw_set_log_level.argtypes = [ctypes.c_int32]
+_lib.fw_set_log_level.restype = None
+def fw_set_log_level(min_level): return _lib.fw_set_log_level(min_level)
+_lib.fw_version.argtypes = []
+_lib.fw_version.restype = ctypes.c_char_p
+def fw_version(): return (_lib.fw_version() or b'').decode('utf-8')
+_lib.fw_backend_name.argtypes = []
+_lib.fw_backend_name.restype = ctypes.c_char_p
+def fw_backend_name(): return (_lib.fw_backend_name() or b'').decode('utf-8')
+# fw_window.h
+_lib.fw_window_set_title.argtypes = [ctypes.c_char_p]
+_lib.fw_window_set_title.restype = None
+def fw_window_set_title(title): return _lib.fw_window_set_title(_s(title))
+_lib.fw_window_set_size.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_window_set_size.restype = None
+def fw_window_set_size(width, height): return _lib.fw_window_set_size(width, height)
+_lib.fw_window_width.argtypes = []
+_lib.fw_window_width.restype = ctypes.c_int32
+def fw_window_width(): return _lib.fw_window_width()
+_lib.fw_window_height.argtypes = []
+_lib.fw_window_height.restype = ctypes.c_int32
+def fw_window_height(): return _lib.fw_window_height()
+_lib.fw_window_set_fullscreen.argtypes = [ctypes.c_int32]
+_lib.fw_window_set_fullscreen.restype = None
+def fw_window_set_fullscreen(on): return _lib.fw_window_set_fullscreen(on)
+_lib.fw_window_is_fullscreen.argtypes = []
+_lib.fw_window_is_fullscreen.restype = ctypes.c_int32
+def fw_window_is_fullscreen(): return _lib.fw_window_is_fullscreen()
+_lib.fw_window_has_focus.argtypes = []
+_lib.fw_window_has_focus.restype = ctypes.c_int32
+def fw_window_has_focus(): return _lib.fw_window_has_focus()
+_lib.fw_window_was_resized.argtypes = []
+_lib.fw_window_was_resized.restype = ctypes.c_int32
+def fw_window_was_resized(): return _lib.fw_window_was_resized()
+_lib.fw_set_logical_size.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_set_logical_size.restype = None
+def fw_set_logical_size(width, height, scale_mode): return _lib.fw_set_logical_size(width, height, scale_mode)
+_lib.fw_screen_width.argtypes = []
+_lib.fw_screen_width.restype = ctypes.c_int32
+def fw_screen_width(): return _lib.fw_screen_width()
+_lib.fw_screen_height.argtypes = []
+_lib.fw_screen_height.restype = ctypes.c_int32
+def fw_screen_height(): return _lib.fw_screen_height()
+_lib.fw_cursor_show.argtypes = [ctypes.c_int32]
+_lib.fw_cursor_show.restype = None
+def fw_cursor_show(visible): return _lib.fw_cursor_show(visible)
+# fw_graphics.h
+_lib.fw_rgba.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rgba.restype = ctypes.c_uint32
+def fw_rgba(r, g, b, a): return _lib.fw_rgba(r, g, b, a)
+_lib.fw_rgb.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rgb.restype = ctypes.c_uint32
+def fw_rgb(r, g, b): return _lib.fw_rgb(r, g, b)
+_lib.fw_hsv.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_hsv.restype = ctypes.c_uint32
+def fw_hsv(h, s, v, a): return _lib.fw_hsv(h, s, v, a)
+_lib.fw_color_lerp.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float]
+_lib.fw_color_lerp.restype = ctypes.c_uint32
+def fw_color_lerp(from_, to, t): return _lib.fw_color_lerp(from_, to, t)
+_lib.fw_set_clear_color.argtypes = [ctypes.c_uint32]
+_lib.fw_set_clear_color.restype = None
+def fw_set_clear_color(color): return _lib.fw_set_clear_color(color)
+_lib.fw_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_clear.restype = None
+def fw_clear(color): return _lib.fw_clear(color)
+_lib.fw_set_blend_mode.argtypes = [ctypes.c_int32]
+_lib.fw_set_blend_mode.restype = None
+def fw_set_blend_mode(mode): return _lib.fw_set_blend_mode(mode)
+_lib.fw_save_screenshot.argtypes = [ctypes.c_char_p]
+_lib.fw_save_screenshot.restype = ctypes.c_int32
+def fw_save_screenshot(bmp_path): return _lib.fw_save_screenshot(_s(bmp_path))
+_lib.fw_draw_pixel.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_pixel.restype = None
+def fw_draw_pixel(x, y, color): return _lib.fw_draw_pixel(x, y, color)
+_lib.fw_draw_line.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_line.restype = None
+def fw_draw_line(x1, y1, x2, y2, color): return _lib.fw_draw_line(x1, y1, x2, y2, color)
+_lib.fw_draw_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_rect.restype = None
+def fw_draw_rect(x, y, w, h, color): return _lib.fw_draw_rect(x, y, w, h, color)
+_lib.fw_fill_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_rect.restype = None
+def fw_fill_rect(x, y, w, h, color): return _lib.fw_fill_rect(x, y, w, h, color)
+_lib.fw_draw_circle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_circle.restype = None
+def fw_draw_circle(cx, cy, radius, color): return _lib.fw_draw_circle(cx, cy, radius, color)
+_lib.fw_fill_circle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_circle.restype = None
+def fw_fill_circle(cx, cy, radius, color): return _lib.fw_fill_circle(cx, cy, radius, color)
+_lib.fw_fill_triangle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_triangle.restype = None
+def fw_fill_triangle(x1, y1, x2, y2, x3, y3, color): return _lib.fw_fill_triangle(x1, y1, x2, y2, x3, y3, color)
+_lib.fw_camera_set.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_set.restype = None
+def fw_camera_set(x, y, zoom, rotation_deg): return _lib.fw_camera_set(x, y, zoom, rotation_deg)
+_lib.fw_camera_reset.argtypes = []
+_lib.fw_camera_reset.restype = None
+def fw_camera_reset(): return _lib.fw_camera_reset()
+_lib.fw_screen_to_world_x.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_screen_to_world_x.restype = ctypes.c_float
+def fw_screen_to_world_x(sx, sy): return _lib.fw_screen_to_world_x(sx, sy)
+_lib.fw_screen_to_world_y.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_screen_to_world_y.restype = ctypes.c_float
+def fw_screen_to_world_y(sx, sy): return _lib.fw_screen_to_world_y(sx, sy)
+_lib.fw_clip_set.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_clip_set.restype = None
+def fw_clip_set(x, y, w, h): return _lib.fw_clip_set(x, y, w, h)
+_lib.fw_clip_reset.argtypes = []
+_lib.fw_clip_reset.restype = None
+def fw_clip_reset(): return _lib.fw_clip_reset()
+# fw_text.h
+_lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_debug_text.restype = None
+def fw_draw_debug_text(text, x, y, color): return _lib.fw_draw_debug_text(_s(text), x, y, color)
+# fw_time.h
+_lib.fw_delta.argtypes = []
+_lib.fw_delta.restype = ctypes.c_float
+def fw_delta(): return _lib.fw_delta()
+_lib.fw_time.argtypes = []
+_lib.fw_time.restype = ctypes.c_double
+def fw_time(): return _lib.fw_time()
+_lib.fw_fps.argtypes = []
+_lib.fw_fps.restype = ctypes.c_int32
+def fw_fps(): return _lib.fw_fps()
+_lib.fw_frame_count.argtypes = []
+_lib.fw_frame_count.restype = ctypes.c_int64
+def fw_frame_count(): return _lib.fw_frame_count()
+_lib.fw_set_target_fps.argtypes = [ctypes.c_int32]
+_lib.fw_set_target_fps.restype = None
+def fw_set_target_fps(fps): return _lib.fw_set_target_fps(fps)
+_lib.fw_set_time_scale.argtypes = [ctypes.c_float]
+_lib.fw_set_time_scale.restype = None
+def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
+_lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
+_lib.fw_sleep_ms.restype = None
+def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)

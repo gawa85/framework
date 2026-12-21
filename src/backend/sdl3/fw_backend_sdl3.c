@@ -1,0 +1,293 @@
+/*
+ * fw_backend_sdl3.c - Implementacion de los contratos de fw con SDL3.
+ * Es el UNICO lugar del proyecto que incluye SDL.
+ */
+#include "backend/fw_backend.h"
+#include "core/fw_internal.h"
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct SdlState {
+    SDL_Window   *window;
+    SDL_Renderer *renderer;
+} SdlState;
+
+#define S ((SdlState *)self)
+
+static void sdl_fail(const char *what) { fw__set_error("%s: %s", what, SDL_GetError()); }
+
+static SDL_FColor fcolor(FwColor c)
+{
+    SDL_FColor f = { ((c >> 24) & 0xFF) / 255.0f, ((c >> 16) & 0xFF) / 255.0f,
+                     ((c >> 8) & 0xFF) / 255.0f, (c & 0xFF) / 255.0f };
+    return f;
+}
+
+static void draw_color(void *self, FwColor c)
+{
+    SDL_SetRenderDrawColor(S->renderer, (Uint8)(c >> 24), (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c);
+}
+
+/* ==== Plataforma ========================================================== */
+static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32_t flags)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO)) { sdl_fail("SDL_Init"); return FW_FALSE; }
+
+    SDL_WindowFlags wf = 0;
+    if (flags & FW_INIT_RESIZABLE)  wf |= SDL_WINDOW_RESIZABLE;
+    if (flags & FW_INIT_FULLSCREEN) wf |= SDL_WINDOW_FULLSCREEN;
+    if (flags & FW_INIT_BORDERLESS) wf |= SDL_WINDOW_BORDERLESS;
+    if (flags & FW_INIT_HIGH_DPI)   wf |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+
+    if (!SDL_CreateWindowAndRenderer(title, w, h, wf, &S->window, &S->renderer)) {
+        sdl_fail("No se pudo crear la ventana");
+        SDL_Quit();
+        return FW_FALSE;
+    }
+    SDL_SetRenderVSync(S->renderer, (flags & FW_INIT_NO_VSYNC) ? 0 : 1);
+    SDL_SetRenderDrawBlendMode(S->renderer, SDL_BLENDMODE_BLEND);
+    return FW_TRUE;
+}
+
+static void p_close(void *self)
+{
+    if (S->renderer) SDL_DestroyRenderer(S->renderer);
+    if (S->window)   SDL_DestroyWindow(S->window);
+    S->renderer = NULL;
+    S->window = NULL;
+    SDL_Quit();
+}
+
+/* Traduce SDL_Event -> FwEvent. Devuelve false si el evento no interesa. */
+static bool translate(void *self, SDL_Event *e, FwEvent *out)
+{
+    memset(out, 0, sizeof *out);
+    SDL_ConvertEventToRenderCoordinates(S->renderer, e);   /* mouse en coords logicas */
+    switch (e->type) {
+    case SDL_EVENT_QUIT:
+        out->type = FW_EV_QUIT; return true;
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        out->type = FW_EV_WINDOW_RESIZED; out->a = e->window.data1; out->b = e->window.data2; return true;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        out->type = FW_EV_WINDOW_FOCUS; out->a = e->type == SDL_EVENT_WINDOW_FOCUS_GAINED; return true;
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        if (e->key.repeat) return false;
+        out->type = FW_EV_KEY; out->a = (int32_t)e->key.scancode; out->b = e->key.down; return true;
+    case SDL_EVENT_MOUSE_MOTION:
+        out->type = FW_EV_MOUSE_MOVE; out->fx = e->motion.x; out->fy = e->motion.y; return true;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        out->type = FW_EV_MOUSE_BUTTON; out->a = e->button.button; out->b = e->button.down;
+        out->fx = e->button.x; out->fy = e->button.y; return true;
+    case SDL_EVENT_MOUSE_WHEEL:
+        out->type = FW_EV_MOUSE_WHEEL; out->fy = e->wheel.y; return true;
+    case SDL_EVENT_TEXT_INPUT:
+        out->type = FW_EV_TEXT;
+        SDL_strlcpy(out->text, e->text.text, sizeof out->text);
+        return true;
+    default:
+        return false;
+    }
+}
+
+static FwBool p_poll(void *self, FwEvent *out)
+{
+    SDL_Event e;
+    while (SDL_PollEvent(&e))
+        if (translate(self, &e, out)) return FW_TRUE;
+    return FW_FALSE;
+}
+
+static void p_set_title(void *self, const char *t)      { SDL_SetWindowTitle(S->window, t); }
+static void p_set_size(void *self, int32_t w, int32_t h) { SDL_SetWindowSize(S->window, w, h); }
+static void p_get_size(void *self, int32_t *w, int32_t *h)
+{
+    int iw = 0, ih = 0;
+    SDL_GetWindowSize(S->window, &iw, &ih);
+    *w = iw; *h = ih;
+}
+static void p_fullscreen(void *self, FwBool on) { SDL_SetWindowFullscreen(S->window, on != 0); }
+static void p_cursor(void *self, FwBool on)     { (void)self; if (on) SDL_ShowCursor(); else SDL_HideCursor(); }
+static void p_text_input(void *self, FwBool on) { if (on) SDL_StartTextInput(S->window); else SDL_StopTextInput(S->window); }
+static void p_rumble(void *self, int32_t pad, float s, int32_t ms) { (void)self; (void)pad; (void)s; (void)ms; /* paso input */ }
+static uint64_t p_ticks_ns(void *self) { (void)self; return SDL_GetTicksNS(); }
+static void p_delay_ns(void *self, uint64_t ns) { (void)self; SDL_DelayPrecise(ns); }
+
+static const FwPlatformApi k_platform = {
+    p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
+    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns
+};
+
+/* ==== Render ============================================================== */
+static FwBool r_begin(void *self)   { (void)self; return FW_TRUE; }
+static void   r_present(void *self) { SDL_RenderPresent(S->renderer); }
+static void   r_clear(void *self, FwColor c) { draw_color(self, c); SDL_RenderClear(S->renderer); }
+
+static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
+{
+    SDL_RendererLogicalPresentation m = SDL_LOGICAL_PRESENTATION_LETTERBOX;
+    switch (mode) {
+    case FW_SCALE_STRETCH:  m = SDL_LOGICAL_PRESENTATION_STRETCH; break;
+    case FW_SCALE_INTEGER:  m = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE; break;
+    case FW_SCALE_OVERSCAN: m = SDL_LOGICAL_PRESENTATION_OVERSCAN; break;
+    default: break;
+    }
+    if (w <= 0 || h <= 0) { w = h = 0; m = SDL_LOGICAL_PRESENTATION_DISABLED; }
+    SDL_SetRenderLogicalPresentation(S->renderer, w, h, m);
+}
+
+static void r_blend(void *self, int32_t mode)
+{
+    SDL_BlendMode b = SDL_BLENDMODE_BLEND;
+    switch (mode) {
+    case FW_BLEND_NONE: b = SDL_BLENDMODE_NONE; break;
+    case FW_BLEND_ADD:  b = SDL_BLENDMODE_ADD; break;
+    case FW_BLEND_MUL:  b = SDL_BLENDMODE_MUL; break;
+    default: break;
+    }
+    SDL_SetRenderDrawBlendMode(S->renderer, b);
+}
+
+static void r_clip(void *self, int32_t x, int32_t y, int32_t w, int32_t h, FwBool on)
+{
+    SDL_Rect r = { x, y, w, h };
+    SDL_SetRenderClipRect(S->renderer, on ? &r : NULL);
+}
+
+/* float xy[2n] tiene el mismo layout que SDL_FPoint[n] */
+static void r_lines(void *self, const float *xy, int32_t n, FwColor c)
+{
+    draw_color(self, c);
+    SDL_RenderLines(S->renderer, (const SDL_FPoint *)xy, n);
+}
+static void r_points(void *self, const float *xy, int32_t n, FwColor c)
+{
+    draw_color(self, c);
+    SDL_RenderPoints(S->renderer, (const SDL_FPoint *)xy, n);
+}
+static void r_fill_rect(void *self, float x, float y, float w, float h, FwColor c)
+{
+    SDL_FRect r = { x, y, w, h };
+    draw_color(self, c);
+    SDL_RenderFillRect(S->renderer, &r);
+}
+
+static void r_triangles(void *self, const float *xy, int32_t n, FwColor c)
+{
+    enum { BATCH = 3 * 128 };
+    SDL_Vertex v[BATCH];
+    SDL_FColor fc = fcolor(c);
+    while (n > 0) {
+        int32_t k = n > BATCH ? BATCH : n - n % 3;
+        if (k <= 0) break;
+        for (int32_t i = 0; i < k; i++) {
+            v[i].position.x = xy[2 * i];
+            v[i].position.y = xy[2 * i + 1];
+            v[i].color = fc;
+            v[i].tex_coord.x = v[i].tex_coord.y = 0.0f;
+        }
+        SDL_RenderGeometry(S->renderer, NULL, v, k, NULL, 0);
+        xy += 2 * k;
+        n -= k;
+    }
+}
+
+/* Texturas: por ahora solo BMP con SDL puro; el paso de texturas suma SDL3_image. */
+static void *r_tex_load(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
+{
+    SDL_Surface *s = SDL_LoadBMP_IO(SDL_IOFromConstMem(data, (size_t)size), true);
+    if (!s) { sdl_fail("No se pudo leer la imagen"); return NULL; }
+    SDL_Texture *t = SDL_CreateTextureFromSurface(S->renderer, s);
+    SDL_DestroySurface(s);
+    if (!t) { sdl_fail("No se pudo crear la textura"); return NULL; }
+    float fw_, fh_;
+    SDL_GetTextureSize(t, &fw_, &fh_);
+    *w = (int32_t)fw_; *h = (int32_t)fh_;
+    return t;
+}
+static void *r_tex_create(void *self, int32_t w, int32_t h)
+{
+    SDL_Texture *t = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    if (!t) sdl_fail("No se pudo crear la textura");
+    else SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+    return t;
+}
+static void r_tex_free(void *self, void *tex) { (void)self; SDL_DestroyTexture(tex); }
+static void r_tex_filter(void *self, void *tex, int32_t f)
+{
+    (void)self;
+    SDL_SetTextureScaleMode(tex, f == FW_FILTER_NEAREST ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+}
+static void r_tex_draw(void *self, void *tex, const float src[4], const float dst[4],
+                       float ox, float oy, float angle, int32_t flip, FwColor tint)
+{
+    SDL_FRect s = { src[0], src[1], src[2], src[3] };
+    SDL_FRect d = { dst[0], dst[1], dst[2], dst[3] };
+    SDL_FPoint center = { ox, oy };
+    int f = SDL_FLIP_NONE;
+    if (flip & FW_FLIP_H) f |= SDL_FLIP_HORIZONTAL;
+    if (flip & FW_FLIP_V) f |= SDL_FLIP_VERTICAL;
+    SDL_SetTextureColorMod(tex, (Uint8)(tint >> 24), (Uint8)(tint >> 16), (Uint8)(tint >> 8));
+    SDL_SetTextureAlphaMod(tex, (Uint8)tint);
+    SDL_RenderTextureRotated(S->renderer, tex, &s, &d, angle, &center, (SDL_FlipMode)f);
+}
+static void r_target(void *self, void *tex) { SDL_SetRenderTarget(S->renderer, tex); }
+
+static void r_debug_text(void *self, const char *t, float x, float y, FwColor c)
+{
+    draw_color(self, c);
+    SDL_RenderDebugText(S->renderer, x, y, t);
+}
+
+static void r_output_size(void *self, int32_t *w, int32_t *h)
+{
+    int iw = 0, ih = 0;
+    SDL_GetCurrentRenderOutputSize(S->renderer, &iw, &ih);
+    *w = iw; *h = ih;
+}
+
+static FwBool r_screenshot(void *self, const char *path)
+{
+    SDL_Surface *s = SDL_RenderReadPixels(S->renderer, NULL);
+    if (!s) { sdl_fail("fw_save_screenshot"); return FW_FALSE; }
+    bool ok = SDL_SaveBMP(s, path);
+    SDL_DestroySurface(s);
+    if (!ok) { sdl_fail("fw_save_screenshot"); return FW_FALSE; }
+    return FW_TRUE;
+}
+
+static const FwRenderApi k_render = {
+    r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
+    r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
+    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
+};
+
+/* ==== Fabrica ============================================================= */
+static void sdl3_destroy(FwBackend *b)
+{
+    if (!b) return;
+    free(b->self);
+    free(b);
+}
+
+FwBackend *fw_backend_sdl3_create(void)
+{
+    FwBackend *b = calloc(1, sizeof *b);
+    SdlState  *s = calloc(1, sizeof *s);
+    if (!b || !s) {
+        free(b); free(s);
+        fw__set_error("backend sdl3: sin memoria");
+        return NULL;
+    }
+    b->name = "sdl3";
+    b->destroy = sdl3_destroy;
+    b->self = s;
+    b->platform = &k_platform;
+    b->render = &k_render;
+    b->audio = NULL;   /* paso de audio (SDL3_mixer) */
+    b->font = NULL;    /* paso de texto (SDL3_ttf)   */
+    return b;
+}
