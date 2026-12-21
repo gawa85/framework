@@ -17,7 +17,7 @@ nine-slice, sobre un "mundo" con pasto y un cofre.
 Novedades: fw_ui_window_begin, fw_ui_list, fw_ui_scroll_begin/end,
 fw_ui_scroll_to_bottom, fw_ui_paragraph, fw_ui_image, fw_ui_button_image,
 fw_ui_tooltip, fw_tooltip, fw_ui_set_image, fw_draw_nine_slice,
-fw_draw_text_wrapped.
+fw_draw_text_wrapped, fw_text_wrap_height.
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "bindings", "python"))
@@ -57,6 +57,9 @@ TIENDA = [
 
 COFRE_X, COFRE_Y = 300, 160
 COFRE_ANCHO, COFRE_ALTO = 40, 26
+CARTEL_ANCHO = 150        # cartel de madera arriba del cofre, en pixeles
+CARTEL_BORDE = 10         # de la madera al texto: mas que el marco de 8
+CARTEL = "Cofre de la aldea. Dicen que la llave esta en el fondo del pozo."
 
 marco = 0                 # madera para paneles y botones
 iconos = 0                # los objetos de la tienda
@@ -71,6 +74,7 @@ marco_puesto = False      # lo que tiene puesto la interfaz
 mision = 0                # la elegida en la lista (-1 ninguna)
 oro = ORO_INICIAL
 aceptadas = 0
+ultima_compra = -1        # producto de la tienda (-1 ninguno)
 volumen = 0.7
 
 
@@ -94,6 +98,18 @@ def aplicar_aspecto():
     fw_ui_set_image(FW_UI_IMAGE_HOVER, imagen, 40, 0, 16, 16, 4)
 
 
+def dibujar_cartel():
+    """Cartel de madera arriba del cofre: fw_draw_nine_slice estira la madera sin
+    deformar las esquinas y fw_draw_text_wrapped corta el texto en renglones."""
+    ancho_texto = CARTEL_ANCHO - 2 * CARTEL_BORDE
+    alto = fw_text_wrap_height(FW_NONE, CARTEL, ancho_texto) + 2 * CARTEL_BORDE
+    x = COFRE_X + COFRE_ANCHO / 2 - CARTEL_ANCHO / 2
+    y = COFRE_Y - alto - 6
+    fw_draw_nine_slice(marco, 0, 0, 24, 24, 8, x, y, CARTEL_ANCHO, alto, FW_WHITE)
+    fw_draw_text_wrapped(FW_NONE, CARTEL, x + CARTEL_BORDE, y + CARTEL_BORDE, ancho_texto,
+                         FW_ALIGN_CENTER, FW_WHITE)
+
+
 def dibujar_mundo():
     """El "mundo": pasto y un cofre con cartel propio."""
     fw_clear(fw_rgb(64, 92, 60))
@@ -103,6 +119,7 @@ def dibujar_mundo():
         fw_fill_circle(x, y, 3, fw_rgb(74, 104, 66))
     fw_fill_rect(COFRE_X, COFRE_Y, COFRE_ANCHO, COFRE_ALTO, fw_rgb(120, 80, 40))
     fw_fill_rect(COFRE_X, COFRE_Y + 8, COFRE_ANCHO, 4, fw_rgb(220, 180, 70))
+    dibujar_cartel()
 
     # el cartel solo si el mouse no esta sobre una ventana
     sobre_cofre = fw_point_in_rect(fw_mouse_x(), fw_mouse_y(),
@@ -131,16 +148,19 @@ def ventana_misiones():
 
 
 def comprar(nombre, precio):
+    """Verdadero si alcanzo el oro."""
     global oro
-    if oro >= precio:
+    alcanza = oro >= precio
+    if alcanza:
         oro -= precio
         anotar(f"Compraste: {nombre}.")
     else:
         anotar(f"No alcanza el oro para {nombre}.")
+    return alcanza
 
 
 def ventana_tienda():
-    global ver_tienda
+    global ver_tienda, ultima_compra
     if not ver_tienda:
         return
     if not fw_ui_window_begin("Tienda", 410, 10, 220):
@@ -152,11 +172,19 @@ def ventana_tienda():
     for i, (nombre, hoja_x, columnas, filas, precio) in enumerate(TIENDA):
         ancho = columnas * CASILLA
         alto = filas * CASILLA
-        if fw_ui_button_image(iconos, hoja_x, 0, ancho, alto, nombre):
-            comprar(nombre, precio)
+        apretado = fw_ui_button_image(iconos, hoja_x, 0, ancho, alto, nombre)
+        if apretado and comprar(nombre, precio):
+            ultima_compra = i
         fw_ui_tooltip(f"{nombre}\nPrecio: {precio} de oro")
         if i == 1:
             fw_ui_columns(2)                  # la segunda fila
+
+    # fw_ui_image: una imagen suelta, sin boton (alto 24, el ancho proporcional)
+    if ultima_compra >= 0:
+        nombre, hoja_x, columnas, filas, precio = TIENDA[ultima_compra]
+        fw_ui_columns(2)
+        fw_ui_label("Ultima compra:")
+        fw_ui_image(iconos, hoja_x, 0, columnas * CASILLA, filas * CASILLA, 0, 24)
     fw_ui_end()
 
 

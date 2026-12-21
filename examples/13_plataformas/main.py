@@ -13,7 +13,7 @@ Capas: "fondo" (decoracion), "suelo" (solido), "plataformas" (se suben
 desde abajo); objetos: "inicio", monedas (tipo "moneda") y "meta".
 
 Novedades: fw_tilemap_* (Tiled), fw_body_* (gravedad, choques, plataformas),
-fw_camera_set_bounds, fondo con paralaje y fw_tween para el cartel final.
+fw_camera_set_bounds, fondo con paralaje y fw_tween_* para el cartel final.
 """
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "bindings", "python"))

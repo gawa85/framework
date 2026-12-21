@@ -35,6 +35,9 @@ LADO = 7              # de una unidad, en pixeles
 VEL_UNIDAD = 55       # de una unidad en pradera, pixeles por segundo
 CUARTEL = 3           # lado del cuartel, en casillas
 VEL_CAMARA = 300      # pixeles por segundo
+INICIO_X = 560        # centro de la formacion inicial, en pixeles
+INICIO_Y = 440
+SEPARACION = 11       # entre unidades de la formacion, en pixeles
 
 mapa = 0
 orden = []                    # un FwFlow por orden
@@ -71,17 +74,13 @@ def crear_mapa():
 
 
 def crear_unidades():
-    """Unidades al azar en la pradera, cerca del centro del mapa."""
-    creadas = 0
-    while creadas < UNIDADES:
-        x = fw_random_float(560, 720)
-        y = fw_random_float(330, 470)
-        centro_pisable = es_pisable(x + LADO / 2, y + LADO / 2)
-        en_pradera = fw_grid_is(mapa, int(x / CASILLA), int(y / CASILLA), ".")
-        if centro_pisable and en_pradera:
-            unidad = fw_entity_create(x, y, LADO, LADO)
-            fw_entity_add_tag(unidad, "unidad")
-            creadas += 1
+    """Las unidades arrancan en formacion, en una pradera cerca del centro del
+    mapa: fw_formation_x/y dan el centro del lugar numero i de un cuadrado."""
+    for i in range(UNIDADES):
+        centro_x = fw_formation_x(i, UNIDADES, INICIO_X, SEPARACION)
+        centro_y = fw_formation_y(i, UNIDADES, INICIO_Y, SEPARACION)
+        unidad = fw_entity_create(centro_x - LADO / 2, centro_y - LADO / 2, LADO, LADO)
+        fw_entity_add_tag(unidad, "unidad")
 
 
 def orden_libre():

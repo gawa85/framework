@@ -13,8 +13,9 @@
   El mapa tambien trae propiedades propias: su titulo y la velocidad del
   objeto "inicio". El dash hace temblar la camara, que tiene zona muerta.
 
-  Novedades: FW_TILE_*, fw_tilemap_*_property, fw_parse_number,
-  fw_body_set_climbing, fw_body_on_ladder, fw_body_dash, fw_body_on_slope,
+  Novedades: FW_TILE_*, fw_tilemap_tile_shape, fw_tilemap_get_at,
+  fw_tilemap_*_property, fw_parse_number, fw_body_set_climbing, fw_body_on_ladder,
+  fw_body_dash, fw_body_on_slope,
   fw_camera_set_deadzone, fw_camera_shake. }
 program PlataformasExtra;
 
@@ -95,8 +96,27 @@ begin
 end;
 
 { Arriba: el titulo del mapa (propiedad propia) y lo que esta haciendo el jugador }
+{ Nombre de cada forma de tile (FW_TILE_*): las pone Tiled con la
+  propiedad "shape" del tileset, o el codigo con fw_tilemap_set_tile_shape. }
+function NombreDeForma(forma: LongInt): String;
+begin
+  case forma of
+    FW_TILE_SOLID:  Result := 'solido';
+    FW_TILE_ONEWAY: Result := 'plataforma';
+    FW_TILE_SLOPE_UP, FW_TILE_SLOPE_DOWN,
+    FW_TILE_SLOPE_UP_LOW, FW_TILE_SLOPE_UP_HIGH,
+    FW_TILE_SLOPE_DOWN_HIGH, FW_TILE_SLOPE_DOWN_LOW: Result := 'rampa';
+    FW_TILE_LADDER: Result := 'escalera';
+    FW_TILE_EMPTY:  Result := 'vacio';
+  else
+    Result := 'piso';         { FW_TILE_NORMAL }
+  end;
+end;
+
 procedure DibujarInterfaz;
-var rampa, escalera, dash, estado: String;
+var rampa, escalera, dash, estado, debajo: String;
+    piesX, piesY: Single;
+    tile: LongInt;
 begin
   fw_draw_debug_text(fw_tilemap_property(mapa, 'titulo'), 4, 4, FW_WHITE);
 
@@ -114,6 +134,15 @@ begin
 
   estado := rampa + escalera + dash;
   fw_draw_debug_text(estado, 4, 14, FW_YELLOW);
+
+  { el tile que esta justo debajo de los pies }
+  piesX := fw_body_x(jugador) + ANCHO / 2;
+  piesY := fw_body_y(jugador) + ALTO + 1;
+  tile := fw_tilemap_get_at(mapa, 0, piesX, piesY);
+  debajo := 'debajo: aire';
+  if tile <> 0 then
+    debajo := 'debajo: ' + NombreDeForma(fw_tilemap_tile_shape(mapa, tile));
+  fw_draw_debug_text(debajo, 4, 24, FW_GRAY);
 end;
 
 begin

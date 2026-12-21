@@ -275,7 +275,8 @@ end;
 
 procedure EscenaPausa;
 begin
-  DibujarJuego;                         { el juego de abajo, quieto }
+  if fw_scene_below() = JUEGO then      { la escena que quedo abajo de la pausa }
+    DibujarJuego;                       { congelada: fw_set_time_scale(0) }
   fw_fill_rect(0, 0, ANCHO, ALTO, fw_rgba(0, 0, 0, 150));
   fw_draw_text_aligned(titulo, 'PAUSA', 160, 60, FW_ALIGN_CENTER, FW_WHITE);
   fw_draw_text_aligned(letra, 'P: seguir   Q: salir al menu', 160, 105, FW_ALIGN_CENTER, FW_GRAY);

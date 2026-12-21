@@ -18,7 +18,7 @@
  * Novedades: fw_ui_window_begin, fw_ui_list, fw_ui_scroll_begin/end,
  * fw_ui_scroll_to_bottom, fw_ui_paragraph, fw_ui_image, fw_ui_button_image,
  * fw_ui_tooltip, fw_tooltip, fw_ui_set_image, fw_draw_nine_slice,
- * fw_draw_text_wrapped.
+ * fw_draw_text_wrapped, fw_text_wrap_height.
  */
 #include <fw/fw.h>
 #include <stdbool.h>
@@ -70,6 +70,10 @@ static const Producto TIENDA[PRODUCTOS] = {
 #define COFRE_Y     160
 #define COFRE_ANCHO 40
 #define COFRE_ALTO  26
+#define CARTEL_ANCHO 150   /* cartel de madera arriba del cofre, en pixeles */
+#define CARTEL_BORDE 10    /* de la madera al texto: mas que el marco de 8 */
+
+static const char *CARTEL = "Cofre de la aldea. Dicen que la llave esta en el fondo del pozo.";
 
 static FwTexture marco;                              /* madera para paneles y botones */
 static FwTexture iconos;                             /* los objetos de la tienda */
@@ -85,6 +89,7 @@ static bool      marco_puesto = false;               /* lo que tiene puesto la i
 static int       mision = 0;                         /* la elegida en la lista (-1 ninguna) */
 static int       oro = ORO_INICIAL;
 static int       aceptadas = 0;
+static int       ultima_compra = -1;                 /* producto de la tienda (-1 ninguno) */
 static float     volumen = 0.7f;
 
 static void anotar(const char *texto)
@@ -110,6 +115,19 @@ static void aplicar_aspecto(void)
     fw_ui_set_image(FW_UI_IMAGE_HOVER, imagen, 40, 0, 16, 16, 4);
 }
 
+/* Cartel de madera arriba del cofre: fw_draw_nine_slice estira la madera sin
+ * deformar las esquinas y fw_draw_text_wrapped corta el texto en renglones. */
+static void dibujar_cartel(void)
+{
+    float ancho_texto = CARTEL_ANCHO - 2 * CARTEL_BORDE;
+    float alto = fw_text_wrap_height(FW_NONE, CARTEL, ancho_texto) + 2 * CARTEL_BORDE;
+    float x = COFRE_X + COFRE_ANCHO / 2 - CARTEL_ANCHO / 2;
+    float y = COFRE_Y - alto - 6;
+    fw_draw_nine_slice(marco, 0, 0, 24, 24, 8, x, y, CARTEL_ANCHO, alto, FW_WHITE);
+    fw_draw_text_wrapped(FW_NONE, CARTEL, x + CARTEL_BORDE, y + CARTEL_BORDE, ancho_texto,
+                         FW_ALIGN_CENTER, FW_WHITE);
+}
+
 /* El "mundo": pasto y un cofre con cartel propio */
 static void dibujar_mundo(void)
 {
@@ -121,6 +139,7 @@ static void dibujar_mundo(void)
     }
     fw_fill_rect(COFRE_X, COFRE_Y, COFRE_ANCHO, COFRE_ALTO, fw_rgb(120, 80, 40));
     fw_fill_rect(COFRE_X, COFRE_Y + 8, COFRE_ANCHO, 4, fw_rgb(220, 180, 70));
+    dibujar_cartel();
 
     /* el cartel solo si el mouse no esta sobre una ventana */
     bool sobre_cofre = fw_point_in_rect(fw_mouse_x(), fw_mouse_y(),
@@ -152,16 +171,19 @@ static void ventana_misiones(void)
     fw_ui_end();
 }
 
-static void comprar(const Producto *producto)
+/* Verdadero si alcanzo el oro */
+static bool comprar(const Producto *producto)
 {
     char texto[96];
-    if (oro >= producto->precio) {
+    bool alcanza = oro >= producto->precio;
+    if (alcanza) {
         oro -= producto->precio;
         snprintf(texto, sizeof texto, "Compraste: %s.", producto->nombre);
     } else {
         snprintf(texto, sizeof texto, "No alcanza el oro para %s.", producto->nombre);
     }
     anotar(texto);
+    return alcanza;
 }
 
 static void ventana_tienda(void)
@@ -181,12 +203,24 @@ static void ventana_tienda(void)
         const Producto *producto = &TIENDA[i];
         float ancho = (float)(producto->columnas * CASILLA);
         float alto = (float)(producto->filas * CASILLA);
-        if (fw_ui_button_image(iconos, (float)producto->hoja_x, 0, ancho, alto, producto->nombre))
-            comprar(producto);
+        bool apretado = fw_ui_button_image(iconos, (float)producto->hoja_x, 0, ancho, alto,
+                                           producto->nombre);
+        if (apretado && comprar(producto))
+            ultima_compra = i;
         snprintf(texto, sizeof texto, "%s\nPrecio: %d de oro", producto->nombre, producto->precio);
         fw_ui_tooltip(texto);
         if (i == 1)
             fw_ui_columns(2);                    /* la segunda fila */
+    }
+
+    /* fw_ui_image: una imagen suelta, sin boton (alto 24, el ancho proporcional) */
+    if (ultima_compra >= 0) {
+        const Producto *producto = &TIENDA[ultima_compra];
+        float ancho = (float)(producto->columnas * CASILLA);
+        float alto = (float)(producto->filas * CASILLA);
+        fw_ui_columns(2);
+        fw_ui_label("Ultima compra:");
+        fw_ui_image(iconos, (float)producto->hoja_x, 0, ancho, alto, 0, 24);
     }
     fw_ui_end();
 }

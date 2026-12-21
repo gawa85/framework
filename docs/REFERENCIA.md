@@ -255,7 +255,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `void fw_draw_texture(FwTexture tex, float x, float y)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_texture_ex(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float dst_x, float dst_y, float dst_w, float dst_h, float origin_x, float origin_y, float rotation_deg, int32_t flip, FwColor tint)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float x, float y, int32_t flip)` · [ej. 05](../examples/05_sprites)
-- `void fw_draw_nine_slice(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border, float x, float y, float w, float h, FwColor tint)`
+- `void fw_draw_nine_slice(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border, float x, float y, float w, float h, FwColor tint)` · [ej. 27](../examples/27_interfaz_completa)
 
 **Render targets: dibujar dentro de una textura**
 
@@ -537,8 +537,8 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `FW_ALIGN_CENTER = 1`
 - `FW_ALIGN_RIGHT = 2`
 - `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
-- `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)`
-- `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)`
+- `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)` · [ej. 27](../examples/27_interfaz_completa)
+- `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)` · [ej. 27](../examples/27_interfaz_completa)
 - `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado)
 
 
@@ -955,7 +955,7 @@ Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
 - `void fw_tilemap_layer_set_visible(FwTilemap map, int32_t layer, FwBool visible)`
 - `int32_t fw_tilemap_get(FwTilemap map, int32_t layer, int32_t col, int32_t row)` · [ej. 14](../examples/14_isometrico_tiled)
 - `void fw_tilemap_set(FwTilemap map, int32_t layer, int32_t col, int32_t row, int32_t gid)`
-- `int32_t fw_tilemap_get_at(FwTilemap map, int32_t layer, float world_x, float world_y)`
+- `int32_t fw_tilemap_get_at(FwTilemap map, int32_t layer, float world_x, float world_y)` · [ej. 28](../examples/28_plataformas_extra)
 - `FwGrid fw_tilemap_layer_to_grid(FwTilemap map, int32_t layer)` · [ej. 14](../examples/14_isometrico_tiled)
 - `int32_t fw_tilemap_object_count(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
 - `int32_t fw_tilemap_object_find(FwTilemap map, const char *name)` — -1 si no esta · [ej. 13](../examples/13_plataformas)
@@ -984,7 +984,7 @@ Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
 - `FW_TILE_LADDER = 9`
 - `FW_TILE_EMPTY = 10`
 - `void fw_tilemap_set_tile_shape(FwTilemap map, int32_t gid, int32_t shape)`
-- `int32_t fw_tilemap_tile_shape(FwTilemap map, int32_t gid)`
+- `int32_t fw_tilemap_tile_shape(FwTilemap map, int32_t gid)` · [ej. 28](../examples/28_plataformas_extra)
 
 
 ---
@@ -1221,7 +1221,7 @@ fw_debug_set_enabled(FW_TRUE); // prenderlo desde el codigo
 ```
 
 - `void fw_debug_set_enabled(FwBool enabled)`
-- `FwBool fw_debug_is_enabled(void)`
+- `FwBool fw_debug_is_enabled(void)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_debug_set_key(int32_t key)`
 
 
@@ -1282,7 +1282,7 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `int32_t fw_ui_choice(const char *text, int32_t index, const char *options)` — "A|B|C" · [ej. 17](../examples/17_interfaz)
 - `const char *fw_ui_text(const char *label, const char *value, int32_t max_chars)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_paragraph(const char *text)` · [ej. 27](../examples/27_interfaz_completa)
-- `void fw_ui_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float w, float h)`
+- `void fw_ui_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float w, float h)` · [ej. 27](../examples/27_interfaz_completa)
 - `FwBool fw_ui_button_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, const char *text)` · [ej. 27](../examples/27_interfaz_completa)
 - `int32_t fw_ui_list(int32_t selected, const char *items, int32_t rows)` · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_tooltip(const char *text)` — del ultimo control, con demora · [ej. 27](../examples/27_interfaz_completa)
@@ -1577,8 +1577,8 @@ entidades: pisa el resultado del ultimo fw_entity_query_*.
 - `void fw_select_set_group_keys(FwBool enabled)` — Ctrl+1..9 / 1..9 (si)
 - `void fw_select_group_save(int32_t group)` — 1..9
 - `int32_t fw_select_group_load(int32_t group)` — cuantas eligio
-- `float fw_formation_x(int32_t index, int32_t count, float x, float spacing)`
-- `float fw_formation_y(int32_t index, int32_t count, float y, float spacing)`
+- `float fw_formation_x(int32_t index, int32_t count, float x, float spacing)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_formation_y(int32_t index, int32_t count, float y, float spacing)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 
 ---

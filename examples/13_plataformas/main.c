@@ -14,7 +14,7 @@
  * desde abajo); objetos: "inicio", monedas (tipo "moneda") y "meta".
  *
  * Novedades: fw_tilemap_* (Tiled), fw_body_* (gravedad, choques, plataformas),
- * fw_camera_set_bounds, fondo con paralaje y fw_tween para el cartel final.
+ * fw_camera_set_bounds, fondo con paralaje y fw_tween_* para el cartel final.
  */
 #include <fw/fw.h>
 #include <math.h>
