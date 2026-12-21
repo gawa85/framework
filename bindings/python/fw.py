@@ -262,6 +262,12 @@ FW_DATA_OBJECT = 6
 FW_FOG_HIDDEN = 0
 FW_FOG_SEEN = 1
 FW_FOG_VISIBLE = 2
+# fw_inventory.h
+FW_INV_NOTHING = 0
+FW_INV_PICKED = 1
+FW_INV_PLACED = 2
+FW_INV_SWAPPED = 3
+FW_INV_REJECTED = 4
 
 # ---- Funciones ----
 # fw_core.h
@@ -1728,3 +1734,137 @@ def fw_light_draw(): return _lib.fw_light_draw()
 _lib.fw_light_level.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_light_level.restype = ctypes.c_float
 def fw_light_level(x, y): return _lib.fw_light_level(x, y)
+# fw_popup.h
+_lib.fw_popup_add.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_uint32]
+_lib.fw_popup_add.restype = None
+def fw_popup_add(x, y, text, color): return _lib.fw_popup_add(x, y, _s(text), color)
+_lib.fw_popup_add_ex.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_float]
+_lib.fw_popup_add_ex.restype = None
+def fw_popup_add_ex(x, y, text, color, scale): return _lib.fw_popup_add_ex(x, y, _s(text), color, scale)
+_lib.fw_popup_draw.argtypes = []
+_lib.fw_popup_draw.restype = None
+def fw_popup_draw(): return _lib.fw_popup_draw()
+_lib.fw_popup_clear.argtypes = []
+_lib.fw_popup_clear.restype = None
+def fw_popup_clear(): return _lib.fw_popup_clear()
+_lib.fw_popup_count.argtypes = []
+_lib.fw_popup_count.restype = ctypes.c_int32
+def fw_popup_count(): return _lib.fw_popup_count()
+_lib.fw_popup_set_font.argtypes = [ctypes.c_uint32]
+_lib.fw_popup_set_font.restype = None
+def fw_popup_set_font(font): return _lib.fw_popup_set_font(font)
+_lib.fw_popup_set_motion.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_popup_set_motion.restype = None
+def fw_popup_set_motion(duration, rise, spread, gravity): return _lib.fw_popup_set_motion(duration, rise, spread, gravity)
+# fw_inventory.h
+_lib.fw_item_set_size.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_item_set_size.restype = None
+def fw_item_set_size(item, cols, rows): return _lib.fw_item_set_size(item, cols, rows)
+_lib.fw_item_set_kind.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_item_set_kind.restype = None
+def fw_item_set_kind(item, kind): return _lib.fw_item_set_kind(item, kind)
+_lib.fw_item_cols.argtypes = [ctypes.c_int32]
+_lib.fw_item_cols.restype = ctypes.c_int32
+def fw_item_cols(item): return _lib.fw_item_cols(item)
+_lib.fw_item_rows.argtypes = [ctypes.c_int32]
+_lib.fw_item_rows.restype = ctypes.c_int32
+def fw_item_rows(item): return _lib.fw_item_rows(item)
+_lib.fw_item_kind.argtypes = [ctypes.c_int32]
+_lib.fw_item_kind.restype = ctypes.c_int32
+def fw_item_kind(item): return _lib.fw_item_kind(item)
+_lib.fw_inv_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_inv_create.restype = ctypes.c_uint32
+def fw_inv_create(cols, rows): return _lib.fw_inv_create(cols, rows)
+_lib.fw_inv_free.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_free.restype = None
+def fw_inv_free(inv): return _lib.fw_inv_free(inv)
+_lib.fw_inv_set_layout.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_inv_set_layout.restype = None
+def fw_inv_set_layout(inv, x, y, cell_size): return _lib.fw_inv_set_layout(inv, x, y, cell_size)
+_lib.fw_inv_set_single.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_set_single.restype = None
+def fw_inv_set_single(inv, single): return _lib.fw_inv_set_single(inv, single)
+_lib.fw_inv_set_accept.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_inv_set_accept.restype = None
+def fw_inv_set_accept(inv, kinds): return _lib.fw_inv_set_accept(inv, kinds)
+_lib.fw_inv_add.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_add.restype = ctypes.c_int32
+def fw_inv_add(inv, item): return _lib.fw_inv_add(inv, item)
+_lib.fw_inv_place.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_inv_place.restype = ctypes.c_int32
+def fw_inv_place(inv, item, col, row): return _lib.fw_inv_place(inv, item, col, row)
+_lib.fw_inv_can_place.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_inv_can_place.restype = ctypes.c_int32
+def fw_inv_can_place(inv, item, col, row): return _lib.fw_inv_can_place(inv, item, col, row)
+_lib.fw_inv_remove.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_remove.restype = ctypes.c_int32
+def fw_inv_remove(inv, item): return _lib.fw_inv_remove(inv, item)
+_lib.fw_inv_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_clear.restype = None
+def fw_inv_clear(inv): return _lib.fw_inv_clear(inv)
+_lib.fw_inv_contains.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_contains.restype = ctypes.c_int32
+def fw_inv_contains(inv, item): return _lib.fw_inv_contains(inv, item)
+_lib.fw_inv_item_at.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_inv_item_at.restype = ctypes.c_int32
+def fw_inv_item_at(inv, col, row): return _lib.fw_inv_item_at(inv, col, row)
+_lib.fw_inv_count.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_count.restype = ctypes.c_int32
+def fw_inv_count(inv): return _lib.fw_inv_count(inv)
+_lib.fw_inv_item.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item.restype = ctypes.c_int32
+def fw_inv_item(inv, index): return _lib.fw_inv_item(inv, index)
+_lib.fw_inv_item_col.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_col.restype = ctypes.c_int32
+def fw_inv_item_col(inv, item): return _lib.fw_inv_item_col(inv, item)
+_lib.fw_inv_item_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_row.restype = ctypes.c_int32
+def fw_inv_item_row(inv, item): return _lib.fw_inv_item_row(inv, item)
+_lib.fw_inv_item_x.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_x.restype = ctypes.c_float
+def fw_inv_item_x(inv, item): return _lib.fw_inv_item_x(inv, item)
+_lib.fw_inv_item_y.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_y.restype = ctypes.c_float
+def fw_inv_item_y(inv, item): return _lib.fw_inv_item_y(inv, item)
+_lib.fw_inv_item_w.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_w.restype = ctypes.c_float
+def fw_inv_item_w(inv, item): return _lib.fw_inv_item_w(inv, item)
+_lib.fw_inv_item_h.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_inv_item_h.restype = ctypes.c_float
+def fw_inv_item_h(inv, item): return _lib.fw_inv_item_h(inv, item)
+_lib.fw_inv_update.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_update.restype = ctypes.c_int32
+def fw_inv_update(inv): return _lib.fw_inv_update(inv)
+_lib.fw_inv_is_hovered.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_is_hovered.restype = ctypes.c_int32
+def fw_inv_is_hovered(inv): return _lib.fw_inv_is_hovered(inv)
+_lib.fw_inv_hovered_item.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_hovered_item.restype = ctypes.c_int32
+def fw_inv_hovered_item(inv): return _lib.fw_inv_hovered_item(inv)
+_lib.fw_inv_drop_result.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_drop_result.restype = ctypes.c_int32
+def fw_inv_drop_result(inv): return _lib.fw_inv_drop_result(inv)
+_lib.fw_inv_held.argtypes = []
+_lib.fw_inv_held.restype = ctypes.c_int32
+def fw_inv_held(): return _lib.fw_inv_held()
+_lib.fw_inv_held_x.argtypes = []
+_lib.fw_inv_held_x.restype = ctypes.c_float
+def fw_inv_held_x(): return _lib.fw_inv_held_x()
+_lib.fw_inv_held_y.argtypes = []
+_lib.fw_inv_held_y.restype = ctypes.c_float
+def fw_inv_held_y(): return _lib.fw_inv_held_y()
+_lib.fw_inv_hold.argtypes = [ctypes.c_int32]
+_lib.fw_inv_hold.restype = None
+def fw_inv_hold(item): return _lib.fw_inv_hold(item)
+_lib.fw_inv_release.argtypes = []
+_lib.fw_inv_release.restype = ctypes.c_int32
+def fw_inv_release(): return _lib.fw_inv_release()
+_lib.fw_inv_return_held.argtypes = []
+_lib.fw_inv_return_held.restype = ctypes.c_int32
+def fw_inv_return_held(): return _lib.fw_inv_return_held()
+_lib.fw_inv_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_inv_draw.restype = None
+def fw_inv_draw(inv): return _lib.fw_inv_draw(inv)
+_lib.fw_inv_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_inv_set_colors.restype = None
+def fw_inv_set_colors(slot, item, ok, bad): return _lib.fw_inv_set_colors(slot, item, ok, bad)

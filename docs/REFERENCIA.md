@@ -56,6 +56,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
+- [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
+- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
 
 ---
 
@@ -197,7 +199,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 **Pantalla**
 
 - `void fw_set_clear_color(FwColor color)` — usado por fw_frame · [ej. 02](../examples/02_ventana_y_figuras)
-- `void fw_clear(FwColor color)` — limpia ya mismo
+- `void fw_clear(FwColor color)` — limpia ya mismo · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_set_blend_mode(int32_t mode)`
 - `FwBool fw_save_screenshot(const char *bmp_path)` — frame actual (antes de fw_frame)
 
@@ -1545,3 +1547,108 @@ fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
 - `void fw_light_add_occluder_grid(FwGrid grid, const char *chars)` · [ej. 24](../examples/24_luces_y_sombras)
 - `void fw_light_draw(void)` · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_light_level(float x, float y)` — 0 oscuro .. 1 pleno; luces de este frame · [ej. 24](../examples/24_luces_y_sombras)
+
+
+---
+
+## fw_popup.h - Textos que saltan: numeros de dano, "+10 oro", "Critico!".
+
+```c
+fw_popup_add(enemigo_x, enemigo_y - 20, "-37", FW_RED);   // en el mundo
+...
+// cada frame, despues de dibujar el mundo y con la camara puesta:
+fw_popup_draw();
+```
+
+Saltan para un costado al azar, caen con gravedad y se desvanecen. Van
+con borde oscuro para leerse sobre cualquier fondo. fw los mueve solo.
+
+- `void fw_popup_add(float x, float y, const char *text, FwColor color)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_add_ex(float x, float y, const char *text, FwColor color, float scale)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_draw(void)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_clear(void)`
+- `int32_t fw_popup_count(void)`
+- `void fw_popup_set_font(FwFont font)` — FW_NONE = letra de depuracion
+- `void fw_popup_set_motion(float duration, float rise, float spread, float gravity)`
+
+
+---
+
+## fw_inventory.h - Inventario por casillas, con arrastrar y soltar (estilo Diablo).
+
+Los OBJETOS son numeros tuyos (1..65535). Cada uno tiene tamano en
+casillas y un tipo (0..31) para filtrar donde entra:
+
+
+```c
+fw_item_set_size(ESPADA, 1, 3);  fw_item_set_kind(ESPADA, ARMA);
+
+FwInventory mochila = fw_inv_create(10, 4);
+fw_inv_set_layout(mochila, 20, 120, 18);      // en pantalla: x, y, lado de casilla
+fw_inv_add(mochila, ESPADA);                  // primer lugar libre
+
+FwInventory mano = fw_inv_create(1, 1);       // ranura de equipo:
+fw_inv_set_single(mano, FW_TRUE);             //   un objeto de cualquier tamano
+fw_inv_set_accept(mano, 1 << ARMA);           //   solo armas
+
+// cada frame (en coordenadas de pantalla, sin camara):
+fw_inv_update(mochila); fw_inv_update(mano);  // click: agarrar / soltar / cambiar
+fw_inv_draw(mochila);   fw_inv_draw(mano);    // casillas, objetos y donde caeria
+...dibujar los iconos en fw_inv_item_x/y/w/h...
+if (fw_inv_held()) dibujar_icono(fw_inv_held(), fw_inv_held_x(), fw_inv_held_y());
+```
+
+Lo que esta "en la mano" es uno solo y se puede llevar de un inventario a
+otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
+
+
+**Objetos**
+
+- `void fw_item_set_size(int32_t item, int32_t cols, int32_t rows)` — 1x1 si no · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_item_set_kind(int32_t item, int32_t kind)` — 0..31 · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_item_cols(int32_t item)`
+- `int32_t fw_item_rows(int32_t item)`
+- `int32_t fw_item_kind(int32_t item)`
+
+**Inventarios**
+
+- `FwInventory fw_inv_create(int32_t cols, int32_t rows)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_free(FwInventory inv)`
+- `void fw_inv_set_layout(FwInventory inv, float x, float y, float cell_size)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_single(FwInventory inv, FwBool single)` — casilla = un objeto · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_accept(FwInventory inv, uint32_t kinds)` — bits: 1 << tipo · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_add(FwInventory inv, int32_t item)` — primer lugar libre · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_place(FwInventory inv, int32_t item, int32_t col, int32_t row)`
+- `FwBool fw_inv_can_place(FwInventory inv, int32_t item, int32_t col, int32_t row)`
+- `FwBool fw_inv_remove(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_clear(FwInventory inv)`
+- `FwBool fw_inv_contains(FwInventory inv, int32_t item)`
+- `int32_t fw_inv_item_at(FwInventory inv, int32_t col, int32_t row)` — 0 = vacia
+- `int32_t fw_inv_count(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_item(FwInventory inv, int32_t index)` · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_item_col(FwInventory inv, int32_t item)`
+- `int32_t fw_inv_item_row(FwInventory inv, int32_t item)`
+- `float fw_inv_item_x(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_y(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_w(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_h(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+
+**Mouse: agarrar y soltar**
+
+- `FW_INV_NOTHING = 0`
+- `FW_INV_PICKED = 1` — agarro un objeto
+- `FW_INV_PLACED = 2` — solto el de la mano
+- `FW_INV_SWAPPED = 3` — solto y agarro el que estaba ahi
+- `FW_INV_REJECTED = 4` — no entra (lugar ocupado, tipo, borde)
+- `int32_t fw_inv_update(FwInventory inv)` — que paso con el click · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_is_hovered(FwInventory inv)`
+- `int32_t fw_inv_hovered_item(FwInventory inv)` — 0 = ninguno (tooltips) · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_drop_result(FwInventory inv)` — que pasaria al soltar aca
+- `int32_t fw_inv_held(void)` — 0 = mano vacia · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_held_x(void)` — donde dibujarlo · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_held_y(void)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_hold(int32_t item)` — agarrar del piso · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_release(void)` — tirarlo: lo saca de la mano · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`

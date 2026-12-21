@@ -36,5 +36,7 @@
 #include "fw_flow.h"
 #include "fw_select.h"
 #include "fw_light.h"
+#include "fw_popup.h"
+#include "fw_inventory.h"
 
 #endif /* FW_H */

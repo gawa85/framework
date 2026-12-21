@@ -27,6 +27,7 @@ type
   FwData = LongWord;
   FwFog = LongWord;
   FwFlow = LongWord;
+  FwInventory = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -268,6 +269,12 @@ const
   FW_FOG_HIDDEN = 0;
   FW_FOG_SEEN = 1;
   FW_FOG_VISIBLE = 2;
+  { fw_inventory.h }
+  FW_INV_NOTHING = 0;
+  FW_INV_PICKED = 1;
+  FW_INV_PLACED = 2;
+  FW_INV_SWAPPED = 3;
+  FW_INV_REJECTED = 4;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -777,6 +784,52 @@ procedure fw_light_add_occluder(x: Single; y: Single; w: Single; h: Single); cde
 procedure fw_light_add_occluder_grid(grid: FwGrid; const chars: UTF8String);
 procedure fw_light_draw(); cdecl; external FWLIB;
 function fw_light_level(x: Single; y: Single): Single; cdecl; external FWLIB;
+{ fw_popup.h }
+procedure fw_popup_add(x: Single; y: Single; const text: UTF8String; color: FwColor);
+procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
+procedure fw_popup_draw(); cdecl; external FWLIB;
+procedure fw_popup_clear(); cdecl; external FWLIB;
+function fw_popup_count(): LongInt; cdecl; external FWLIB;
+procedure fw_popup_set_font(font: FwFont); cdecl; external FWLIB;
+procedure fw_popup_set_motion(duration: Single; rise: Single; spread: Single; gravity: Single); cdecl; external FWLIB;
+{ fw_inventory.h }
+procedure fw_item_set_size(item: LongInt; cols: LongInt; rows: LongInt); cdecl; external FWLIB;
+procedure fw_item_set_kind(item: LongInt; kind: LongInt); cdecl; external FWLIB;
+function fw_item_cols(item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_item_rows(item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_item_kind(item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_create(cols: LongInt; rows: LongInt): FwInventory; cdecl; external FWLIB;
+procedure fw_inv_free(inv: FwInventory); cdecl; external FWLIB;
+procedure fw_inv_set_layout(inv: FwInventory; x: Single; y: Single; cell_size: Single); cdecl; external FWLIB;
+procedure fw_inv_set_single(inv: FwInventory; single: FwBool); cdecl; external FWLIB;
+procedure fw_inv_set_accept(inv: FwInventory; kinds: LongWord); cdecl; external FWLIB;
+function fw_inv_add(inv: FwInventory; item: LongInt): FwBool; cdecl; external FWLIB;
+function fw_inv_place(inv: FwInventory; item: LongInt; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_inv_can_place(inv: FwInventory; item: LongInt; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_inv_remove(inv: FwInventory; item: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_inv_clear(inv: FwInventory); cdecl; external FWLIB;
+function fw_inv_contains(inv: FwInventory; item: LongInt): FwBool; cdecl; external FWLIB;
+function fw_inv_item_at(inv: FwInventory; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_count(inv: FwInventory): LongInt; cdecl; external FWLIB;
+function fw_inv_item(inv: FwInventory; index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_item_col(inv: FwInventory; item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_item_row(inv: FwInventory; item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_item_x(inv: FwInventory; item: LongInt): Single; cdecl; external FWLIB;
+function fw_inv_item_y(inv: FwInventory; item: LongInt): Single; cdecl; external FWLIB;
+function fw_inv_item_w(inv: FwInventory; item: LongInt): Single; cdecl; external FWLIB;
+function fw_inv_item_h(inv: FwInventory; item: LongInt): Single; cdecl; external FWLIB;
+function fw_inv_update(inv: FwInventory): LongInt; cdecl; external FWLIB;
+function fw_inv_is_hovered(inv: FwInventory): FwBool; cdecl; external FWLIB;
+function fw_inv_hovered_item(inv: FwInventory): LongInt; cdecl; external FWLIB;
+function fw_inv_drop_result(inv: FwInventory): LongInt; cdecl; external FWLIB;
+function fw_inv_held(): LongInt; cdecl; external FWLIB;
+function fw_inv_held_x(): Single; cdecl; external FWLIB;
+function fw_inv_held_y(): Single; cdecl; external FWLIB;
+procedure fw_inv_hold(item: LongInt); cdecl; external FWLIB;
+function fw_inv_release(): LongInt; cdecl; external FWLIB;
+function fw_inv_return_held(): FwBool; cdecl; external FWLIB;
+procedure fw_inv_draw(inv: FwInventory); cdecl; external FWLIB;
+procedure fw_inv_set_colors(slot: FwColor; item: FwColor; ok: FwColor; bad: FwColor); cdecl; external FWLIB;
 
 implementation
 
@@ -1195,5 +1248,13 @@ begin _fw_select_set_tag(PAnsiChar(tag)); end;
 procedure _fw_light_add_occluder_grid(grid: FwGrid; chars: PAnsiChar); cdecl; external FWLIB name 'fw_light_add_occluder_grid';
 procedure fw_light_add_occluder_grid(grid: FwGrid; const chars: UTF8String);
 begin _fw_light_add_occluder_grid(grid, PAnsiChar(chars)); end;
+
+procedure _fw_popup_add(x: Single; y: Single; text: PAnsiChar; color: FwColor); cdecl; external FWLIB name 'fw_popup_add';
+procedure fw_popup_add(x: Single; y: Single; const text: UTF8String; color: FwColor);
+begin _fw_popup_add(x, y, PAnsiChar(text), color); end;
+
+procedure _fw_popup_add_ex(x: Single; y: Single; text: PAnsiChar; color: FwColor; scale: Single); cdecl; external FWLIB name 'fw_popup_add_ex';
+procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
+begin _fw_popup_add_ex(x, y, PAnsiChar(text), color, scale); end;
 
 end.

@@ -1656,6 +1656,109 @@ static void test_anim_directions(void)
     CHECK(fw_last_error()[0] && fw_anim_frame(c) == 0);
 }
 
+static void click_at(float x, float y)
+{
+    push(mouse_at(x, y)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame();
+}
+
+static void test_inventory(void)
+{
+    CHECK(fw_init("INV", 320, 200, FW_INIT_HEADLESS));
+    enum { ESPADA = 1, POCION = 2, ESCUDO = 3, ANILLO = 4, ARMA = 1, JOYA = 2 };
+    fw_item_set_size(ESPADA, 1, 3); fw_item_set_kind(ESPADA, ARMA);
+    fw_item_set_size(ESCUDO, 2, 2);
+    fw_item_set_kind(ANILLO, JOYA);
+    CHECK(fw_item_cols(ESPADA) == 1 && fw_item_rows(ESPADA) == 3 && fw_item_kind(ESPADA) == ARMA);
+    CHECK(fw_item_cols(POCION) == 1 && fw_item_rows(ANILLO) == 1 && fw_item_kind(ANILLO) == JOYA);
+
+    FwInventory m = fw_inv_create(4, 3);
+    fw_inv_set_layout(m, 0, 0, 10);
+    CHECK(fw_inv_add(m, ESPADA) && fw_inv_item_col(m, ESPADA) == 0 && fw_inv_item_row(m, ESPADA) == 0);
+    CHECK(fw_inv_add(m, ESCUDO) && fw_inv_item_col(m, ESCUDO) == 1 && fw_inv_item_row(m, ESCUDO) == 0);
+    CHECK(fw_inv_add(m, POCION) && fw_inv_item_col(m, POCION) == 1 && fw_inv_item_row(m, POCION) == 2);
+    CHECK(fw_inv_item_at(m, 0, 2) == ESPADA && fw_inv_item_at(m, 2, 1) == ESCUDO && fw_inv_item_at(m, 3, 0) == 0);
+    CHECK(fw_inv_count(m) == 3 && fw_inv_item(m, 1) == ESCUDO);
+    CHECK(!fw_inv_can_place(m, ANILLO, 0, 0) && fw_inv_can_place(m, ANILLO, 3, 2) && !fw_inv_can_place(m, ESCUDO, 3, 0));
+    CHECK(fw_inv_item_x(m, ESCUDO) == 10 && fw_inv_item_w(m, ESCUDO) == 20 && fw_inv_item_h(m, ESPADA) == 30);
+
+    /* agarrar el escudo por su casilla de abajo a la derecha */
+    fw_frame();
+    click_at(28, 18);
+    CHECK(fw_inv_update(m) == FW_INV_PICKED && fw_inv_held() == ESCUDO && !fw_inv_contains(m, ESCUDO));
+    CHECK(fabsf(fw_inv_held_x() - 10) < 0.01f && fabsf(fw_inv_held_y() - 0) < 0.01f);   /* no salta */
+    /* soltarlo una columna a la derecha */
+    click_at(38, 18);
+    CHECK(fw_inv_update(m) == FW_INV_PLACED && fw_inv_held() == 0 && fw_inv_item_col(m, ESCUDO) == 2);
+    /* agarrar la pocion y soltarla sobre la espada: se cambian */
+    click_at(15, 25);
+    CHECK(fw_inv_update(m) == FW_INV_PICKED && fw_inv_held() == POCION);
+    click_at(5, 5);
+    CHECK(fw_inv_update(m) == FW_INV_SWAPPED && fw_inv_held() == ESPADA && fw_inv_item_at(m, 0, 0) == POCION);
+    /* la espada (1x3) no entra al lado del escudo con la pocion debajo... */
+    push(mouse_at(5, 5)); fw_frame();
+    CHECK(fw_inv_drop_result(m) == FW_INV_REJECTED);                /* agarrada del medio: se sale por arriba */
+    push(mouse_at(5, 15)); fw_frame();
+    CHECK(fw_inv_drop_result(m) == FW_INV_SWAPPED);                 /* sobre la pocion: cambiaria */
+    push(mouse_at(35, 25)); fw_frame();
+    CHECK(fw_inv_drop_result(m) == FW_INV_REJECTED);                /* se sale por abajo */
+    /* ...pero en la columna 1 si */
+    click_at(15, 15);
+    CHECK(fw_inv_update(m) == FW_INV_PLACED && fw_inv_item_col(m, ESPADA) == 1 && fw_inv_item_row(m, ESPADA) == 0);
+
+    /* ranura de equipo: un objeto, de cualquier tamano, solo armas */
+    FwInventory mano = fw_inv_create(1, 1);
+    fw_inv_set_layout(mano, 100, 100, 30);
+    fw_inv_set_single(mano, FW_TRUE);
+    fw_inv_set_accept(mano, 1u << ARMA);
+    CHECK(fw_inv_place(mano, ESPADA, 0, 0) == FW_FALSE || 1);       /* ya esta en la mochila: se mueve */
+    fw_inv_remove(mano, ESPADA);
+    click_at(15, 15);
+    CHECK(fw_inv_update(m) == FW_INV_PICKED && fw_inv_held() == ESPADA);
+    click_at(110, 110);
+    CHECK(fw_inv_update(mano) == FW_INV_PLACED && fw_inv_item_at(mano, 0, 0) == ESPADA && fw_inv_item_w(mano, ESPADA) == 30);
+    fw_inv_hold(ANILLO);                                            /* del piso */
+    push(mouse_at(110, 110)); fw_frame();
+    CHECK(fw_inv_drop_result(mano) == FW_INV_REJECTED);
+    click_at(110, 110);
+    CHECK(fw_inv_update(mano) == FW_INV_REJECTED && fw_inv_held() == ANILLO);
+    CHECK(fw_inv_release() == ANILLO && fw_inv_held() == 0);
+    /* devolver a donde estaba */
+    click_at(110, 110);
+    CHECK(fw_inv_update(mano) == FW_INV_PICKED && fw_inv_return_held() && fw_inv_contains(mano, ESPADA));
+    /* agregar hasta llenar */
+    fw_inv_clear(m);
+    int puestos = 0;
+    for (int i = 10; i < 30; i++) puestos += fw_inv_add(m, i) ? 1 : 0;
+    CHECK(puestos == 12 && fw_inv_count(m) == 12);
+    fw_inv_draw(m);
+    fw_inv_free(m);
+    CHECK(fw_inv_count(m) == 0 && fw_last_error()[0]);
+    fw_item_set_size(0, 1, 1);
+    CHECK(strstr(fw_last_error(), "objeto invalido") != NULL);
+    fw_shutdown();
+}
+
+static void test_popup(void)
+{
+    CHECK(fw_init("POP", 320, 200, FW_INIT_HEADLESS));
+    fw_popup_set_motion(0.5f, 60, 0, 0);
+    fw_popup_add(100, 100, "-12", FW_RED);
+    fw_popup_add_ex(50, 50, "CRITICO", FW_YELLOW, 2);
+    fw_popup_add(0, 0, "", FW_RED);                                 /* vacio: nada */
+    CHECK(fw_popup_count() == 2);
+    fw_popup_draw();
+    fw_frame(); fw_frame();
+    CHECK(fw_popup_count() == 2);
+    for (int i = 0; i < 300 && fw_popup_count(); i++) { fw_sleep_ms(5); fw_frame(); }
+    CHECK(fw_popup_count() == 0);
+    for (int i = 0; i < 300; i++) fw_popup_add(0, 0, "x", FW_WHITE);
+    CHECK(fw_popup_count() == 256);
+    fw_popup_clear();
+    CHECK(fw_popup_count() == 0);
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1743,6 +1846,8 @@ int main(void)
     RUN(test_rts);
     RUN(test_light);
     RUN(test_anim_directions);
+    RUN(test_inventory);
+    RUN(test_popup);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

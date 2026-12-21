@@ -1,0 +1,83 @@
+/*
+ * fw_inventory.h - Inventario por casillas, con arrastrar y soltar (estilo Diablo).
+ *
+ * Los OBJETOS son numeros tuyos (1..65535). Cada uno tiene tamano en
+ * casillas y un tipo (0..31) para filtrar donde entra:
+ *
+ *   fw_item_set_size(ESPADA, 1, 3);  fw_item_set_kind(ESPADA, ARMA);
+ *
+ *   FwInventory mochila = fw_inv_create(10, 4);
+ *   fw_inv_set_layout(mochila, 20, 120, 18);      // en pantalla: x, y, lado de casilla
+ *   fw_inv_add(mochila, ESPADA);                  // primer lugar libre
+ *
+ *   FwInventory mano = fw_inv_create(1, 1);       // ranura de equipo:
+ *   fw_inv_set_single(mano, FW_TRUE);             //   un objeto de cualquier tamano
+ *   fw_inv_set_accept(mano, 1 << ARMA);           //   solo armas
+ *
+ *   // cada frame (en coordenadas de pantalla, sin camara):
+ *   fw_inv_update(mochila); fw_inv_update(mano);  // click: agarrar / soltar / cambiar
+ *   fw_inv_draw(mochila);   fw_inv_draw(mano);    // casillas, objetos y donde caeria
+ *   ...dibujar los iconos en fw_inv_item_x/y/w/h...
+ *   if (fw_inv_held()) dibujar_icono(fw_inv_held(), fw_inv_held_x(), fw_inv_held_y());
+ *
+ * Lo que esta "en la mano" es uno solo y se puede llevar de un inventario a
+ * otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
+ */
+#ifndef FW_INVENTORY_H
+#define FW_INVENTORY_H
+#include "fw_types.h"
+FW_EXTERN_C_BEGIN
+
+/* Objetos ---------------------------------------------------------------- */
+FW_API void    FW_CALL fw_item_set_size(int32_t item, int32_t cols, int32_t rows);   /* 1x1 si no */
+FW_API void    FW_CALL fw_item_set_kind(int32_t item, int32_t kind);                 /* 0..31 */
+FW_API int32_t FW_CALL fw_item_cols(int32_t item);
+FW_API int32_t FW_CALL fw_item_rows(int32_t item);
+FW_API int32_t FW_CALL fw_item_kind(int32_t item);
+
+/* Inventarios -------------------------------------------------------------- */
+FW_API FwInventory FW_CALL fw_inv_create(int32_t cols, int32_t rows);
+FW_API void        FW_CALL fw_inv_free(FwInventory inv);
+FW_API void        FW_CALL fw_inv_set_layout(FwInventory inv, float x, float y, float cell_size);
+FW_API void        FW_CALL fw_inv_set_single(FwInventory inv, FwBool single);       /* casilla = un objeto */
+FW_API void        FW_CALL fw_inv_set_accept(FwInventory inv, uint32_t kinds);      /* bits: 1 << tipo */
+FW_API FwBool      FW_CALL fw_inv_add(FwInventory inv, int32_t item);               /* primer lugar libre */
+FW_API FwBool      FW_CALL fw_inv_place(FwInventory inv, int32_t item, int32_t col, int32_t row);
+FW_API FwBool      FW_CALL fw_inv_can_place(FwInventory inv, int32_t item, int32_t col, int32_t row);
+FW_API FwBool      FW_CALL fw_inv_remove(FwInventory inv, int32_t item);
+FW_API void        FW_CALL fw_inv_clear(FwInventory inv);
+FW_API FwBool      FW_CALL fw_inv_contains(FwInventory inv, int32_t item);
+FW_API int32_t     FW_CALL fw_inv_item_at(FwInventory inv, int32_t col, int32_t row);  /* 0 = vacia */
+FW_API int32_t     FW_CALL fw_inv_count(FwInventory inv);
+FW_API int32_t     FW_CALL fw_inv_item(FwInventory inv, int32_t index);
+FW_API int32_t     FW_CALL fw_inv_item_col(FwInventory inv, int32_t item);
+FW_API int32_t     FW_CALL fw_inv_item_row(FwInventory inv, int32_t item);
+/* Rectangulo en pantalla donde dibujar el icono. */
+FW_API float       FW_CALL fw_inv_item_x(FwInventory inv, int32_t item);
+FW_API float       FW_CALL fw_inv_item_y(FwInventory inv, int32_t item);
+FW_API float       FW_CALL fw_inv_item_w(FwInventory inv, int32_t item);
+FW_API float       FW_CALL fw_inv_item_h(FwInventory inv, int32_t item);
+
+/* Mouse: agarrar y soltar ----------------------------------------------------- */
+#define FW_INV_NOTHING  0
+#define FW_INV_PICKED   1   /* agarro un objeto                       */
+#define FW_INV_PLACED   2   /* solto el de la mano                    */
+#define FW_INV_SWAPPED  3   /* solto y agarro el que estaba ahi       */
+#define FW_INV_REJECTED 4   /* no entra (lugar ocupado, tipo, borde)  */
+FW_API int32_t FW_CALL fw_inv_update(FwInventory inv);                 /* que paso con el click */
+FW_API FwBool  FW_CALL fw_inv_is_hovered(FwInventory inv);
+FW_API int32_t FW_CALL fw_inv_hovered_item(FwInventory inv);           /* 0 = ninguno (tooltips) */
+FW_API int32_t FW_CALL fw_inv_drop_result(FwInventory inv);            /* que pasaria al soltar aca */
+FW_API int32_t FW_CALL fw_inv_held(void);                              /* 0 = mano vacia */
+FW_API float   FW_CALL fw_inv_held_x(void);                            /* donde dibujarlo */
+FW_API float   FW_CALL fw_inv_held_y(void);
+FW_API void    FW_CALL fw_inv_hold(int32_t item);                      /* agarrar del piso */
+FW_API int32_t FW_CALL fw_inv_release(void);                           /* tirarlo: lo saca de la mano */
+FW_API FwBool  FW_CALL fw_inv_return_held(void);                       /* devolverlo a donde estaba */
+
+/* Dibujo por defecto: casillas, contorno de objetos y donde caeria. */
+FW_API void FW_CALL fw_inv_draw(FwInventory inv);
+FW_API void FW_CALL fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad);
+
+FW_EXTERN_C_END
+#endif /* FW_INVENTORY_H */
