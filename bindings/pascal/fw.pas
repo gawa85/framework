@@ -187,6 +187,7 @@ procedure fw_window_set_fullscreen(on: FwBool); cdecl; external FWLIB;
 function fw_window_is_fullscreen(): FwBool; cdecl; external FWLIB;
 function fw_window_has_focus(): FwBool; cdecl; external FWLIB;
 function fw_window_was_resized(): FwBool; cdecl; external FWLIB;
+procedure fw_window_set_icon(image_path: PAnsiChar); cdecl; external FWLIB;
 procedure fw_set_logical_size(width: LongInt; height: LongInt; scale_mode: LongInt); cdecl; external FWLIB;
 function fw_screen_width(): LongInt; cdecl; external FWLIB;
 function fw_screen_height(): LongInt; cdecl; external FWLIB;
@@ -213,6 +214,19 @@ function fw_screen_to_world_x(sx: Single; sy: Single): Single; cdecl; external F
 function fw_screen_to_world_y(sx: Single; sy: Single): Single; cdecl; external FWLIB;
 procedure fw_clip_set(x: LongInt; y: LongInt; w: LongInt; h: LongInt); cdecl; external FWLIB;
 procedure fw_clip_reset(); cdecl; external FWLIB;
+{ fw_texture.h }
+function fw_texture_load(path: PAnsiChar): FwTexture; cdecl; external FWLIB;
+function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
+function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
+procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
+function fw_texture_is_valid(tex: FwTexture): FwBool; cdecl; external FWLIB;
+function fw_texture_width(tex: FwTexture): LongInt; cdecl; external FWLIB;
+function fw_texture_height(tex: FwTexture): LongInt; cdecl; external FWLIB;
+procedure fw_texture_set_filter(tex: FwTexture; filter: LongInt); cdecl; external FWLIB;
+procedure fw_draw_texture(tex: FwTexture; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_draw_texture_ex(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; dst_x: Single; dst_y: Single; dst_w: Single; dst_h: Single; origin_x: Single; origin_y: Single; rotation_deg: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
+procedure fw_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_target_set(tex: FwTexture); cdecl; external FWLIB;
 { fw_input.h }
 function fw_is_key_down(key: LongInt): FwBool; cdecl; external FWLIB;
 function fw_was_key_pressed(key: LongInt): FwBool; cdecl; external FWLIB;
@@ -247,6 +261,13 @@ function fw_frame_count(): Int64; cdecl; external FWLIB;
 procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
 procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
 procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
+{ fw_util.h }
+procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
+function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
+function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_rects_overlap(x1: Single; y1: Single; w1: Single; h1: Single; x2: Single; y2: Single; w2: Single; h2: Single): FwBool; cdecl; external FWLIB;
+function fw_circles_overlap(x1: Single; y1: Single; r1: Single; x2: Single; y2: Single; r2: Single): FwBool; cdecl; external FWLIB;
+function fw_point_in_rect(px: Single; py: Single; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
 
 implementation
 

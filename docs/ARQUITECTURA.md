@@ -115,7 +115,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 3. **Backend SDL3: ventana + render** — primitivas, resolución lógica, cámara. ✅ (ejemplos 02 y 03)
 4. **Bindings Python y Pascal** — generados automáticamente; Python (ctypes) y Free Pascal 3.2.4 (64 bits) verificados. ✅
 5. **Input** — teclado, mouse, ejes virtuales, gamepads, texto. ✅ (ejemplo 04)
-6. **Texturas** — carga (SDL3_image), sprites, sprite sheets, render targets.
+6. **Texturas** — carga (SDL3_image), sprites, sprite sheets, render targets. ✅ (ejemplo 05)
 7. **Audio** — efectos y música (SDL3_mixer).
 8. **Texto** — fuente debug y TTF (SDL3_ttf).
 9. **Utilidades** — azar, colisiones, rutas.

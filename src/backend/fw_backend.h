@@ -13,6 +13,7 @@
 #define FW_BACKEND_H
 
 #include "fw/fw_types.h"
+#include <stddef.h>
 
 /* Evento normalizado: el nucleo nunca ve SDL_Event. */
 typedef enum FwEventType {
@@ -52,6 +53,10 @@ typedef struct FwPlatformApi {
     void    (*pad_rumble)(void *self, int32_t pad, float strength, int32_t ms);
     uint64_t(*ticks_ns)(void *self);
     void    (*delay_ns)(void *self, uint64_t ns);
+    /* Archivos: ruta UTF-8 (tambien en Windows). Devuelve NULL si falla. */
+    void   *(*load_file)(void *self, const char *path, size_t *size);
+    void    (*free_file)(void *self, void *data);
+    FwBool  (*set_icon)(void *self, const void *image, int32_t size);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

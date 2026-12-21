@@ -12,11 +12,13 @@ FwContext fw__ctx;
 extern const FwSubsystem fw__time_subsystem;
 extern const FwSubsystem fw__window_subsystem;
 extern const FwSubsystem fw__input_subsystem;
+extern const FwSubsystem fw__texture_subsystem;
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
     &fw__window_subsystem,
     &fw__input_subsystem,
+    &fw__texture_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
 

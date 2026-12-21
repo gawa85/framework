@@ -1,6 +1,7 @@
 /* fw_backend_null.c - Implementacion vacia de todos los contratos. */
 #include "fw_backend_null.h"
 #include "core/fw_internal.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -89,9 +90,32 @@ static void p_delay_ns(void *self, uint64_t ns)
 #endif
 }
 
+static void *p_load_file(void *self, const char *path, size_t *size)
+{
+    (void)self;
+    FILE *f = fopen(path, "rb");
+    if (!f) { fw__set_error("No se pudo abrir '%s'", path); return NULL; }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    void *data = n > 0 ? malloc((size_t)n) : NULL;
+    if (!data || fread(data, 1, (size_t)n, f) != (size_t)n) {
+        free(data);
+        fclose(f);
+        fw__set_error("No se pudo leer '%s'", path);
+        return NULL;
+    }
+    fclose(f);
+    *size = (size_t)n;
+    return data;
+}
+static void   p_free_file(void *self, void *data) { (void)self; free(data); }
+static FwBool p_set_icon(void *self, const void *img, int32_t size) { (void)self; (void)img; (void)size; return FW_TRUE; }
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
-    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns
+    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
+    p_load_file, p_free_file, p_set_icon
 };
 
 /* ---- Render -------------------------------------------------------------- */
@@ -106,12 +130,18 @@ static void   r_points(void *self, const float *xy, int32_t n, FwColor c) { (voi
 static void   r_fill_rect(void *self, float x, float y, float w, float h, FwColor c) { (void)x; (void)y; (void)w; (void)h; (void)c; S->stats.draw_calls++; }
 static void   r_triangles(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
 
+/* Sin decodificar: si es PNG lee el tamano real del encabezado (util en tests). */
 static void *r_tex_load(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
 {
-    (void)self; (void)data; (void)size;
+    (void)self;
+    const unsigned char *p = data;
     NullTexture *t = malloc(sizeof *t);
     if (!t) return NULL;
     t->w = t->h = 1;
+    if (size >= 24 && memcmp(p, "\x89PNG", 4) == 0) {
+        t->w = (p[16] << 24) | (p[17] << 16) | (p[18] << 8) | p[19];
+        t->h = (p[20] << 24) | (p[21] << 16) | (p[22] << 8) | p[23];
+    }
     *w = t->w; *h = t->h;
     return t;
 }

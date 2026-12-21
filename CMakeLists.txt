@@ -13,12 +13,15 @@ set(FW_SOURCES
     src/core/fw_window.c
     src/core/fw_graphics.c
     src/core/fw_input.c
+    src/core/fw_texture.c
+    src/core/fw_util.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )
 
 if(FW_WITH_SDL3)
     find_package(SDL3 CONFIG REQUIRED)
+    find_package(SDL3_image CONFIG REQUIRED)
     list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
 endif()
 
@@ -31,7 +34,7 @@ function(fw_setup target)
     endif()
     if(FW_WITH_SDL3)
         target_compile_definitions(${target} PRIVATE FW_HAS_SDL3)
-        target_link_libraries(${target} PRIVATE SDL3::SDL3)
+        target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
     endif()
     if(NOT WIN32)
         target_link_libraries(${target} PRIVATE m)
@@ -48,8 +51,10 @@ if(MINGW)
 endif()
 if(FW_WITH_SDL3 AND WIN32)
     # SDL3.dll junto a fw.dll: los .exe y Python la encuentran sin tocar el PATH
+    # (las dependencias de SDL3_image -png, jpeg...- se empaquetan en el paso de distribucion)
     add_custom_command(TARGET fw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                       $<TARGET_FILE:SDL3::SDL3-shared> $<TARGET_FILE_DIR:fw>)
+                       $<TARGET_FILE:SDL3::SDL3-shared> $<TARGET_FILE:SDL3_image::SDL3_image>
+                       $<TARGET_FILE_DIR:fw>)
 endif()
 
 # Libreria estatica: para tests que espian el backend null.

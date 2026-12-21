@@ -5,6 +5,7 @@
 #include "backend/fw_backend.h"
 #include "core/fw_internal.h"
 #include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -168,9 +169,28 @@ static void p_rumble(void *self, int32_t pad, float s, int32_t ms)
 static uint64_t p_ticks_ns(void *self) { (void)self; return SDL_GetTicksNS(); }
 static void p_delay_ns(void *self, uint64_t ns) { (void)self; SDL_DelayPrecise(ns); }
 
+static void *p_load_file(void *self, const char *path, size_t *size)
+{
+    (void)self;
+    void *data = SDL_LoadFile(path, size);        /* rutas UTF-8 en todas las plataformas */
+    if (!data) fw__set_error("No se pudo leer '%s': %s", path, SDL_GetError());
+    return data;
+}
+static void p_free_file(void *self, void *data) { (void)self; SDL_free(data); }
+
+static FwBool p_set_icon(void *self, const void *img, int32_t size)
+{
+    SDL_Surface *s = IMG_Load_IO(SDL_IOFromConstMem(img, (size_t)size), true);
+    if (!s) { sdl_fail("fw_window_set_icon"); return FW_FALSE; }
+    bool ok = SDL_SetWindowIcon(S->window, s);
+    SDL_DestroySurface(s);
+    return ok ? FW_TRUE : FW_FALSE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
-    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns
+    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
+    p_load_file, p_free_file, p_set_icon
 };
 
 /* ==== Render ============================================================== */
@@ -247,14 +267,11 @@ static void r_triangles(void *self, const float *xy, int32_t n, FwColor c)
     }
 }
 
-/* Texturas: por ahora solo BMP con SDL puro; el paso de texturas suma SDL3_image. */
+/* Texturas: SDL3_image entiende PNG, JPG, BMP, GIF, WEBP, QOI, TGA... */
 static void *r_tex_load(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
 {
-    SDL_Surface *s = SDL_LoadBMP_IO(SDL_IOFromConstMem(data, (size_t)size), true);
-    if (!s) { sdl_fail("No se pudo leer la imagen"); return NULL; }
-    SDL_Texture *t = SDL_CreateTextureFromSurface(S->renderer, s);
-    SDL_DestroySurface(s);
-    if (!t) { sdl_fail("No se pudo crear la textura"); return NULL; }
+    SDL_Texture *t = IMG_LoadTexture_IO(S->renderer, SDL_IOFromConstMem(data, (size_t)size), true);
+    if (!t) { sdl_fail("No se pudo leer la imagen"); return NULL; }
     float fw_, fh_;
     SDL_GetTextureSize(t, &fw_, &fh_);
     *w = (int32_t)fw_; *h = (int32_t)fh_;

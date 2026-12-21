@@ -228,6 +228,9 @@ def fw_window_has_focus(): return _lib.fw_window_has_focus()
 _lib.fw_window_was_resized.argtypes = []
 _lib.fw_window_was_resized.restype = ctypes.c_int32
 def fw_window_was_resized(): return _lib.fw_window_was_resized()
+_lib.fw_window_set_icon.argtypes = [ctypes.c_char_p]
+_lib.fw_window_set_icon.restype = None
+def fw_window_set_icon(image_path): return _lib.fw_window_set_icon(_s(image_path))
 _lib.fw_set_logical_size.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_set_logical_size.restype = None
 def fw_set_logical_size(width, height, scale_mode): return _lib.fw_set_logical_size(width, height, scale_mode)
@@ -304,6 +307,43 @@ def fw_clip_set(x, y, w, h): return _lib.fw_clip_set(x, y, w, h)
 _lib.fw_clip_reset.argtypes = []
 _lib.fw_clip_reset.restype = None
 def fw_clip_reset(): return _lib.fw_clip_reset()
+# fw_texture.h
+_lib.fw_texture_load.argtypes = [ctypes.c_char_p]
+_lib.fw_texture_load.restype = ctypes.c_uint32
+def fw_texture_load(path): return _lib.fw_texture_load(_s(path))
+_lib.fw_texture_load_memory.argtypes = [ctypes.c_void_p, ctypes.c_int32]
+_lib.fw_texture_load_memory.restype = ctypes.c_uint32
+def fw_texture_load_memory(data, size): return _lib.fw_texture_load_memory(data, size)
+_lib.fw_texture_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_texture_create.restype = ctypes.c_uint32
+def fw_texture_create(width, height): return _lib.fw_texture_create(width, height)
+_lib.fw_texture_free.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_free.restype = None
+def fw_texture_free(tex): return _lib.fw_texture_free(tex)
+_lib.fw_texture_is_valid.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_is_valid.restype = ctypes.c_int32
+def fw_texture_is_valid(tex): return _lib.fw_texture_is_valid(tex)
+_lib.fw_texture_width.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_width.restype = ctypes.c_int32
+def fw_texture_width(tex): return _lib.fw_texture_width(tex)
+_lib.fw_texture_height.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_height.restype = ctypes.c_int32
+def fw_texture_height(tex): return _lib.fw_texture_height(tex)
+_lib.fw_texture_set_filter.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_texture_set_filter.restype = None
+def fw_texture_set_filter(tex, filter): return _lib.fw_texture_set_filter(tex, filter)
+_lib.fw_draw_texture.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_draw_texture.restype = None
+def fw_draw_texture(tex, x, y): return _lib.fw_draw_texture(tex, x, y)
+_lib.fw_draw_texture_ex.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_draw_texture_ex.restype = None
+def fw_draw_texture_ex(tex, src_x, src_y, src_w, src_h, dst_x, dst_y, dst_w, dst_h, origin_x, origin_y, rotation_deg, flip, tint): return _lib.fw_draw_texture_ex(tex, src_x, src_y, src_w, src_h, dst_x, dst_y, dst_w, dst_h, origin_x, origin_y, rotation_deg, flip, tint)
+_lib.fw_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_draw_frame.restype = None
+def fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip): return _lib.fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip)
+_lib.fw_target_set.argtypes = [ctypes.c_uint32]
+_lib.fw_target_set.restype = None
+def fw_target_set(tex): return _lib.fw_target_set(tex)
 # fw_input.h
 _lib.fw_is_key_down.argtypes = [ctypes.c_int32]
 _lib.fw_is_key_down.restype = ctypes.c_int32
@@ -400,3 +440,22 @@ def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
 _lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
 _lib.fw_sleep_ms.restype = None
 def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)
+# fw_util.h
+_lib.fw_random_seed.argtypes = [ctypes.c_uint32]
+_lib.fw_random_seed.restype = None
+def fw_random_seed(seed): return _lib.fw_random_seed(seed)
+_lib.fw_random_int.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_random_int.restype = ctypes.c_int32
+def fw_random_int(min, max): return _lib.fw_random_int(min, max)
+_lib.fw_random_float.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_random_float.restype = ctypes.c_float
+def fw_random_float(min, max): return _lib.fw_random_float(min, max)
+_lib.fw_rects_overlap.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rects_overlap.restype = ctypes.c_int32
+def fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2): return _lib.fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2)
+_lib.fw_circles_overlap.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_circles_overlap.restype = ctypes.c_int32
+def fw_circles_overlap(x1, y1, r1, x2, y2, r2): return _lib.fw_circles_overlap(x1, y1, r1, x2, y2, r2)
+_lib.fw_point_in_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_point_in_rect.restype = ctypes.c_int32
+def fw_point_in_rect(px, py, x, y, w, h): return _lib.fw_point_in_rect(px, py, x, y, w, h)

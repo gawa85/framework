@@ -250,6 +250,57 @@ static void test_mouse_y_texto(void)
     CHECK(fw_is_mouse_down(FW_MOUSE_LEFT) && !fw_was_mouse_pressed(FW_MOUSE_LEFT));
 }
 
+static void test_texturas(void)
+{
+    CHECK(fw_init("T", 320, 200, FW_INIT_HEADLESS));
+    /* PNG minimo: firma + IHDR de 64x16 (el backend null solo lee el tamano) */
+    static const unsigned char png[24] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13,
+                                           'I', 'H', 'D', 'R', 0, 0, 0, 64, 0, 0, 0, 16 };
+    FwTexture t = fw_texture_load_memory(png, sizeof png);
+    CHECK(t != FW_NONE && fw_texture_is_valid(t));
+    CHECK(fw_texture_width(t) == 64 && fw_texture_height(t) == 16);
+    CHECK(fw_frame());
+    int before = stats()->draw_calls;
+    fw_draw_texture(t, 0, 0);
+    fw_draw_frame(t, 16, 16, 7, 0, 0, FW_FLIP_H);        /* 7 % 4 = cuadro 3 */
+    fw_draw_frame(t, 16, 16, -1, 0, 0, FW_FLIP_NONE);    /* negativo: ultimo */
+    CHECK(stats()->draw_calls - before == 3);
+    fw_clear_error();
+    fw_draw_frame(t, 128, 16, 0, 0, 0, 0);               /* cuadro mas grande que la imagen */
+    CHECK(strstr(fw_last_error(), "mas grande") != NULL);
+    FwTexture rt = fw_texture_create(32, 32);
+    CHECK(rt != FW_NONE && fw_texture_width(rt) == 32);
+    fw_target_set(rt);
+    fw_target_set(FW_NONE);
+    fw_texture_free(t);
+    CHECK(!fw_texture_is_valid(t));
+    before = stats()->draw_calls;
+    fw_draw_texture(t, 0, 0);                            /* handle viejo: no dibuja ni rompe */
+    CHECK(stats()->draw_calls == before);
+    CHECK(fw_texture_load("no/existe.png") == FW_NONE);
+    CHECK(strstr(fw_last_error(), "no/existe.png") != NULL);
+    /* rt queda sin liberar a proposito: fw_shutdown la libera */
+}
+
+static void test_util(void)
+{
+    fw_random_seed(42);
+    int32_t a = fw_random_int(1, 6);
+    fw_random_seed(42);
+    CHECK(fw_random_int(1, 6) == a);                     /* reproducible */
+    for (int i = 0; i < 1000; i++) {
+        int32_t v = fw_random_int(-3, 3);
+        float f = fw_random_float(2.0f, 4.0f);
+        CHECK(v >= -3 && v <= 3);
+        CHECK(f >= 2.0f && f < 4.0f);
+    }
+    CHECK(fw_rects_overlap(0, 0, 10, 10, 5, 5, 10, 10));
+    CHECK(!fw_rects_overlap(0, 0, 10, 10, 10, 0, 5, 5));  /* bordes que se tocan: no */
+    CHECK(fw_circles_overlap(0, 0, 5, 8, 0, 4));
+    CHECK(!fw_circles_overlap(0, 0, 5, 10, 0, 4));
+    CHECK(fw_point_in_rect(0, 0, 0, 0, 1, 1) && !fw_point_in_rect(1, 0, 0, 0, 1, 1));
+}
+
 int main(void)
 {
     fw_set_log_level(FW_LOG_WARN + 10);         /* silencio: los errores son esperados */
@@ -267,6 +318,8 @@ int main(void)
     RUN(test_teclado);
     RUN(test_ejes_virtuales);
     RUN(test_mouse_y_texto);
+    RUN(test_texturas);
+    RUN(test_util);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

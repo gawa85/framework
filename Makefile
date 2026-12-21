@@ -73,17 +73,20 @@ test: $(BUILD)/build.ninja
 # ---- Correr un ejemplo (EJ=01) -----------------------------------------
 run: run-c run-py run-pas
 
+# Cada ejemplo corre DESDE SU CARPETA: asi encuentra sus archivos en assets/.
+ABS_BUILD = $(abspath $(BUILD))
+
 run-c: c
 	@echo "== C: $(EJ_DIR) =="
-	cd $(BUILD) && ./$(EJ_DIR)$(EXE)
+	cd examples/$(EJ_DIR) && "$(ABS_BUILD)/$(EJ_DIR)$(EXE)"
 
 run-py: python
 	@echo "== Python: $(EJ_DIR) =="
-	$(PYTHON) examples/$(EJ_DIR)/main.py
+	cd examples/$(EJ_DIR) && $(PYTHON) main.py
 
 run-pas: pascal
 	@echo "== Pascal: $(EJ_DIR) =="
-	@if [ -f $(BUILD)/$(EJ_DIR)_pas$(EXE) ]; then cd $(BUILD) && ./$(EJ_DIR)_pas$(EXE); \
+	@if [ -f $(BUILD)/$(EJ_DIR)_pas$(EXE) ]; then cd examples/$(EJ_DIR) && "$(ABS_BUILD)/$(EJ_DIR)_pas$(EXE)"; \
 	else echo "(sin fpc: omitido)"; fi
 
 clean:
