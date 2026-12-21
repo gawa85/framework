@@ -24,6 +24,7 @@ typedef struct Body {
     bool      floor, ceiling, wall;
     FwBody    ground;                    /* cuerpo sobre el que esta parado  */
     float     lx, ly, mx, my;            /* posicion al final del paso y desplazamiento */
+    float     px, py;                    /* al final del paso anterior (para suavizar el dibujo) */
     /* entre cuerpos */
     int32_t   solid_mode, tag;
     uint32_t  layer, mask;

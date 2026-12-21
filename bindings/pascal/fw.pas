@@ -23,6 +23,7 @@ type
   FwTilemap = LongWord;
   FwBody = LongWord;
   FwAnimator = LongWord;
+  FwEntity = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -374,6 +375,11 @@ function fw_frame_count(): Int64; cdecl; external FWLIB;
 procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
 procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
 procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
+procedure fw_set_fixed_step(steps_per_second: LongInt); cdecl; external FWLIB;
+function fw_fixed_update(): FwBool; cdecl; external FWLIB;
+function fw_fixed_delta(): Single; cdecl; external FWLIB;
+function fw_fixed_alpha(): Single; cdecl; external FWLIB;
+function fw_fixed_tick(): Int64; cdecl; external FWLIB;
 { fw_util.h }
 procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
@@ -508,6 +514,8 @@ procedure fw_body_free(body: FwBody); cdecl; external FWLIB;
 procedure fw_body_set_position(body: FwBody; x: Single; y: Single); cdecl; external FWLIB;
 function fw_body_x(body: FwBody): Single; cdecl; external FWLIB;
 function fw_body_y(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_render_x(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_render_y(body: FwBody): Single; cdecl; external FWLIB;
 function fw_body_w(body: FwBody): Single; cdecl; external FWLIB;
 function fw_body_h(body: FwBody): Single; cdecl; external FWLIB;
 procedure fw_body_set_velocity(body: FwBody; vx: Single; vy: Single); cdecl; external FWLIB;
@@ -584,6 +592,41 @@ function fw_ui_is_hovered(): FwBool; cdecl; external FWLIB;
 function fw_ui_is_editing(): FwBool; cdecl; external FWLIB;
 function fw_ui_focus(): LongInt; cdecl; external FWLIB;
 procedure fw_ui_set_focus(index: LongInt); cdecl; external FWLIB;
+{ fw_entity.h }
+function fw_entity_create(x: Single; y: Single; w: Single; h: Single): FwEntity; cdecl; external FWLIB;
+procedure fw_entity_destroy(entity: FwEntity); cdecl; external FWLIB;
+function fw_entity_exists(entity: FwEntity): FwBool; cdecl; external FWLIB;
+function fw_entity_count(const tag: UTF8String): LongInt;
+procedure fw_entity_set_name(entity: FwEntity; const name: UTF8String);
+function fw_entity_name(entity: FwEntity): UTF8String;
+function fw_entity_find(const name: UTF8String): FwEntity;
+procedure fw_entity_set_position(entity: FwEntity; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_entity_set_size(entity: FwEntity; w: Single; h: Single); cdecl; external FWLIB;
+function fw_entity_x(entity: FwEntity): Single; cdecl; external FWLIB;
+function fw_entity_y(entity: FwEntity): Single; cdecl; external FWLIB;
+function fw_entity_w(entity: FwEntity): Single; cdecl; external FWLIB;
+function fw_entity_h(entity: FwEntity): Single; cdecl; external FWLIB;
+function fw_entity_render_x(entity: FwEntity): Single; cdecl; external FWLIB;
+function fw_entity_render_y(entity: FwEntity): Single; cdecl; external FWLIB;
+procedure fw_entity_add_tag(entity: FwEntity; const tag: UTF8String);
+procedure fw_entity_remove_tag(entity: FwEntity; const tag: UTF8String);
+function fw_entity_has_tag(entity: FwEntity; const tag: UTF8String): FwBool;
+procedure fw_entity_set(entity: FwEntity; const key: UTF8String; value: Single);
+function fw_entity_get(entity: FwEntity; const key: UTF8String): Single;
+function fw_entity_add(entity: FwEntity; const key: UTF8String; amount: Single): Single;
+function fw_entity_has(entity: FwEntity; const key: UTF8String): FwBool;
+procedure fw_entity_attach_body(entity: FwEntity; body: FwBody); cdecl; external FWLIB;
+procedure fw_entity_attach_anim(entity: FwEntity; anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_entity_attach_emitter(entity: FwEntity; emitter: FwEmitter); cdecl; external FWLIB;
+function fw_entity_body(entity: FwEntity): FwBody; cdecl; external FWLIB;
+function fw_entity_anim(entity: FwEntity): FwAnimator; cdecl; external FWLIB;
+function fw_entity_emitter(entity: FwEntity): FwEmitter; cdecl; external FWLIB;
+function fw_entity_next(after: FwEntity; const tag: UTF8String): FwEntity;
+function fw_entity_query_rect(x: Single; y: Single; w: Single; h: Single; const tag: UTF8String): LongInt;
+function fw_entity_query_radius(x: Single; y: Single; radius: Single; const tag: UTF8String): LongInt;
+function fw_entity_query_result(index: LongInt): FwEntity; cdecl; external FWLIB;
+function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
+procedure fw_entity_set_cell_size(pixels: Single); cdecl; external FWLIB;
 
 implementation
 
@@ -822,5 +865,65 @@ begin Result := _fw_ui_choice(PAnsiChar(text), index, PAnsiChar(options)); end;
 function _fw_ui_text(label_: PAnsiChar; value: PAnsiChar; max_chars: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_ui_text';
 function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
 begin Result := _fw_str(_fw_ui_text(PAnsiChar(label_), PAnsiChar(value), max_chars)); end;
+
+function _fw_entity_count(tag: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_count';
+function fw_entity_count(const tag: UTF8String): LongInt;
+begin Result := _fw_entity_count(PAnsiChar(tag)); end;
+
+procedure _fw_entity_set_name(entity: FwEntity; name: PAnsiChar); cdecl; external FWLIB name 'fw_entity_set_name';
+procedure fw_entity_set_name(entity: FwEntity; const name: UTF8String);
+begin _fw_entity_set_name(entity, PAnsiChar(name)); end;
+
+function _fw_entity_name(entity: FwEntity): PAnsiChar; cdecl; external FWLIB name 'fw_entity_name';
+function fw_entity_name(entity: FwEntity): UTF8String;
+begin Result := _fw_str(_fw_entity_name(entity)); end;
+
+function _fw_entity_find(name: PAnsiChar): FwEntity; cdecl; external FWLIB name 'fw_entity_find';
+function fw_entity_find(const name: UTF8String): FwEntity;
+begin Result := _fw_entity_find(PAnsiChar(name)); end;
+
+procedure _fw_entity_add_tag(entity: FwEntity; tag: PAnsiChar); cdecl; external FWLIB name 'fw_entity_add_tag';
+procedure fw_entity_add_tag(entity: FwEntity; const tag: UTF8String);
+begin _fw_entity_add_tag(entity, PAnsiChar(tag)); end;
+
+procedure _fw_entity_remove_tag(entity: FwEntity; tag: PAnsiChar); cdecl; external FWLIB name 'fw_entity_remove_tag';
+procedure fw_entity_remove_tag(entity: FwEntity; const tag: UTF8String);
+begin _fw_entity_remove_tag(entity, PAnsiChar(tag)); end;
+
+function _fw_entity_has_tag(entity: FwEntity; tag: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_entity_has_tag';
+function fw_entity_has_tag(entity: FwEntity; const tag: UTF8String): FwBool;
+begin Result := _fw_entity_has_tag(entity, PAnsiChar(tag)); end;
+
+procedure _fw_entity_set(entity: FwEntity; key: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_entity_set';
+procedure fw_entity_set(entity: FwEntity; const key: UTF8String; value: Single);
+begin _fw_entity_set(entity, PAnsiChar(key), value); end;
+
+function _fw_entity_get(entity: FwEntity; key: PAnsiChar): Single; cdecl; external FWLIB name 'fw_entity_get';
+function fw_entity_get(entity: FwEntity; const key: UTF8String): Single;
+begin Result := _fw_entity_get(entity, PAnsiChar(key)); end;
+
+function _fw_entity_add(entity: FwEntity; key: PAnsiChar; amount: Single): Single; cdecl; external FWLIB name 'fw_entity_add';
+function fw_entity_add(entity: FwEntity; const key: UTF8String; amount: Single): Single;
+begin Result := _fw_entity_add(entity, PAnsiChar(key), amount); end;
+
+function _fw_entity_has(entity: FwEntity; key: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_entity_has';
+function fw_entity_has(entity: FwEntity; const key: UTF8String): FwBool;
+begin Result := _fw_entity_has(entity, PAnsiChar(key)); end;
+
+function _fw_entity_next(after: FwEntity; tag: PAnsiChar): FwEntity; cdecl; external FWLIB name 'fw_entity_next';
+function fw_entity_next(after: FwEntity; const tag: UTF8String): FwEntity;
+begin Result := _fw_entity_next(after, PAnsiChar(tag)); end;
+
+function _fw_entity_query_rect(x: Single; y: Single; w: Single; h: Single; tag: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_query_rect';
+function fw_entity_query_rect(x: Single; y: Single; w: Single; h: Single; const tag: UTF8String): LongInt;
+begin Result := _fw_entity_query_rect(x, y, w, h, PAnsiChar(tag)); end;
+
+function _fw_entity_query_radius(x: Single; y: Single; radius: Single; tag: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_query_radius';
+function fw_entity_query_radius(x: Single; y: Single; radius: Single; const tag: UTF8String): LongInt;
+begin Result := _fw_entity_query_radius(x, y, radius, PAnsiChar(tag)); end;
+
+function _fw_entity_nearest(x: Single; y: Single; tag: PAnsiChar; max_distance: Single): FwEntity; cdecl; external FWLIB name 'fw_entity_nearest';
+function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
+begin Result := _fw_entity_nearest(x, y, PAnsiChar(tag), max_distance); end;
 
 end.

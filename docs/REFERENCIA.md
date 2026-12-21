@@ -33,7 +33,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
-- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 8 funciones
+- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 11 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
@@ -42,12 +42,13 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
 - [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 30 funciones
-- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 23 funciones
+- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 25 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 11 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
+- [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
 
 ---
 
@@ -390,7 +391,7 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 - `float fw_mouse_wheel(void)` — + arriba, - abajo · [ej. 09](../examples/09_isometrico)
 - `FwBool fw_is_mouse_down(int32_t button)`
 - `FwBool fw_was_mouse_pressed(int32_t button)` · [ej. 04](../examples/04_mover_con_teclado)
-- `FwBool fw_was_mouse_released(int32_t button)`
+- `FwBool fw_was_mouse_released(int32_t button)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 
 **Gamepads (indice 0..3, layout estandar tipo Xbox)**
 
@@ -536,6 +537,11 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `void fw_set_target_fps(int32_t fps)` — 0 = sin limite (o vsync) · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
 - `void fw_sleep_ms(int32_t ms)`
+- `void fw_set_fixed_step(int32_t steps_per_second)` — 0 = apagado · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwBool fw_fixed_update(void)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_fixed_delta(void)` — segundos de cada paso · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_fixed_alpha(void)` — 0..1: cuanto del proximo paso ya paso (para suavizar el dibujo)
+- `int64_t fw_fixed_tick(void)` — pasos dados desde el inicio · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 
 
 ---
@@ -919,6 +925,8 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_set_position(FwBody body, float x, float y)` · [ej. 13](../examples/13_plataformas)
 - `float fw_body_x(FwBody body)` — esquina superior izquierda · [ej. 13](../examples/13_plataformas)
 - `float fw_body_y(FwBody body)` · [ej. 13](../examples/13_plataformas)
+- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo
+- `float fw_body_render_y(FwBody body)`
 - `float fw_body_w(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `float fw_body_h(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `void fw_body_set_velocity(FwBody body, float vx, float vy)` — px/segundo · [ej. 13](../examples/13_plataformas)
@@ -1120,3 +1128,66 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `FwBool fw_ui_is_editing(void)` — escribiendo en un campo de texto
 - `int32_t fw_ui_focus(void)` — indice del control elegido (-1 ninguno)
 - `void fw_ui_set_focus(int32_t index)`
+
+
+---
+
+## fw_entity.h - Entidades: las "cosas" del juego (unidades, edificios, items).
+
+Una entidad tiene posicion y tamano, etiquetas ("enemigo", "seleccionada"),
+valores con nombre ("vida" = 100) y puede llevar pegados un cuerpo, un
+animador o un emisor de particulas: al destruirla se libera todo junto.
+
+
+```c
+FwEntity u = fw_entity_create(x, y, 12, 12);
+fw_entity_add_tag(u, "unidad");
+fw_entity_set(u, "vida", 100);
+
+// recorrer todas las de una etiqueta
+for (FwEntity e = fw_entity_next(0, "unidad"); e; e = fw_entity_next(e, "unidad")) ...
+
+// preguntar por zona (rapido aunque haya miles: grilla espacial)
+int n = fw_entity_query_rect(x, y, w, h, "unidad");      // seleccion con recuadro
+int n = fw_entity_query_radius(x, y, 80, "enemigo");     // ordenadas de cerca a lejos
+for (int i = 0; i < n; i++) fw_entity_query_result(i) ...
+FwEntity cerca = fw_entity_nearest(x, y, "enemigo", 200);
+```
+
+Etiqueta "" (o NULL) = todas. Destruir dentro de un recorrido es seguro:
+la entidad deja de aparecer ya y se libera al empezar el proximo frame.
+
+- `FwEntity fw_entity_create(float x, float y, float w, float h)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_destroy(FwEntity entity)`
+- `FwBool fw_entity_exists(FwEntity entity)`
+- `int32_t fw_entity_count(const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set_name(FwEntity entity, const char *name)`
+- `const char *fw_entity_name(FwEntity entity)`
+- `FwEntity fw_entity_find(const char *name)`
+- `void fw_entity_set_position(FwEntity entity, float x, float y)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set_size(FwEntity entity, float w, float h)`
+- `float fw_entity_x(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_y(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_w(FwEntity entity)`
+- `float fw_entity_h(FwEntity entity)`
+- `float fw_entity_render_x(FwEntity entity)` — para dibujar: suavizada con tiempo fijo · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_render_y(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_add_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_remove_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwBool fw_entity_has_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set(FwEntity entity, const char *key, float value)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_get(FwEntity entity, const char *key)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_add(FwEntity entity, const char *key, float amount)` — devuelve el nuevo valor
+- `FwBool fw_entity_has(FwEntity entity, const char *key)`
+- `void fw_entity_attach_body(FwEntity entity, FwBody body)`
+- `void fw_entity_attach_anim(FwEntity entity, FwAnimator anim)`
+- `void fw_entity_attach_emitter(FwEntity entity, FwEmitter emitter)` — sigue a la entidad
+- `FwBody fw_entity_body(FwEntity entity)`
+- `FwAnimator fw_entity_anim(FwEntity entity)`
+- `FwEmitter fw_entity_emitter(FwEntity entity)`
+- `FwEntity fw_entity_next(FwEntity after, const char *tag)` — after 0 = la primera · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `int32_t fw_entity_query_rect(float x, float y, float w, float h, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `int32_t fw_entity_query_radius(float x, float y, float radius, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwEntity fw_entity_query_result(int32_t index)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)`
+- `void fw_entity_set_cell_size(float pixels)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 19](../examples/19_entidades_y_tiempo_fijo)

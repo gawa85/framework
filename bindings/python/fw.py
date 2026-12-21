@@ -623,6 +623,21 @@ def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
 _lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
 _lib.fw_sleep_ms.restype = None
 def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)
+_lib.fw_set_fixed_step.argtypes = [ctypes.c_int32]
+_lib.fw_set_fixed_step.restype = None
+def fw_set_fixed_step(steps_per_second): return _lib.fw_set_fixed_step(steps_per_second)
+_lib.fw_fixed_update.argtypes = []
+_lib.fw_fixed_update.restype = ctypes.c_int32
+def fw_fixed_update(): return _lib.fw_fixed_update()
+_lib.fw_fixed_delta.argtypes = []
+_lib.fw_fixed_delta.restype = ctypes.c_float
+def fw_fixed_delta(): return _lib.fw_fixed_delta()
+_lib.fw_fixed_alpha.argtypes = []
+_lib.fw_fixed_alpha.restype = ctypes.c_float
+def fw_fixed_alpha(): return _lib.fw_fixed_alpha()
+_lib.fw_fixed_tick.argtypes = []
+_lib.fw_fixed_tick.restype = ctypes.c_int64
+def fw_fixed_tick(): return _lib.fw_fixed_tick()
 # fw_util.h
 _lib.fw_random_seed.argtypes = [ctypes.c_uint32]
 _lib.fw_random_seed.restype = None
@@ -1007,6 +1022,12 @@ def fw_body_x(body): return _lib.fw_body_x(body)
 _lib.fw_body_y.argtypes = [ctypes.c_uint32]
 _lib.fw_body_y.restype = ctypes.c_float
 def fw_body_y(body): return _lib.fw_body_y(body)
+_lib.fw_body_render_x.argtypes = [ctypes.c_uint32]
+_lib.fw_body_render_x.restype = ctypes.c_float
+def fw_body_render_x(body): return _lib.fw_body_render_x(body)
+_lib.fw_body_render_y.argtypes = [ctypes.c_uint32]
+_lib.fw_body_render_y.restype = ctypes.c_float
+def fw_body_render_y(body): return _lib.fw_body_render_y(body)
 _lib.fw_body_w.argtypes = [ctypes.c_uint32]
 _lib.fw_body_w.restype = ctypes.c_float
 def fw_body_w(body): return _lib.fw_body_w(body)
@@ -1225,3 +1246,106 @@ def fw_ui_focus(): return _lib.fw_ui_focus()
 _lib.fw_ui_set_focus.argtypes = [ctypes.c_int32]
 _lib.fw_ui_set_focus.restype = None
 def fw_ui_set_focus(index): return _lib.fw_ui_set_focus(index)
+# fw_entity.h
+_lib.fw_entity_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_entity_create.restype = ctypes.c_uint32
+def fw_entity_create(x, y, w, h): return _lib.fw_entity_create(x, y, w, h)
+_lib.fw_entity_destroy.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_destroy.restype = None
+def fw_entity_destroy(entity): return _lib.fw_entity_destroy(entity)
+_lib.fw_entity_exists.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_exists.restype = ctypes.c_int32
+def fw_entity_exists(entity): return _lib.fw_entity_exists(entity)
+_lib.fw_entity_count.argtypes = [ctypes.c_char_p]
+_lib.fw_entity_count.restype = ctypes.c_int32
+def fw_entity_count(tag): return _lib.fw_entity_count(_s(tag))
+_lib.fw_entity_set_name.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_set_name.restype = None
+def fw_entity_set_name(entity, name): return _lib.fw_entity_set_name(entity, _s(name))
+_lib.fw_entity_name.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_name.restype = ctypes.c_char_p
+def fw_entity_name(entity): return (_lib.fw_entity_name(entity) or b'').decode('utf-8')
+_lib.fw_entity_find.argtypes = [ctypes.c_char_p]
+_lib.fw_entity_find.restype = ctypes.c_uint32
+def fw_entity_find(name): return _lib.fw_entity_find(_s(name))
+_lib.fw_entity_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_entity_set_position.restype = None
+def fw_entity_set_position(entity, x, y): return _lib.fw_entity_set_position(entity, x, y)
+_lib.fw_entity_set_size.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_entity_set_size.restype = None
+def fw_entity_set_size(entity, w, h): return _lib.fw_entity_set_size(entity, w, h)
+_lib.fw_entity_x.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_x.restype = ctypes.c_float
+def fw_entity_x(entity): return _lib.fw_entity_x(entity)
+_lib.fw_entity_y.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_y.restype = ctypes.c_float
+def fw_entity_y(entity): return _lib.fw_entity_y(entity)
+_lib.fw_entity_w.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_w.restype = ctypes.c_float
+def fw_entity_w(entity): return _lib.fw_entity_w(entity)
+_lib.fw_entity_h.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_h.restype = ctypes.c_float
+def fw_entity_h(entity): return _lib.fw_entity_h(entity)
+_lib.fw_entity_render_x.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_render_x.restype = ctypes.c_float
+def fw_entity_render_x(entity): return _lib.fw_entity_render_x(entity)
+_lib.fw_entity_render_y.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_render_y.restype = ctypes.c_float
+def fw_entity_render_y(entity): return _lib.fw_entity_render_y(entity)
+_lib.fw_entity_add_tag.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_add_tag.restype = None
+def fw_entity_add_tag(entity, tag): return _lib.fw_entity_add_tag(entity, _s(tag))
+_lib.fw_entity_remove_tag.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_remove_tag.restype = None
+def fw_entity_remove_tag(entity, tag): return _lib.fw_entity_remove_tag(entity, _s(tag))
+_lib.fw_entity_has_tag.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_has_tag.restype = ctypes.c_int32
+def fw_entity_has_tag(entity, tag): return _lib.fw_entity_has_tag(entity, _s(tag))
+_lib.fw_entity_set.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_entity_set.restype = None
+def fw_entity_set(entity, key, value): return _lib.fw_entity_set(entity, _s(key), value)
+_lib.fw_entity_get.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_get.restype = ctypes.c_float
+def fw_entity_get(entity, key): return _lib.fw_entity_get(entity, _s(key))
+_lib.fw_entity_add.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_entity_add.restype = ctypes.c_float
+def fw_entity_add(entity, key, amount): return _lib.fw_entity_add(entity, _s(key), amount)
+_lib.fw_entity_has.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_has.restype = ctypes.c_int32
+def fw_entity_has(entity, key): return _lib.fw_entity_has(entity, _s(key))
+_lib.fw_entity_attach_body.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_entity_attach_body.restype = None
+def fw_entity_attach_body(entity, body): return _lib.fw_entity_attach_body(entity, body)
+_lib.fw_entity_attach_anim.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_entity_attach_anim.restype = None
+def fw_entity_attach_anim(entity, anim): return _lib.fw_entity_attach_anim(entity, anim)
+_lib.fw_entity_attach_emitter.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_entity_attach_emitter.restype = None
+def fw_entity_attach_emitter(entity, emitter): return _lib.fw_entity_attach_emitter(entity, emitter)
+_lib.fw_entity_body.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_body.restype = ctypes.c_uint32
+def fw_entity_body(entity): return _lib.fw_entity_body(entity)
+_lib.fw_entity_anim.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_anim.restype = ctypes.c_uint32
+def fw_entity_anim(entity): return _lib.fw_entity_anim(entity)
+_lib.fw_entity_emitter.argtypes = [ctypes.c_uint32]
+_lib.fw_entity_emitter.restype = ctypes.c_uint32
+def fw_entity_emitter(entity): return _lib.fw_entity_emitter(entity)
+_lib.fw_entity_next.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_next.restype = ctypes.c_uint32
+def fw_entity_next(after, tag): return _lib.fw_entity_next(after, _s(tag))
+_lib.fw_entity_query_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_entity_query_rect.restype = ctypes.c_int32
+def fw_entity_query_rect(x, y, w, h, tag): return _lib.fw_entity_query_rect(x, y, w, h, _s(tag))
+_lib.fw_entity_query_radius.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_entity_query_radius.restype = ctypes.c_int32
+def fw_entity_query_radius(x, y, radius, tag): return _lib.fw_entity_query_radius(x, y, radius, _s(tag))
+_lib.fw_entity_query_result.argtypes = [ctypes.c_int32]
+_lib.fw_entity_query_result.restype = ctypes.c_uint32
+def fw_entity_query_result(index): return _lib.fw_entity_query_result(index)
+_lib.fw_entity_nearest.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_entity_nearest.restype = ctypes.c_uint32
+def fw_entity_nearest(x, y, tag, max_distance): return _lib.fw_entity_nearest(x, y, _s(tag), max_distance)
+_lib.fw_entity_set_cell_size.argtypes = [ctypes.c_float]
+_lib.fw_entity_set_cell_size.restype = None
+def fw_entity_set_cell_size(pixels): return _lib.fw_entity_set_cell_size(pixels)

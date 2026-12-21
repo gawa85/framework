@@ -132,6 +132,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 20. **Interfaz (`fw_ui`)** — modo inmediato (el valor entra y sale, sin callbacks ni punteros: igual en los 3 lenguajes); navega con acciones (`ui_arriba`, `ui_aceptar`...) que se pueden reasignar. ✅ (ejemplo 17)
 21. **Sonido avanzado** — grupos de volumen, variación, límite de voces, sonido en el espacio (oyente = cámara) y música que cruza. El backend solo reproduce en 2 pistas de música: fundidos, cruces y grupos los calcula el núcleo (`fw_audio.c`, `fw_music.c`), así son iguales en cualquier backend y se prueban con el audio de mentira del backend `null`. ✅ (ejemplo 18)
 22. **Documentación de referencia** — `docs/REFERENCIA.md` se genera desde los headers (`tools/gen_docs.py`, `make docs`) con el ejemplo donde aparece cada función; `make test` falla si quedó desactualizada. ✅
+23. **Tiempo fijo, entidades y búsqueda por zona** — `fw_set_fixed_step` + `fw_fixed_update` (la física corre en esos pasos; nuevo gancho `fixed_step` en `FwSubsystem`); `fw_entity` con etiquetas, valores y partes pegadas (cada tipo de parte es una estrategia en `k_parts`); grilla espacial genérica en `fw_spatial.c`. ✅ (ejemplo 19)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.
@@ -150,6 +151,9 @@ Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso pri
 1. Se mueven primero los cuerpos sólidos (plataformas, cajas) y se guarda cuánto se movió cada uno.
 2. Después el resto: primero viaja con lo que pisa, sale si algo sólido se le metió encima, y recién ahí aplica salto, gravedad y velocidad, frenando contra cada `FwCollider`.
 3. Al final se calculan los contactos (con quién se toca cada uno), una sola vez para todos.
+
+### Tiempo fijo
+Con `fw_set_fixed_step(n)` la simulación (gancho `fixed_step` de cada subsistema: física y entidades) avanza en pasos de 1/n s. Si el juego llama a `fw_fixed_update()`, cada paso se cierra (física) después de su lógica; si no la llama, el motor avanza solo al principio del frame. Como máximo 8 pasos por frame: si la PC se traba, se pierde tiempo en vez de colgarse.
 
 ### Ciclo de un frame (`fw_frame`)
 1. `end_frame` del frame anterior (en orden de la tabla: cola isométrica, fundido de escena, panel de depuración) y presentar.

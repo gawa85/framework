@@ -1,5 +1,7 @@
 /* fw_time.c - Subsistema de tiempo: ritmo de frames, delta, FPS. */
 #include "fw_internal.h"
+#include <math.h>
+#include <string.h>
 
 #define NS_PER_SEC 1000000000ull
 #define MAX_DELTA  0.25f            /* evita saltos enormes tras un breakpoint */
@@ -12,6 +14,36 @@ static struct {
     bool     first;
 } T;
 
+/* Tiempo fijo: la simulacion avanza en pasos iguales aunque los frames no lo sean */
+#define MAX_STEPS 8                 /* por frame: si la PC no da abasto, se pierde tiempo (no se cuelga) */
+static struct {
+    float   step, acc, alpha;
+    bool    used, open, once;       /* used: el juego llamo a fw_fixed_update este frame */
+    int32_t steps;
+    int64_t ticks;
+} F;
+
+bool fw__fixed_on(void) { return F.step > 0; }
+
+static void run_fixed_hooks(void)
+{
+    int n;
+    const FwSubsystem *const *subs = fw__subsystems(&n);
+    for (int i = 0; i < n; i++) if (subs[i]->fixed_step) subs[i]->fixed_step(F.step);
+}
+
+/* Abre el proximo paso si hay tiempo acumulado */
+static bool open_step(void)
+{
+    if (F.acc >= F.step && F.steps < MAX_STEPS) {
+        F.acc -= F.step; F.steps++; F.ticks++; F.open = true;
+        return true;
+    }
+    if (F.steps >= MAX_STEPS && F.acc >= F.step) F.acc = fmodf(F.acc, F.step);
+    F.alpha = F.acc / F.step;
+    return false;
+}
+
 static uint64_t now_ns(void)
 {
     const FwBackend *b = fw__ctx.backend;
@@ -20,6 +52,8 @@ static uint64_t now_ns(void)
 
 static bool time_init(void)
 {
+    memset(&F, 0, sizeof F);
+    F.alpha = 1;
     T.start_ns = T.last_ns = T.fps_window_ns = now_ns();
     T.fps_frames = T.fps = 0;
     T.frame_count = 0;
@@ -58,6 +92,16 @@ static void time_begin_frame(void)
         T.fps_frames = 0;
         T.fps_window_ns = now;
     }
+
+    F.once = false;
+    if (F.step > 0) {
+        if (F.open) { run_fixed_hooks(); F.open = false; }      /* paso que el juego dejo abierto */
+        bool auto_mode = !F.used;                                /* el juego no usa fw_fixed_update: el motor avanza solo */
+        F.used = false;
+        F.steps = 0;
+        F.acc += T.delta;
+        if (auto_mode) { while (open_step()) { run_fixed_hooks(); F.open = false; } }
+    }
 }
 
 const FwSubsystem fw__time_subsystem = {
@@ -89,6 +133,31 @@ FW_API void FW_CALL fw_set_time_scale(float scale)
     FW_CHECK_INIT_VOID();
     T.scale = scale > 0.0f ? scale : 0.0f;
 }
+
+FW_API void FW_CALL fw_set_fixed_step(int32_t steps_per_second)
+{
+    FW_CHECK_INIT_VOID();
+    F.step = steps_per_second > 0 ? 1.0f / (float)steps_per_second : 0.0f;
+    F.acc = 0; F.open = false; F.alpha = 1; F.used = false;
+}
+
+FW_API FwBool FW_CALL fw_fixed_update(void)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    if (F.step <= 0) {                           /* sin tiempo fijo: una vez por frame */
+        if (F.once) return FW_FALSE;
+        F.once = true;
+        F.ticks++;
+        return FW_TRUE;
+    }
+    F.used = true;
+    if (F.open) { run_fixed_hooks(); F.open = false; }   /* cierra el paso anterior: fisica, etc. */
+    return open_step();
+}
+
+FW_API float   FW_CALL fw_fixed_delta(void) { FW_CHECK_INIT(0.0f); return F.step > 0 ? F.step : T.delta; }
+FW_API float   FW_CALL fw_fixed_alpha(void) { FW_CHECK_INIT(1.0f); return F.step > 0 ? F.alpha : 1.0f; }
+FW_API int64_t FW_CALL fw_fixed_tick(void)  { FW_CHECK_INIT(0); return F.ticks; }
 
 FW_API void FW_CALL fw_sleep_ms(int32_t ms)
 {

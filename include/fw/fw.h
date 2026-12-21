@@ -28,5 +28,6 @@
 #include "fw_anim.h"
 #include "fw_debug.h"
 #include "fw_ui.h"
+#include "fw_entity.h"
 
 #endif /* FW_H */

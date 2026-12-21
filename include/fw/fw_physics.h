@@ -37,6 +37,8 @@ FW_API void   FW_CALL fw_body_free(FwBody body);
 FW_API void   FW_CALL fw_body_set_position(FwBody body, float x, float y);
 FW_API float  FW_CALL fw_body_x(FwBody body);              /* esquina superior izquierda */
 FW_API float  FW_CALL fw_body_y(FwBody body);
+FW_API float  FW_CALL fw_body_render_x(FwBody body);       /* para dibujar: suavizada con tiempo fijo */
+FW_API float  FW_CALL fw_body_render_y(FwBody body);
 FW_API float  FW_CALL fw_body_w(FwBody body);
 FW_API float  FW_CALL fw_body_h(FwBody body);
 

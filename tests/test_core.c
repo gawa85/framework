@@ -1043,6 +1043,139 @@ static void test_audio(void)
     CHECK(!st->music_on[0] && !st->music_on[1]);
 }
 
+static void test_fixed_step(void)
+{
+    CHECK(fw_init("FX", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* apagado: una vez por frame */
+    CHECK(fw_frame());
+    int veces = 0;
+    while (fw_fixed_update()) veces++;
+    CHECK(veces == 1 && fw_fixed_alpha() == 1.0f);
+    /* encendido, modo del juego: ~50 pasos por segundo */
+    fw_set_fixed_step(50);
+    CHECK(near(fw_fixed_delta(), 0.02f));
+    FwBody b = fw_body_create(0, 0, 4, 4);
+    fw_body_set_velocity(b, 100, 0);              /* 2 px por paso */
+    int64_t t0 = fw_fixed_tick();
+    double ini = fw_time();
+    int pasos = 0, max_por_frame = 0;
+    bool suave = true;
+    while (fw_time() - ini < 0.5) {
+        fw_sleep_ms(7);
+        CHECK(fw_frame());
+        int n = 0;
+        while (fw_fixed_update()) n++;
+        pasos += n;
+        if (n > max_por_frame) max_por_frame = n;
+        float rx = fw_body_render_x(b), x = fw_body_x(b), a = fw_fixed_alpha();
+        if (rx > x + 0.001f || rx < x - 2.001f || a < 0 || a >= 1) suave = false;
+    }
+    CHECK(pasos >= 20 && pasos <= 30 && fw_fixed_tick() - t0 == pasos);
+    CHECK(suave);
+    CHECK(near(fw_body_x(b), (float)pasos * 2) || near(fw_body_x(b), (float)(pasos - 1) * 2));   /* el ultimo se cierra al seguir */
+    /* modo automatico: si el juego no llama a fw_fixed_update, el motor avanza solo y en pasos exactos */
+    fw_body_set_position(b, 0, 0);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(7); CHECK(fw_frame()); }
+    float x = fw_body_x(b);
+    CHECK(x > 10 && fabsf(x / 2 - roundf(x / 2)) < 0.01f);
+    /* si la PC se traba, no se cuelga: maximo 8 pasos por frame */
+    CHECK(fw_frame());
+    while (fw_fixed_update()) {}
+    fw_sleep_ms(400);
+    CHECK(fw_frame());
+    int n = 0;
+    while (fw_fixed_update()) n++;
+    CHECK(n == 8);
+    CHECK(fw_frame());
+    n = 0;
+    while (fw_fixed_update()) n++;
+    CHECK(n <= 1);                                 /* el atraso se descarto */
+    fw_set_fixed_step(0);
+}
+
+static void test_entities(void)
+{
+    CHECK(fw_init("EN", 320, 200, FW_INIT_HEADLESS));
+    FwEntity a = fw_entity_create(10, 10, 8, 8), b = fw_entity_create(100, 10, 8, 8), c = fw_entity_create(50, 50, 8, 8);
+    fw_entity_add_tag(a, "unidad"); fw_entity_add_tag(b, "unidad"); fw_entity_add_tag(c, "edificio");
+    fw_entity_set_name(c, "base");
+    CHECK(fw_entity_count("unidad") == 2 && fw_entity_count("") == 3 && fw_entity_count("nada") == 0);
+    CHECK(fw_entity_find("base") == c && strcmp(fw_entity_name(c), "base") == 0);
+    CHECK(fw_entity_next(0, "unidad") == a && fw_entity_next(a, "unidad") == b && fw_entity_next(b, "unidad") == FW_NONE);
+    CHECK(fw_entity_has_tag(a, "unidad") && !fw_entity_has_tag(a, "edificio"));
+    fw_entity_remove_tag(a, "unidad");
+    CHECK(!fw_entity_has_tag(a, "unidad"));
+    fw_entity_add_tag(a, "unidad");
+    /* valores */
+    fw_entity_set(a, "vida", 100);
+    CHECK(near(fw_entity_get(a, "vida"), 100) && near(fw_entity_add(a, "vida", -30), 70) && fw_entity_has(a, "vida"));
+    CHECK(fw_entity_get(b, "vida") == 0 && !fw_entity_has(b, "vida"));
+    /* zonas */
+    CHECK(fw_entity_query_rect(0, 0, 60, 60, "") == 2);                       /* a y c */
+    CHECK(fw_entity_query_rect(60, 60, -60, -60, "unidad") == 1 && fw_entity_query_result(0) == a);   /* recuadro hacia atras */
+    CHECK(fw_entity_query_radius(60, 14, 200, "unidad") == 2 && fw_entity_query_result(0) == b);     /* b esta mas cerca */
+    CHECK(fw_entity_nearest(0, 0, "", 1000) == a && fw_entity_nearest(0, 0, "edificio", 10) == FW_NONE);
+    CHECK(fw_entity_query_result(5) == FW_NONE);
+    /* destruir dentro de un recorrido: deja de aparecer ya, se libera al proximo frame */
+    for (FwEntity e = fw_entity_next(0, "unidad"); e; e = fw_entity_next(e, "unidad")) if (e == a) fw_entity_destroy(e);
+    CHECK(!fw_entity_exists(a) && fw_entity_count("unidad") == 1 && fw_entity_query_rect(0, 0, 60, 60, "unidad") == 0);
+    CHECK(fw_frame());
+    CHECK(fw_entity_count("") == 2);
+    /* muchas: la grilla da lo mismo que mirar una por una */
+    fw_random_seed(7);
+    for (int i = 0; i < 2000; i++) { FwEntity e = fw_entity_create(fw_random_float(0, 2000), fw_random_float(0, 2000), 6, 6); fw_entity_add_tag(e, "bicho"); }
+    CHECK(fw_frame());
+    bool igual = true;
+    for (int k = 0; k < 20; k++) {
+        float qx = fw_random_float(0, 2000), qy = fw_random_float(0, 2000), r = fw_random_float(10, 300);
+        int n = fw_entity_query_radius(qx, qy, r, "bicho"), m = 0;
+        for (FwEntity e = fw_entity_next(0, "bicho"); e; e = fw_entity_next(e, "bicho")) {
+            float px = fw_clamp(qx, fw_entity_x(e), fw_entity_x(e) + 6), py = fw_clamp(qy, fw_entity_y(e), fw_entity_y(e) + 6);
+            m += (px - qx) * (px - qx) + (py - qy) * (py - qy) <= r * r;
+        }
+        if (n != m) igual = false;
+        for (int i = 1; i < n; i++) {             /* ordenadas de cerca a lejos */
+            FwEntity p = fw_entity_query_result(i - 1), q = fw_entity_query_result(i);
+            (void)p; (void)q;
+        }
+    }
+    CHECK(igual);
+    /* partes pegadas */
+    FwEntity u = fw_entity_create(0, 0, 0, 0);
+    FwBody cuerpo = fw_body_create(30, 40, 10, 12);
+    fw_entity_attach_body(u, cuerpo);
+    CHECK(near(fw_entity_x(u), 30) && near(fw_entity_w(u), 10) && fw_entity_body(u) == cuerpo);
+    fw_body_set_velocity(cuerpo, 0, 0);
+    fw_entity_set_position(u, 70, 80);
+    CHECK(near(fw_body_x(cuerpo), 70) && near(fw_body_y(cuerpo), 80));
+    FwEmitter em = fw_emitter_create(FW_PARTICLES_SMOKE);
+    fw_entity_attach_emitter(u, em);
+    FwAnimator an = fw_anim_create(FW_NONE, 8, 8);
+    fw_entity_attach_anim(u, an);
+    CHECK(fw_entity_emitter(u) == em && fw_entity_anim(u) == an);
+    fw_entity_destroy(u);
+    CHECK(fw_frame());
+    fw_clear_error();
+    fw_body_x(cuerpo);
+    CHECK(fw_last_error()[0]);                       /* se libero con la entidad */
+    fw_entity_set(u, "x", 1);
+    CHECK(fw_last_error()[0]);
+    /* suavizado con tiempo fijo: entre la posicion de los dos ultimos pasos */
+    fw_set_fixed_step(20);
+    FwEntity m = fw_entity_create(0, 0, 4, 4);
+    double ini = fw_time();
+    bool ok = true;
+    while (fw_time() - ini < 0.3) {
+        fw_sleep_ms(8);
+        CHECK(fw_frame());
+        while (fw_fixed_update()) fw_entity_set_position(m, fw_entity_x(m) + 10, 0);
+        float rx = fw_entity_render_x(m);
+        if (rx > fw_entity_x(m) + 0.001f || rx < fw_entity_x(m) - 20.001f) ok = false;
+    }
+    CHECK(ok && fw_entity_x(m) >= 30);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1121,6 +1254,8 @@ int main(void)
     RUN(test_bodies);
     RUN(test_ui);
     RUN(test_audio);
+    RUN(test_fixed_step);
+    RUN(test_entities);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

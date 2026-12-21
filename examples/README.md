@@ -22,6 +22,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 | 16 | [choques_entre_cuerpos](16_choques_entre_cuerpos) | Nivel hecho solo con cuerpos: sólidos, cajas que se apilan, plataformas móviles que te llevan, ascensor de un solo lado, monedas y enemigo por contacto, capas (`fw_body_set_solid`, `fw_body_set_layers`, `fw_body_contact_*`, `fw_body_ground`) |
 | 17 | [interfaz](17_interfaz) | Menú, opciones y pausa con botones, casillas, deslizadores, opciones, texto, barra y columnas; mouse, teclado o joystick (`fw_ui_*`) |
 | 18 | [sonido_avanzado](18_sonido_avanzado) | Grupos de volumen en vivo, pasos con variación y límite de voces, abeja que suena donde está, campanas donde hacés clic y música que cruza entre dos zonas (`fw_audio_set_group_volume`, `fw_sound_play_at`, `fw_voice_set_position`, `fw_music_crossfade`) |
+| 19 | [entidades_y_tiempo_fijo](19_entidades_y_tiempo_fijo) | 150 unidades: selección con recuadro, órdenes en formación, separación entre vecinas y lógica a 30 pasos fijos por segundo con dibujo suavizado (`fw_entity_*`, `fw_set_fixed_step`, `fw_fixed_update`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

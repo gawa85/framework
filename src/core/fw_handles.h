@@ -27,5 +27,6 @@ uint32_t  fw__pool_add(FwPool *pool, void *item);       /* 0 si falla        */
 void     *fw__pool_get(const FwPool *pool, uint32_t h); /* NULL si invalido  */
 void     *fw__pool_remove(FwPool *pool, uint32_t h);    /* devuelve el item  */
 void      fw__pool_each(FwPool *pool, void (*fn)(void *item, void *ud), void *ud);  /* items vivos */
+uint32_t  fw__pool_next(const FwPool *pool, uint32_t after);   /* siguiente handle vivo (0 = desde el principio; 0 = no hay mas) */
 
 #endif /* FW_HANDLES_H */
