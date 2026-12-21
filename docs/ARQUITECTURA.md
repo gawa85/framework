@@ -131,6 +131,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 19. **Choques entre cuerpos** — sólidos (completos o de un lado), plataformas móviles que llevan a quien las pisa, contactos con etiqueta y capas. ✅ (ejemplo 16)
 20. **Interfaz (`fw_ui`)** — modo inmediato (el valor entra y sale, sin callbacks ni punteros: igual en los 3 lenguajes); navega con acciones (`ui_arriba`, `ui_aceptar`...) que se pueden reasignar. ✅ (ejemplo 17)
 21. **Sonido avanzado** — grupos de volumen, variación, límite de voces, sonido en el espacio (oyente = cámara) y música que cruza. El backend solo reproduce en 2 pistas de música: fundidos, cruces y grupos los calcula el núcleo (`fw_audio.c`, `fw_music.c`), así son iguales en cualquier backend y se prueban con el audio de mentira del backend `null`. ✅ (ejemplo 18)
+22. **Documentación de referencia** — `docs/REFERENCIA.md` se genera desde los headers (`tools/gen_docs.py`, `make docs`) con el ejemplo donde aparece cada función; `make test` falla si quedó desactualizada. ✅
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

@@ -1,0 +1,1122 @@
+# Referencia de fw
+
+> Generado por `tools/gen_docs.py` desde `include/fw/*.h` (`make docs`). No editar a mano.
+
+Las funciones se llaman **igual en los tres lenguajes**:
+
+| | C | Python | Pascal |
+|---|---|---|---|
+| Usar | `#include <fw/fw.h>` | `from fw import *` | `uses fw;` |
+| Llamada | `fw_draw_rect(x, y, w, h, FW_WHITE);` | `fw_draw_rect(x, y, w, h, FW_WHITE)` | `fw_draw_rect(x, y, w, h, FW_WHITE);` |
+
+Tipos:
+
+| C | Python | Pascal |
+|---|---|---|
+| `int32_t` / `uint32_t` | `int` | `LongInt` / `LongWord` |
+| `float` / `double` | `float` | `Single` / `Double` |
+| `FwBool` | `int` (0 o 1; se usa como `bool`) | `FwBool` (`LongBool`, se usa como `Boolean`) |
+| `const char *` (UTF-8) | `str` | `String` / `UTF8String` |
+| `FwColor` | `int` (`0xRRGGBBAA`) | `FwColor` |
+| `FwTexture`, `FwSound`, `FwBody`... (handles) | `int` (0 = ninguno) | el mismo nombre (`FW_NONE` = ninguno) |
+
+Los handles son numeros: 0 (`FW_NONE`) significa "no hay" o "fallo"; el motivo
+esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra cosa).
+
+## Modulos
+
+- [fw_types.h](#fw_typesh---tipos-base-y-reglas-de-abi-compartidas-por-todos-los-modulos) — 0 funciones
+- [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
+- [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
+- [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 12 funciones
+- [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
+- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
+- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
+- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 8 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 11 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
+- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 15 funciones
+- [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
+- [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
+- [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
+- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 30 funciones
+- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 23 funciones
+- [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
+- [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 11 funciones
+- [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
+- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
+
+---
+
+## fw_types.h - Tipos base y reglas de ABI compartidas por todos los modulos.
+
+Reglas de ABI (para que C, Python/ctypes y Pascal vean exactamente lo mismo):
+
+```c
+1. Solo tipos de tamano fijo: int32_t, uint32_t, int64_t, float, double y
+   const char* (UTF-8).
+2. Nada de structs por valor ni enums de C en las firmas: los "enums" son
+   constantes int32 y los recursos son handles uint32 (0 = invalido).
+3. Booleanos como FwBool (int32: 0 = falso, distinto de 0 = verdadero).
+4. Convencion de llamada cdecl (FW_CALL). En Pascal: "cdecl; external".
+5. Ningun par de identificadores publicos puede ser igual ignorando
+   mayusculas (Pascal no distingue mayusculas/minusculas).
+6. El usuario nunca libera memoria de la libreria: las cadenas devueltas
+   pertenecen a fw y son validas hasta la proxima llamada.
+```
+
+
+**Exportacion de simbolos**
+
+
+**Tipos primitivos**
+
+- `FW_FALSE = 0`
+- `FW_TRUE = 1`
+- `FW_NONE = 0u` — handle nulo
+
+
+---
+
+## fw_core.h - Ciclo de vida y bucle principal.
+
+Responsabilidad unica: arrancar, correr frames y apagar. Nada de dibujo.
+
+
+```c
+if (!fw_init("Mi juego", 800, 600, FW_INIT_DEFAULT)) return 1;
+while (fw_frame()) {            // presenta, procesa eventos, limpia
+    ...logica y dibujo...
+}
+fw_shutdown();
+```
+
+- `FW_VERSION_MAJOR = 0`
+- `FW_VERSION_MINOR = 1`
+- `FW_VERSION_PATCH = 0`
+- `FW_INIT_DEFAULT = 0x0000u`
+- `FW_INIT_RESIZABLE = 0x0001u`
+- `FW_INIT_FULLSCREEN = 0x0002u`
+- `FW_INIT_BORDERLESS = 0x0004u`
+- `FW_INIT_NO_VSYNC = 0x0008u`
+- `FW_INIT_NO_AUDIO = 0x0010u`
+- `FW_INIT_HIGH_DPI = 0x0020u`
+- `FW_INIT_HEADLESS = 0x0040u` — backend nulo: tests sin ventana
+- `FW_LOG_DEBUG = 0`
+- `FW_LOG_INFO = 1`
+- `FW_LOG_WARN = 2`
+- `FW_LOG_ERROR = 3`
+
+**Ciclo de vida**
+
+- `FwBool fw_init(const char *title, int32_t width, int32_t height, uint32_t flags)` · [ej. 01](../examples/01_bucle_basico)
+- `void fw_shutdown(void)` · [ej. 01](../examples/01_bucle_basico)
+- `FwBool fw_is_initialized(void)`
+- `FwBool fw_frame(void)` · [ej. 01](../examples/01_bucle_basico)
+- `void fw_quit(void)` — pide salir al final del frame · [ej. 01](../examples/01_bucle_basico)
+
+**Errores y log**
+
+- `const char *fw_last_error(void)` — "" si no hubo error · [ej. 05](../examples/05_sprites)
+- `void fw_clear_error(void)`
+- `void fw_log(int32_t level, const char *message)`
+- `void fw_set_log_level(int32_t min_level)`
+
+**Info**
+
+- `const char *fw_version(void)` — "0.1.0"
+- `const char *fw_backend_name(void)` — "sdl3", "null", ...
+
+
+---
+
+## fw_window.h - Ventana y resolucion logica.
+
+La "resolucion logica" es la gran simplificacion: el juego dibuja siempre
+en, por ej., 320x180 y fw escala/letterboxea a la ventana real.
+
+- `FW_SCALE_STRETCH = 0` — estira, ignora aspecto
+- `FW_SCALE_LETTERBOX = 1` — mantiene aspecto, bandas negras (default)
+- `FW_SCALE_INTEGER = 2` — solo multiplos enteros (pixel art)
+- `FW_SCALE_OVERSCAN = 3` — mantiene aspecto, recorta bordes
+- `void fw_window_set_title(const char *title)`
+- `void fw_window_set_size(int32_t width, int32_t height)`
+- `int32_t fw_window_width(void)`
+- `int32_t fw_window_height(void)`
+- `void fw_window_set_fullscreen(FwBool on)` · [ej. 17](../examples/17_interfaz)
+- `FwBool fw_window_is_fullscreen(void)`
+- `FwBool fw_window_has_focus(void)`
+- `FwBool fw_window_was_resized(void)` — en este frame
+- `void fw_window_set_icon(const char *image_path)` · [ej. 05](../examples/05_sprites)
+- `void fw_set_logical_size(int32_t width, int32_t height, int32_t scale_mode)` · [ej. 03](../examples/03_objeto_en_movimiento)
+- `int32_t fw_screen_width(void)` — ancho logico de dibujo · [ej. 03](../examples/03_objeto_en_movimiento)
+- `int32_t fw_screen_height(void)` — alto logico de dibujo · [ej. 03](../examples/03_objeto_en_movimiento)
+- `void fw_cursor_show(FwBool visible)`
+
+
+---
+
+## fw_graphics.h - Dibujo 2D inmediato: primitivas, color, camara, recorte.
+
+Sin estado de "color actual": cada llamada recibe su color. Esto evita
+errores tipicos y hace trivial el binding a otros lenguajes.
+
+
+**Color**
+
+- `FW_BLACK = 0x000000FFu`
+- `FW_WHITE = 0xFFFFFFFFu`
+- `FW_GRAY = 0x808080FFu`
+- `FW_RED = 0xE63946FFu`
+- `FW_GREEN = 0x2A9D8FFFu`
+- `FW_BLUE = 0x457B9DFFu`
+- `FW_YELLOW = 0xF4D35EFFu`
+- `FW_ORANGE = 0xF4A261FFu`
+- `FW_PURPLE = 0x7B2CBFFFu`
+- `FW_TRANSPARENT = 0x00000000u`
+- `FwColor fw_rgba(int32_t r, int32_t g, int32_t b, int32_t a)` · [ej. 09](../examples/09_isometrico)
+- `FwColor fw_rgb(int32_t r, int32_t g, int32_t b)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `FwColor fw_hsv(float h, float s, float v, float a)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `FwColor fw_color_lerp(FwColor from, FwColor to, float t)` · [ej. 05](../examples/05_sprites)
+- `FW_BLEND_NONE = 0`
+- `FW_BLEND_ALPHA = 1` — default
+- `FW_BLEND_ADD = 2`
+- `FW_BLEND_MUL = 3`
+
+**Pantalla**
+
+- `void fw_set_clear_color(FwColor color)` — usado por fw_frame · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_clear(FwColor color)` — limpia ya mismo
+- `void fw_set_blend_mode(int32_t mode)`
+- `FwBool fw_save_screenshot(const char *bmp_path)` — frame actual (antes de fw_frame)
+
+**Primitivas**
+
+- `void fw_draw_pixel(float x, float y, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_draw_line(float x1, float y1, float x2, float y2, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_draw_rect(float x, float y, float w, float h, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_fill_rect(float x, float y, float w, float h, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_draw_circle(float cx, float cy, float radius, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_fill_circle(float cx, float cy, float radius, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_fill_triangle(float x1, float y1, float x2, float y2, float x3, float y3, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `void fw_camera_set(float x, float y, float zoom, float rotation_deg)` · [ej. 09](../examples/09_isometrico)
+- `void fw_camera_reset(void)` · [ej. 09](../examples/09_isometrico)
+- `float fw_screen_to_world_x(float sx, float sy)` · [ej. 18](../examples/18_sonido_avanzado)
+- `float fw_screen_to_world_y(float sx, float sy)` · [ej. 18](../examples/18_sonido_avanzado)
+
+**Recorte**
+
+- `void fw_clip_set(int32_t x, int32_t y, int32_t w, int32_t h)`
+- `void fw_clip_reset(void)`
+
+
+---
+
+## fw_texture.h - Imagenes: carga, dibujo y render-targets.
+
+- `FW_FLIP_NONE = 0`
+- `FW_FLIP_V = 2`
+- `FW_FILTER_NEAREST = 0` — pixel art
+- `FW_FILTER_LINEAR = 1`
+
+**Ciclo de vida**
+
+- `FwTexture fw_texture_load(const char *path)` — png, jpg, bmp... · [ej. 05](../examples/05_sprites)
+- `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
+- `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target
+- `void fw_texture_free(FwTexture tex)`
+- `FwBool fw_texture_is_valid(FwTexture tex)`
+
+**Propiedades**
+
+- `int32_t fw_texture_width(FwTexture tex)`
+- `int32_t fw_texture_height(FwTexture tex)`
+- `void fw_texture_set_filter(FwTexture tex, int32_t filter)`
+
+**Dibujo**
+
+- `void fw_draw_texture(FwTexture tex, float x, float y)` · [ej. 05](../examples/05_sprites)
+- `void fw_draw_texture_ex(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float dst_x, float dst_y, float dst_w, float dst_h, float origin_x, float origin_y, float rotation_deg, int32_t flip, FwColor tint)` · [ej. 05](../examples/05_sprites)
+- `void fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float x, float y, int32_t flip)` · [ej. 05](../examples/05_sprites)
+
+**Render targets: dibujar dentro de una textura**
+
+- `void fw_target_set(FwTexture tex)` — FW_NONE = pantalla
+
+
+---
+
+## fw_input.h - Teclado, mouse, gamepads y texto.
+
+Modelo de consulta (polling): el estado se actualiza en fw_frame().
+
+```c
+down     = mantenido en este frame
+pressed  = paso a apretado en este frame
+released = paso a suelto en este frame
+```
+
+Nota Pascal: las funciones usan prefijo fw_is_/fw_was_ para no chocar con
+constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
+
+
+**Teclas: codigos fisicos (posicion en el teclado, valores USB HID).**
+
+- `FW_KEY_UNKNOWN = 0`
+- `FW_KEY_A = 4`
+- `FW_KEY_B = 5`
+- `FW_KEY_C = 6`
+- `FW_KEY_D = 7`
+- `FW_KEY_E = 8`
+- `FW_KEY_F = 9`
+- `FW_KEY_G = 10`
+- `FW_KEY_I = 12`
+- `FW_KEY_J = 13`
+- `FW_KEY_K = 14`
+- `FW_KEY_L = 15`
+- `FW_KEY_M = 16`
+- `FW_KEY_N = 17`
+- `FW_KEY_O = 18`
+- `FW_KEY_P = 19`
+- `FW_KEY_Q = 20`
+- `FW_KEY_R = 21`
+- `FW_KEY_S = 22`
+- `FW_KEY_T = 23`
+- `FW_KEY_U = 24`
+- `FW_KEY_V = 25`
+- `FW_KEY_W = 26`
+- `FW_KEY_X = 27`
+- `FW_KEY_Y = 28`
+- `FW_KEY_Z = 29`
+- `FW_KEY_1 = 30`
+- `FW_KEY_2 = 31`
+- `FW_KEY_3 = 32`
+- `FW_KEY_4 = 33`
+- `FW_KEY_5 = 34`
+- `FW_KEY_6 = 35`
+- `FW_KEY_7 = 36`
+- `FW_KEY_8 = 37`
+- `FW_KEY_9 = 38`
+- `FW_KEY_0 = 39`
+- `FW_KEY_ENTER = 40`
+- `FW_KEY_ESCAPE = 41`
+- `FW_KEY_BACKSPACE = 42`
+- `FW_KEY_TAB = 43`
+- `FW_KEY_SPACE = 44`
+- `FW_KEY_MINUS = 45`
+- `FW_KEY_EQUALS = 46`
+- `FW_KEY_LEFTBRACKET = 47`
+- `FW_KEY_RIGHTBRACKET = 48`
+- `FW_KEY_BACKSLASH = 49`
+- `FW_KEY_SEMICOLON = 51`
+- `FW_KEY_APOSTROPHE = 52`
+- `FW_KEY_GRAVE = 53`
+- `FW_KEY_COMMA = 54`
+- `FW_KEY_PERIOD = 55`
+- `FW_KEY_SLASH = 56`
+- `FW_KEY_CAPSLOCK = 57`
+- `FW_KEY_F1 = 58`
+- `FW_KEY_F2 = 59`
+- `FW_KEY_F3 = 60`
+- `FW_KEY_F4 = 61`
+- `FW_KEY_F5 = 62`
+- `FW_KEY_F6 = 63`
+- `FW_KEY_F7 = 64`
+- `FW_KEY_F8 = 65`
+- `FW_KEY_F9 = 66`
+- `FW_KEY_F10 = 67`
+- `FW_KEY_F11 = 68`
+- `FW_KEY_F12 = 69`
+- `FW_KEY_INSERT = 73`
+- `FW_KEY_HOME = 74`
+- `FW_KEY_PAGEUP = 75`
+- `FW_KEY_DELETE = 76`
+- `FW_KEY_END = 77`
+- `FW_KEY_PAGEDOWN = 78`
+- `FW_KEY_RIGHT = 79`
+- `FW_KEY_LEFT = 80`
+- `FW_KEY_DOWN = 81`
+- `FW_KEY_UP = 82`
+- `FW_KEY_KP_DIVIDE = 84`
+- `FW_KEY_KP_MULTIPLY = 85`
+- `FW_KEY_KP_MINUS = 86`
+- `FW_KEY_KP_PLUS = 87`
+- `FW_KEY_KP_ENTER = 88`
+- `FW_KEY_KP_1 = 89`
+- `FW_KEY_KP_2 = 90`
+- `FW_KEY_KP_3 = 91`
+- `FW_KEY_KP_4 = 92`
+- `FW_KEY_KP_5 = 93`
+- `FW_KEY_KP_6 = 94`
+- `FW_KEY_KP_7 = 95`
+- `FW_KEY_KP_8 = 96`
+- `FW_KEY_KP_9 = 97`
+- `FW_KEY_KP_0 = 98`
+- `FW_KEY_LCTRL = 224`
+- `FW_KEY_LSHIFT = 225`
+- `FW_KEY_LALT = 226`
+- `FW_KEY_RCTRL = 228`
+- `FW_KEY_RSHIFT = 229`
+- `FW_KEY_RALT = 230`
+- `FW_KEY_COUNT = 512`
+
+**Teclado**
+
+- `FwBool fw_is_key_down(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
+- `FwBool fw_was_key_pressed(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
+- `FwBool fw_was_key_released(int32_t key)`
+- `int32_t fw_last_key_pressed(void)` — FW_KEY_UNKNOWN si ninguna · [ej. 15](../examples/15_acciones_y_animaciones)
+- `float fw_axis_x(void)` · [ej. 04](../examples/04_mover_con_teclado)
+- `float fw_axis_y(void)` · [ej. 04](../examples/04_mover_con_teclado)
+
+**Texto (UTF-8 tipeado en este frame, para cajas de texto)**
+
+- `void fw_text_input_start(void)` · [ej. 07](../examples/07_texto_y_menu)
+- `void fw_text_input_stop(void)` · [ej. 07](../examples/07_texto_y_menu)
+- `const char *fw_text_input_get(void)` — "" si nada · [ej. 07](../examples/07_texto_y_menu)
+
+**Mouse**
+
+- `FW_MOUSE_LEFT = 1`
+- `FW_MOUSE_MIDDLE = 2`
+- `FW_MOUSE_RIGHT = 3`
+- `float fw_mouse_x(void)` — en coordenadas logicas · [ej. 04](../examples/04_mover_con_teclado)
+- `float fw_mouse_y(void)` · [ej. 04](../examples/04_mover_con_teclado)
+- `float fw_mouse_dx(void)` — movimiento del frame · [ej. 07](../examples/07_texto_y_menu)
+- `float fw_mouse_dy(void)` · [ej. 07](../examples/07_texto_y_menu)
+- `float fw_mouse_wheel(void)` — + arriba, - abajo · [ej. 09](../examples/09_isometrico)
+- `FwBool fw_is_mouse_down(int32_t button)`
+- `FwBool fw_was_mouse_pressed(int32_t button)` · [ej. 04](../examples/04_mover_con_teclado)
+- `FwBool fw_was_mouse_released(int32_t button)`
+
+**Gamepads (indice 0..3, layout estandar tipo Xbox)**
+
+- `FW_PAD_A = 0`
+- `FW_PAD_B = 1`
+- `FW_PAD_X = 2`
+- `FW_PAD_Y = 3`
+- `FW_PAD_BACK = 4`
+- `FW_PAD_GUIDE = 5`
+- `FW_PAD_START = 6`
+- `FW_PAD_LSTICK = 7`
+- `FW_PAD_RSTICK = 8`
+- `FW_PAD_LSHOULDER = 9`
+- `FW_PAD_RSHOULDER = 10`
+- `FW_PAD_DPAD_UP = 11`
+- `FW_PAD_DPAD_DOWN = 12`
+- `FW_PAD_DPAD_LEFT = 13`
+- `FW_PAD_DPAD_RIGHT = 14`
+- `FW_AXIS_LEFT_X = 0`
+- `FW_AXIS_LEFT_Y = 1`
+- `FW_AXIS_RIGHT_X = 2`
+- `FW_AXIS_RIGHT_Y = 3`
+- `FW_AXIS_TRIGGER_L = 4`
+- `FW_AXIS_TRIGGER_R = 5`
+- `FwBool fw_pad_is_connected(int32_t pad)` · [ej. 04](../examples/04_mover_con_teclado)
+- `FwBool fw_is_pad_down(int32_t pad, int32_t button)`
+- `FwBool fw_was_pad_pressed(int32_t pad, int32_t button)` · [ej. 04](../examples/04_mover_con_teclado)
+- `FwBool fw_was_pad_released(int32_t pad, int32_t button)`
+- `float fw_pad_axis(int32_t pad, int32_t axis)` — -1..1, con zona muerta
+- `void fw_pad_rumble(int32_t pad, float strength, int32_t duration_ms)`
+
+
+---
+
+## fw_audio.h - Efectos (sonidos cortos, en memoria) y musica (streaming).
+
+Grupos de volumen: cada sonido pertenece a un grupo (efectos por defecto) y
+el menu de opciones regula grupos enteros, aunque ya esten sonando:
+
+```c
+fw_sound_set_group(click, FW_AUDIO_UI);
+fw_audio_set_group_volume(FW_AUDIO_SFX, 0.5f);
+```
+
+Variacion: para que un sonido repetido no canse (pasos, disparos):
+
+```c
+fw_sound_set_variation(paso, 0.08f, 0.15f);   // +-8% tono, +-15% volumen
+fw_sound_set_max_voices(paso, 3);             // nunca mas de 3 a la vez
+```
+
+Sonido en el espacio: suena mas fuerte cerca y del lado en que esta. El
+oyente sigue a la camara (o fw_audio_set_listener) y se actualiza solo:
+
+```c
+FwVoice v = fw_sound_play_at(explosion, x, y);
+fw_voice_set_position(v, x, y);               // si la fuente se mueve
+```
+
+Musica: una a la vez, con fundidos o cruzando una con otra:
+
+```c
+fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
+```
+
+- `FW_AUDIO_SFX = 0` — efectos (por defecto)
+- `FW_AUDIO_MUSIC = 1` — musica
+- `FW_AUDIO_UI = 2` — sonidos de la interfaz
+- `FW_AUDIO_VOICE = 3` — dialogos
+- `FW_AUDIO_GROUPS = 8` — 4..7 libres para el juego
+
+**Volumen general y por grupo**
+
+- `void fw_audio_set_master_volume(float volume)` — 0..1 · [ej. 06](../examples/06_sonido)
+- `float fw_audio_master_volume(void)` · [ej. 06](../examples/06_sonido)
+- `void fw_audio_set_group_volume(int32_t group, float volume)` · [ej. 18](../examples/18_sonido_avanzado)
+- `float fw_audio_group_volume(int32_t group)`
+
+**Oyente (para fw_sound_play_at)**
+
+- `void fw_audio_set_listener(float x, float y)` — deja de seguir a la camara · [ej. 18](../examples/18_sonido_avanzado)
+- `void fw_audio_listener_auto(void)` — vuelve a seguir a la camara · [ej. 18](../examples/18_sonido_avanzado)
+- `void fw_audio_set_hearing_range(float pixels)` — mas lejos no se oye (400) · [ej. 18](../examples/18_sonido_avanzado)
+
+**Efectos**
+
+- `FwSound fw_sound_load(const char *path)` — wav, ogg, mp3 · [ej. 06](../examples/06_sonido)
+- `void fw_sound_free(FwSound sound)`
+- `void fw_sound_set_group(FwSound sound, int32_t group)` · [ej. 18](../examples/18_sonido_avanzado)
+- `void fw_sound_set_variation(FwSound sound, float pitch_range, float volume_range)` · [ej. 18](../examples/18_sonido_avanzado)
+- `void fw_sound_set_max_voices(FwSound sound, int32_t count)` — 0 = sin limite · [ej. 18](../examples/18_sonido_avanzado)
+- `FwVoice fw_sound_play(FwSound sound)` — volumen 1, centro · [ej. 18](../examples/18_sonido_avanzado)
+- `FwVoice fw_sound_play_ex(FwSound sound, float volume, float pan, float pitch, FwBool loop)` — pan -1..1 · [ej. 06](../examples/06_sonido)
+- `FwVoice fw_sound_play_at(FwSound sound, float x, float y)` · [ej. 18](../examples/18_sonido_avanzado)
+
+**Control de una instancia sonando**
+
+- `void fw_voice_stop(FwVoice voice)`
+- `void fw_voice_set_volume(FwVoice voice, float volume)`
+- `void fw_voice_set_position(FwVoice voice, float x, float y)` · [ej. 18](../examples/18_sonido_avanzado)
+- `FwBool fw_voice_is_playing(FwVoice voice)`
+- `void fw_sound_stop_all(void)`
+
+**Musica (una a la vez)**
+
+- `FwMusic fw_music_load(const char *path)` · [ej. 06](../examples/06_sonido)
+- `void fw_music_free(FwMusic music)`
+- `void fw_music_play(FwMusic music, FwBool loop, float fade_in_seconds)` · [ej. 06](../examples/06_sonido)
+- `void fw_music_crossfade(FwMusic music, FwBool loop, float seconds)` · [ej. 18](../examples/18_sonido_avanzado)
+- `void fw_music_stop(float fade_out_seconds)`
+- `void fw_music_pause(void)` · [ej. 06](../examples/06_sonido)
+- `void fw_music_resume(void)` · [ej. 06](../examples/06_sonido)
+- `void fw_music_set_volume(float volume)` — = grupo FW_AUDIO_MUSIC · [ej. 06](../examples/06_sonido)
+- `FwBool fw_music_is_playing(void)`
+- `FwMusic fw_music_current(void)` — 0 si no hay
+
+
+---
+
+## fw_text.h - Texto: fuente de depuracion incorporada + fuentes TTF.
+
+- `void fw_draw_debug_text(const char *text, float x, float y, FwColor color)` · [ej. 02](../examples/02_ventana_y_figuras)
+- `FwFont fw_font_load(const char *path, float size_px)` · [ej. 07](../examples/07_texto_y_menu)
+- `void fw_font_free(FwFont font)`
+- `void fw_draw_text(FwFont font, const char *text, float x, float y, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
+- `int32_t fw_text_width(FwFont font, const char *text)` · [ej. 07](../examples/07_texto_y_menu)
+- `int32_t fw_text_height(FwFont font)` · [ej. 07](../examples/07_texto_y_menu)
+- `FW_ALIGN_LEFT = 0`
+- `FW_ALIGN_CENTER = 1`
+- `FW_ALIGN_RIGHT = 2`
+- `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
+
+
+---
+
+## fw_time.h - Tiempo del bucle de juego.
+
+- `float fw_delta(void)` — segundos desde el frame anterior (acotado) · [ej. 01](../examples/01_bucle_basico)
+- `float fw_delta_unscaled(void)` — igual pero sin fw_set_time_scale (menus de pausa)
+- `double fw_time(void)` — segundos desde fw_init · [ej. 01](../examples/01_bucle_basico)
+- `int32_t fw_fps(void)` — FPS medidos · [ej. 01](../examples/01_bucle_basico)
+- `int64_t fw_frame_count(void)` · [ej. 01](../examples/01_bucle_basico)
+- `void fw_set_target_fps(int32_t fps)` — 0 = sin limite (o vsync) · [ej. 01](../examples/01_bucle_basico)
+- `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_sleep_ms(int32_t ms)`
+
+
+---
+
+## fw_util.h - Utilidades chicas que todo juego termina necesitando.
+
+
+**Azar (generador propio, reproducible con semilla)**
+
+- `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
+- `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
+- `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
+
+**Colisiones simples**
+
+- `FwBool fw_rects_overlap(float x1, float y1, float w1, float h1, float x2, float y2, float w2, float h2)` · [ej. 13](../examples/13_plataformas)
+- `FwBool fw_circles_overlap(float x1, float y1, float r1, float x2, float y2, float r2)` · [ej. 05](../examples/05_sprites)
+- `FwBool fw_point_in_rect(float px, float py, float x, float y, float w, float h)` · [ej. 07](../examples/07_texto_y_menu)
+- `const char *fw_base_path(void)` — carpeta del ejecutable
+- `const char *fw_save_path(const char *org, const char *app)` — para guardar: la crea · [ej. 08](../examples/08_guardar_record)
+- `FwBool fw_file_exists(const char *path)` · [ej. 08](../examples/08_guardar_record)
+- `const char *fw_file_read_text(const char *path)` · [ej. 08](../examples/08_guardar_record)
+- `FwBool fw_file_write_text(const char *path, const char *text)` — reemplaza · [ej. 08](../examples/08_guardar_record)
+
+
+---
+
+## fw_math.h - Ayudas de movimiento para no pelear con trigonometria.
+
+Angulos en grados: 0 = derecha, 90 = abajo (como la pantalla).
+Las funciones que darian dos valores vienen en pares _x / _y.
+
+- `float fw_lerp(float a, float b, float t)` — a + (b-a)*t · [ej. 12](../examples/12_tweens)
+- `float fw_clamp(float value, float min, float max)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `float fw_distance(float x1, float y1, float x2, float y2)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados
+- `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo
+- `float fw_dir_y(float angle_deg)` — sin
+- `float fw_move_towards(float current, float target, float max_step)`
+- `float fw_move_towards_x(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
+- `float fw_move_towards_y(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
+- `void fw_camera_follow(float x, float y, float speed)` · [ej. 09](../examples/09_isometrico)
+- `void fw_camera_set_bounds(float x, float y, float w, float h)` · [ej. 13](../examples/13_plataformas)
+- `float fw_camera_x(void)` · [ej. 09](../examples/09_isometrico)
+- `float fw_camera_y(void)` · [ej. 09](../examples/09_isometrico)
+- `float fw_camera_zoom(void)` · [ej. 09](../examples/09_isometrico)
+
+
+---
+
+## fw_iso.h - Mundo isometrico: el juego piensa en CASILLAS, fw hace la matematica.
+
+```c
+fw_iso_setup(32, 16);                     // rombo de 32x16 px
+fw_iso_draw_floor(pasto, col, row);       // piso: siempre detras
+fw_iso_draw_block(cubo, col, row, 0);     // bloques: se ordenan solos
+fw_iso_draw_sprite(heroe, x, y, 0, flip); // por los pies, en el centro de la casilla
+fw_iso_mouse_col() / fw_iso_mouse_row()   // casilla bajo el mouse (con camara y zoom)
+```
+
+Coordenadas: col crece hacia abajo-derecha, row hacia abajo-izquierda.
+Se aceptan decimales (col = 3.5) para moverse suave entre casillas.
+z = altura en pixeles (sube en pantalla).
+
+Orden de dibujo AUTOMATICO: lo isometrico se acumula y se dibuja ordenado
+(atras -> adelante) apenas se dibuja otra cosa (HUD, texto...) o al final
+del frame. No hace falta ordenar nada a mano.
+
+
+**Configuracion**
+
+- `void fw_iso_setup(int32_t tile_w, int32_t tile_h)` — default 32x16 · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_set_origin(float x, float y)` — donde cae la casilla (0,0)
+- `float fw_iso_to_world_x(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
+- `float fw_iso_to_world_y(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
+- `float fw_iso_col_at(float world_x, float world_y)` — con decimales
+- `float fw_iso_row_at(float world_x, float world_y)`
+- `int32_t fw_iso_mouse_col(void)` · [ej. 09](../examples/09_isometrico)
+- `int32_t fw_iso_mouse_row(void)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_floor(FwTexture tex, float col, float row)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_block(FwTexture tex, float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_flush(void)`
+
+
+---
+
+## fw_grid.h - Mapas de casillas y busqueda de caminos (A*).
+
+Un mapa se puede escribir como TEXTO (assets/mapa.txt), una letra por casilla:
+
+```c
+  ##########
+  #..@...T.#        cada caracter es una casilla; vos decidis que significa
+  #..####..#
+
+FwGrid mapa = fw_grid_load("assets/mapa.txt");
+if (fw_grid_is(mapa, col, fila, "#T")) ...          // hay pared o arbol?
+int c = fw_grid_find_col(mapa, "@"), f = fw_grid_find_row(mapa, "@");
+
+// Camino de (c,f) a (destino) pisando solo '.' y '@', sin diagonales:
+int pasos = fw_grid_find_path(mapa, c, f, dc, df, ".@", FW_FALSE);
+for (int i = 0; i < pasos; i++)  fw_path_col(i), fw_path_row(i) ...
+```
+
+El valor de cada casilla es un entero (el codigo del caracter en los mapas
+de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
+
+
+**Crear / cargar / liberar**
+
+- `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)`
+- `FwGrid fw_grid_load(const char *path)` — texto: una fila por linea · [ej. 10](../examples/10_caminos_y_mapas)
+- `FwGrid fw_grid_from_text(const char *text)`
+- `void fw_grid_free(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_cols(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_rows(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
+
+**Casillas**
+
+- `int32_t fw_grid_get(FwGrid grid, int32_t col, int32_t row)`
+- `void fw_grid_set(FwGrid grid, int32_t col, int32_t row, int32_t value)` · [ej. 14](../examples/14_isometrico_tiled)
+- `FwBool fw_grid_is(FwGrid grid, int32_t col, int32_t row, const char *chars)` — valor es uno de chars · [ej. 10](../examples/10_caminos_y_mapas)
+- `FwBool fw_grid_inside(FwGrid grid, int32_t col, int32_t row)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_find_col(FwGrid grid, const char *chars)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_find_row(FwGrid grid, const char *chars)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t from_row, int32_t to_col, int32_t to_row, const char *walkable, FwBool diagonal)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_path_col(int32_t step)` — step 0 = primer paso · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_path_row(int32_t step)` · [ej. 10](../examples/10_caminos_y_mapas)
+
+
+---
+
+## fw_scene.h - Escenas (pantallas): menu -> juego -> game over, con fundido.
+
+Sin callbacks: cada escena es un numero y el bucle pregunta cual toca.
+
+
+```c
+enum { MENU, JUEGO, FIN };                  // MENU = 0 es la inicial
+while (fw_frame()) {
+    switch (fw_scene_current()) {
+    case MENU:
+        if (fw_scene_entered()) { ...preparar el menu... }   // 1er frame
+        if (fw_was_key_pressed(FW_KEY_RETURN)) fw_scene_go(JUEGO);
+        break;
+    case JUEGO: ...
+    }
+}
+```
+
+fw_scene_go cambia con un fundido (por defecto 0.4 s a negro): la escena
+vieja se oscurece, se cambia a la mitad y la nueva aparece. El fundido lo
+dibuja fw encima de todo. Mientras dura, fw_scene_changing() es verdadero
+(para ignorar teclas).
+
+Pausa y ventanas encima: fw_scene_push(PAUSA) apila una escena sin perder
+la de abajo; fw_scene_pop() vuelve (sin fundido y sin "entered").
+fw_scene_below() dice cual quedo abajo, para dibujarla congelada.
+
+- `void fw_scene_go(int32_t scene)` — cambiar (con fundido) · [ej. 11](../examples/11_escenas_y_particulas)
+- `int32_t fw_scene_current(void)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `int32_t fw_scene_previous(void)` — -1 si no hubo
+- `FwBool fw_scene_entered(void)` — verdadero solo el 1er frame · [ej. 11](../examples/11_escenas_y_particulas)
+- `float fw_scene_time(void)` — segundos desde que se entro · [ej. 11](../examples/11_escenas_y_particulas)
+- `FwBool fw_scene_changing(void)` — hay un fundido en curso
+- `void fw_scene_set_fade(float seconds, FwColor color)` — 0 = cambio en seco
+- `void fw_scene_push(int32_t scene)` — encima, recordando la de abajo · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_scene_pop(void)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `int32_t fw_scene_below(void)` — -1 si no hay nada apilado · [ej. 11](../examples/11_escenas_y_particulas)
+
+
+---
+
+## fw_particles.h - Particulas: explosiones, humo, fuego, brillos, nieve.
+
+```c
+FwEmitter boom = fw_emitter_create(FW_PARTICLES_EXPLOSION);
+...
+fw_emitter_set_position(boom, x, y);
+fw_emitter_burst(boom, 40);          // una explosion de 40 particulas
+...
+fw_emitter_draw(boom);               // cada frame, donde quieras en el orden
+```
+
+Emision continua (fuego, humo): fw_emitter_set_rate(e, 30) = 30 por segundo
+desde la posicion (o un area: fw_emitter_set_area). Los presets ya traen una.
+Las particulas se mueven solas cada frame (respetan fw_set_time_scale);
+vos solo las dibujas. Coordenadas de mundo: la camara las afecta.
+Angulos en grados: 0 = derecha, 90 = abajo, 270 = arriba.
+
+- `FW_PARTICLES_BASIC = 0`
+- `FW_PARTICLES_EXPLOSION = 1` — rafaga naranja hacia todos lados
+- `FW_PARTICLES_SMOKE = 2` — continuo: gris que sube y se agranda
+- `FW_PARTICLES_FIRE = 3` — continuo: llamas aditivas
+- `FW_PARTICLES_SPARKLE = 4` — brillos chiquitos (estelas, monedas)
+- `FW_PARTICLES_SNOW = 5` — continuo: copos que caen en un area
+- `FwEmitter fw_emitter_create(int32_t preset)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_free(FwEmitter e)`
+- `void fw_emitter_set_position(FwEmitter e, float x, float y)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_set_area(FwEmitter e, float w, float h)` — nacen al azar en w x h centrado
+- `void fw_emitter_set_rate(FwEmitter e, float per_second)` — 0 = solo rafagas · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_set_direction(FwEmitter e, float angle_deg, float spread_deg)`
+- `void fw_emitter_set_speed(FwEmitter e, float min, float max)` — pixeles/segundo
+- `void fw_emitter_set_life(FwEmitter e, float min, float max)` — segundos · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_set_size(FwEmitter e, float start, float end)`
+- `void fw_emitter_set_colors(FwEmitter e, FwColor start, FwColor end)` — con alfa · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_set_gravity(FwEmitter e, float gx, float gy)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_set_texture(FwEmitter e, FwTexture tex)` — FW_NONE = cuadrados
+- `void fw_emitter_set_additive(FwEmitter e, FwBool additive)` — brilla al superponerse
+- `void fw_emitter_burst(FwEmitter e, int32_t count)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_emitter_clear(FwEmitter e)` · [ej. 11](../examples/11_escenas_y_particulas)
+- `int32_t fw_emitter_count(FwEmitter e)` — particulas vivas
+- `void fw_emitter_draw(FwEmitter e)` · [ej. 11](../examples/11_escenas_y_particulas)
+
+
+---
+
+## fw_tween.h - Animar valores con curvas suaves (tweens / easing).
+
+Forma rapida: un tween es un numero que va de 'from' a 'to' en 'seconds'.
+
+```c
+FwTween entrar = fw_tween_create(-100, 80, 0.8f, FW_EASE_OUT_BACK, FW_TWEEN_ONCE);
+...
+fw_draw_text(fuente, "Jugar", fw_tween_value(entrar), 60, FW_WHITE);
+```
+
+fw lo avanza solo cada frame (respeta fw_set_time_scale).
+
+Forma manual: fw_ease(curva, t) con t de 0 a 1 devuelve el t "curvado":
+
+```c
+x = fw_lerp(desde, hasta, fw_ease(FW_EASE_OUT_BOUNCE, t));
+```
+
+- `FW_EASE_LINEAR = 0`
+- `FW_EASE_IN_QUAD = 1` — arranca lento
+- `FW_EASE_OUT_QUAD = 2` — frena al final
+- `FW_EASE_IN_OUT_QUAD = 3`
+- `FW_EASE_IN_CUBIC = 4`
+- `FW_EASE_OUT_CUBIC = 5`
+- `FW_EASE_IN_OUT_CUBIC = 6`
+- `FW_EASE_IN_OUT_SINE = 7` — suave, ideal para ir y volver
+- `FW_EASE_OUT_BACK = 8` — se pasa un poco y vuelve (menus)
+- `FW_EASE_OUT_ELASTIC = 9` — resorte
+- `FW_EASE_OUT_BOUNCE = 10` — rebota al llegar
+- `FW_EASE_COUNT = 11`
+- `FW_TWEEN_ONCE = 0` — llega y se queda
+- `FW_TWEEN_LOOP = 1` — vuelve a empezar
+- `FW_TWEEN_PINGPONG = 2` — va y vuelve
+- `float fw_ease(int32_t ease, float t)` · [ej. 12](../examples/12_tweens)
+- `FwTween fw_tween_create(float from, float to, float seconds, int32_t ease, int32_t repeat)` · [ej. 12](../examples/12_tweens)
+- `void fw_tween_free(FwTween tween)`
+- `float fw_tween_value(FwTween tween)` · [ej. 12](../examples/12_tweens)
+- `float fw_tween_progress(FwTween tween)` — 0..1 sin curva
+- `FwBool fw_tween_done(FwTween tween)` — termino (solo ONCE)
+- `void fw_tween_restart(FwTween tween)` · [ej. 12](../examples/12_tweens)
+- `void fw_tween_set_delay(FwTween tween, float seconds)` — espera antes de arrancar · [ej. 12](../examples/12_tweens)
+- `void fw_tween_set_range(FwTween tween, float from, float to)` — y reinicia
+
+
+---
+
+## fw_tilemap.h - Mapas hechos con Tiled (https://www.mapeditor.org), de
+
+cualquier tamano: se dibuja solo la parte que ve la camara.
+
+
+```c
+FwTilemap mapa = fw_tilemap_load("assets/nivel.tmx");
+fw_camera_set_bounds(0, 0, fw_tilemap_width(mapa), fw_tilemap_height(mapa));
+while (fw_frame()) {
+    fw_camera_follow(jugador_x, jugador_y, 6);   // el mapa "corre"
+    fw_tilemap_draw(mapa);
+}
+```
+
+Soportado (lo que Tiled guarda por defecto):
+
+```c
+- mapas ortogonales .tmx, capas de tiles en formato CSV
+- tilesets embebidos o externos (.tsx) con una imagen; margin/spacing
+- tiles volteados (horizontal/vertical)
+- capas de objetos: nombre, tipo/clase y rectangulo de cada objeto
+  (puntos de inicio, monedas, meta, zonas...)
+- mapas ISOMETRICOS (ver abajo)
+```
+
+No soportado: mapas infinitos, capas comprimidas (base64/zlib).
+En Tiled: Mapa > Propiedades > Formato de capa: CSV.
+
+Mapas isometricos: al cargarlos fw configura fw_iso (tamano y origen), asi
+fw_iso_draw_*, fw_iso_mouse_col/row y las casillas del mapa coinciden.
+fw_tilemap_draw dibuja la PRIMERA capa como piso y las demas ordenadas con
+los personajes (un arbol del mapa tapa al heroe que pasa por detras).
+El rombo del mapa entra en el rectangulo (0, 0, width, height):
+
+```c
+fw_camera_set_bounds(0, 0, fw_tilemap_width(m), fw_tilemap_height(m));
+```
+
+Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
+(0 = vacio), el numero que usa Tiled.
+
+- `FwTilemap fw_tilemap_load(const char *tmx_path)` · [ej. 13](../examples/13_plataformas)
+- `void fw_tilemap_free(FwTilemap map)`
+- `int32_t fw_tilemap_width(FwTilemap map)` — en pixeles · [ej. 13](../examples/13_plataformas)
+- `int32_t fw_tilemap_height(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
+- `int32_t fw_tilemap_cols(FwTilemap map)` — en tiles · [ej. 14](../examples/14_isometrico_tiled)
+- `int32_t fw_tilemap_rows(FwTilemap map)` · [ej. 14](../examples/14_isometrico_tiled)
+- `int32_t fw_tilemap_tile_width(FwTilemap map)`
+- `int32_t fw_tilemap_tile_height(FwTilemap map)`
+- `void fw_tilemap_draw(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
+- `void fw_tilemap_draw_layer(FwTilemap map, int32_t layer)` — iso: como piso
+- `void fw_tilemap_draw_layer_sorted(FwTilemap map, int32_t layer)` — iso: ordenada con fw_iso
+- `FwBool fw_tilemap_is_isometric(FwTilemap map)`
+- `int32_t fw_tilemap_layer_count(FwTilemap map)`
+- `int32_t fw_tilemap_layer_find(FwTilemap map, const char *name)` — -1 si no esta · [ej. 13](../examples/13_plataformas)
+- `const char *fw_tilemap_layer_name(FwTilemap map, int32_t layer)`
+- `void fw_tilemap_layer_set_visible(FwTilemap map, int32_t layer, FwBool visible)`
+- `int32_t fw_tilemap_get(FwTilemap map, int32_t layer, int32_t col, int32_t row)` · [ej. 14](../examples/14_isometrico_tiled)
+- `void fw_tilemap_set(FwTilemap map, int32_t layer, int32_t col, int32_t row, int32_t gid)`
+- `int32_t fw_tilemap_get_at(FwTilemap map, int32_t layer, float world_x, float world_y)`
+- `FwGrid fw_tilemap_layer_to_grid(FwTilemap map, int32_t layer)` · [ej. 14](../examples/14_isometrico_tiled)
+- `int32_t fw_tilemap_object_count(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
+- `int32_t fw_tilemap_object_find(FwTilemap map, const char *name)` — -1 si no esta · [ej. 13](../examples/13_plataformas)
+- `const char *fw_tilemap_object_name(FwTilemap map, int32_t index)`
+- `const char *fw_tilemap_object_type(FwTilemap map, int32_t index)` — "type" o "class" · [ej. 13](../examples/13_plataformas)
+- `float fw_tilemap_object_x(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
+- `float fw_tilemap_object_y(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
+- `float fw_tilemap_object_w(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
+- `float fw_tilemap_object_h(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
+- `float fw_tilemap_object_col(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
+- `float fw_tilemap_object_row(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
+
+
+---
+
+## fw_physics.h - Cuerpos con fisica simple de plataformas (cajas que no rotan).
+
+```c
+FwBody yo = fw_body_create(x, y, 12, 14);       // caja de 12x14
+fw_body_set_gravity(yo, 900, 400);              // cae; maximo 400 px/s
+fw_body_set_tilemap(yo, mapa, suelo, plataformas);  // choca con esas capas
+while (fw_frame()) {
+    fw_body_set_velocity_x(yo, fw_axis_x() * 100);
+    if (fw_body_on_floor(yo) && fw_was_key_pressed(FW_KEY_SPACE))
+        fw_body_set_velocity_y(yo, -300);        // saltar
+    dibujar en fw_body_x(yo), fw_body_y(yo)
+}
+```
+
+fw mueve los cuerpos solo, al principio de cada frame (respeta
+fw_set_time_scale), sin atravesar paredes aunque vayan rapido.
+ - capa solida: cualquier tile distinto de 0 frena por todos lados
+ - capa de plataformas (one-way): se atraviesan desde abajo y de costado,
+
+```c
+ y se puede parar encima; -1 = ninguna
+```
+
+Bajar de una plataforma: fw_body_drop_through(cuerpo).
+
+Ayudas de salto (para que se sienta bien, sin programarlo en cada juego):
+
+```c
+fw_body_set_jump_assist(yo, 0.1f, 0.12f);   // coyote 0.1 s, buffer 0.12 s
+if (fw_action_pressed("saltar"))  fw_body_jump(yo, 330);     // pedir salto
+if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
+```
+
+ - coyote: se puede saltar un instante despues de dejar el borde
+ - buffer: un salto pedido justo antes de tocar el piso no se pierde
+ - cut: soltar el boton mientras sube = salto mas bajo (altura variable)
+
+- `FwBody fw_body_create(float x, float y, float w, float h)` · [ej. 13](../examples/13_plataformas)
+- `void fw_body_free(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `void fw_body_set_position(FwBody body, float x, float y)` · [ej. 13](../examples/13_plataformas)
+- `float fw_body_x(FwBody body)` — esquina superior izquierda · [ej. 13](../examples/13_plataformas)
+- `float fw_body_y(FwBody body)` · [ej. 13](../examples/13_plataformas)
+- `float fw_body_w(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `float fw_body_h(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `void fw_body_set_velocity(FwBody body, float vx, float vy)` — px/segundo · [ej. 13](../examples/13_plataformas)
+- `void fw_body_set_velocity_x(FwBody body, float vx)` · [ej. 13](../examples/13_plataformas)
+- `void fw_body_set_velocity_y(FwBody body, float vy)` · [ej. 13](../examples/13_plataformas)
+- `float fw_body_vx(FwBody body)`
+- `float fw_body_vy(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `void fw_body_set_gravity(FwBody body, float gravity, float max_fall_speed)` · [ej. 13](../examples/13_plataformas)
+- `void fw_body_set_tilemap(FwBody body, FwTilemap map, int32_t solid_layer, int32_t oneway_layer)` · [ej. 13](../examples/13_plataformas)
+- `void fw_body_drop_through(FwBody body)` — atravesar la plataforma de abajo · [ej. 13](../examples/13_plataformas)
+- `void fw_body_set_jump_assist(FwBody body, float coyote_seconds, float buffer_seconds)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_body_jump(FwBody body, float speed)` — pide un salto (px/s hacia arriba) · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_body_cut_jump(FwBody body, float factor)` — al soltar: vy *= factor si sube · [ej. 15](../examples/15_acciones_y_animaciones)
+- `FwBool fw_body_jumped(FwBody body)` — salto este frame (sonido...)
+- `FwBool fw_body_on_floor(FwBody body)` — apoyado (para saltar) · [ej. 13](../examples/13_plataformas)
+- `FwBool fw_body_on_ceiling(FwBody body)`
+- `FwBool fw_body_on_wall(FwBody body)` — choco de costado este frame · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBool fw_body_overlaps(FwBody a, FwBody b)`
+
+
+---
+
+## fw_collision.h - Choques y contactos ENTRE cuerpos (complementa fw_physics.h).
+
+Solidos: frenan a los demas cuerpos (paredes, cajas, plataformas moviles).
+
+```c
+fw_body_set_solid(caja, FW_SOLID_FULL);        // no se atraviesa
+fw_body_set_solid(plataforma, FW_SOLID_TOP);   // solo se pisa desde arriba
+```
+
+Quien esta parado sobre un solido que se mueve, viaja con el (aunque se
+lo mueva con velocidad o con fw_body_set_position, por ejemplo con un tween).
+
+Contactos: con quien se toca este frame (solidos o no).
+
+```c
+FwBody e = fw_body_find_contact(yo, ENEMIGO);   // ENEMIGO = tu etiqueta
+for (int i = 0; i < fw_body_contact_count(yo); i++)
+    if (fw_body_contact_began(yo, i)) ...       // recien empezo a tocarlo
+```
+
+Capas (hasta 32, en bits): un cuerpo choca con / detecta a otro si
+(su mascara & la capa del otro) != 0. Por defecto capa 1 y mascara todas.
+
+```c
+fw_body_set_layers(fantasma, CAPA_ENEMIGOS, CAPA_MUNDO | CAPA_JUGADOR);
+```
+
+- `FW_SOLID_NONE = 0` — no frena a nadie (por defecto)
+- `FW_SOLID_FULL = 1` — frena por todos lados
+- `FW_SOLID_TOP = 2` — solo desde arriba (one-way)
+- `void fw_body_set_solid(FwBody body, int32_t mode)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `void fw_body_set_layers(FwBody body, uint32_t layer, uint32_t mask)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `void fw_body_set_tag(FwBody body, int32_t tag)` — numero libre del juego · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `int32_t fw_body_tag(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBody fw_body_ground(FwBody body)` — cuerpo que pisa (0 = mapa o aire) · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `int32_t fw_body_contact_count(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBody fw_body_contact(FwBody body, int32_t index)` · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBool fw_body_contact_began(FwBody body, int32_t index)` — no lo tocaba antes · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBody fw_body_find_contact(FwBody body, int32_t tag)` — primero con esa etiqueta · [ej. 16](../examples/16_choques_entre_cuerpos)
+- `FwBool fw_body_touching(FwBody a, FwBody b)`
+
+
+---
+
+## fw_action.h - Acciones: el juego pregunta por "saltar", no por teclas.
+
+```c
+fw_action_bind_key("saltar", FW_KEY_SPACE);
+fw_action_bind_key("saltar", FW_KEY_UP);
+fw_action_bind_pad("saltar", FW_PAD_A);                 // cualquier joystick
+fw_action_bind_key("derecha", FW_KEY_RIGHT);
+fw_action_bind_axis("derecha", FW_AXIS_LEFT_X, +1);     // stick a la derecha
+...
+if (fw_action_pressed("saltar")) ...
+float mover = fw_action_axis("izquierda", "derecha");   // -1..1
+```
+
+Cambiar controles (menu de opciones): fw_action_clear("saltar") y volver a
+asignar con la tecla que devuelva fw_last_key_pressed().
+Los estados se calculan una vez por frame, despues de leer los eventos.
+
+- `void fw_action_bind_key(const char *action, int32_t key)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_action_bind_mouse(const char *action, int32_t button)`
+- `void fw_action_bind_pad(const char *action, int32_t button)` — cualquier joystick · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_action_bind_axis(const char *action, int32_t axis, float direction)` — +1 o -1 · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_action_clear(const char *action)` — sin asignaciones · [ej. 15](../examples/15_acciones_y_animaciones)
+- `int32_t fw_action_binding_count(const char *action)`
+- `FwBool fw_action_down(const char *action)` — apretada ahora
+- `FwBool fw_action_pressed(const char *action)` — recien apretada · [ej. 15](../examples/15_acciones_y_animaciones)
+- `FwBool fw_action_released(const char *action)` — recien soltada · [ej. 15](../examples/15_acciones_y_animaciones)
+- `float fw_action_value(const char *action)` — 0..1 (analogica con stick)
+- `float fw_action_axis(const char *negative, const char *positive)` — -1..1 · [ej. 15](../examples/15_acciones_y_animaciones)
+
+
+---
+
+## fw_anim.h - Animaciones con nombre sobre una hoja de sprites (cuadros iguales).
+
+```c
+FwAnimator heroe = fw_anim_create(hoja, 16, 24);         // cuadros de 16x24
+fw_anim_add(heroe, "quieto",   0, 1, 1, FW_TRUE);
+fw_anim_add(heroe, "caminar",  0, 4, 10, FW_TRUE);         // cuadros 0..3 a 10 fps
+fw_anim_add_frames(heroe, "saludo", "4,5,4,5,0", 8, FW_FALSE);  // secuencia libre
+...
+fw_anim_play(heroe, moviendose ? "caminar" : "quieto");  // no reinicia si ya esta
+fw_anim_draw(heroe, x, y, flip);
+```
+
+El animador solo sabe QUE cuadro toca (fw_anim_frame); dibujarlo es aparte:
+
+```c
+fw_iso_draw_frame(hoja, 16, 24, fw_anim_frame(heroe), col, fila, 0, flip);
+```
+
+fw lo avanza solo cada frame (respeta fw_set_time_scale).
+
+- `FwAnimator fw_anim_create(FwTexture sheet, int32_t frame_w, int32_t frame_h)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_anim_free(FwAnimator anim)`
+- `void fw_anim_add(FwAnimator anim, const char *name, int32_t first_frame, int32_t frame_count, float fps, FwBool loop)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_anim_add_frames(FwAnimator anim, const char *name, const char *frames, float fps, FwBool loop)`
+- `void fw_anim_play(FwAnimator anim, const char *name)` — si ya esta, sigue · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_anim_restart(FwAnimator anim)`
+- `void fw_anim_set_speed(FwAnimator anim, float multiplier)`
+- `const char *fw_anim_current(FwAnimator anim)`
+- `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino
+- `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
+- `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+
+
+---
+
+## fw_debug.h - Panel de depuracion (F1 por defecto).
+
+Muestra FPS y una linea de estado de cada parte del motor (cuerpos,
+particulas, texturas, escena...) y dibuja sobre el mundo lo que cada una
+aporta (por ejemplo las cajas de colision de los cuerpos).
+
+
+```c
+fw_debug_set_key(FW_KEY_F3);   // otra tecla; 0 = sin tecla
+fw_debug_set_enabled(FW_TRUE); // prenderlo desde el codigo
+```
+
+- `void fw_debug_set_enabled(FwBool enabled)`
+- `FwBool fw_debug_is_enabled(void)`
+- `void fw_debug_set_key(int32_t key)`
+
+
+---
+
+## fw_ui.h - Interfaz: paneles, botones, casillas, deslizadores, opciones y texto.
+
+Modo inmediato: cada frame se "dibuja y pregunta" en la misma llamada, sin
+crear objetos ni callbacks. El valor entra y sale (no hay punteros), asi
+funciona igual desde C, Python y Pascal:
+
+
+```c
+fw_ui_begin("Opciones", -1, -1, 180);           // -1 = centrado
+volumen = fw_ui_slider("Volumen", volumen, 0, 1);
+pantalla = fw_ui_checkbox("Pantalla completa", pantalla);
+dificultad = fw_ui_choice("Dificultad", dificultad, "Facil|Normal|Dificil");
+nombre = fw_ui_text("Nombre", nombre, 16);
+fw_ui_columns(2);
+if (fw_ui_button("Aceptar")) ...
+if (fw_ui_button("Volver")) ...
+fw_ui_end();
+```
+
+Se maneja con mouse, teclado o joystick: las acciones "ui_arriba",
+"ui_abajo", "ui_izquierda", "ui_derecha" y "ui_aceptar" (fw_action.h) vienen
+asignadas a flechas, Enter/Espacio y la cruceta/A; se pueden reasignar.
+Se dibuja en coordenadas de pantalla aunque haya camara.
+
+- `FW_UI_COLOR_PANEL = 0` — fondo de los paneles
+- `FW_UI_COLOR_TEXT = 1`
+- `FW_UI_COLOR_WIDGET = 2` — fondo de botones y campos
+- `FW_UI_COLOR_HOVER = 3` — mouse encima
+- `FW_UI_COLOR_ACCENT = 4` — relleno de deslizador, tilde
+- `FW_UI_COLOR_FOCUS = 5` — borde del elegido con teclado/joystick
+- `FW_UI_COLOR_COUNT = 6`
+- `void fw_ui_set_font(FwFont font)` — 0 = letra de depuracion · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_set_color(int32_t slot, FwColor color)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_begin(const char *title, float x, float y, float width)` — x/y -1 = centrado · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_end(void)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_columns(int32_t count)` — los proximos 'count' controles van lado a lado · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_space(float pixels)`
+- `void fw_ui_label(const char *text)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_separator(void)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_progress(float value)` — barra 0..1 · [ej. 17](../examples/17_interfaz)
+- `FwBool fw_ui_button(const char *text)` — true al apretarlo · [ej. 17](../examples/17_interfaz)
+- `FwBool fw_ui_checkbox(const char *text, FwBool value)` · [ej. 17](../examples/17_interfaz)
+- `float fw_ui_slider(const char *text, float value, float min, float max)` · [ej. 17](../examples/17_interfaz)
+- `int32_t fw_ui_choice(const char *text, int32_t index, const char *options)` — "A|B|C" · [ej. 17](../examples/17_interfaz)
+- `const char *fw_ui_text(const char *label, const char *value, int32_t max_chars)` · [ej. 17](../examples/17_interfaz)
+- `FwBool fw_ui_is_hovered(void)` — mouse sobre la interfaz: el juego no deberia usar el clic · [ej. 18](../examples/18_sonido_avanzado)
+- `FwBool fw_ui_is_editing(void)` — escribiendo en un campo de texto
+- `int32_t fw_ui_focus(void)` — indice del control elegido (-1 ninguno)
+- `void fw_ui_set_focus(int32_t index)`

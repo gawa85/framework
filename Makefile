@@ -64,7 +64,7 @@ endif
 PAS_EXAMPLES := $(sort $(patsubst examples/%/,%,$(dir $(wildcard examples/[0-9]*/main.pas))))
 EJ_DIR       = $(firstword $(patsubst examples/%/,%,$(dir $(wildcard examples/$(EJ)_*/main.*))))
 
-.PHONY: all lib bindings c python pascal test run run-c run-py run-pas dist dist-all clean
+.PHONY: all lib bindings docs c python pascal test run run-c run-py run-pas dist dist-all clean
 
 all: c python pascal
 
@@ -77,6 +77,11 @@ lib: $(BUILD)/build.ninja
 
 bindings: lib
 	$(PYTHON) tools/gen_bindings.py $(BUILD)/fw.dll
+	$(PYTHON) tools/gen_docs.py
+
+# Referencia de todas las funciones (docs/REFERENCIA.md), sale de los headers
+docs:
+	$(PYTHON) tools/gen_docs.py
 
 # ---- Lenguajes ----------------------------------------------------------
 c: $(BUILD)/build.ninja
@@ -101,6 +106,7 @@ test: $(BUILD)/build.ninja
 	cmake --build $(BUILD)
 	ctest --test-dir $(BUILD) --output-on-failure
 	$(PYTHON) tools/check_abi.py
+	$(PYTHON) tools/gen_docs.py --check
 
 # ---- Correr un ejemplo (EJ=01) -----------------------------------------
 run: run-c run-py run-pas

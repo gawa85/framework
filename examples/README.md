@@ -1,5 +1,7 @@
 # Ejemplos
 
+> Todas las funciones, con el ejemplo donde aparece cada una: [docs/REFERENCIA.md](../docs/REFERENCIA.md).
+
 Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguajes
 (`main.c`, `main.py`, `main.pas`) para comparar. Los ejemplos viejos no se borran.
 
