@@ -1176,6 +1176,85 @@ static void test_entities(void)
     CHECK(ok && fw_entity_x(m) >= 30);
 }
 
+static void test_data(void)
+{
+    CHECK(fw_init("DA", 320, 200, FW_INIT_HEADLESS));
+    FwData d = fw_data_create();
+    fw_data_set_text(d, "jugador.nombre", "Ana \"la\" Grande");
+    fw_data_set_number(d, "jugador.x", 120.5);
+    fw_data_set_bool(d, "jugador.vivo", FW_TRUE);
+    fw_data_set_number(d, "monedas[]", 3);
+    fw_data_set_number(d, "monedas[]", 7);
+    fw_data_set_number(d, "unidades[0].vida", 50);
+    fw_data_set_text(d, "unidades[1].tipo", "arquero");
+    CHECK(strcmp(fw_data_get_text(d, "jugador.nombre", ""), "Ana \"la\" Grande") == 0);
+    CHECK(fw_data_get_number(d, "jugador.x", 0) == 120.5 && fw_data_get_bool(d, "jugador.vivo", FW_FALSE));
+    CHECK(fw_data_count(d, "monedas") == 2 && fw_data_get_number(d, "monedas[1]", 0) == 7);
+    CHECK(fw_data_count(d, "unidades") == 2 && strcmp(fw_data_get_text(d, "unidades[1].tipo", ""), "arquero") == 0);
+    CHECK(fw_data_get_number(d, "no.esta", -1) == -1 && strcmp(fw_data_get_text(d, "no", "def"), "def") == 0);
+    CHECK(fw_data_type(d, "jugador") == FW_DATA_OBJECT && fw_data_type(d, "monedas") == FW_DATA_LIST &&
+          fw_data_type(d, "jugador.x") == FW_DATA_NUMBER && fw_data_type(d, "nada") == FW_DATA_NONE);
+    CHECK(fw_data_count(d, "jugador") == 3 && strcmp(fw_data_key(d, "jugador", 1), "x") == 0);
+    CHECK(fw_data_count(d, "") == 3);                               /* raiz */
+    fw_data_set_number(d, "unidades[5].x", 1);                      /* fuera de la lista */
+    CHECK(fw_last_error()[0]);
+    fw_data_remove(d, "monedas[0]");
+    CHECK(fw_data_count(d, "monedas") == 1 && fw_data_get_number(d, "monedas[0]", 0) == 7);
+    fw_data_remove(d, "jugador.vivo");
+    CHECK(!fw_data_has(d, "jugador.vivo") && fw_data_has(d, "jugador.x"));
+    fw_data_set_list(d, "monedas");
+    CHECK(fw_data_count(d, "monedas") == 0 && fw_data_type(d, "monedas") == FW_DATA_LIST);
+    /* ida y vuelta por texto y por archivo */
+    char texto[2048];
+    snprintf(texto, sizeof texto, "%s", fw_data_to_text(d));
+    FwData e = fw_data_parse(texto);
+    CHECK(e && strcmp(fw_data_to_text(e), texto) == 0);
+    CHECK(fw_data_save(d, "datos_test.json"));
+    FwData f = fw_data_load("datos_test.json");
+    CHECK(f && fw_data_get_number(f, "unidades[0].vida", 0) == 50);
+    /* JSON escrito a mano: comentarios, coma final, escapes y numeros */
+    FwData g = fw_data_parse("// contenido\n{ \"nombre\": \"caf\\u00e9 \\ud83d\\ude00\", \"n\": -1.5e3, \"l\": [1, 2, 3,], \"o\": {}, \"z\": null }");
+    CHECK(g && strcmp(fw_data_get_text(g, "nombre", ""), "caf\xc3\xa9 \xf0\x9f\x98\x80") == 0);
+    CHECK(fw_data_get_number(g, "n", 0) == -1500 && fw_data_count(g, "l") == 3 && fw_data_type(g, "z") == FW_DATA_NULL);
+    /* errores con linea */
+    CHECK(fw_data_parse("{\n  \"a\": 1\n  \"b\": 2\n}") == FW_NONE && strstr(fw_last_error(), "linea 3"));
+    CHECK(fw_data_parse("[1, 2") == FW_NONE && fw_last_error()[0]);
+    CHECK(fw_data_load("no/existe.json") == FW_NONE && strstr(fw_last_error(), "no existe"));
+    fw_data_free(d);
+    CHECK(fw_data_get_number(d, "jugador.x", 9) == 9 && fw_last_error()[0]);
+}
+
+static void test_sort(void)
+{
+    CHECK(fw_init("SO", 320, 200, FW_INIT_HEADLESS));
+    FwTexture t10 = fw_texture_create(10, 4), t20 = fw_texture_create(20, 4), t30 = fw_texture_create(30, 4);
+    CHECK(fw_frame());
+    const FwNullStats *st = stats();
+    int base = st->tex_log_n;
+    fw_sort_begin();
+    CHECK(fw_sort_is_active());
+    fw_sort_depth(3); fw_draw_texture(t10, 0, 0);
+    fw_sort_depth(1); fw_draw_texture(t20, 0, 0);
+    fw_sort_depth(2); fw_draw_texture(t30, 0, 0);
+    fw_sort_depth(1); fw_draw_texture(t10, 0, 0);          /* empata con t20: va despues */
+    fw_fill_rect(0, 0, 4, 4, FW_RED);
+    fw_draw_text(FW_NONE, "hola", 0, 0, FW_WHITE);
+    CHECK(st->tex_log_n == base);                          /* todavia no se dibujo nada */
+    int dc = st->draw_calls;
+    fw_sort_end();
+    CHECK(!fw_sort_is_active());
+    CHECK(st->tex_log_n == base + 4);
+    CHECK(st->tex_log[base] == 20 && st->tex_log[base + 1] == 10 && st->tex_log[base + 2] == 30 && st->tex_log[base + 3] == 10);
+    CHECK(st->draw_calls >= dc + 6);
+    /* sin fw_sort_end: lo cierra el motor al terminar el frame */
+    fw_sort_begin();
+    fw_sort_depth(5); fw_draw_texture(t30, 0, 0);
+    fw_sort_depth(4); fw_draw_texture(t20, 0, 0);
+    base = st->tex_log_n;
+    CHECK(fw_frame());
+    CHECK(!fw_sort_is_active() && st->tex_log_n == base + 2 && st->tex_log[base] == 20);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1256,6 +1335,8 @@ int main(void)
     RUN(test_audio);
     RUN(test_fixed_step);
     RUN(test_entities);
+    RUN(test_data);
+    RUN(test_sort);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

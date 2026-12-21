@@ -24,6 +24,7 @@ type
   FwBody = LongWord;
   FwAnimator = LongWord;
   FwEntity = LongWord;
+  FwData = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -241,6 +242,14 @@ const
   FW_UI_COLOR_ACCENT = 4;
   FW_UI_COLOR_FOCUS = 5;
   FW_UI_COLOR_COUNT = 6;
+  { fw_data.h }
+  FW_DATA_NONE = 0;
+  FW_DATA_NULL = 1;
+  FW_DATA_BOOL = 2;
+  FW_DATA_NUMBER = 3;
+  FW_DATA_TEXT = 4;
+  FW_DATA_LIST = 5;
+  FW_DATA_OBJECT = 6;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -627,6 +636,31 @@ function fw_entity_query_radius(x: Single; y: Single; radius: Single; const tag:
 function fw_entity_query_result(index: LongInt): FwEntity; cdecl; external FWLIB;
 function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
 procedure fw_entity_set_cell_size(pixels: Single); cdecl; external FWLIB;
+{ fw_data.h }
+function fw_data_create(): FwData; cdecl; external FWLIB;
+function fw_data_load(const path: UTF8String): FwData;
+function fw_data_parse(const json_text: UTF8String): FwData;
+function fw_data_save(data: FwData; const path: UTF8String): FwBool;
+function fw_data_to_text(data: FwData): UTF8String;
+procedure fw_data_free(data: FwData); cdecl; external FWLIB;
+procedure fw_data_set_number(data: FwData; const path: UTF8String; value: Double);
+procedure fw_data_set_text(data: FwData; const path: UTF8String; const value: UTF8String);
+procedure fw_data_set_bool(data: FwData; const path: UTF8String; value: FwBool);
+procedure fw_data_set_list(data: FwData; const path: UTF8String);
+procedure fw_data_set_object(data: FwData; const path: UTF8String);
+procedure fw_data_remove(data: FwData; const path: UTF8String);
+function fw_data_get_number(data: FwData; const path: UTF8String; default_value: Double): Double;
+function fw_data_get_text(data: FwData; const path: UTF8String; const default_value: UTF8String): UTF8String;
+function fw_data_get_bool(data: FwData; const path: UTF8String; default_value: FwBool): FwBool;
+function fw_data_has(data: FwData; const path: UTF8String): FwBool;
+function fw_data_type(data: FwData; const path: UTF8String): LongInt;
+function fw_data_count(data: FwData; const path: UTF8String): LongInt;
+function fw_data_key(data: FwData; const path: UTF8String; index: LongInt): UTF8String;
+{ fw_sort.h }
+procedure fw_sort_begin(); cdecl; external FWLIB;
+procedure fw_sort_depth(depth: Single); cdecl; external FWLIB;
+procedure fw_sort_end(); cdecl; external FWLIB;
+function fw_sort_is_active(): FwBool; cdecl; external FWLIB;
 
 implementation
 
@@ -925,5 +959,73 @@ begin Result := _fw_entity_query_radius(x, y, radius, PAnsiChar(tag)); end;
 function _fw_entity_nearest(x: Single; y: Single; tag: PAnsiChar; max_distance: Single): FwEntity; cdecl; external FWLIB name 'fw_entity_nearest';
 function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
 begin Result := _fw_entity_nearest(x, y, PAnsiChar(tag), max_distance); end;
+
+function _fw_data_load(path: PAnsiChar): FwData; cdecl; external FWLIB name 'fw_data_load';
+function fw_data_load(const path: UTF8String): FwData;
+begin Result := _fw_data_load(PAnsiChar(path)); end;
+
+function _fw_data_parse(json_text: PAnsiChar): FwData; cdecl; external FWLIB name 'fw_data_parse';
+function fw_data_parse(const json_text: UTF8String): FwData;
+begin Result := _fw_data_parse(PAnsiChar(json_text)); end;
+
+function _fw_data_save(data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_data_save';
+function fw_data_save(data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_data_save(data, PAnsiChar(path)); end;
+
+function _fw_data_to_text(data: FwData): PAnsiChar; cdecl; external FWLIB name 'fw_data_to_text';
+function fw_data_to_text(data: FwData): UTF8String;
+begin Result := _fw_str(_fw_data_to_text(data)); end;
+
+procedure _fw_data_set_number(data: FwData; path: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_data_set_number';
+procedure fw_data_set_number(data: FwData; const path: UTF8String; value: Double);
+begin _fw_data_set_number(data, PAnsiChar(path), value); end;
+
+procedure _fw_data_set_text(data: FwData; path: PAnsiChar; value: PAnsiChar); cdecl; external FWLIB name 'fw_data_set_text';
+procedure fw_data_set_text(data: FwData; const path: UTF8String; const value: UTF8String);
+begin _fw_data_set_text(data, PAnsiChar(path), PAnsiChar(value)); end;
+
+procedure _fw_data_set_bool(data: FwData; path: PAnsiChar; value: FwBool); cdecl; external FWLIB name 'fw_data_set_bool';
+procedure fw_data_set_bool(data: FwData; const path: UTF8String; value: FwBool);
+begin _fw_data_set_bool(data, PAnsiChar(path), value); end;
+
+procedure _fw_data_set_list(data: FwData; path: PAnsiChar); cdecl; external FWLIB name 'fw_data_set_list';
+procedure fw_data_set_list(data: FwData; const path: UTF8String);
+begin _fw_data_set_list(data, PAnsiChar(path)); end;
+
+procedure _fw_data_set_object(data: FwData; path: PAnsiChar); cdecl; external FWLIB name 'fw_data_set_object';
+procedure fw_data_set_object(data: FwData; const path: UTF8String);
+begin _fw_data_set_object(data, PAnsiChar(path)); end;
+
+procedure _fw_data_remove(data: FwData; path: PAnsiChar); cdecl; external FWLIB name 'fw_data_remove';
+procedure fw_data_remove(data: FwData; const path: UTF8String);
+begin _fw_data_remove(data, PAnsiChar(path)); end;
+
+function _fw_data_get_number(data: FwData; path: PAnsiChar; default_value: Double): Double; cdecl; external FWLIB name 'fw_data_get_number';
+function fw_data_get_number(data: FwData; const path: UTF8String; default_value: Double): Double;
+begin Result := _fw_data_get_number(data, PAnsiChar(path), default_value); end;
+
+function _fw_data_get_text(data: FwData; path: PAnsiChar; default_value: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_data_get_text';
+function fw_data_get_text(data: FwData; const path: UTF8String; const default_value: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_data_get_text(data, PAnsiChar(path), PAnsiChar(default_value))); end;
+
+function _fw_data_get_bool(data: FwData; path: PAnsiChar; default_value: FwBool): FwBool; cdecl; external FWLIB name 'fw_data_get_bool';
+function fw_data_get_bool(data: FwData; const path: UTF8String; default_value: FwBool): FwBool;
+begin Result := _fw_data_get_bool(data, PAnsiChar(path), default_value); end;
+
+function _fw_data_has(data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_data_has';
+function fw_data_has(data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_data_has(data, PAnsiChar(path)); end;
+
+function _fw_data_type(data: FwData; path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_data_type';
+function fw_data_type(data: FwData; const path: UTF8String): LongInt;
+begin Result := _fw_data_type(data, PAnsiChar(path)); end;
+
+function _fw_data_count(data: FwData; path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_data_count';
+function fw_data_count(data: FwData; const path: UTF8String): LongInt;
+begin Result := _fw_data_count(data, PAnsiChar(path)); end;
+
+function _fw_data_key(data: FwData; path: PAnsiChar; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_data_key';
+function fw_data_key(data: FwData; const path: UTF8String; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_data_key(data, PAnsiChar(path), index)); end;
 
 end.

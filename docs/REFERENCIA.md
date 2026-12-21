@@ -49,6 +49,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
+- [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
+- [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
 
 ---
 
@@ -1191,3 +1193,80 @@ la entidad deja de aparecer ya y se libera al empezar el proximo frame.
 - `FwEntity fw_entity_query_result(int32_t index)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)`
 - `void fw_entity_set_cell_size(float pixels)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+
+
+---
+
+## fw_data.h - Datos estructurados (JSON): partidas guardadas y contenido del juego.
+
+Se lee y escribe con "caminos" de texto; lo que no existe se crea solo:
+
+
+```c
+FwData p = fw_data_create();
+fw_data_set_text(p, "jugador.nombre", "Ana");
+fw_data_set_number(p, "jugador.x", 120);
+fw_data_set_number(p, "monedas[]", 3);            // [] = agregar al final
+fw_data_save(p, "partida.json");
+
+FwData d = fw_data_load("partida.json");
+float x = fw_data_get_number(d, "jugador.x", 0);  // 0 si no esta
+for (int i = 0; i < fw_data_count(d, "monedas"); i++) ...  // "monedas[2]"
+```
+
+Contenido del juego (unidades, objetos, niveles) en archivos .json que se
+pueden editar a mano o con cualquier herramienta, sin recompilar.
+
+- `FW_DATA_NONE = 0` — el camino no existe
+- `FW_DATA_NULL = 1`
+- `FW_DATA_BOOL = 2`
+- `FW_DATA_NUMBER = 3`
+- `FW_DATA_TEXT = 4`
+- `FW_DATA_LIST = 5`
+- `FW_DATA_OBJECT = 6`
+- `FwData fw_data_create(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwData fw_data_load(const char *path)` — 0 si falla (fw_last_error dice la linea) · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwData fw_data_parse(const char *json_text)`
+- `FwBool fw_data_save(FwData data, const char *path)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_to_text(FwData data)` — JSON con sangria
+- `void fw_data_free(FwData data)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_number(FwData data, const char *path, double value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_text(FwData data, const char *path, const char *value)`
+- `void fw_data_set_bool(FwData data, const char *path, FwBool value)`
+- `void fw_data_set_list(FwData data, const char *path)` — lista vacia (reemplaza) · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_object(FwData data, const char *path)` — objeto vacio (reemplaza)
+- `void fw_data_remove(FwData data, const char *path)`
+- `double fw_data_get_number(FwData data, const char *path, double default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_get_text(FwData data, const char *path, const char *default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwBool fw_data_get_bool(FwData data, const char *path, FwBool default_value)`
+- `FwBool fw_data_has(FwData data, const char *path)`
+- `int32_t fw_data_type(FwData data, const char *path)`
+- `int32_t fw_data_count(FwData data, const char *path)` — elementos de lista o claves de objeto · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_key(FwData data, const char *path, int32_t index)` — nombre de la clave i
+
+
+---
+
+## fw_sort.h - Orden de dibujo por profundidad: lo de "mas adelante" tapa a lo de atras.
+
+En una vista de arriba (rol, estrategia) un personaje tiene que pasar por
+delante o por detras de un arbol segun donde tiene los pies. Sin esto,
+gana el que se dibujo ultimo.
+
+
+```c
+fw_sort_begin();
+for (cada cosa) {
+    fw_sort_depth(y_de_los_pies);      // mas grande = mas adelante
+    dibujar(cosa);                     // cualquier dibujo: figuras, texturas, texto
+}
+fw_sort_end();                          // aca se dibuja todo, ordenado
+```
+
+Con la misma profundidad se respeta el orden en que se dibujo. Si falta
+fw_sort_end, el motor lo cierra al terminar el frame.
+
+- `void fw_sort_begin(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_sort_depth(float depth)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_sort_end(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwBool fw_sort_is_active(void)`

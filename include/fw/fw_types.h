@@ -58,6 +58,7 @@ typedef uint32_t FwEmitter; /* emisor de particulas (fw_particles.h)        */
 typedef uint32_t FwTween;   /* valor animado (fw_tween.h)                    */
 typedef uint32_t FwTilemap; /* mapa de Tiled (fw_tilemap.h)                  */
 typedef uint32_t FwBody;    /* cuerpo con fisica (fw_physics.h)              */
+typedef uint32_t FwData;    /* datos JSON (fw_data.h)                         */
 typedef uint32_t FwEntity;  /* entidad del juego (fw_entity.h)               */
 typedef uint32_t FwAnimator;/* animaciones con nombre (fw_anim.h)            */
 

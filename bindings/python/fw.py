@@ -238,6 +238,14 @@ FW_UI_COLOR_HOVER = 3
 FW_UI_COLOR_ACCENT = 4
 FW_UI_COLOR_FOCUS = 5
 FW_UI_COLOR_COUNT = 6
+# fw_data.h
+FW_DATA_NONE = 0
+FW_DATA_NULL = 1
+FW_DATA_BOOL = 2
+FW_DATA_NUMBER = 3
+FW_DATA_TEXT = 4
+FW_DATA_LIST = 5
+FW_DATA_OBJECT = 6
 
 # ---- Funciones ----
 # fw_core.h
@@ -1349,3 +1357,74 @@ def fw_entity_nearest(x, y, tag, max_distance): return _lib.fw_entity_nearest(x,
 _lib.fw_entity_set_cell_size.argtypes = [ctypes.c_float]
 _lib.fw_entity_set_cell_size.restype = None
 def fw_entity_set_cell_size(pixels): return _lib.fw_entity_set_cell_size(pixels)
+# fw_data.h
+_lib.fw_data_create.argtypes = []
+_lib.fw_data_create.restype = ctypes.c_uint32
+def fw_data_create(): return _lib.fw_data_create()
+_lib.fw_data_load.argtypes = [ctypes.c_char_p]
+_lib.fw_data_load.restype = ctypes.c_uint32
+def fw_data_load(path): return _lib.fw_data_load(_s(path))
+_lib.fw_data_parse.argtypes = [ctypes.c_char_p]
+_lib.fw_data_parse.restype = ctypes.c_uint32
+def fw_data_parse(json_text): return _lib.fw_data_parse(_s(json_text))
+_lib.fw_data_save.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_save.restype = ctypes.c_int32
+def fw_data_save(data, path): return _lib.fw_data_save(data, _s(path))
+_lib.fw_data_to_text.argtypes = [ctypes.c_uint32]
+_lib.fw_data_to_text.restype = ctypes.c_char_p
+def fw_data_to_text(data): return (_lib.fw_data_to_text(data) or b'').decode('utf-8')
+_lib.fw_data_free.argtypes = [ctypes.c_uint32]
+_lib.fw_data_free.restype = None
+def fw_data_free(data): return _lib.fw_data_free(data)
+_lib.fw_data_set_number.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_double]
+_lib.fw_data_set_number.restype = None
+def fw_data_set_number(data, path, value): return _lib.fw_data_set_number(data, _s(path), value)
+_lib.fw_data_set_text.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_data_set_text.restype = None
+def fw_data_set_text(data, path, value): return _lib.fw_data_set_text(data, _s(path), _s(value))
+_lib.fw_data_set_bool.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_data_set_bool.restype = None
+def fw_data_set_bool(data, path, value): return _lib.fw_data_set_bool(data, _s(path), value)
+_lib.fw_data_set_list.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_set_list.restype = None
+def fw_data_set_list(data, path): return _lib.fw_data_set_list(data, _s(path))
+_lib.fw_data_set_object.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_set_object.restype = None
+def fw_data_set_object(data, path): return _lib.fw_data_set_object(data, _s(path))
+_lib.fw_data_remove.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_remove.restype = None
+def fw_data_remove(data, path): return _lib.fw_data_remove(data, _s(path))
+_lib.fw_data_get_number.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_double]
+_lib.fw_data_get_number.restype = ctypes.c_double
+def fw_data_get_number(data, path, default_value): return _lib.fw_data_get_number(data, _s(path), default_value)
+_lib.fw_data_get_text.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_data_get_text.restype = ctypes.c_char_p
+def fw_data_get_text(data, path, default_value): return (_lib.fw_data_get_text(data, _s(path), _s(default_value)) or b'').decode('utf-8')
+_lib.fw_data_get_bool.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_data_get_bool.restype = ctypes.c_int32
+def fw_data_get_bool(data, path, default_value): return _lib.fw_data_get_bool(data, _s(path), default_value)
+_lib.fw_data_has.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_has.restype = ctypes.c_int32
+def fw_data_has(data, path): return _lib.fw_data_has(data, _s(path))
+_lib.fw_data_type.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_type.restype = ctypes.c_int32
+def fw_data_type(data, path): return _lib.fw_data_type(data, _s(path))
+_lib.fw_data_count.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_count.restype = ctypes.c_int32
+def fw_data_count(data, path): return _lib.fw_data_count(data, _s(path))
+_lib.fw_data_key.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_data_key.restype = ctypes.c_char_p
+def fw_data_key(data, path, index): return (_lib.fw_data_key(data, _s(path), index) or b'').decode('utf-8')
+# fw_sort.h
+_lib.fw_sort_begin.argtypes = []
+_lib.fw_sort_begin.restype = None
+def fw_sort_begin(): return _lib.fw_sort_begin()
+_lib.fw_sort_depth.argtypes = [ctypes.c_float]
+_lib.fw_sort_depth.restype = None
+def fw_sort_depth(depth): return _lib.fw_sort_depth(depth)
+_lib.fw_sort_end.argtypes = []
+_lib.fw_sort_end.restype = None
+def fw_sort_end(): return _lib.fw_sort_end()
+_lib.fw_sort_is_active.argtypes = []
+_lib.fw_sort_is_active.restype = ctypes.c_int32
+def fw_sort_is_active(): return _lib.fw_sort_is_active()

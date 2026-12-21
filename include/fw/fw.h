@@ -29,5 +29,7 @@
 #include "fw_debug.h"
 #include "fw_ui.h"
 #include "fw_entity.h"
+#include "fw_data.h"
+#include "fw_sort.h"
 
 #endif /* FW_H */

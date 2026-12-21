@@ -36,6 +36,8 @@ set(FW_SOURCES
     src/core/fw_ui_skin.c
     src/core/fw_entity.c
     src/core/fw_spatial.c
+    src/core/fw_data.c
+    src/core/fw_sort.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )
