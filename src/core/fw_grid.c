@@ -603,3 +603,23 @@ FW_API float FW_CALL fw_grid_world_height(FwGrid grid)
     if (g) fw__grid_bounds(g, &x, &y, &w, &h);
     return h;
 }
+
+/* ==== Zonas ===================================================================== */
+FW_API FwBool FW_CALL fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t w, int32_t h, const char *chars)
+{
+    Grid *g = get(grid, "fw_grid_area_is");
+    if (!g || w <= 0 || h <= 0) return FW_FALSE;
+    for (int32_t r = row; r < row + h; r++)
+        for (int32_t c = col; c < col + w; c++)
+            if (!inside(g, c, r) || !fw__grid_in_chars(g->cells[r * g->cols + c], chars)) return FW_FALSE;
+    return FW_TRUE;
+}
+
+FW_API void FW_CALL fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t w, int32_t h, int32_t value)
+{
+    Grid *g = get(grid, "fw_grid_fill_area");
+    if (!g) return;
+    for (int32_t r = row; r < row + h; r++)
+        for (int32_t c = col; c < col + w; c++)
+            if (inside(g, c, r)) g->cells[r * g->cols + c] = value;
+}

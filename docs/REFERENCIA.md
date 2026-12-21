@@ -35,9 +35,9 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
-- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 16 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 44 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -53,6 +53,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
 - [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 14 funciones
 - [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
+- [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
+- [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 
 ---
 
@@ -595,6 +597,8 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_camera_x(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_y(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_zoom(void)` · [ej. 09](../examples/09_isometrico)
+- `void fw_camera_edge_scroll(float speed, float margin)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_camera_drag(int32_t button)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 
 ---
@@ -721,6 +725,8 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `int32_t fw_reach_row(int32_t index)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_reach_cost(int32_t col, int32_t row)` — -1 si no llega
 - `FwBool fw_reach_contains(int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `FwBool fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, int32_t value)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 **Colores (para fw_grid_draw y el minimapa)**
 
@@ -1392,3 +1398,80 @@ que mostraba la ultima camara, aunque antes se haya llamado fw_camera_reset.
 - `float fw_minimap_mouse_x(void)` — punto del mundo bajo el mouse · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_minimap_mouse_y(void)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_minimap_set_colors(FwColor background, FwColor border, FwColor view)`
+
+
+---
+
+## fw_flow.h - Campos de flujo: muchas unidades yendo al mismo lugar.
+
+Un camino A* por unidad sale caro cuando son cien. Un campo de flujo se
+calcula UNA vez por destino y le dice a cualquier punto del mapa hacia
+donde ir (respetando paredes y costos del mapa, fw_grid_set_cost):
+
+
+```c
+FwFlow flujo = fw_flow_create(mapa);
+fw_flow_build(flujo, col_destino, fila_destino, ".", FW_TRUE);
+// por cada unidad, cada frame:
+x += fw_flow_dir_x(flujo, x, y) * velocidad * dt;
+y += fw_flow_dir_y(flujo, x, y) * velocidad * dt;
+```
+
+La direccion apunta al centro de la proxima casilla (largo 1; 0 si no hay
+forma de llegar). Si el mapa cambia (un edificio nuevo), volver a llamar
+fw_flow_build. Sirve en cuadradas y hexagonos.
+
+- `FwFlow fw_flow_create(FwGrid grid)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_flow_free(FwFlow flow)`
+- `FwBool fw_flow_build(FwFlow flow, int32_t target_col, int32_t target_row, const char *walkable, FwBool diagonal)` — false: destino no pisable · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `FwBool fw_flow_rebuild(FwFlow flow)` — mismo destino, con el mapa actual · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_dir_x(FwFlow flow, float x, float y)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_dir_y(FwFlow flow, float x, float y)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_distance(FwFlow flow, float x, float y)` — costo hasta el destino; -1 = no llega · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `int32_t fw_flow_target_col(FwFlow flow)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `int32_t fw_flow_target_row(FwFlow flow)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_flow_draw(FwFlow flow, FwColor color)` — flechas (para depurar) · [ej. 23](../examples/23_estrategia_tiempo_real)
+
+
+---
+
+## fw_select.h - Seleccion de unidades al estilo estrategia en tiempo real.
+
+Trabaja sobre ENTIDADES (fw_entity.h): las elegidas llevan una etiqueta
+("seleccionada" por defecto) y se recorren con fw_entity_next.
+
+
+```c
+while (fw_frame()) {
+    fw_select_update("unidad");        // mouse y teclas: ver abajo
+    for (FwEntity e = fw_entity_next(0, "seleccionada"); e; e = fw_entity_next(e, "seleccionada"))
+        ...dar ordenes...
+    ...dibujar con la camara...
+    fw_select_draw(FW_GREEN);          // el recuadro mientras se arrastra
+}
+```
+
+fw_select_update hace:
+
+```c
+- click izquierdo: elige la unidad bajo el mouse (o ninguna)
+- arrastrar: elige todas las del recuadro
+- con Shift: suma al grupo (en un click: agrega o saca esa unidad)
+- Ctrl+1..9: guarda la seleccion como grupo; 1..9: lo vuelve a elegir
+```
+
+No reacciona si el mouse esta sobre el minimapa. Usa la busqueda de
+entidades: pisa el resultado del ultimo fw_entity_query_*.
+
+- `FwBool fw_select_update(const char *selectable_tag)` — true si cambio · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_select_draw(FwColor color)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `FwBool fw_select_is_dragging(void)`
+- `int32_t fw_select_count(void)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_select_clear(void)`
+- `void fw_select_add(FwEntity entity)`
+- `void fw_select_set_tag(const char *tag)` — "seleccionada"
+- `void fw_select_set_group_keys(FwBool enabled)` — Ctrl+1..9 / 1..9 (si)
+- `void fw_select_group_save(int32_t group)` — 1..9
+- `int32_t fw_select_group_load(int32_t group)` — cuantas eligio
+- `float fw_formation_x(int32_t index, int32_t count, float x, float spacing)`
+- `float fw_formation_y(int32_t index, int32_t count, float y, float spacing)`

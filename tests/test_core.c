@@ -1429,6 +1429,125 @@ static void test_costs_and_generation(void)
     fw_camera_reset();
 }
 
+static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
+static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
+
+static void test_rts(void)
+{
+    CHECK(fw_init("RT", 320, 200, FW_INIT_HEADLESS));
+    /* seleccion: 3 unidades */
+    FwEntity a = fw_entity_create(10, 10, 8, 8), b = fw_entity_create(40, 10, 8, 8), c = fw_entity_create(100, 100, 8, 8);
+    fw_entity_add_tag(a, "u"); fw_entity_add_tag(b, "u"); fw_entity_add_tag(c, "u");
+    push(mouse_at(5, 5)); push(mouse_btn(FW_MOUSE_LEFT, 1));
+    CHECK(fw_frame());
+    CHECK(!fw_select_update("u") && !fw_select_is_dragging());
+    push(mouse_at(60, 30));
+    CHECK(fw_frame());
+    fw_select_update("u");
+    CHECK(fw_select_is_dragging());
+    push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    CHECK(fw_select_update("u") && fw_select_count() == 2 && fw_entity_has_tag(a, "seleccionada") && !fw_entity_has_tag(c, "seleccionada"));
+    /* click en c: queda solo c */
+    push(mouse_at(104, 104)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    CHECK(fw_select_update("u") && fw_select_count() == 1 && fw_entity_has_tag(c, "seleccionada"));
+    /* Shift+click en a: suma; otra vez: la saca */
+    push(key(FW_KEY_LSHIFT, 1)); push(mouse_at(13, 13)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    fw_select_update("u");
+    CHECK(fw_select_count() == 2 && fw_entity_has_tag(a, "seleccionada"));
+    push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    fw_select_update("u");
+    CHECK(fw_select_count() == 1 && !fw_entity_has_tag(a, "seleccionada"));
+    push(key(FW_KEY_LSHIFT, 0));
+    /* grupos: Ctrl+2 guarda; click en el vacio limpia; 2 recupera */
+    push(key(FW_KEY_LCTRL, 1)); push(key(FW_KEY_2, 1));
+    CHECK(fw_frame());
+    fw_select_update("u");
+    push(key(FW_KEY_LCTRL, 0)); push(key(FW_KEY_2, 0)); push(mouse_at(300, 190)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    fw_select_update("u");
+    CHECK(fw_select_count() == 0);
+    push(key(FW_KEY_2, 1));
+    CHECK(fw_frame());
+    CHECK(fw_select_update("u") && fw_select_count() == 1 && fw_entity_has_tag(c, "seleccionada"));
+    push(key(FW_KEY_2, 0));
+    fw_entity_destroy(c);
+    CHECK(fw_frame());
+    CHECK(fw_select_group_load(2) == 0);
+    fw_select_group_save(12);
+    CHECK(fw_last_error()[0]);
+    /* formacion: 4 lugares en cuadrado de 2x2 centrado */
+    CHECK(fw_formation_x(0, 4, 100, 10) == 95 && fw_formation_x(1, 4, 100, 10) == 105 && fw_formation_y(2, 4, 50, 10) == 55);
+    CHECK(fw_formation_x(0, 1, 7, 10) == 7 && fw_formation_y(0, 1, 7, 10) == 7);
+
+    /* campo de flujo: pared en el medio con un hueco abajo */
+    FwGrid m = fw_grid_from_text("..........\n.....#....\n.....#....\n.....#....\n..........\n");
+    fw_grid_set_cell_size(m, 10, 10);
+    FwFlow f = fw_flow_create(m);
+    CHECK(!fw_flow_build(f, 5, 2, ".", FW_TRUE));           /* destino pared */
+    CHECK(fw_flow_build(f, 8, 2, ".", FW_TRUE) && fw_flow_target_col(f) == 8);
+    CHECK(fw_flow_distance(f, 85, 25) == 0 && fw_flow_distance(f, 55, 25) == -1);
+    CHECK(fw_flow_distance(f, 75, 25) == 1);
+    /* seguir el flujo desde (1,2) llega al destino rodeando la pared */
+    float x = 15, y = 25;
+    for (int i = 0; i < 400 && fw_flow_distance(f, x, y) != 0; i++) {
+        float dx = fw_flow_dir_x(f, x, y), dy = fw_flow_dir_y(f, x, y);
+        x += dx; y += dy;
+        if (fw_grid_is(m, fw_grid_col_at(m, x, y), fw_grid_row_at(m, x, y), "#")) { x = -999; break; }
+    }
+    CHECK(fw_flow_distance(f, x, y) == 0);
+    float d1 = fw_flow_dir_x(f, 15, 25), d2 = fw_flow_dir_y(f, 15, 25);
+    CHECK(fabsf(d1 * d1 + d2 * d2 - 1) < 0.001f);
+    /* un muro nuevo cierra el hueco: rebuild y ya no llega */
+    fw_grid_fill_area(m, 5, 0, 1, 5, '#');
+    CHECK(fw_flow_rebuild(f) && fw_flow_distance(f, 15, 25) == -1);
+    CHECK(fw_flow_dir_x(f, 15, 25) == 0 && fw_flow_dir_y(f, 15, 25) == 0);
+    /* costos: rodea el barro */
+    FwGrid m2 = fw_grid_from_text("....\n.~~.\n....\n");
+    fw_grid_set_cost(m2, "~", 9);
+    FwFlow f2 = fw_flow_create(m2);
+    fw_flow_build(f2, 3, 1, ".~", FW_FALSE);
+    CHECK(fw_flow_distance(f2, 16, 48) == 5);              /* (0,1) -> arriba y por afuera (por el barro: 19) */
+    /* hexagonos */
+    FwGrid h = fw_grid_create(8, 6, '.');
+    fw_grid_set_shape(h, FW_GRID_HEX);
+    FwFlow fh = fw_flow_create(h);
+    fw_flow_build(fh, 6, 4, ".", FW_FALSE);
+    CHECK(fw_flow_distance(fh, fw_grid_cell_x(h, 0, 0), fw_grid_cell_y(h, 0, 0)) == fw_grid_distance(h, 0, 0, 6, 4));
+    int dc = stats()->draw_calls;
+    fw_flow_draw(fh, FW_WHITE);
+    CHECK(stats()->draw_calls > dc);
+    fw_flow_free(fh);
+    CHECK(fw_flow_distance(fh, 1, 1) == -1 && fw_last_error()[0]);
+    /* zonas */
+    CHECK(!fw_grid_area_is(m2, 0, 0, 2, 2, ".") && fw_grid_area_is(m2, 0, 0, 4, 1, ".") && !fw_grid_area_is(m2, 2, 2, 3, 1, "."));
+    fw_grid_fill_area(m2, 0, 2, 9, 9, 'B');
+    CHECK(fw_grid_get(m2, 3, 2) == 'B' && fw_grid_get(m2, 3, 1) == '.');
+
+    /* camara con el mouse: borde y arrastre */
+    fw_camera_set(500, 500, 1, 0);
+    push(mouse_at(318, 100));
+    CHECK(fw_frame());
+    fw_camera_set(500, 500, 1, 0);
+    fw_camera_edge_scroll(100, 8);
+    CHECK(fw_camera_x() > 500 && fw_camera_y() == 500);
+    push(mouse_at(100, 100));
+    CHECK(fw_frame());
+    float cx = fw_camera_x();
+    fw_camera_edge_scroll(100, 8);
+    CHECK(fw_camera_x() == cx);
+    push(mouse_btn(FW_MOUSE_MIDDLE, 1));
+    CHECK(fw_frame());
+    push(mouse_at(90, 95));
+    CHECK(fw_frame());
+    fw_camera_drag(FW_MOUSE_MIDDLE);
+    CHECK(fw_camera_x() == cx + 10 && fw_camera_y() == 505);
+    fw_camera_reset();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1513,6 +1632,7 @@ int main(void)
     RUN(test_sort);
     RUN(test_hex_and_fog);
     RUN(test_costs_and_generation);
+    RUN(test_rts);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

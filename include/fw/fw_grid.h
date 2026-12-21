@@ -107,6 +107,12 @@ FW_API int32_t FW_CALL fw_reach_row(int32_t index);
 FW_API float   FW_CALL fw_reach_cost(int32_t col, int32_t row);      /* -1 si no llega */
 FW_API FwBool  FW_CALL fw_reach_contains(int32_t col, int32_t row);
 
+/* Zonas (edificios) --------------------------------------------------------------- *
+ * Un edificio de 3x2 con su esquina en (c,f): se puede poner si todas sus
+ * casillas son de chars (y no hay unidades: fw_entity_query_rect).        */
+FW_API FwBool FW_CALL fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars);
+FW_API void   FW_CALL fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, int32_t value);
+
 /* Colores (para fw_grid_draw y el minimapa) -------------------------------------- */
 FW_API void  FW_CALL fw_grid_set_color(FwGrid grid, const char *chars, FwColor color);
 FW_API void  FW_CALL fw_grid_draw(FwGrid grid);                /* las casillas que se ven, rellenas */

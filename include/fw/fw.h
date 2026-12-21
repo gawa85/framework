@@ -33,5 +33,7 @@
 #include "fw_sort.h"
 #include "fw_fog.h"
 #include "fw_minimap.h"
+#include "fw_flow.h"
+#include "fw_select.h"
 
 #endif /* FW_H */

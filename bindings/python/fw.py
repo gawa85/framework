@@ -739,6 +739,12 @@ def fw_camera_y(): return _lib.fw_camera_y()
 _lib.fw_camera_zoom.argtypes = []
 _lib.fw_camera_zoom.restype = ctypes.c_float
 def fw_camera_zoom(): return _lib.fw_camera_zoom()
+_lib.fw_camera_edge_scroll.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_edge_scroll.restype = None
+def fw_camera_edge_scroll(speed, margin): return _lib.fw_camera_edge_scroll(speed, margin)
+_lib.fw_camera_drag.argtypes = [ctypes.c_int32]
+_lib.fw_camera_drag.restype = None
+def fw_camera_drag(button): return _lib.fw_camera_drag(button)
 # fw_iso.h
 _lib.fw_iso_setup.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_iso_setup.restype = None
@@ -897,6 +903,12 @@ def fw_reach_cost(col, row): return _lib.fw_reach_cost(col, row)
 _lib.fw_reach_contains.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_reach_contains.restype = ctypes.c_int32
 def fw_reach_contains(col, row): return _lib.fw_reach_contains(col, row)
+_lib.fw_grid_area_is.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_grid_area_is.restype = ctypes.c_int32
+def fw_grid_area_is(grid, col, row, cols, rows, chars): return _lib.fw_grid_area_is(grid, col, row, cols, rows, _s(chars))
+_lib.fw_grid_fill_area.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_fill_area.restype = None
+def fw_grid_fill_area(grid, col, row, cols, rows, value): return _lib.fw_grid_fill_area(grid, col, row, cols, rows, value)
 _lib.fw_grid_set_color.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32]
 _lib.fw_grid_set_color.restype = None
 def fw_grid_set_color(grid, chars, color): return _lib.fw_grid_set_color(grid, _s(chars), color)
@@ -1590,3 +1602,71 @@ def fw_minimap_mouse_y(): return _lib.fw_minimap_mouse_y()
 _lib.fw_minimap_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_minimap_set_colors.restype = None
 def fw_minimap_set_colors(background, border, view): return _lib.fw_minimap_set_colors(background, border, view)
+# fw_flow.h
+_lib.fw_flow_create.argtypes = [ctypes.c_uint32]
+_lib.fw_flow_create.restype = ctypes.c_uint32
+def fw_flow_create(grid): return _lib.fw_flow_create(grid)
+_lib.fw_flow_free.argtypes = [ctypes.c_uint32]
+_lib.fw_flow_free.restype = None
+def fw_flow_free(flow): return _lib.fw_flow_free(flow)
+_lib.fw_flow_build.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_flow_build.restype = ctypes.c_int32
+def fw_flow_build(flow, target_col, target_row, walkable, diagonal): return _lib.fw_flow_build(flow, target_col, target_row, _s(walkable), diagonal)
+_lib.fw_flow_rebuild.argtypes = [ctypes.c_uint32]
+_lib.fw_flow_rebuild.restype = ctypes.c_int32
+def fw_flow_rebuild(flow): return _lib.fw_flow_rebuild(flow)
+_lib.fw_flow_dir_x.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_flow_dir_x.restype = ctypes.c_float
+def fw_flow_dir_x(flow, x, y): return _lib.fw_flow_dir_x(flow, x, y)
+_lib.fw_flow_dir_y.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_flow_dir_y.restype = ctypes.c_float
+def fw_flow_dir_y(flow, x, y): return _lib.fw_flow_dir_y(flow, x, y)
+_lib.fw_flow_distance.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_flow_distance.restype = ctypes.c_float
+def fw_flow_distance(flow, x, y): return _lib.fw_flow_distance(flow, x, y)
+_lib.fw_flow_target_col.argtypes = [ctypes.c_uint32]
+_lib.fw_flow_target_col.restype = ctypes.c_int32
+def fw_flow_target_col(flow): return _lib.fw_flow_target_col(flow)
+_lib.fw_flow_target_row.argtypes = [ctypes.c_uint32]
+_lib.fw_flow_target_row.restype = ctypes.c_int32
+def fw_flow_target_row(flow): return _lib.fw_flow_target_row(flow)
+_lib.fw_flow_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_flow_draw.restype = None
+def fw_flow_draw(flow, color): return _lib.fw_flow_draw(flow, color)
+# fw_select.h
+_lib.fw_select_update.argtypes = [ctypes.c_char_p]
+_lib.fw_select_update.restype = ctypes.c_int32
+def fw_select_update(selectable_tag): return _lib.fw_select_update(_s(selectable_tag))
+_lib.fw_select_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_select_draw.restype = None
+def fw_select_draw(color): return _lib.fw_select_draw(color)
+_lib.fw_select_is_dragging.argtypes = []
+_lib.fw_select_is_dragging.restype = ctypes.c_int32
+def fw_select_is_dragging(): return _lib.fw_select_is_dragging()
+_lib.fw_select_count.argtypes = []
+_lib.fw_select_count.restype = ctypes.c_int32
+def fw_select_count(): return _lib.fw_select_count()
+_lib.fw_select_clear.argtypes = []
+_lib.fw_select_clear.restype = None
+def fw_select_clear(): return _lib.fw_select_clear()
+_lib.fw_select_add.argtypes = [ctypes.c_uint32]
+_lib.fw_select_add.restype = None
+def fw_select_add(entity): return _lib.fw_select_add(entity)
+_lib.fw_select_set_tag.argtypes = [ctypes.c_char_p]
+_lib.fw_select_set_tag.restype = None
+def fw_select_set_tag(tag): return _lib.fw_select_set_tag(_s(tag))
+_lib.fw_select_set_group_keys.argtypes = [ctypes.c_int32]
+_lib.fw_select_set_group_keys.restype = None
+def fw_select_set_group_keys(enabled): return _lib.fw_select_set_group_keys(enabled)
+_lib.fw_select_group_save.argtypes = [ctypes.c_int32]
+_lib.fw_select_group_save.restype = None
+def fw_select_group_save(group): return _lib.fw_select_group_save(group)
+_lib.fw_select_group_load.argtypes = [ctypes.c_int32]
+_lib.fw_select_group_load.restype = ctypes.c_int32
+def fw_select_group_load(group): return _lib.fw_select_group_load(group)
+_lib.fw_formation_x.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_formation_x.restype = ctypes.c_float
+def fw_formation_x(index, count, x, spacing): return _lib.fw_formation_x(index, count, x, spacing)
+_lib.fw_formation_y.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_formation_y.restype = ctypes.c_float
+def fw_formation_y(index, count, y, spacing): return _lib.fw_formation_y(index, count, y, spacing)
