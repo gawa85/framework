@@ -9,7 +9,11 @@ static char *g_text;                       /* ultimo fw_file_read_text */
 static bool files_init(void) { g_base[0] = g_save[0] = '\0'; g_text = NULL; return true; }
 static void files_shutdown(void) { free(g_text); g_text = NULL; }
 
-const FwSubsystem fw__files_subsystem = { "files", files_init, files_shutdown, NULL, NULL };
+const FwSubsystem fw__files_subsystem = {
+    .name = "files",
+    .init = files_init,
+    .shutdown = files_shutdown,
+};
 
 #define B (fw__ctx.backend)
 

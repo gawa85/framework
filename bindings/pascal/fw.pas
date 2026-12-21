@@ -326,6 +326,35 @@ function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
 function fw_file_exists(const path: UTF8String): FwBool;
 function fw_file_read_text(const path: UTF8String): UTF8String;
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+{ fw_math.h }
+function fw_lerp(a: Single; b: Single; t: Single): Single; cdecl; external FWLIB;
+function fw_clamp(value: Single; min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_distance(x1: Single; y1: Single; x2: Single; y2: Single): Single; cdecl; external FWLIB;
+function fw_angle_to(x1: Single; y1: Single; x2: Single; y2: Single): Single; cdecl; external FWLIB;
+function fw_dir_x(angle_deg: Single): Single; cdecl; external FWLIB;
+function fw_dir_y(angle_deg: Single): Single; cdecl; external FWLIB;
+function fw_move_towards(current: Single; target: Single; max_step: Single): Single; cdecl; external FWLIB;
+function fw_move_towards_x(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
+function fw_move_towards_y(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
+procedure fw_camera_follow(x: Single; y: Single; speed: Single); cdecl; external FWLIB;
+function fw_camera_x(): Single; cdecl; external FWLIB;
+function fw_camera_y(): Single; cdecl; external FWLIB;
+function fw_camera_zoom(): Single; cdecl; external FWLIB;
+{ fw_iso.h }
+procedure fw_iso_setup(tile_w: LongInt; tile_h: LongInt); cdecl; external FWLIB;
+procedure fw_iso_set_origin(x: Single; y: Single); cdecl; external FWLIB;
+function fw_iso_to_world_x(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
+function fw_iso_to_world_y(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
+function fw_iso_col_at(world_x: Single; world_y: Single): Single; cdecl; external FWLIB;
+function fw_iso_row_at(world_x: Single; world_y: Single): Single; cdecl; external FWLIB;
+function fw_iso_mouse_col(): LongInt; cdecl; external FWLIB;
+function fw_iso_mouse_row(): LongInt; cdecl; external FWLIB;
+procedure fw_iso_draw_floor(tex: FwTexture; col: Single; row: Single); cdecl; external FWLIB;
+procedure fw_iso_draw_block(tex: FwTexture; col: Single; row: Single; z: Single); cdecl; external FWLIB;
+procedure fw_iso_draw_sprite(tex: FwTexture; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_iso_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_iso_draw_diamond(col: Single; row: Single; z: Single; color: FwColor; filled: FwBool); cdecl; external FWLIB;
+procedure fw_iso_flush(); cdecl; external FWLIB;
 
 implementation
 

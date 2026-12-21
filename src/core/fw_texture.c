@@ -24,7 +24,11 @@ static void tex_shutdown(void)
     fw__pool_clear(&g_pool, destroy_tex);    /* libera lo que el juego olvido */
 }
 
-const FwSubsystem fw__texture_subsystem = { "texture", tex_init, tex_shutdown, NULL, NULL };
+const FwSubsystem fw__texture_subsystem = {
+    .name = "texture",
+    .init = tex_init,
+    .shutdown = tex_shutdown,
+};
 
 #define B (fw__ctx.backend)
 
@@ -104,6 +108,7 @@ FW_API void FW_CALL fw_draw_texture_ex(FwTexture tex,
                                        int32_t flip, FwColor tint)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     Tex *t = get(tex, __func__);
     if (!t) return;
     if (src_w <= 0 || src_h <= 0) { src_x = src_y = 0; src_w = (float)t->w; src_h = (float)t->h; }
@@ -143,6 +148,7 @@ FW_API void FW_CALL fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t fram
 FW_API void FW_CALL fw_target_set(FwTexture tex)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     if (tex == FW_NONE) { B->render->set_target(B->self, NULL); return; }
     Tex *t = get(tex, __func__);
     if (t) B->render->set_target(B->self, t->native);

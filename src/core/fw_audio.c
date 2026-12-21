@@ -32,7 +32,11 @@ static void audio_shutdown(void)
     fw__pool_clear(&g_music, free_music);
 }
 
-const FwSubsystem fw__audio_subsystem = { "audio", audio_init, audio_shutdown, NULL, NULL };
+const FwSubsystem fw__audio_subsystem = {
+    .name = "audio",
+    .init = audio_init,
+    .shutdown = audio_shutdown,
+};
 
 static float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 

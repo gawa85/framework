@@ -45,7 +45,11 @@ FW_API FwColor FW_CALL fw_color_lerp(FwColor from, FwColor to, float t)
 }
 
 /* ==== Camara ============================================================== */
-static struct { bool on; float x, y, zoom, rot, cos_r, sin_r; } C = { false, 0, 0, 1, 0, 1, 0 };
+/* 'valid': hubo camara alguna vez. fw_camera_reset la apaga (para el HUD) pero
+ * guarda posicion y zoom: fw_camera_follow retoma desde ahi el proximo frame. */
+static struct { bool on, valid; float x, y, zoom, rot, cos_r, sin_r; } C = { false, false, 0, 0, 1, 0, 1, 0 };
+
+void fw__cam_clear(void) { C.on = C.valid = false; C.zoom = 1.0f; C.rot = 0.0f; C.cos_r = 1.0f; C.sin_r = 0.0f; }
 
 bool  fw__cam_active(void)   { return C.on; }
 float fw__cam_zoom(void)     { return C.on ? C.zoom : 1.0f; }
@@ -61,7 +65,8 @@ void fw__cam_apply(float *x, float *y)
 
 FW_API void FW_CALL fw_camera_set(float x, float y, float zoom, float rotation_deg)
 {
-    C.on = true;
+    FW_BEFORE_DRAW();                 /* lo isometrico acumulado usa la camara anterior */
+    C.on = C.valid = true;
     C.x = x; C.y = y;
     C.zoom = zoom > 0.0f ? zoom : 1.0f;
     C.rot = rotation_deg;
@@ -69,7 +74,23 @@ FW_API void FW_CALL fw_camera_set(float x, float y, float zoom, float rotation_d
     C.sin_r = sinf(rotation_deg * PI_F / 180.0f);
 }
 
-FW_API void FW_CALL fw_camera_reset(void) { C.on = false; }
+FW_API void FW_CALL fw_camera_reset(void) { FW_BEFORE_DRAW(); C.on = false; }
+
+FW_API void FW_CALL fw_camera_follow(float x, float y, float speed)
+{
+    FW_BEFORE_DRAW();
+    if (!C.valid) { fw_camera_set(x, y, 1.0f, 0.0f); return; }
+    C.on = true;
+    /* acercamiento exponencial: igual de suave a cualquier FPS */
+    float t = speed <= 0.0f ? 1.0f : 1.0f - expf(-speed * fw_delta());
+    C.x += (x - C.x) * t;
+    C.y += (y - C.y) * t;
+}
+
+/* Ultima camara usada (aunque este apagada para el HUD). */
+FW_API float FW_CALL fw_camera_x(void)    { return C.valid ? C.x : (float)fw_screen_width() * 0.5f; }
+FW_API float FW_CALL fw_camera_y(void)    { return C.valid ? C.y : (float)fw_screen_height() * 0.5f; }
+FW_API float FW_CALL fw_camera_zoom(void) { return C.valid ? C.zoom : 1.0f; }
 
 static void cam_inverse(float sx, float sy, float *wx, float *wy)
 {
@@ -89,6 +110,7 @@ FW_API void FW_CALL fw_set_clear_color(FwColor color) { fw__ctx.clear_color = co
 FW_API void FW_CALL fw_clear(FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     B->render->clear(B->self, color);
 }
 
@@ -109,6 +131,7 @@ FW_API FwBool FW_CALL fw_save_screenshot(const char *bmp_path)
 FW_API void FW_CALL fw_draw_pixel(float x, float y, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float p[2] = { x, y };
     fw__cam_apply(&p[0], &p[1]);
     float z = fw__cam_zoom();
@@ -119,6 +142,7 @@ FW_API void FW_CALL fw_draw_pixel(float x, float y, FwColor color)
 FW_API void FW_CALL fw_draw_line(float x1, float y1, float x2, float y2, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float p[4] = { x1, y1, x2, y2 };
     fw__cam_apply(&p[0], &p[1]);
     fw__cam_apply(&p[2], &p[3]);
@@ -137,6 +161,7 @@ static void rect_corners(float x, float y, float w, float h, float p[8])
 FW_API void FW_CALL fw_draw_rect(float x, float y, float w, float h, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float c[8], p[10];
     /* El contorno ocupa los pixeles x .. x+w-1 (queda dentro del area, como fill_rect) */
     rect_corners(x, y, w > 1 ? w - 1 : w, h > 1 ? h - 1 : h, c);
@@ -148,6 +173,7 @@ FW_API void FW_CALL fw_draw_rect(float x, float y, float w, float h, FwColor col
 FW_API void FW_CALL fw_fill_rect(float x, float y, float w, float h, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     if (fw__cam_rotation() == 0.0f) {         /* caso comun: sigue siendo un rectangulo */
         float x2 = x + w, y2 = y + h;
         fw__cam_apply(&x, &y);
@@ -171,6 +197,7 @@ static int circle_segments(float radius)
 FW_API void FW_CALL fw_draw_circle(float cx, float cy, float radius, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float p[2 * 257];
     int n = circle_segments(radius);
     for (int i = 0; i <= n; i++) {
@@ -185,6 +212,7 @@ FW_API void FW_CALL fw_draw_circle(float cx, float cy, float radius, FwColor col
 FW_API void FW_CALL fw_fill_circle(float cx, float cy, float radius, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float t[6 * 256];
     int n = circle_segments(radius);
     float ccx = cx, ccy = cy;
@@ -205,6 +233,7 @@ FW_API void FW_CALL fw_fill_circle(float cx, float cy, float radius, FwColor col
 FW_API void FW_CALL fw_fill_triangle(float x1, float y1, float x2, float y2, float x3, float y3, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     float t[6] = { x1, y1, x2, y2, x3, y3 };
     for (int i = 0; i < 3; i++) fw__cam_apply(&t[2 * i], &t[2 * i + 1]);
     B->render->triangles(B->self, t, 3, color);
@@ -227,5 +256,6 @@ FW_API void FW_CALL fw_clip_reset(void)
 FW_API void FW_CALL fw_draw_debug_text(const char *text, float x, float y, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     if (text) B->render->debug_text(B->self, text, x, y, color);
 }

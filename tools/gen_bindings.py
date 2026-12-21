@@ -10,7 +10,7 @@ import keyword, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADERS = ["fw_types.h", "fw_core.h", "fw_window.h", "fw_graphics.h", "fw_texture.h",
-           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h"]
+           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h"]
 HANDLE_TYPES = ["FwColor", "FwTexture", "FwFont", "FwSound", "FwMusic", "FwVoice"]
 
 # tipo C -> (ctypes, Pascal)

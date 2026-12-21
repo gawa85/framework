@@ -17,6 +17,7 @@ typedef struct FwSubsystem {
     void (*shutdown)(void);                  /* puede ser NULL */
     void (*begin_frame)(void);               /* antes de procesar eventos */
     void (*on_event)(const FwEvent *ev);     /* cada evento del frame      */
+    void (*end_frame)(void);                 /* antes de presentar (opcional) */
 } FwSubsystem;
 
 typedef struct FwContext {
@@ -38,6 +39,13 @@ bool  fw__cam_active(void);
 void  fw__cam_apply(float *x, float *y);
 float fw__cam_zoom(void);
 float fw__cam_rotation(void);   /* grados */
+
+/* Isometrico (fw_iso.c): toda funcion que dibuja llama a FW_BEFORE_DRAW()
+ * para que lo isometrico acumulado quede DEBAJO de lo que se dibuja despues. */
+void fw__cam_clear(void);
+extern int32_t fw__iso_pending;
+void fw__iso_flush(void);
+#define FW_BEFORE_DRAW() do { if (fw__iso_pending) fw__iso_flush(); } while (0)
 
 /* Errores y log (fw_error.c) */
 void fw__set_error(const char *fmt, ...);

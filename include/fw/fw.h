@@ -15,5 +15,7 @@
 #include "fw_text.h"
 #include "fw_time.h"
 #include "fw_util.h"
+#include "fw_math.h"
+#include "fw_iso.h"
 
 #endif /* FW_H */

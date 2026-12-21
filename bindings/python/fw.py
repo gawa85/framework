@@ -577,3 +577,86 @@ def fw_file_read_text(path): return (_lib.fw_file_read_text(_s(path)) or b'').de
 _lib.fw_file_write_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_file_write_text.restype = ctypes.c_int32
 def fw_file_write_text(path, text): return _lib.fw_file_write_text(_s(path), _s(text))
+# fw_math.h
+_lib.fw_lerp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_lerp.restype = ctypes.c_float
+def fw_lerp(a, b, t): return _lib.fw_lerp(a, b, t)
+_lib.fw_clamp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_clamp.restype = ctypes.c_float
+def fw_clamp(value, min, max): return _lib.fw_clamp(value, min, max)
+_lib.fw_distance.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_distance.restype = ctypes.c_float
+def fw_distance(x1, y1, x2, y2): return _lib.fw_distance(x1, y1, x2, y2)
+_lib.fw_angle_to.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_angle_to.restype = ctypes.c_float
+def fw_angle_to(x1, y1, x2, y2): return _lib.fw_angle_to(x1, y1, x2, y2)
+_lib.fw_dir_x.argtypes = [ctypes.c_float]
+_lib.fw_dir_x.restype = ctypes.c_float
+def fw_dir_x(angle_deg): return _lib.fw_dir_x(angle_deg)
+_lib.fw_dir_y.argtypes = [ctypes.c_float]
+_lib.fw_dir_y.restype = ctypes.c_float
+def fw_dir_y(angle_deg): return _lib.fw_dir_y(angle_deg)
+_lib.fw_move_towards.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards.restype = ctypes.c_float
+def fw_move_towards(current, target, max_step): return _lib.fw_move_towards(current, target, max_step)
+_lib.fw_move_towards_x.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards_x.restype = ctypes.c_float
+def fw_move_towards_x(x, y, target_x, target_y, max_step): return _lib.fw_move_towards_x(x, y, target_x, target_y, max_step)
+_lib.fw_move_towards_y.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards_y.restype = ctypes.c_float
+def fw_move_towards_y(x, y, target_x, target_y, max_step): return _lib.fw_move_towards_y(x, y, target_x, target_y, max_step)
+_lib.fw_camera_follow.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_follow.restype = None
+def fw_camera_follow(x, y, speed): return _lib.fw_camera_follow(x, y, speed)
+_lib.fw_camera_x.argtypes = []
+_lib.fw_camera_x.restype = ctypes.c_float
+def fw_camera_x(): return _lib.fw_camera_x()
+_lib.fw_camera_y.argtypes = []
+_lib.fw_camera_y.restype = ctypes.c_float
+def fw_camera_y(): return _lib.fw_camera_y()
+_lib.fw_camera_zoom.argtypes = []
+_lib.fw_camera_zoom.restype = ctypes.c_float
+def fw_camera_zoom(): return _lib.fw_camera_zoom()
+# fw_iso.h
+_lib.fw_iso_setup.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_iso_setup.restype = None
+def fw_iso_setup(tile_w, tile_h): return _lib.fw_iso_setup(tile_w, tile_h)
+_lib.fw_iso_set_origin.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_set_origin.restype = None
+def fw_iso_set_origin(x, y): return _lib.fw_iso_set_origin(x, y)
+_lib.fw_iso_to_world_x.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_to_world_x.restype = ctypes.c_float
+def fw_iso_to_world_x(col, row, z): return _lib.fw_iso_to_world_x(col, row, z)
+_lib.fw_iso_to_world_y.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_to_world_y.restype = ctypes.c_float
+def fw_iso_to_world_y(col, row, z): return _lib.fw_iso_to_world_y(col, row, z)
+_lib.fw_iso_col_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_col_at.restype = ctypes.c_float
+def fw_iso_col_at(world_x, world_y): return _lib.fw_iso_col_at(world_x, world_y)
+_lib.fw_iso_row_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_row_at.restype = ctypes.c_float
+def fw_iso_row_at(world_x, world_y): return _lib.fw_iso_row_at(world_x, world_y)
+_lib.fw_iso_mouse_col.argtypes = []
+_lib.fw_iso_mouse_col.restype = ctypes.c_int32
+def fw_iso_mouse_col(): return _lib.fw_iso_mouse_col()
+_lib.fw_iso_mouse_row.argtypes = []
+_lib.fw_iso_mouse_row.restype = ctypes.c_int32
+def fw_iso_mouse_row(): return _lib.fw_iso_mouse_row()
+_lib.fw_iso_draw_floor.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_draw_floor.restype = None
+def fw_iso_draw_floor(tex, col, row): return _lib.fw_iso_draw_floor(tex, col, row)
+_lib.fw_iso_draw_block.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_draw_block.restype = None
+def fw_iso_draw_block(tex, col, row, z): return _lib.fw_iso_draw_block(tex, col, row, z)
+_lib.fw_iso_draw_sprite.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_iso_draw_sprite.restype = None
+def fw_iso_draw_sprite(tex, col, row, z, flip): return _lib.fw_iso_draw_sprite(tex, col, row, z, flip)
+_lib.fw_iso_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_iso_draw_frame.restype = None
+def fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip): return _lib.fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip)
+_lib.fw_iso_draw_diamond.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_iso_draw_diamond.restype = None
+def fw_iso_draw_diamond(col, row, z, color, filled): return _lib.fw_iso_draw_diamond(col, row, z, color, filled)
+_lib.fw_iso_flush.argtypes = []
+_lib.fw_iso_flush.restype = None
+def fw_iso_flush(): return _lib.fw_iso_flush()

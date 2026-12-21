@@ -59,7 +59,11 @@ static void time_begin_frame(void)
     }
 }
 
-const FwSubsystem fw__time_subsystem = { "time", time_init, NULL, time_begin_frame, NULL };
+const FwSubsystem fw__time_subsystem = {
+    .name = "time",
+    .init = time_init,
+    .begin_frame = time_begin_frame,
+};
 
 FW_API float FW_CALL fw_delta(void) { FW_CHECK_INIT(0.0f); return T.delta; }
 

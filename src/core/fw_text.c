@@ -17,7 +17,11 @@ static void free_font(void *f) { FONTS->free(B->self, f); }
 static bool text_init(void)     { fw__pool_init(&g_fonts); return true; }
 static void text_shutdown(void) { if (FONTS) fw__pool_clear(&g_fonts, free_font); else fw__pool_clear(&g_fonts, NULL); }
 
-const FwSubsystem fw__text_subsystem = { "text", text_init, text_shutdown, NULL, NULL };
+const FwSubsystem fw__text_subsystem = {
+    .name = "text",
+    .init = text_init,
+    .shutdown = text_shutdown,
+};
 
 /* Cantidad de caracteres de un string UTF-8 (no de bytes). */
 static int32_t utf8_len(const char *s)
@@ -81,6 +85,7 @@ FW_API int32_t FW_CALL fw_text_height(FwFont font)
 FW_API void FW_CALL fw_draw_text(FwFont font, const char *text, float x, float y, FwColor color)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
     int ok;
     void *f = resolve(font, __func__, &ok);
     if (!ok || !text) return;

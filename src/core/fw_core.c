@@ -16,6 +16,7 @@ extern const FwSubsystem fw__texture_subsystem;
 extern const FwSubsystem fw__audio_subsystem;
 extern const FwSubsystem fw__text_subsystem;
 extern const FwSubsystem fw__files_subsystem;
+extern const FwSubsystem fw__iso_subsystem;
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
@@ -25,6 +26,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__audio_subsystem,
     &fw__text_subsystem,
     &fw__files_subsystem,
+    &fw__iso_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
 
@@ -127,6 +129,8 @@ FW_API FwBool FW_CALL fw_frame(void)
     FwBackend *b = fw__ctx.backend;
 
     if (fw__ctx.frame_open) {
+        for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+            if (k_subsystems[i]->end_frame) k_subsystems[i]->end_frame();
         if (fw__ctx.max_frames > 0 && fw_frame_count() >= fw__ctx.max_frames) {
             if (fw__ctx.screenshot[0]) fw_save_screenshot(fw__ctx.screenshot);
             fw__ctx.quit_requested = true;

@@ -344,6 +344,74 @@ static void test_archivos(void)
     CHECK(fw_save_path("fw", "test")[0] != '\0');
 }
 
+static void test_iso(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    fw_iso_setup(32, 16);
+    fw_iso_set_origin(100, 10);
+    CHECK(near(fw_iso_to_world_x(0, 0, 0), 100) && near(fw_iso_to_world_y(0, 0, 0), 10));
+    CHECK(near(fw_iso_to_world_x(1, 0, 0), 116) && near(fw_iso_to_world_y(1, 0, 0), 18));
+    CHECK(near(fw_iso_to_world_x(0, 1, 0), 84)  && near(fw_iso_to_world_y(0, 1, 0), 18));
+    CHECK(near(fw_iso_to_world_y(2, 3, 8), 10 + 5 * 8 - 8));       /* z sube */
+    /* ida y vuelta: casilla -> mundo -> casilla */
+    float wx = fw_iso_to_world_x(3.25f, 5.5f, 0), wy = fw_iso_to_world_y(3.25f, 5.5f, 0);
+    CHECK(near(fw_iso_col_at(wx, wy), 3.25f) && near(fw_iso_row_at(wx, wy), 5.5f));
+    /* mouse sobre el centro de la casilla (4,2), con camara y zoom */
+    fw_set_logical_size(320, 200, FW_SCALE_LETTERBOX);
+    fw_camera_set(150, 60, 2.0f, 0.0f);
+    float cx = fw_iso_to_world_x(4.5f, 2.5f, 0), cy = fw_iso_to_world_y(4.5f, 2.5f, 0);
+    FwEvent mv = { .type = FW_EV_MOUSE_MOVE, .fx = 160 + (cx - 150) * 2, .fy = 100 + (cy - 60) * 2 };
+    push(mv);
+    CHECK(fw_frame());
+    CHECK(fw_iso_mouse_col() == 4 && fw_iso_mouse_row() == 2);
+    fw_camera_reset();
+
+    /* Orden automatico: se pide en desorden, se dibuja de atras hacia adelante.
+       Cada textura tiene otro ancho para reconocerla en el log del backend. */
+    FwTexture piso = fw_texture_create(10, 4), lejos = fw_texture_create(11, 4),
+              cerca = fw_texture_create(12, 4), heroe = fw_texture_create(13, 4), hud = fw_texture_create(14, 4);
+    FwNullStats *st = (FwNullStats *)stats();
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(heroe, 2, 2, 0, 0);    /* profundidad 5 */
+    fw_iso_draw_block(cerca, 3, 3, 0);        /* 7: delante del heroe */
+    fw_iso_draw_block(lejos, 1, 1, 0);        /* 3: detras */
+    fw_iso_draw_floor(piso, 5, 5);            /* piso: siempre primero */
+    CHECK(st->tex_log_n == 0);                /* todavia acumulado */
+    fw_draw_texture(hud, 0, 0);               /* dibujar otra cosa vacia la cola antes */
+    CHECK(st->tex_log_n == 5);
+    CHECK(st->tex_log[0] == 10 && st->tex_log[1] == 11 && st->tex_log[2] == 13 &&
+          st->tex_log[3] == 12 && st->tex_log[4] == 14);
+    /* misma casilla: el bloque antes que el sprite; y al final del frame se vacia solo */
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(heroe, 2, 2, 0, 0);
+    fw_iso_draw_block(cerca, 2, 2, 0);
+    CHECK(fw_frame());
+    CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
+}
+
+static void test_math(void)
+{
+    CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
+    CHECK(near(fw_distance(0, 0, 3, 4), 5));
+    CHECK(near(fw_angle_to(0, 0, 0, 10), 90) && near(fw_angle_to(0, 0, -1, 0), 180) && near(fw_angle_to(0, 0, 0, -1), 270));
+    CHECK(near(fw_dir_x(0), 1) && near(fw_dir_y(90), 1));
+    CHECK(near(fw_move_towards(0, 10, 3), 3) && near(fw_move_towards(9, 10, 3), 10) && near(fw_move_towards(5, 0, 2), 3));
+    CHECK(near(fw_move_towards_x(0, 0, 3, 4, 2.5f), 1.5f) && near(fw_move_towards_y(0, 0, 3, 4, 2.5f), 2));
+    CHECK(near(fw_move_towards_x(0, 0, 3, 4, 10), 3) && near(fw_move_towards_y(0, 0, 3, 4, 10), 4));
+    CHECK(fw_init("M", 320, 200, FW_INIT_HEADLESS));
+    fw_camera_follow(50, 60, 0);              /* sin camara: arranca ahi */
+    CHECK(near(fw_camera_x(), 50) && near(fw_camera_y(), 60) && near(fw_camera_zoom(), 1));
+    CHECK(fw_frame()); CHECK(fw_frame());
+    fw_camera_follow(150, 60, 0);             /* speed 0: instantaneo */
+    CHECK(near(fw_camera_x(), 150));
+    fw_camera_set(150, 60, 3.0f, 0);
+    fw_camera_reset();                        /* HUD: apagada pero recuerda */
+    CHECK(near(fw_camera_zoom(), 3) && near(fw_camera_x(), 150));
+    fw_camera_follow(150, 60, 5);             /* retoma, mismo zoom */
+    CHECK(near(fw_camera_zoom(), 3));
+    /* (150,60) cae en el centro: camara activa */
+    CHECK(near(fw_screen_to_world_x(160, 100), 150) && near(fw_screen_to_world_y(160, 100), 60));}
+
 static void test_util(void)
 {
     fw_random_seed(42);
@@ -385,6 +453,8 @@ int main(void)
     RUN(test_audio_silencioso);
     RUN(test_texto);
     RUN(test_archivos);
+    RUN(test_iso);
+    RUN(test_math);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

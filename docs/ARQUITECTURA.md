@@ -120,3 +120,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 8. **Texto** — fuente debug y TTF (SDL3_ttf), con caché de textos. ✅ (ejemplo 07)
 9. **Utilidades** — azar, colisiones, rutas, leer/escribir texto. ✅ (ejemplo 08)
 10. **Build y distribución** — `make dist`: exe/py + DLL detectadas + assets + licencias. ✅
+11. **Isométrico y ayudas de movimiento** — `fw_iso_*` (casilla↔mundo, orden automático de dibujo atrás→adelante, casilla bajo el mouse), `fw_math` (`fw_move_towards_x/y`, `fw_distance`, `fw_angle_to`, `fw_camera_follow`). ✅ (ejemplo 09)
+
+### Orden isométrico automático
+Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

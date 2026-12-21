@@ -12,6 +12,7 @@ typedef struct FwNullStats {
     int32_t frames_begun, frames_presented, clears, draw_calls;
     FwColor last_clear;
     int32_t width, height;
+    int32_t tex_log[64], tex_log_n;     /* ancho de cada textura dibujada, en orden */
 } FwNullStats;
 
 /* Encola un evento que saldra en el proximo poll_event. */

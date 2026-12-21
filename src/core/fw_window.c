@@ -23,7 +23,12 @@ static void window_on_event(const FwEvent *ev)
     else if (ev->type == FW_EV_WINDOW_FOCUS) W.focused = ev->a != 0;
 }
 
-const FwSubsystem fw__window_subsystem = { "window", window_init, NULL, window_begin_frame, window_on_event };
+const FwSubsystem fw__window_subsystem = {
+    .name = "window",
+    .init = window_init,
+    .begin_frame = window_begin_frame,
+    .on_event = window_on_event,
+};
 
 #define B (fw__ctx.backend)
 

@@ -100,7 +100,12 @@ static void input_on_event(const FwEvent *ev)
     }
 }
 
-const FwSubsystem fw__input_subsystem = { "input", input_init, NULL, input_begin_frame, input_on_event };
+const FwSubsystem fw__input_subsystem = {
+    .name = "input",
+    .init = input_init,
+    .begin_frame = input_begin_frame,
+    .on_event = input_on_event,
+};
 
 /* ==== Teclado ============================================================= */
 static bool valid_key(int32_t k) { return k > 0 && k < FW_KEY_COUNT; }
