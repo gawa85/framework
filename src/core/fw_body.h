@@ -9,6 +9,7 @@
 #ifndef FW_BODY_H
 #define FW_BODY_H
 #include "fw_internal.h"
+#include "fw_tile_shape.h"
 
 #define FW_BODY_EPS      0.001f
 #define FW_MAX_CONTACTS  16
@@ -18,8 +19,11 @@ typedef struct Body {
     float     x, y, w, h, vx, vy, gravity, max_fall;
     /* mapa */
     FwTilemap map;
-    int32_t   solid, oneway;
+    int32_t   solid, oneway, ladders;    /* capas (-1 = ninguna) */
     float     drop;                      /* segundos atravesando plataformas */
+    bool      on_slope;                  /* parado en una rampa: el collider de rampas manda en la fila de los pies */
+    bool      climbing;                  /* trepando una escalera: sin gravedad */
+    float     dash, dash_vx, dash_vy;    /* dash en curso: segundos que faltan y velocidad */
     /* resultado del ultimo paso */
     bool      floor, ceiling, wall;
     FwBody    ground;                    /* cuerpo sobre el que esta parado  */
@@ -46,9 +50,24 @@ typedef struct FwCollider {
     bool  (*clip_y)(Body *b, float dy, float *ny);
     float (*max_step)(const Body *b);
     void  (*depenetrate)(Body *b);
+    /* despues de cada sub-paso (rampas: apoyar los pies en el piso inclinado).
+     * was_floor: estaba apoyado al empezar el paso. */
+    void  (*after_move)(Body *b, bool was_floor);
 } FwCollider;
 
 extern const FwCollider fw__tile_collider;
+extern const FwCollider fw__slope_collider;
+
+/* Tiles bajo el cuerpo (fw_collide_tiles.c), para los colliders de tiles. */
+#define FW_TK_BLOCK  (1 << FW_SHAPE_KIND_BLOCK)
+#define FW_TK_ONEWAY (1 << FW_SHAPE_KIND_ONEWAY)
+#define FW_TK_SLOPE  (1 << FW_SHAPE_KIND_SLOPE)
+#define FW_TK_LADDER (1 << FW_SHAPE_KIND_LADDER)
+bool    fw__body_tile_dims(const Body *b, int32_t *tw, int32_t *th);
+/* Tipos de forma presentes en (c,r) sumando las capas del cuerpo; *slope = forma de la rampa */
+int32_t fw__body_tile_kinds(const Body *b, int32_t c, int32_t r, int32_t *slope);
+/* Escalera a la altura de los pies (o justo debajo). *center_x = centro de esa columna. */
+bool    fw__body_ladder(const Body *b, float *center_x);
 extern const FwCollider fw__body_collider;
 
 /* Mundo del frame: todos los cuerpos vivos (armado por fw_physics al principio del paso). */

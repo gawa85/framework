@@ -36,5 +36,10 @@ FW_API FwBool      FW_CALL fw_file_exists(const char *path);
 FW_API const char *FW_CALL fw_file_read_text(const char *path);
 FW_API FwBool      FW_CALL fw_file_write_text(const char *path, const char *text);  /* reemplaza */
 
+/* Texto -> numero sin depender del idioma del sistema ("1.5" y "1,5" valen
+ * lo mismo). Si el texto no es un numero, devuelve fallback. Util para
+ * propiedades de Tiled, archivos de texto, etc. */
+FW_API float FW_CALL fw_parse_number(const char *text, float fallback);
+
 FW_EXTERN_C_END
 #endif /* FW_UTIL_H */

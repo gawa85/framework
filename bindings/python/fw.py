@@ -229,6 +229,18 @@ FW_EASE_COUNT = 11
 FW_TWEEN_ONCE = 0
 FW_TWEEN_LOOP = 1
 FW_TWEEN_PINGPONG = 2
+# fw_tilemap.h
+FW_TILE_NORMAL = 0
+FW_TILE_SOLID = 1
+FW_TILE_ONEWAY = 2
+FW_TILE_SLOPE_UP = 3
+FW_TILE_SLOPE_DOWN = 4
+FW_TILE_SLOPE_UP_LOW = 5
+FW_TILE_SLOPE_UP_HIGH = 6
+FW_TILE_SLOPE_DOWN_HIGH = 7
+FW_TILE_SLOPE_DOWN_LOW = 8
+FW_TILE_LADDER = 9
+FW_TILE_EMPTY = 10
 # fw_collision.h
 FW_SOLID_NONE = 0
 FW_SOLID_FULL = 1
@@ -730,6 +742,9 @@ def fw_file_read_text(path): return (_lib.fw_file_read_text(_s(path)) or b'').de
 _lib.fw_file_write_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_file_write_text.restype = ctypes.c_int32
 def fw_file_write_text(path, text): return _lib.fw_file_write_text(_s(path), _s(text))
+_lib.fw_parse_number.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_parse_number.restype = ctypes.c_float
+def fw_parse_number(text, fallback): return _lib.fw_parse_number(_s(text), fallback)
 # fw_math.h
 _lib.fw_lerp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_lerp.restype = ctypes.c_float
@@ -776,6 +791,15 @@ def fw_camera_zoom(): return _lib.fw_camera_zoom()
 _lib.fw_camera_edge_scroll.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_camera_edge_scroll.restype = None
 def fw_camera_edge_scroll(speed, margin): return _lib.fw_camera_edge_scroll(speed, margin)
+_lib.fw_camera_set_deadzone.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_set_deadzone.restype = None
+def fw_camera_set_deadzone(w, h): return _lib.fw_camera_set_deadzone(w, h)
+_lib.fw_camera_shake.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_shake.restype = None
+def fw_camera_shake(strength, seconds): return _lib.fw_camera_shake(strength, seconds)
+_lib.fw_camera_is_shaking.argtypes = []
+_lib.fw_camera_is_shaking.restype = ctypes.c_int32
+def fw_camera_is_shaking(): return _lib.fw_camera_is_shaking()
 _lib.fw_camera_drag.argtypes = [ctypes.c_int32]
 _lib.fw_camera_drag.restype = None
 def fw_camera_drag(button): return _lib.fw_camera_drag(button)
@@ -1163,6 +1187,27 @@ def fw_tilemap_object_col(map, index): return _lib.fw_tilemap_object_col(map, in
 _lib.fw_tilemap_object_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_tilemap_object_row.restype = ctypes.c_float
 def fw_tilemap_object_row(map, index): return _lib.fw_tilemap_object_row(map, index)
+_lib.fw_tilemap_property.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_tilemap_property.restype = ctypes.c_char_p
+def fw_tilemap_property(map, name): return (_lib.fw_tilemap_property(map, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_layer_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_layer_property.restype = ctypes.c_char_p
+def fw_tilemap_layer_property(map, layer, name): return (_lib.fw_tilemap_layer_property(map, layer, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_object_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_object_property.restype = ctypes.c_char_p
+def fw_tilemap_object_property(map, index, name): return (_lib.fw_tilemap_object_property(map, index, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_tile_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_tile_property.restype = ctypes.c_char_p
+def fw_tilemap_tile_property(map, gid, name): return (_lib.fw_tilemap_tile_property(map, gid, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_tile_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_tile_frame.restype = ctypes.c_int32
+def fw_tilemap_tile_frame(map, gid): return _lib.fw_tilemap_tile_frame(map, gid)
+_lib.fw_tilemap_set_tile_shape.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tilemap_set_tile_shape.restype = None
+def fw_tilemap_set_tile_shape(map, gid, shape): return _lib.fw_tilemap_set_tile_shape(map, gid, shape)
+_lib.fw_tilemap_tile_shape.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_tile_shape.restype = ctypes.c_int32
+def fw_tilemap_tile_shape(map, gid): return _lib.fw_tilemap_tile_shape(map, gid)
 # fw_physics.h
 _lib.fw_body_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_body_create.restype = ctypes.c_uint32
@@ -1227,6 +1272,30 @@ def fw_body_cut_jump(body, factor): return _lib.fw_body_cut_jump(body, factor)
 _lib.fw_body_jumped.argtypes = [ctypes.c_uint32]
 _lib.fw_body_jumped.restype = ctypes.c_int32
 def fw_body_jumped(body): return _lib.fw_body_jumped(body)
+_lib.fw_body_set_ladder_layer.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_ladder_layer.restype = None
+def fw_body_set_ladder_layer(body, layer): return _lib.fw_body_set_ladder_layer(body, layer)
+_lib.fw_body_on_ladder.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_ladder.restype = ctypes.c_int32
+def fw_body_on_ladder(body): return _lib.fw_body_on_ladder(body)
+_lib.fw_body_ladder_x.argtypes = [ctypes.c_uint32]
+_lib.fw_body_ladder_x.restype = ctypes.c_float
+def fw_body_ladder_x(body): return _lib.fw_body_ladder_x(body)
+_lib.fw_body_set_climbing.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_climbing.restype = None
+def fw_body_set_climbing(body, climbing): return _lib.fw_body_set_climbing(body, climbing)
+_lib.fw_body_is_climbing.argtypes = [ctypes.c_uint32]
+_lib.fw_body_is_climbing.restype = ctypes.c_int32
+def fw_body_is_climbing(body): return _lib.fw_body_is_climbing(body)
+_lib.fw_body_dash.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_dash.restype = None
+def fw_body_dash(body, vx, vy, seconds): return _lib.fw_body_dash(body, vx, vy, seconds)
+_lib.fw_body_is_dashing.argtypes = [ctypes.c_uint32]
+_lib.fw_body_is_dashing.restype = ctypes.c_int32
+def fw_body_is_dashing(body): return _lib.fw_body_is_dashing(body)
+_lib.fw_body_on_slope.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_slope.restype = ctypes.c_int32
+def fw_body_on_slope(body): return _lib.fw_body_on_slope(body)
 _lib.fw_body_on_floor.argtypes = [ctypes.c_uint32]
 _lib.fw_body_on_floor.restype = ctypes.c_int32
 def fw_body_on_floor(body): return _lib.fw_body_on_floor(body)

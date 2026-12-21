@@ -46,3 +46,30 @@ FW_API FwBool FW_CALL fw_point_in_rect(float px, float py, float x, float y, flo
 {
     return px >= x && px < x + w && py >= y && py < y + h;
 }
+
+FW_API float FW_CALL fw_parse_number(const char *s, float fallback)
+{
+    if (!s) return fallback;
+    while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r') s++;
+    double sign = 1, v = 0, scale = 1;
+    if (*s == '-' || *s == '+') { if (*s == '-') sign = -1; s++; }
+    bool digits = false;
+    while (*s >= '0' && *s <= '9') { v = v * 10 + (*s++ - '0'); digits = true; }
+    if (*s == '.' || *s == ',') {
+        s++;
+        while (*s >= '0' && *s <= '9') { scale /= 10; v += (*s++ - '0') * scale; digits = true; }
+    }
+    if (!digits) return fallback;
+    if (*s == 'e' || *s == 'E') {
+        const char *e = s + 1;
+        int es = 1, ev = 0;
+        if (*e == '-' || *e == '+') { if (*e == '-') es = -1; e++; }
+        if (*e >= '0' && *e <= '9') {
+            while (*e >= '0' && *e <= '9') ev = ev * 10 + (*e++ - '0');
+            for (int i = 0; i < ev && i < 40; i++) v = es > 0 ? v * 10 : v / 10;
+            s = e;
+        }
+    }
+    while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r') s++;
+    return *s ? fallback : (float)(sign * v);
+}

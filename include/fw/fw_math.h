@@ -46,6 +46,13 @@ FW_API float FW_CALL fw_camera_zoom(void);
  * fw_camera_reset para dibujar la interfaz): no hace falta fw_camera_set
  * en cada frame. Respetan fw_camera_set_bounds.                        */
 FW_API void  FW_CALL fw_camera_edge_scroll(float speed, float margin);
+/* Zona muerta para fw_camera_follow: el objetivo se mueve dentro de un
+ * rectangulo de w x h (centrado) sin que la camara lo siga. 0 = sin zona. */
+FW_API void   FW_CALL fw_camera_set_deadzone(float w, float h);
+/* Temblor (golpes, explosiones): 'strength' pixeles que se apagan en 'seconds'.
+ * No cambia fw_camera_x/y: solo lo que se ve. */
+FW_API void   FW_CALL fw_camera_shake(float strength, float seconds);
+FW_API FwBool FW_CALL fw_camera_is_shaking(void);
 FW_API void  FW_CALL fw_camera_drag(int32_t button);
 
 FW_EXTERN_C_END

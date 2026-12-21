@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="orthogonal" renderorder="right-down" width="30" height="12" tilewidth="16" tileheight="16" infinite="0">
+ <properties>
+  <property name="titulo" value="Rampas, escalera y agua"/>
+ </properties>
+ <tileset firstgid="1" name="tiles" tilewidth="16" tileheight="16" tilecount="7" columns="7">
+  <image source="tiles.png" width="112" height="16"/>
+  <tile id="1"><properties><property name="shape" value="slope_up"/></properties></tile>
+  <tile id="2"><properties><property name="shape" value="slope_down"/></properties></tile>
+  <tile id="3"><properties><property name="shape" value="ladder"/></properties></tile>
+  <tile id="4">
+   <properties><property name="shape" value="empty"/></properties>
+   <animation><frame tileid="4" duration="250"/><frame tileid="5" duration="250"/></animation>
+  </tile>
+  <tile id="6"><properties><property name="shape" value="oneway"/></properties></tile>
+ </tileset>
+ <layer id="1" name="suelo" width="30" height="12">
+  <data encoding="csv">
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,7,7,7,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,
+1,0,0,0,0,0,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,
+1,0,0,0,0,2,1,1,1,3,0,0,0,0,0,0,0,5,5,5,0,0,0,0,0,4,0,0,0,0,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+</data>
+ </layer>
+ <objectgroup id="2" name="objetos">
+  <object id="1" name="inicio" x="24" y="150" width="10" height="14">
+   <properties><property name="velocidad" value="90"/></properties>
+  </object>
+ </objectgroup>
+</map>

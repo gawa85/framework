@@ -16,6 +16,9 @@
  *   - capas de objetos: nombre, tipo/clase y rectangulo de cada objeto
  *     (puntos de inicio, monedas, meta, zonas...)
  *   - mapas ISOMETRICOS (ver abajo)
+ *   - propiedades propias (Custom Properties) del mapa, capas, objetos y tiles
+ *   - tiles animados (Tiled: Tileset > Editor de animacion): se animan solos
+ *   - formas de tile para la fisica: rampas, escaleras, plataformas (ver abajo)
  * No soportado: mapas infinitos, capas comprimidas (base64/zlib).
  * En Tiled: Mapa > Propiedades > Formato de capa: CSV.
  *
@@ -78,6 +81,41 @@ FW_API float       FW_CALL fw_tilemap_object_h(FwTilemap map, int32_t index);
 /* Casilla donde esta el objeto (con decimales); sirve en mapas ortogonales e isometricos */
 FW_API float       FW_CALL fw_tilemap_object_col(FwTilemap map, int32_t index);
 FW_API float       FW_CALL fw_tilemap_object_row(FwTilemap map, int32_t index);
+
+/* Propiedades propias de Tiled (texto; "" si no esta). Para numeros:
+ * fw_parse_number(texto, por_defecto), que no depende del idioma del sistema. */
+FW_API const char *FW_CALL fw_tilemap_property(FwTilemap map, const char *name);
+FW_API const char *FW_CALL fw_tilemap_layer_property(FwTilemap map, int32_t layer, const char *name);
+FW_API const char *FW_CALL fw_tilemap_object_property(FwTilemap map, int32_t index, const char *name);
+FW_API const char *FW_CALL fw_tilemap_tile_property(FwTilemap map, int32_t gid, const char *name);
+
+/* Tiles animados: el gid que se ve ahora (el mismo si no esta animado). */
+FW_API int32_t FW_CALL fw_tilemap_tile_frame(FwTilemap map, int32_t gid);
+
+/* Formas de tile para fw_physics. Por defecto la capa solida frena con
+ * todo el tile y la de plataformas solo desde arriba; una forma cambia eso
+ * para ese gid. En Tiled: propiedad "shape" (o "forma") del tile, con el
+ * nombre entre parentesis:
+ *   rampas (el piso va de una altura a otra, de izquierda a derecha):
+ *     /  slope_up  (rampa_sube)        \  slope_down (rampa_baja)
+ *     rampas suaves de dos tiles: slope_up_low + slope_up_high (rampa_sube_1/2)
+ *                                 slope_down_high + slope_down_low (rampa_baja_1/2)
+ *   ladder (escalera): no frena; se trepa con fw_body_set_climbing y la de
+ *     mas arriba sirve de plataforma
+ *   solid (solido), oneway (plataforma), empty (vacio: se dibuja, no choca) */
+#define FW_TILE_NORMAL          0
+#define FW_TILE_SOLID           1
+#define FW_TILE_ONEWAY          2
+#define FW_TILE_SLOPE_UP        3
+#define FW_TILE_SLOPE_DOWN      4
+#define FW_TILE_SLOPE_UP_LOW    5
+#define FW_TILE_SLOPE_UP_HIGH   6
+#define FW_TILE_SLOPE_DOWN_HIGH 7
+#define FW_TILE_SLOPE_DOWN_LOW  8
+#define FW_TILE_LADDER          9
+#define FW_TILE_EMPTY           10
+FW_API void    FW_CALL fw_tilemap_set_tile_shape(FwTilemap map, int32_t gid, int32_t shape);
+FW_API int32_t FW_CALL fw_tilemap_tile_shape(FwTilemap map, int32_t gid);
 
 FW_EXTERN_C_END
 #endif /* FW_TILEMAP_H */

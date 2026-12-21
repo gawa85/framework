@@ -47,9 +47,27 @@ FW_API FwColor FW_CALL fw_color_lerp(FwColor from, FwColor to, float t)
 /* ==== Camara ============================================================== */
 /* 'valid': hubo camara alguna vez. fw_camera_reset la apaga (para el HUD) pero
  * guarda posicion y zoom: fw_camera_follow retoma desde ahi el proximo frame. */
-static struct { bool on, valid; float x, y, zoom, rot, cos_r, sin_r; float bx, by, bw, bh; } C = { false, false, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0 };
+static struct {
+    bool  on, valid;
+    float x, y, zoom, rot, cos_r, sin_r;
+    float bx, by, bw, bh;
+    float dzw, dzh;                  /* zona muerta de fw_camera_follow */
+    float shx, shy;                  /* temblor de este frame (no mueve C.x/C.y) */
+} C = { false, false, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-void fw__cam_clear(void) { C.on = C.valid = false; C.zoom = 1.0f; C.rot = 0.0f; C.cos_r = 1.0f; C.sin_r = 0.0f; C.bw = C.bh = 0; }
+void fw__cam_clear(void)
+{
+    C.on = C.valid = false; C.zoom = 1.0f; C.rot = 0.0f; C.cos_r = 1.0f; C.sin_r = 0.0f;
+    C.bw = C.bh = 0; C.dzw = C.dzh = 0; C.shx = C.shy = 0;
+}
+
+void fw__cam_set_shake(float x, float y) { C.shx = x; C.shy = y; }
+
+FW_API void FW_CALL fw_camera_set_deadzone(float w, float h)
+{
+    FW_CHECK_INIT_VOID();
+    C.dzw = w > 0 ? w : 0; C.dzh = h > 0 ? h : 0;
+}
 
 /* Mantiene la vista (sin rotacion) dentro de los limites. */
 static void clamp_to_bounds(void)
@@ -76,7 +94,7 @@ float fw__cam_rotation(void) { return C.on ? C.rot : 0.0f; }
 void fw__cam_apply(float *x, float *y)
 {
     if (!C.on) return;
-    float dx = *x - C.x, dy = *y - C.y;
+    float dx = *x - (C.x + C.shx), dy = *y - (C.y + C.shy);
     *x = (float)fw_screen_width() * 0.5f + (dx * C.cos_r - dy * C.sin_r) * C.zoom;
     *y = (float)fw_screen_height() * 0.5f + (dx * C.sin_r + dy * C.cos_r) * C.zoom;
 }
@@ -100,6 +118,9 @@ FW_API void FW_CALL fw_camera_follow(float x, float y, float speed)
     FW_BEFORE_DRAW();
     if (!C.valid) { fw_camera_set(x, y, 1.0f, 0.0f); return; }
     C.on = true;
+    /* zona muerta: el objetivo se mueve adentro sin que la camara lo siga */
+    if (C.dzw > 0) { float h = C.dzw * 0.5f; x = x > C.x + h ? x - h : x < C.x - h ? x + h : C.x; }
+    if (C.dzh > 0) { float h = C.dzh * 0.5f; y = y > C.y + h ? y - h : y < C.y - h ? y + h : C.y; }
     /* acercamiento exponencial: igual de suave a cualquier FPS */
     float t = speed <= 0.0f ? 1.0f : 1.0f - expf(-speed * fw_delta());
     C.x += (x - C.x) * t;
@@ -117,8 +138,8 @@ static void cam_inverse(float sx, float sy, float *wx, float *wy)
     if (!C.on) { *wx = sx; *wy = sy; return; }
     float dx = (sx - (float)fw_screen_width() * 0.5f) / C.zoom;
     float dy = (sy - (float)fw_screen_height() * 0.5f) / C.zoom;
-    *wx = C.x + dx * C.cos_r + dy * C.sin_r;
-    *wy = C.y - dx * C.sin_r + dy * C.cos_r;
+    *wx = C.x + C.shx + dx * C.cos_r + dy * C.sin_r;
+    *wy = C.y + C.shy - dx * C.sin_r + dy * C.cos_r;
 }
 
 FW_API float FW_CALL fw_screen_to_world_x(float sx, float sy) { float x, y; cam_inverse(sx, sy, &x, &y); return x; }

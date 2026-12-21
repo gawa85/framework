@@ -57,6 +57,26 @@ FW_API void   FW_CALL fw_body_jump(FwBody body, float speed);       /* pide un s
 FW_API void   FW_CALL fw_body_cut_jump(FwBody body, float factor);  /* al soltar: vy *= factor si sube */
 FW_API FwBool FW_CALL fw_body_jumped(FwBody body);                  /* salto este frame (sonido...)   */
 
+/* Escaleras: tiles con forma FW_TILE_LADDER (en cualquier capa del cuerpo) o
+ * cualquier tile de una capa de escaleras. Trepando no hay gravedad: el juego
+ * maneja la velocidad vertical; se suelta solo al salir de la escalera o al
+ * saltar. La escalera de mas arriba sirve de plataforma.
+ *   if (fw_body_on_ladder(yo) && fw_axis_y() != 0) fw_body_set_climbing(yo, FW_TRUE);
+ *   if (fw_body_is_climbing(yo)) fw_body_set_velocity(yo, 0, fw_axis_y() * 60);   */
+FW_API void   FW_CALL fw_body_set_ladder_layer(FwBody body, int32_t layer);
+FW_API FwBool FW_CALL fw_body_on_ladder(FwBody body);
+FW_API float  FW_CALL fw_body_ladder_x(FwBody body);       /* centro de la escalera (para centrarse) */
+FW_API void   FW_CALL fw_body_set_climbing(FwBody body, FwBool climbing);
+FW_API FwBool FW_CALL fw_body_is_climbing(FwBody body);
+
+/* Dash: velocidad fija y sin gravedad durante 'seconds' (se corta contra una
+ * pared). Al terminar, la velocidad queda como estaba en el dash. */
+FW_API void   FW_CALL fw_body_dash(FwBody body, float vx, float vy, float seconds);
+FW_API FwBool FW_CALL fw_body_is_dashing(FwBody body);
+
+/* Rampas (FW_TILE_SLOPE_*): se suben y bajan caminando, sin codigo extra. */
+FW_API FwBool FW_CALL fw_body_on_slope(FwBody body);
+
 FW_API FwBool FW_CALL fw_body_on_floor(FwBody body);       /* apoyado (para saltar) */
 FW_API FwBool FW_CALL fw_body_on_ceiling(FwBody body);
 FW_API FwBool FW_CALL fw_body_on_wall(FwBody body);        /* choco de costado este frame */

@@ -34,15 +34,15 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
-- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 16 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 15 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
-- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 30 funciones
-- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 25 funciones
+- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 37 funciones
+- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
@@ -379,7 +379,7 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 
 - `FwBool fw_is_key_down(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
 - `FwBool fw_was_key_pressed(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
-- `FwBool fw_was_key_released(int32_t key)`
+- `FwBool fw_was_key_released(int32_t key)` · [ej. 28](../examples/28_plataformas_extra)
 - `int32_t fw_last_key_pressed(void)` — FW_KEY_UNKNOWN si ninguna · [ej. 15](../examples/15_acciones_y_animaciones)
 - `float fw_axis_x(void)` · [ej. 04](../examples/04_mover_con_teclado)
 - `float fw_axis_y(void)` · [ej. 04](../examples/04_mover_con_teclado)
@@ -582,6 +582,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `FwBool fw_file_exists(const char *path)` · [ej. 08](../examples/08_guardar_record)
 - `const char *fw_file_read_text(const char *path)` · [ej. 08](../examples/08_guardar_record)
 - `FwBool fw_file_write_text(const char *path, const char *text)` — reemplaza · [ej. 08](../examples/08_guardar_record)
+- `float fw_parse_number(const char *text, float fallback)` · [ej. 28](../examples/28_plataformas_extra)
 
 
 ---
@@ -606,6 +607,9 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_camera_y(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_zoom(void)` · [ej. 09](../examples/09_isometrico)
 - `void fw_camera_edge_scroll(float speed, float margin)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_camera_set_deadzone(float w, float h)` · [ej. 28](../examples/28_plataformas_extra)
+- `void fw_camera_shake(float strength, float seconds)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_camera_is_shaking(void)`
 - `void fw_camera_drag(int32_t button)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 
@@ -902,6 +906,9 @@ Soportado (lo que Tiled guarda por defecto):
 - capas de objetos: nombre, tipo/clase y rectangulo de cada objeto
   (puntos de inicio, monedas, meta, zonas...)
 - mapas ISOMETRICOS (ver abajo)
+- propiedades propias (Custom Properties) del mapa, capas, objetos y tiles
+- tiles animados (Tiled: Tileset > Editor de animacion): se animan solos
+- formas de tile para la fisica: rampas, escaleras, plataformas (ver abajo)
 ```
 
 No soportado: mapas infinitos, capas comprimidas (base64/zlib).
@@ -950,6 +957,24 @@ Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
 - `float fw_tilemap_object_h(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
 - `float fw_tilemap_object_col(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
 - `float fw_tilemap_object_row(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
+- `const char *fw_tilemap_property(FwTilemap map, const char *name)` · [ej. 28](../examples/28_plataformas_extra)
+- `const char *fw_tilemap_layer_property(FwTilemap map, int32_t layer, const char *name)`
+- `const char *fw_tilemap_object_property(FwTilemap map, int32_t index, const char *name)` · [ej. 28](../examples/28_plataformas_extra)
+- `const char *fw_tilemap_tile_property(FwTilemap map, int32_t gid, const char *name)`
+- `int32_t fw_tilemap_tile_frame(FwTilemap map, int32_t gid)`
+- `FW_TILE_NORMAL = 0`
+- `FW_TILE_SOLID = 1`
+- `FW_TILE_ONEWAY = 2`
+- `FW_TILE_SLOPE_UP = 3`
+- `FW_TILE_SLOPE_DOWN = 4`
+- `FW_TILE_SLOPE_UP_LOW = 5`
+- `FW_TILE_SLOPE_UP_HIGH = 6`
+- `FW_TILE_SLOPE_DOWN_HIGH = 7`
+- `FW_TILE_SLOPE_DOWN_LOW = 8`
+- `FW_TILE_LADDER = 9`
+- `FW_TILE_EMPTY = 10`
+- `void fw_tilemap_set_tile_shape(FwTilemap map, int32_t gid, int32_t shape)`
+- `int32_t fw_tilemap_tile_shape(FwTilemap map, int32_t gid)`
 
 
 ---
@@ -996,8 +1021,8 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_set_position(FwBody body, float x, float y)` · [ej. 13](../examples/13_plataformas)
 - `float fw_body_x(FwBody body)` — esquina superior izquierda · [ej. 13](../examples/13_plataformas)
 - `float fw_body_y(FwBody body)` · [ej. 13](../examples/13_plataformas)
-- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo
-- `float fw_body_render_y(FwBody body)`
+- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo · [ej. 28](../examples/28_plataformas_extra)
+- `float fw_body_render_y(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
 - `float fw_body_w(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `float fw_body_h(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `void fw_body_set_velocity(FwBody body, float vx, float vy)` — px/segundo · [ej. 13](../examples/13_plataformas)
@@ -1012,6 +1037,14 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_jump(FwBody body, float speed)` — pide un salto (px/s hacia arriba) · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_body_cut_jump(FwBody body, float factor)` — al soltar: vy *= factor si sube · [ej. 15](../examples/15_acciones_y_animaciones)
 - `FwBool fw_body_jumped(FwBody body)` — salto este frame (sonido...)
+- `void fw_body_set_ladder_layer(FwBody body, int32_t layer)`
+- `FwBool fw_body_on_ladder(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `float fw_body_ladder_x(FwBody body)` — centro de la escalera (para centrarse)
+- `void fw_body_set_climbing(FwBody body, FwBool climbing)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_is_climbing(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `void fw_body_dash(FwBody body, float vx, float vy, float seconds)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_is_dashing(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_on_slope(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
 - `FwBool fw_body_on_floor(FwBody body)` — apoyado (para saltar) · [ej. 13](../examples/13_plataformas)
 - `FwBool fw_body_on_ceiling(FwBody body)`
 - `FwBool fw_body_on_wall(FwBody body)` — choco de costado este frame · [ej. 16](../examples/16_choques_entre_cuerpos)

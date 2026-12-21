@@ -1884,6 +1884,118 @@ static void test_ui_extra(void)
     fw_shutdown();
 }
 
+/* Avanza la fisica hasta que cond() o hasta 'max' frames */
+#define AVANZAR(max, cond) for (int _i = 0; _i < (max) && !(cond); _i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+
+static void test_platform_extras(void)
+{
+    CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* numeros sin depender del idioma */
+    CHECK(near(fw_parse_number("2,5", 0), 2.5f) && near(fw_parse_number(" -1.5e2 ", 0), -150));
+    CHECK(fw_parse_number("abc", 7) == 7 && fw_parse_number("1.2.3", 7) == 7 && fw_parse_number("", 7) == 7 && fw_parse_number("3", 0) == 3);
+
+    FwTilemap m = fw_tilemap_load("datos/tiled/plat.tmx");
+    CHECK(m != FW_NONE);
+    /* propiedades propias */
+    CHECK(!strcmp(fw_tilemap_property(m, "gravedad"), "900") && !strcmp(fw_tilemap_property(m, "nada"), ""));
+    CHECK(!strcmp(fw_tilemap_layer_property(m, 0, "musica"), "cueva") && !strcmp(fw_tilemap_layer_property(m, 1, "musica"), ""));
+    int32_t ini = fw_tilemap_object_find(m, "inicio");
+    CHECK(!strcmp(fw_tilemap_object_property(m, ini, "vida"), "3") && !strcmp(fw_tilemap_object_property(m, ini, "texto"), "Hola\nmundo"));
+    CHECK(!strcmp(fw_tilemap_object_property(m, 1, "vida"), ""));
+    CHECK(near(fw_parse_number(fw_tilemap_tile_property(m, 2, "dano"), 0), 2.5f));
+    /* formas desde Tiled y por codigo */
+    CHECK(fw_tilemap_tile_shape(m, 3) == FW_TILE_SLOPE_UP && fw_tilemap_tile_shape(m, 4) == FW_TILE_LADDER);
+    CHECK(fw_tilemap_tile_shape(m, 7) == FW_TILE_SLOPE_DOWN && fw_tilemap_tile_shape(m, 1) == FW_TILE_NORMAL);
+    fw_tilemap_set_tile_shape(m, 8, FW_TILE_EMPTY);
+    CHECK(fw_tilemap_tile_shape(m, 8) == FW_TILE_EMPTY);
+    fw_tilemap_set_tile_shape(m, 8, 99);
+    CHECK(fw_last_error()[0]);
+    /* tile animado: 5 (100 ms) -> 6 (300 ms) */
+    CHECK(fw_tilemap_tile_frame(m, 1) == 1);
+    int vistos5 = 0, vistos6 = 0;
+    for (int i = 0; i < 100; i++) { fw_sleep_ms(5); fw_frame(); vistos5 += fw_tilemap_tile_frame(m, 5) == 5; vistos6 += fw_tilemap_tile_frame(m, 5) == 6; }
+    CHECK(vistos5 > 0 && vistos6 > vistos5);
+    fw_tilemap_draw(m);
+
+    /* rampa: subir caminando hasta el bloque, y bajar por la otra */
+    FwBody b = fw_body_create(20, 100, 10, 12);
+    fw_body_set_gravity(b, 900, 400);
+    fw_body_set_tilemap(b, m, 0, -1);
+    AVANZAR(50, fw_body_on_floor(b));
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 112));
+    fw_body_set_velocity_x(b, 60);
+    AVANZAR(500, fw_body_x(b) + 5 >= 72);
+    CHECK(fw_body_on_slope(b) && fabsf(fw_body_y(b) + 12 - (112 - (fw_body_x(b) + 5 - 64))) < 2.5f);   /* piso a 45 grados */
+    AVANZAR(500, fw_body_x(b) + 5 >= 100);
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 96) && !fw_body_on_wall(b) && !fw_body_on_slope(b));
+    int en_el_aire = 0;
+    for (int i = 0; i < 600 && fw_body_x(b) + 5 < 150; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        fw_body_set_velocity_x(b, 60);
+        float cx = fw_body_x(b) + 5;
+        if (cx > 129 && cx < 152 && !fw_body_on_floor(b)) en_el_aire++;       /* incluye la salida de la rampa */
+    }
+    CHECK(en_el_aire == 0);                                              /* bajando no "salta" */
+    AVANZAR(10, 0);
+    CHECK(fw_body_on_floor(b));
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 112));
+    fw_body_set_velocity_x(b, 0);
+
+    /* escalera (capa 1): trepar, pararse arriba, volver a bajar */
+    fw_body_set_ladder_layer(b, 1);
+    fw_body_set_position(b, 163, 100);
+    AVANZAR(20, fw_body_on_floor(b));
+    CHECK(fw_body_on_ladder(b) && near(fw_body_ladder_x(b), 168));
+    fw_body_set_climbing(b, FW_TRUE);
+    CHECK(fw_body_is_climbing(b));
+    for (int i = 0; i < 800 && fw_body_is_climbing(b); i++) { fw_body_set_velocity_y(b, -80); fw_sleep_ms(2); CHECK(fw_frame()); }
+    AVANZAR(100, fw_body_on_floor(b));
+    CHECK(!fw_body_is_climbing(b) && fw_body_on_floor(b) && near(fw_body_y(b) + 12, 48));   /* parado arriba */
+    CHECK(fw_body_on_ladder(b));
+    fw_body_set_climbing(b, FW_TRUE);
+    for (int i = 0; i < 30; i++) { fw_body_set_velocity_y(b, 80); fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_is_climbing(b) && fw_body_y(b) + 12 > 52);                                /* bajando */
+    fw_body_jump(b, 200);
+    fw_sleep_ms(2); CHECK(fw_frame());
+    CHECK(fw_body_jumped(b) && !fw_body_is_climbing(b));                                    /* saltar suelta */
+    fw_body_set_position(b, 20, 0);
+    CHECK(!fw_body_on_ladder(b));
+    fw_body_set_climbing(b, FW_TRUE);
+    CHECK(!fw_body_is_climbing(b));                                                         /* sin escalera no */
+
+    /* dash: sin gravedad, velocidad fija, se corta contra la pared */
+    AVANZAR(300, fw_body_on_floor(b));
+    fw_body_dash(b, 200, 0, 0.1f);
+    CHECK(fw_body_is_dashing(b));
+    float y0 = fw_body_y(b), x0 = fw_body_x(b);
+    AVANZAR(200, !fw_body_is_dashing(b));
+    CHECK(near(fw_body_y(b), y0) && fw_body_x(b) - x0 > 12 && fw_body_x(b) - x0 < 30);
+    fw_body_set_position(b, 40, 98);
+    fw_body_dash(b, -400, 0, 1.0f);
+    AVANZAR(100, !fw_body_is_dashing(b));
+    CHECK(!fw_body_is_dashing(b) && near(fw_body_x(b), 16));            /* pared de la columna 0 */
+
+    /* camara: zona muerta y temblor */
+    fw_camera_set(100, 100, 1, 0);
+    fw_camera_set_deadzone(40, 20);
+    fw_camera_follow(110, 105, 0);
+    CHECK(near(fw_camera_x(), 100) && near(fw_camera_y(), 100));
+    fw_camera_follow(130, 80, 0);
+    CHECK(near(fw_camera_x(), 110) && near(fw_camera_y(), 90));
+    fw_camera_set_deadzone(0, 0);
+    float wx = fw_screen_to_world_x(160, 100);
+    fw_camera_shake(6, 0.2f);
+    CHECK(fw_camera_is_shaking());
+    int distinto = 0;
+    for (int i = 0; i < 10; i++) { fw_sleep_ms(3); fw_frame(); fw_camera_set(110, 90, 1, 0); distinto += !near(fw_screen_to_world_x(160, 100), wx); }
+    CHECK(distinto > 0 && near(fw_camera_x(), 110));
+    AVANZAR(300, !fw_camera_is_shaking());
+    fw_frame();
+    CHECK(!fw_camera_is_shaking() && near(fw_screen_to_world_x(160, 100), wx));
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1974,6 +2086,7 @@ int main(void)
     RUN(test_inventory);
     RUN(test_popup);
     RUN(test_ui_extra);
+    RUN(test_platform_extras);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

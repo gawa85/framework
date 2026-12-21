@@ -236,6 +236,18 @@ const
   FW_TWEEN_ONCE = 0;
   FW_TWEEN_LOOP = 1;
   FW_TWEEN_PINGPONG = 2;
+  { fw_tilemap.h }
+  FW_TILE_NORMAL = 0;
+  FW_TILE_SOLID = 1;
+  FW_TILE_ONEWAY = 2;
+  FW_TILE_SLOPE_UP = 3;
+  FW_TILE_SLOPE_DOWN = 4;
+  FW_TILE_SLOPE_UP_LOW = 5;
+  FW_TILE_SLOPE_UP_HIGH = 6;
+  FW_TILE_SLOPE_DOWN_HIGH = 7;
+  FW_TILE_SLOPE_DOWN_LOW = 8;
+  FW_TILE_LADDER = 9;
+  FW_TILE_EMPTY = 10;
   { fw_collision.h }
   FW_SOLID_NONE = 0;
   FW_SOLID_FULL = 1;
@@ -438,6 +450,7 @@ function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
 function fw_file_exists(const path: UTF8String): FwBool;
 function fw_file_read_text(const path: UTF8String): UTF8String;
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+function fw_parse_number(const text: UTF8String; fallback: Single): Single;
 { fw_math.h }
 function fw_lerp(a: Single; b: Single; t: Single): Single; cdecl; external FWLIB;
 function fw_clamp(value: Single; min: Single; max: Single): Single; cdecl; external FWLIB;
@@ -454,6 +467,9 @@ function fw_camera_x(): Single; cdecl; external FWLIB;
 function fw_camera_y(): Single; cdecl; external FWLIB;
 function fw_camera_zoom(): Single; cdecl; external FWLIB;
 procedure fw_camera_edge_scroll(speed: Single; margin: Single); cdecl; external FWLIB;
+procedure fw_camera_set_deadzone(w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_camera_shake(strength: Single; seconds: Single); cdecl; external FWLIB;
+function fw_camera_is_shaking(): FwBool; cdecl; external FWLIB;
 procedure fw_camera_drag(button: LongInt); cdecl; external FWLIB;
 { fw_iso.h }
 procedure fw_iso_setup(tile_w: LongInt; tile_h: LongInt); cdecl; external FWLIB;
@@ -587,6 +603,13 @@ function fw_tilemap_object_w(map: FwTilemap; index: LongInt): Single; cdecl; ext
 function fw_tilemap_object_h(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
 function fw_tilemap_object_col(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
 function fw_tilemap_object_row(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_property(map: FwTilemap; const name: UTF8String): UTF8String;
+function fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_object_property(map: FwTilemap; index: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_tile_frame(map: FwTilemap; gid: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_set_tile_shape(map: FwTilemap; gid: LongInt; shape: LongInt); cdecl; external FWLIB;
+function fw_tilemap_tile_shape(map: FwTilemap; gid: LongInt): LongInt; cdecl; external FWLIB;
 { fw_physics.h }
 function fw_body_create(x: Single; y: Single; w: Single; h: Single): FwBody; cdecl; external FWLIB;
 procedure fw_body_free(body: FwBody); cdecl; external FWLIB;
@@ -609,6 +632,14 @@ procedure fw_body_set_jump_assist(body: FwBody; coyote_seconds: Single; buffer_s
 procedure fw_body_jump(body: FwBody; speed: Single); cdecl; external FWLIB;
 procedure fw_body_cut_jump(body: FwBody; factor: Single); cdecl; external FWLIB;
 function fw_body_jumped(body: FwBody): FwBool; cdecl; external FWLIB;
+procedure fw_body_set_ladder_layer(body: FwBody; layer: LongInt); cdecl; external FWLIB;
+function fw_body_on_ladder(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_ladder_x(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_climbing(body: FwBody; climbing: FwBool); cdecl; external FWLIB;
+function fw_body_is_climbing(body: FwBody): FwBool; cdecl; external FWLIB;
+procedure fw_body_dash(body: FwBody; vx: Single; vy: Single; seconds: Single); cdecl; external FWLIB;
+function fw_body_is_dashing(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_slope(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
@@ -960,6 +991,10 @@ function _fw_file_write_text(path: PAnsiChar; text: PAnsiChar): FwBool; cdecl; e
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
 begin Result := _fw_file_write_text(PAnsiChar(path), PAnsiChar(text)); end;
 
+function _fw_parse_number(text: PAnsiChar; fallback: Single): Single; cdecl; external FWLIB name 'fw_parse_number';
+function fw_parse_number(const text: UTF8String; fallback: Single): Single;
+begin Result := _fw_parse_number(PAnsiChar(text), fallback); end;
+
 function _fw_grid_load(path: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_load';
 function fw_grid_load(const path: UTF8String): FwGrid;
 begin Result := _fw_grid_load(PAnsiChar(path)); end;
@@ -1031,6 +1066,22 @@ begin Result := _fw_str(_fw_tilemap_object_name(map, index)); end;
 function _fw_tilemap_object_type(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_type';
 function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_tilemap_object_type(map, index)); end;
+
+function _fw_tilemap_property(map: FwTilemap; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_property';
+function fw_tilemap_property(map: FwTilemap; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_property(map, PAnsiChar(name))); end;
+
+function _fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_layer_property';
+function fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_layer_property(map, layer, PAnsiChar(name))); end;
+
+function _fw_tilemap_object_property(map: FwTilemap; index: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_property';
+function fw_tilemap_object_property(map: FwTilemap; index: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_property(map, index, PAnsiChar(name))); end;
+
+function _fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_tile_property';
+function fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_tile_property(map, gid, PAnsiChar(name))); end;
 
 procedure _fw_action_bind_key(action: PAnsiChar; key: LongInt); cdecl; external FWLIB name 'fw_action_bind_key';
 procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
