@@ -80,6 +80,13 @@ if(NOT WIN32)
     target_compile_definitions(fw_lua PRIVATE LUA_USE_POSIX)
 endif()
 
+# Linux/macOS: los programas buscan libfw (y en dist, las SDL3) al lado del ejecutable
+if(APPLE)
+    set(CMAKE_BUILD_RPATH "@loader_path")
+elseif(UNIX)
+    set(CMAKE_BUILD_RPATH "$ORIGIN")
+endif()
+
 function(fw_setup target)
     target_include_directories(${target} PUBLIC include PRIVATE src third_party/lua)
     target_link_libraries(${target} PRIVATE fw_lua)
@@ -103,7 +110,9 @@ endfunction()
 add_library(fw SHARED ${FW_SOURCES})
 fw_setup(fw)
 target_compile_definitions(fw PRIVATE FW_BUILD_DLL)
-set_target_properties(fw PROPERTIES PREFIX "")          # fw.dll, no libfw.dll
+if(WIN32)
+    set_target_properties(fw PROPERTIES PREFIX "")      # fw.dll, no libfw.dll (en Linux: libfw.so)
+endif()
 if(MINGW)
     target_link_options(fw PRIVATE -static-libgcc)      # una DLL menos que distribuir
 endif()
@@ -147,7 +156,7 @@ if(FW_BUILD_EXAMPLES)
         get_filename_component(name ${dir} NAME)
         if(TRUE)
             add_executable(ej_${name} ${dir}/main.c)
-            target_link_libraries(ej_${name} PRIVATE fw)
+            target_link_libraries(ej_${name} PRIVATE fw $<$<NOT:$<PLATFORM_ID:Windows>>:m>)   # Linux: sinf, floorf... en libm
             set_target_properties(ej_${name} PROPERTIES OUTPUT_NAME ${name})
         endif()
     endforeach()

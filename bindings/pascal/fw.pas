@@ -7,7 +7,7 @@ unit fw;
 interface
 
 const
-{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}
+{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} {$IFDEF DARWIN} FWLIB = 'libfw.dylib'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF} {$ENDIF}
 
 type
   FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }
@@ -924,6 +924,8 @@ function fw_script_message(): UTF8String;
 
 implementation
 
+uses Math;
+
 { Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }
 function _fw_str(p: PAnsiChar): UTF8String;
 var n: SizeInt;
@@ -1460,4 +1462,8 @@ function _fw_script_message(): PAnsiChar; cdecl; external FWLIB name 'fw_script_
 function fw_script_message(): UTF8String;
 begin Result := _fw_str(_fw_script_message()); end;
 
+initialization
+  { Las bibliotecas en C (SDL, drivers de video y sonido) esperan las excepciones
+    de punto flotante apagadas, como en C. Sin esto, en Linux el programa muere con SIGFPE. }
+  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);
 end.

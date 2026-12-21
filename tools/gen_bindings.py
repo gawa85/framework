@@ -4,7 +4,8 @@ Solo se enlazan las funciones que la DLL realmente exporta (las que ya estan
 implementadas), asi los bindings nunca prometen algo que no existe. Las
 constantes se generan todas.
 
-Uso:  python tools/gen_bindings.py [ruta/a/fw.dll]   (default: build/fw.dll)
+Uso:  python tools/gen_bindings.py [ruta/a/fw.dll|libfw.so]   (default: build/<la de este sistema>)
+      python tools/gen_bindings.py --lua    (solo src/core/fw_script_api.c; no necesita la DLL)
 """
 import keyword, pathlib, re, subprocess, sys
 
@@ -35,8 +36,17 @@ PASCAL_RESERVED = {"and", "array", "begin", "case", "const", "div", "do", "downt
                    "out", "object", "unit", "uses", "result"}
 
 
+def lib_name():
+    return {"win32": "fw.dll", "darwin": "libfw.dylib"}.get(sys.platform, "libfw.so")
+
+
 def exported(dll):
-    out = subprocess.run(["objdump", "-p", str(dll)], capture_output=True, text=True, check=True).stdout
+    if str(dll).endswith(".dll"):
+        out = subprocess.run(["objdump", "-p", str(dll)], capture_output=True, text=True, check=True).stdout
+    else:   # .so / .dylib (en macOS los simbolos C llevan _ adelante)
+        args = ["nm", "-gU", str(dll)] if sys.platform == "darwin" else ["nm", "-D", "--defined-only", str(dll)]
+        out = subprocess.run(args, capture_output=True, text=True, check=True).stdout
+        out = re.sub(r"\b_(fw_)", r"\1", out)
     return set(re.findall(r"\b(fw_[a-z0-9_]+)\s*$", out, re.M))
 
 
@@ -67,7 +77,7 @@ def gen_python(consts, funcs):
          "import ctypes, os, sys", "",
          "def _load():",
          "    here = os.path.dirname(os.path.abspath(__file__))",
-         "    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'",
+         "    name = {'win32': 'fw.dll', 'darwin': 'libfw.dylib'}.get(sys.platform, 'libfw.so')",
          "    candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),",
          "                  os.path.join(here, '..', '..', 'build', name)]",
          "    # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.",
@@ -172,7 +182,7 @@ def gen_pascal(consts, funcs):
     L = ["{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.",
          "  Los textos son UTF8String: en programas con acentos usar (*$codepage utf8*) entre llaves. }",
          "unit fw;", "", "{$mode objfpc}{$H+}", "", "interface", "", "const",
-         "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}", "",
+         "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} {$IFDEF DARWIN} FWLIB = 'libfw.dylib'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF} {$ENDIF}", "",
          "type", "  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }"]
     for t in HANDLE_TYPES:
         L.append(f"  {t} = LongWord;")
@@ -218,7 +228,7 @@ def gen_pascal(consts, funcs):
             body = f"Result := {call};"
         impl += [header(name, ret, params, True) + ";", f"begin {body} end;", ""]
 
-    L += ["", "implementation", "",
+    L += ["", "implementation", "", "uses Math;", "",
           "{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }",
           "function _fw_str(p: PAnsiChar): UTF8String;",
           "var n: SizeInt;",
@@ -230,7 +240,12 @@ def gen_pascal(consts, funcs):
           "  SetLength(Result, n);",
           "  if n > 0 then Move(p^, Result[1], n);",
           "end;",
-          ""] + impl + ["end.", ""]
+          ""] + impl + [
+          "initialization",
+          "  { Las bibliotecas en C (SDL, drivers de video y sonido) esperan las excepciones",
+          "    de punto flotante apagadas, como en C. Sin esto, en Linux el programa muere con SIGFPE. }",
+          "  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);",
+          "end.", ""]
     return "\n".join(L)
 
 
@@ -248,7 +263,7 @@ def main():
     if sys.argv[1:] == ["--lua"]:
         print(f"fw_script_api.c: {write_lua(consts, funcs)} funciones para Lua")
         return
-    dll = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "fw.dll"
+    dll = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / lib_name()
     have = exported(dll)
     pending = [n for n, *_ in funcs if n not in have]
     funcs = [f for f in funcs if f[0] in have]

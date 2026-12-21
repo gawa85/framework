@@ -3,7 +3,7 @@ import ctypes, os, sys
 
 def _load():
     here = os.path.dirname(os.path.abspath(__file__))
-    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'
+    name = {'win32': 'fw.dll', 'darwin': 'libfw.dylib'}.get(sys.platform, 'libfw.so')
     candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),
                   os.path.join(here, '..', '..', 'build', name)]
     # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.

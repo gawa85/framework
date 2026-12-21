@@ -133,7 +133,15 @@ static char *read_text(const char *path)
     void *data = fw__ctx.backend->platform->load_file(fw__ctx.backend->self, path, &size);
     if (!data) return NULL;
     char *s = malloc(size + 1);
-    if (s) { memcpy(s, data, size); s[size] = '\0'; }
+    if (s) {                     /* XML 1.0 (2.11): CRLF y CR sueltos se leen como LF */
+        const char *in = data;
+        size_t n = 0;
+        for (size_t i = 0; i < size; i++) {
+            if (in[i] == '\r') { s[n++] = '\n'; if (i + 1 < size && in[i + 1] == '\n') i++; }
+            else s[n++] = in[i];
+        }
+        s[n] = '\0';
+    }
     fw__ctx.backend->platform->free_file(fw__ctx.backend->self, data);
     return s;
 }
