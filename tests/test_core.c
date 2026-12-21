@@ -1759,6 +1759,131 @@ static void test_popup(void)
     fw_shutdown();
 }
 
+static int32_t g_sel;
+static FwBool g_btn;
+static void ui_lista(void)
+{
+    fw_ui_begin("", 0, 0, 100);
+    g_sel = fw_ui_list(g_sel, "a|b|c|d|e|f|g|h|i|j", 3);
+    g_btn = fw_ui_button("ok");
+    fw_ui_end();
+}
+
+static int32_t g_hit;
+static void ui_scroll(FwBool al_final)
+{
+    g_hit = -1;
+    fw_ui_begin("", 0, 0, 100);
+    fw_ui_scroll_begin(40);
+    for (int i = 0; i < 10; i++) if (fw_ui_button("b")) g_hit = i;
+    if (al_final) fw_ui_scroll_to_bottom();
+    fw_ui_scroll_end();
+    fw_ui_end();
+}
+
+static void test_ui_extra(void)
+{
+    CHECK(fw_init("UI2", 320, 200, FW_INIT_HEADLESS));
+    /* texto en renglones (letra 8x8, renglon de 10) */
+    CHECK(fw_text_line_height(FW_NONE) == 10);
+    CHECK(fw_text_wrap_height(FW_NONE, "uno dos tres", 60) == 20);
+    CHECK(fw_text_wrap_height(FW_NONE, "uno dos tres", 0) == 10);
+    CHECK(fw_text_wrap_height(FW_NONE, "a\nb\n\nc", 0) == 40);
+    CHECK(fw_text_wrap_height(FW_NONE, "abcdefghij", 40) == 20);           /* palabra larga: por letras */
+    CHECK(fw_text_wrap_height(FW_NONE, "", 40) == 10);
+    CHECK(fw_draw_text_wrapped(FW_NONE, "uno dos tres", 0, 0, 60, FW_ALIGN_CENTER, FW_WHITE) == 20);
+
+    /* nine-slice: 9 partes; si no entra el marco, el centro desaparece */
+    FwTexture t = fw_texture_create(12, 12);
+    int32_t c0 = stats()->draw_calls;
+    fw_draw_nine_slice(t, 0, 0, 0, 0, 4, 10, 10, 50, 30, FW_WHITE);
+    CHECK(stats()->draw_calls - c0 == 9);
+    c0 = stats()->draw_calls;
+    fw_draw_nine_slice(t, 0, 0, 0, 0, 4, 10, 10, 6, 30, FW_WHITE);
+    CHECK(stats()->draw_calls - c0 == 6);
+
+    /* lista: click, rueda y teclado */
+    g_sel = -1;
+    fw_frame(); ui_lista();
+    push(mouse_at(20, 28)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame(); ui_lista();
+    CHECK(g_sel == 1 && fw_ui_is_hovered());
+    FwEvent rueda = { .type = FW_EV_MOUSE_WHEEL, .fy = -1 };
+    push(rueda);
+    fw_frame(); ui_lista();
+    push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame(); ui_lista();
+    CHECK(g_sel == 4);                                                   /* corrida 3 renglones */
+    fw_ui_set_focus(0);
+    fw_frame(); ui_lista();
+    push(key(FW_KEY_DOWN, 1)); fw_frame(); ui_lista(); push(key(FW_KEY_DOWN, 0));
+    CHECK(g_sel == 5 && fw_ui_focus() == 0);                             /* se mueve adentro */
+    push(key(FW_KEY_UP, 1)); fw_frame(); ui_lista(); push(key(FW_KEY_UP, 0));
+    CHECK(g_sel == 4 && fw_ui_focus() == 0);
+    g_sel = 9;
+    fw_frame(); ui_lista();
+    push(key(FW_KEY_DOWN, 1)); fw_frame(); ui_lista(); push(key(FW_KEY_DOWN, 0));
+    CHECK(g_sel == 9 && fw_ui_focus() == 1);                             /* al final: sale al boton */
+    fw_frame(); ui_lista();
+
+    /* zona con scroll: lo recortado no recibe clics */
+    fw_ui_set_focus(-1);
+    fw_frame(); ui_scroll(FW_FALSE);
+    push(mouse_at(20, 12)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame(); ui_scroll(FW_FALSE);
+    CHECK(g_hit == 0);
+    push(mouse_at(20, 52)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame(); ui_scroll(FW_FALSE);
+    CHECK(g_hit == -1);                                                  /* boton 2: tapado */
+    fw_frame(); ui_scroll(FW_TRUE);
+    push(mouse_at(20, 30)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame(); ui_scroll(FW_FALSE);
+    CHECK(g_hit == 9);                                                   /* al final se ve el ultimo */
+    fw_ui_scroll_end();
+    CHECK(fw_last_error()[0]);
+
+    /* ventanas: arrastrar, cerrar y la de arriba se queda con el clic */
+    fw_frame();
+    CHECK(fw_ui_window_begin("V", 10, 10, 100)); fw_ui_end();
+    push(mouse_at(20, 15)); push(mouse_btn(FW_MOUSE_LEFT, 1));
+    fw_frame(); CHECK(fw_ui_window_begin("V", 10, 10, 100)); fw_ui_end();
+    push(mouse_at(60, 55));
+    fw_frame(); CHECK(fw_ui_window_begin("V", 10, 10, 100)); fw_ui_end();
+    push(mouse_btn(FW_MOUSE_LEFT, 0)); push(mouse_at(0, 0));
+    fw_frame(); CHECK(fw_ui_window_begin("V", 10, 10, 100)); fw_ui_end();
+    push(mouse_at(140, 55)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    fw_frame();
+    CHECK(!fw_ui_window_begin("V", 10, 10, 100));                        /* la X quedo en (134,50) */
+    FwBool a = FW_FALSE, b = FW_FALSE;
+    for (int i = 0; i < 3; i++) {
+        if (i == 2) { push(mouse_at(30, 130)); push(mouse_btn(FW_MOUSE_LEFT, 1)); push(mouse_btn(FW_MOUSE_LEFT, 0)); }
+        fw_frame();
+        fw_ui_window_begin("A", 0, 100, 100); a = fw_ui_button("a"); fw_ui_end();
+        fw_ui_window_begin("B", 0, 100, 100); b = fw_ui_button("b"); fw_ui_end();
+    }
+    CHECK(!a && b);
+
+    /* cartel: aparece despues de la demora (se dibuja al cerrar el frame) */
+    push(mouse_at(30, 12));
+    int32_t sin = 0, con = 0;
+    for (int i = 0; i < 80; i++) {
+        fw_sleep_ms(10);
+        int32_t d = stats()->draw_calls;
+        fw_frame();
+        d = stats()->draw_calls - d;
+        if (i == 1) sin = d;
+        con = d;
+        fw_ui_begin("", 0, 0, 100);
+        fw_ui_button("con ayuda");
+        fw_ui_tooltip("Esto explica el boton");
+        fw_ui_end();
+    }
+    CHECK(con > sin);
+    fw_ui_paragraph("sin panel");
+    CHECK(fw_last_error()[0]);
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1848,6 +1973,7 @@ int main(void)
     RUN(test_anim_directions);
     RUN(test_inventory);
     RUN(test_popup);
+    RUN(test_ui_extra);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

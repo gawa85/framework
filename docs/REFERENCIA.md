@@ -29,10 +29,10 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
 - [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
-- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 13 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 14 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
-- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
+- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 16 funciones
@@ -47,7 +47,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
-- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
+- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
@@ -252,6 +252,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `void fw_draw_texture(FwTexture tex, float x, float y)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_texture_ex(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float dst_x, float dst_y, float dst_w, float dst_h, float origin_x, float origin_y, float rotation_deg, int32_t flip, FwColor tint)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float x, float y, int32_t flip)` · [ej. 05](../examples/05_sprites)
+- `void fw_draw_nine_slice(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border, float x, float y, float w, float h, FwColor tint)`
 
 **Render targets: dibujar dentro de una textura**
 
@@ -533,6 +534,9 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `FW_ALIGN_CENTER = 1`
 - `FW_ALIGN_RIGHT = 2`
 - `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
+- `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)`
+- `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)`
+- `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado)
 
 
 ---
@@ -1211,12 +1215,21 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `FW_UI_COLOR_ACCENT = 4` — relleno de deslizador, tilde
 - `FW_UI_COLOR_FOCUS = 5` — borde del elegido con teclado/joystick
 - `FW_UI_COLOR_COUNT = 6`
+- `FW_UI_IMAGE_PANEL = 0` — paneles y ventanas
+- `FW_UI_IMAGE_WIDGET = 1` — botones, casillas...
+- `FW_UI_IMAGE_HOVER = 2` — boton con el mouse encima o apretado
+- `FW_UI_IMAGE_COUNT = 3`
 - `void fw_ui_set_font(FwFont font)` — 0 = letra de depuracion · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_set_color(int32_t slot, FwColor color)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_set_image(int32_t slot, FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border)` · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_begin(const char *title, float x, float y, float width)` — x/y -1 = centrado · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_end(void)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_columns(int32_t count)` — los proximos 'count' controles van lado a lado · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_space(float pixels)`
+- `FwBool fw_ui_window_begin(const char *title, float x, float y, float width)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_begin(float height)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_end(void)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_to_bottom(void)` — entre begin y end: ir al final (registros, chat) · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_label(const char *text)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_separator(void)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_progress(float value)` — barra 0..1 · [ej. 17](../examples/17_interfaz)
@@ -1225,6 +1238,12 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `float fw_ui_slider(const char *text, float value, float min, float max)` · [ej. 17](../examples/17_interfaz)
 - `int32_t fw_ui_choice(const char *text, int32_t index, const char *options)` — "A|B|C" · [ej. 17](../examples/17_interfaz)
 - `const char *fw_ui_text(const char *label, const char *value, int32_t max_chars)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_paragraph(const char *text)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float w, float h)`
+- `FwBool fw_ui_button_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, const char *text)` · [ej. 27](../examples/27_interfaz_completa)
+- `int32_t fw_ui_list(int32_t selected, const char *items, int32_t rows)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_tooltip(const char *text)` — del ultimo control, con demora · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_tooltip(const char *text)` — junto al mouse, este frame (desde cualquier lado) · [ej. 27](../examples/27_interfaz_completa)
 - `FwBool fw_ui_is_hovered(void)` — mouse sobre la interfaz: el juego no deberia usar el clic · [ej. 18](../examples/18_sonido_avanzado)
 - `FwBool fw_ui_is_editing(void)` — escribiendo en un campo de texto
 - `int32_t fw_ui_focus(void)` — indice del control elegido (-1 ninguno)

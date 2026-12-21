@@ -257,6 +257,10 @@ const
   FW_UI_COLOR_ACCENT = 4;
   FW_UI_COLOR_FOCUS = 5;
   FW_UI_COLOR_COUNT = 6;
+  FW_UI_IMAGE_PANEL = 0;
+  FW_UI_IMAGE_WIDGET = 1;
+  FW_UI_IMAGE_HOVER = 2;
+  FW_UI_IMAGE_COUNT = 3;
   { fw_data.h }
   FW_DATA_NONE = 0;
   FW_DATA_NULL = 1;
@@ -337,6 +341,7 @@ procedure fw_texture_set_filter(tex: FwTexture; filter: LongInt); cdecl; externa
 procedure fw_draw_texture(tex: FwTexture; x: Single; y: Single); cdecl; external FWLIB;
 procedure fw_draw_texture_ex(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; dst_x: Single; dst_y: Single; dst_w: Single; dst_h: Single; origin_x: Single; origin_y: Single; rotation_deg: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
 procedure fw_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_draw_nine_slice(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; border: Single; x: Single; y: Single; w: Single; h: Single; tint: FwColor); cdecl; external FWLIB;
 procedure fw_target_set(tex: FwTexture); cdecl; external FWLIB;
 { fw_input.h }
 function fw_is_key_down(key: LongInt): FwBool; cdecl; external FWLIB;
@@ -401,6 +406,9 @@ procedure fw_draw_text(font: FwFont; const text: UTF8String; x: Single; y: Singl
 function fw_text_width(font: FwFont; const text: UTF8String): LongInt;
 function fw_text_height(font: FwFont): LongInt; cdecl; external FWLIB;
 procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
+function fw_draw_text_wrapped(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt;
+function fw_text_wrap_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+function fw_text_line_height(font: FwFont): LongInt; cdecl; external FWLIB;
 { fw_time.h }
 function fw_delta(): Single; cdecl; external FWLIB;
 function fw_delta_unscaled(): Single; cdecl; external FWLIB;
@@ -654,10 +662,15 @@ procedure fw_debug_set_key(key: LongInt); cdecl; external FWLIB;
 { fw_ui.h }
 procedure fw_ui_set_font(font: FwFont); cdecl; external FWLIB;
 procedure fw_ui_set_color(slot: LongInt; color: FwColor); cdecl; external FWLIB;
+procedure fw_ui_set_image(slot: LongInt; tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; border: Single); cdecl; external FWLIB;
 procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
 procedure fw_ui_end(); cdecl; external FWLIB;
 procedure fw_ui_columns(count: LongInt); cdecl; external FWLIB;
 procedure fw_ui_space(pixels: Single); cdecl; external FWLIB;
+function fw_ui_window_begin(const title: UTF8String; x: Single; y: Single; width: Single): FwBool;
+procedure fw_ui_scroll_begin(height: Single); cdecl; external FWLIB;
+procedure fw_ui_scroll_end(); cdecl; external FWLIB;
+procedure fw_ui_scroll_to_bottom(); cdecl; external FWLIB;
 procedure fw_ui_label(const text: UTF8String);
 procedure fw_ui_separator(); cdecl; external FWLIB;
 procedure fw_ui_progress(value: Single); cdecl; external FWLIB;
@@ -666,6 +679,12 @@ function fw_ui_checkbox(const text: UTF8String; value: FwBool): FwBool;
 function fw_ui_slider(const text: UTF8String; value: Single; min: Single; max: Single): Single;
 function fw_ui_choice(const text: UTF8String; index: LongInt; const options: UTF8String): LongInt;
 function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
+procedure fw_ui_paragraph(const text: UTF8String);
+procedure fw_ui_image(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; w: Single; h: Single); cdecl; external FWLIB;
+function fw_ui_button_image(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; const text: UTF8String): FwBool;
+function fw_ui_list(selected: LongInt; const items: UTF8String; rows: LongInt): LongInt;
+procedure fw_ui_tooltip(const text: UTF8String);
+procedure fw_tooltip(const text: UTF8String);
 function fw_ui_is_hovered(): FwBool; cdecl; external FWLIB;
 function fw_ui_is_editing(): FwBool; cdecl; external FWLIB;
 function fw_ui_focus(): LongInt; cdecl; external FWLIB;
@@ -913,6 +932,14 @@ procedure _fw_draw_text_aligned(font: FwFont; text: PAnsiChar; x: Single; y: Sin
 procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
 begin _fw_draw_text_aligned(font, PAnsiChar(text), x, y, align, color); end;
 
+function _fw_draw_text_wrapped(font: FwFont; text: PAnsiChar; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt; cdecl; external FWLIB name 'fw_draw_text_wrapped';
+function fw_draw_text_wrapped(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt;
+begin Result := _fw_draw_text_wrapped(font, PAnsiChar(text), x, y, max_width, align, color); end;
+
+function _fw_text_wrap_height(font: FwFont; text: PAnsiChar; max_width: Single): LongInt; cdecl; external FWLIB name 'fw_text_wrap_height';
+function fw_text_wrap_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+begin Result := _fw_text_wrap_height(font, PAnsiChar(text), max_width); end;
+
 function _fw_base_path(): PAnsiChar; cdecl; external FWLIB name 'fw_base_path';
 function fw_base_path(): UTF8String;
 begin Result := _fw_str(_fw_base_path()); end;
@@ -1077,6 +1104,10 @@ procedure _fw_ui_begin(title: PAnsiChar; x: Single; y: Single; width: Single); c
 procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
 begin _fw_ui_begin(PAnsiChar(title), x, y, width); end;
 
+function _fw_ui_window_begin(title: PAnsiChar; x: Single; y: Single; width: Single): FwBool; cdecl; external FWLIB name 'fw_ui_window_begin';
+function fw_ui_window_begin(const title: UTF8String; x: Single; y: Single; width: Single): FwBool;
+begin Result := _fw_ui_window_begin(PAnsiChar(title), x, y, width); end;
+
 procedure _fw_ui_label(text: PAnsiChar); cdecl; external FWLIB name 'fw_ui_label';
 procedure fw_ui_label(const text: UTF8String);
 begin _fw_ui_label(PAnsiChar(text)); end;
@@ -1100,6 +1131,26 @@ begin Result := _fw_ui_choice(PAnsiChar(text), index, PAnsiChar(options)); end;
 function _fw_ui_text(label_: PAnsiChar; value: PAnsiChar; max_chars: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_ui_text';
 function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
 begin Result := _fw_str(_fw_ui_text(PAnsiChar(label_), PAnsiChar(value), max_chars)); end;
+
+procedure _fw_ui_paragraph(text: PAnsiChar); cdecl; external FWLIB name 'fw_ui_paragraph';
+procedure fw_ui_paragraph(const text: UTF8String);
+begin _fw_ui_paragraph(PAnsiChar(text)); end;
+
+function _fw_ui_button_image(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_ui_button_image';
+function fw_ui_button_image(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; const text: UTF8String): FwBool;
+begin Result := _fw_ui_button_image(tex, src_x, src_y, src_w, src_h, PAnsiChar(text)); end;
+
+function _fw_ui_list(selected: LongInt; items: PAnsiChar; rows: LongInt): LongInt; cdecl; external FWLIB name 'fw_ui_list';
+function fw_ui_list(selected: LongInt; const items: UTF8String; rows: LongInt): LongInt;
+begin Result := _fw_ui_list(selected, PAnsiChar(items), rows); end;
+
+procedure _fw_ui_tooltip(text: PAnsiChar); cdecl; external FWLIB name 'fw_ui_tooltip';
+procedure fw_ui_tooltip(const text: UTF8String);
+begin _fw_ui_tooltip(PAnsiChar(text)); end;
+
+procedure _fw_tooltip(text: PAnsiChar); cdecl; external FWLIB name 'fw_tooltip';
+procedure fw_tooltip(const text: UTF8String);
+begin _fw_tooltip(PAnsiChar(text)); end;
 
 function _fw_entity_count(tag: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_count';
 function fw_entity_count(const tag: UTF8String): LongInt;

@@ -250,6 +250,10 @@ FW_UI_COLOR_HOVER = 3
 FW_UI_COLOR_ACCENT = 4
 FW_UI_COLOR_FOCUS = 5
 FW_UI_COLOR_COUNT = 6
+FW_UI_IMAGE_PANEL = 0
+FW_UI_IMAGE_WIDGET = 1
+FW_UI_IMAGE_HOVER = 2
+FW_UI_IMAGE_COUNT = 3
 # fw_data.h
 FW_DATA_NONE = 0
 FW_DATA_NULL = 1
@@ -445,6 +449,9 @@ def fw_draw_texture_ex(tex, src_x, src_y, src_w, src_h, dst_x, dst_y, dst_w, dst
 _lib.fw_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_draw_frame.restype = None
 def fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip): return _lib.fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip)
+_lib.fw_draw_nine_slice.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_nine_slice.restype = None
+def fw_draw_nine_slice(tex, src_x, src_y, src_w, src_h, border, x, y, w, h, tint): return _lib.fw_draw_nine_slice(tex, src_x, src_y, src_w, src_h, border, x, y, w, h, tint)
 _lib.fw_target_set.argtypes = [ctypes.c_uint32]
 _lib.fw_target_set.restype = None
 def fw_target_set(tex): return _lib.fw_target_set(tex)
@@ -631,6 +638,15 @@ def fw_text_height(font): return _lib.fw_text_height(font)
 _lib.fw_draw_text_aligned.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
 _lib.fw_draw_text_aligned.restype = None
 def fw_draw_text_aligned(font, text, x, y, align, color): return _lib.fw_draw_text_aligned(font, _s(text), x, y, align, color)
+_lib.fw_draw_text_wrapped.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_draw_text_wrapped.restype = ctypes.c_int32
+def fw_draw_text_wrapped(font, text, x, y, max_width, align, color): return _lib.fw_draw_text_wrapped(font, _s(text), x, y, max_width, align, color)
+_lib.fw_text_wrap_height.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_text_wrap_height.restype = ctypes.c_int32
+def fw_text_wrap_height(font, text, max_width): return _lib.fw_text_wrap_height(font, _s(text), max_width)
+_lib.fw_text_line_height.argtypes = [ctypes.c_uint32]
+_lib.fw_text_line_height.restype = ctypes.c_int32
+def fw_text_line_height(font): return _lib.fw_text_line_height(font)
 # fw_time.h
 _lib.fw_delta.argtypes = []
 _lib.fw_delta.restype = ctypes.c_float
@@ -1360,6 +1376,9 @@ def fw_ui_set_font(font): return _lib.fw_ui_set_font(font)
 _lib.fw_ui_set_color.argtypes = [ctypes.c_int32, ctypes.c_uint32]
 _lib.fw_ui_set_color.restype = None
 def fw_ui_set_color(slot, color): return _lib.fw_ui_set_color(slot, color)
+_lib.fw_ui_set_image.argtypes = [ctypes.c_int32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_set_image.restype = None
+def fw_ui_set_image(slot, tex, src_x, src_y, src_w, src_h, border): return _lib.fw_ui_set_image(slot, tex, src_x, src_y, src_w, src_h, border)
 _lib.fw_ui_begin.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_ui_begin.restype = None
 def fw_ui_begin(title, x, y, width): return _lib.fw_ui_begin(_s(title), x, y, width)
@@ -1372,6 +1391,18 @@ def fw_ui_columns(count): return _lib.fw_ui_columns(count)
 _lib.fw_ui_space.argtypes = [ctypes.c_float]
 _lib.fw_ui_space.restype = None
 def fw_ui_space(pixels): return _lib.fw_ui_space(pixels)
+_lib.fw_ui_window_begin.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_window_begin.restype = ctypes.c_int32
+def fw_ui_window_begin(title, x, y, width): return _lib.fw_ui_window_begin(_s(title), x, y, width)
+_lib.fw_ui_scroll_begin.argtypes = [ctypes.c_float]
+_lib.fw_ui_scroll_begin.restype = None
+def fw_ui_scroll_begin(height): return _lib.fw_ui_scroll_begin(height)
+_lib.fw_ui_scroll_end.argtypes = []
+_lib.fw_ui_scroll_end.restype = None
+def fw_ui_scroll_end(): return _lib.fw_ui_scroll_end()
+_lib.fw_ui_scroll_to_bottom.argtypes = []
+_lib.fw_ui_scroll_to_bottom.restype = None
+def fw_ui_scroll_to_bottom(): return _lib.fw_ui_scroll_to_bottom()
 _lib.fw_ui_label.argtypes = [ctypes.c_char_p]
 _lib.fw_ui_label.restype = None
 def fw_ui_label(text): return _lib.fw_ui_label(_s(text))
@@ -1396,6 +1427,24 @@ def fw_ui_choice(text, index, options): return _lib.fw_ui_choice(_s(text), index
 _lib.fw_ui_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_ui_text.restype = ctypes.c_char_p
 def fw_ui_text(label, value, max_chars): return (_lib.fw_ui_text(_s(label), _s(value), max_chars) or b'').decode('utf-8')
+_lib.fw_ui_paragraph.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_paragraph.restype = None
+def fw_ui_paragraph(text): return _lib.fw_ui_paragraph(_s(text))
+_lib.fw_ui_image.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_image.restype = None
+def fw_ui_image(tex, src_x, src_y, src_w, src_h, w, h): return _lib.fw_ui_image(tex, src_x, src_y, src_w, src_h, w, h)
+_lib.fw_ui_button_image.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_ui_button_image.restype = ctypes.c_int32
+def fw_ui_button_image(tex, src_x, src_y, src_w, src_h, text): return _lib.fw_ui_button_image(tex, src_x, src_y, src_w, src_h, _s(text))
+_lib.fw_ui_list.argtypes = [ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_ui_list.restype = ctypes.c_int32
+def fw_ui_list(selected, items, rows): return _lib.fw_ui_list(selected, _s(items), rows)
+_lib.fw_ui_tooltip.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_tooltip.restype = None
+def fw_ui_tooltip(text): return _lib.fw_ui_tooltip(_s(text))
+_lib.fw_tooltip.argtypes = [ctypes.c_char_p]
+_lib.fw_tooltip.restype = None
+def fw_tooltip(text): return _lib.fw_tooltip(_s(text))
 _lib.fw_ui_is_hovered.argtypes = []
 _lib.fw_ui_is_hovered.restype = ctypes.c_int32
 def fw_ui_is_hovered(): return _lib.fw_ui_is_hovered()

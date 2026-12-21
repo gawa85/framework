@@ -51,6 +51,8 @@ set(FW_SOURCES
     src/core/fw_popup.c
     src/core/fw_inventory.c
     src/core/fw_inventory_ui.c
+    src/core/fw_text_wrap.c
+    src/core/fw_nine_slice.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

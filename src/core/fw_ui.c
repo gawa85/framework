@@ -12,8 +12,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX_PANELS 16
-#define TEXT_MAX   256
+#define MAX_PANELS  16
+#define MAX_SCROLLS 32
+#define TEXT_MAX    256
+#define TIP_MAX     512
+#define TIP_DELAY   0.4f
+#define BAR_W       6.0f
+
+typedef struct { uint32_t key; float off, content; } Scroll;
+typedef struct { uint32_t key; FwUiRect r; } PanelRect;
 
 static const FwUiSkin *const k_skin = &fw__ui_default_skin;
 
@@ -42,6 +49,34 @@ static struct {
     int32_t   ncols, col;
     float     row_y, row_h;
     struct { uint32_t key; float h; } heights[MAX_PANELS];
+    /* ultimo rectangulo acomodado (para fw_ui_tooltip) */
+    int32_t   rect_id;
+    FwUiRect  last_r;
+    bool      last_valid;
+    /* carteles */
+    int32_t   tip_id;
+    uint32_t  tip_panel;
+    float     tip_time;
+    bool      tip_seen, tip_on;
+    char      tip[TIP_MAX];
+    /* ventanas y orden: la ultima dibujada bajo el mouse recibe los clics */
+    struct { uint32_t key; float x, y; bool moved; } wins[MAX_PANELS];
+    uint32_t  drag_key;
+    float     drag_dx, drag_dy;
+    PanelRect panels[MAX_PANELS], prev_panels[MAX_PANELS];
+    int32_t   npanels, nprev_panels;
+    uint32_t  top_key;
+    /* scroll */
+    Scroll    scrolls[MAX_SCROLLS];
+    bool      in_scroll;
+    FwUiRect  sc_r;
+    Scroll   *sc;
+    float     sc_outer_cy, sc_px, sc_pw, sc_off;   /* sc_off: con el que se acomodo el contenido */
+    uint32_t  bar_drag;
+    float     bar_grab;
+    /* lista con foco: se queda con arriba/abajo mientras pueda moverse */
+    int32_t   cap_id, list_nav;
+    bool      cap_up, cap_down;
 } U;
 
 static const FwColor k_colors[FW_UI_COLOR_COUNT] = {
@@ -54,7 +89,31 @@ static bool ui_init(void)
     memcpy(U.style.color, k_colors, sizeof k_colors);
     U.style.pad = 4; U.style.gap = 4;
     U.focus = U.active = U.editing = -1;
+    U.cap_id = U.tip_id = -1;
     return true;
+}
+
+/* Al final del frame: el cartel arriba de todo */
+static void ui_end_frame(void)
+{
+    if (!U.tip_on) return;
+    U.tip_on = false;
+    bool cam = fw__cam_active();
+    fw__cam_set_active(false);
+    fw_clip_reset();
+    float wrap = 220, sw = (float)fw_screen_width(), sh = (float)fw_screen_height();
+    /* ancho real: el renglon mas largo (si entra en uno, el ancho del texto) */
+    float tw = fw__ui_text_w(&U.style, U.tip);
+    if (!strchr(U.tip, '\n') && tw < wrap) wrap = tw + 1;
+    float h = (float)fw_text_wrap_height(U.style.font, U.tip, wrap) + U.style.pad * 2;
+    float w = wrap + U.style.pad * 2;
+    float x = U.mx + 12, y = U.my + 14;
+    if (x + w > sw) x = sw - w;
+    if (y + h > sh) y = U.my - h - 4;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    k_skin->tooltip(&U.style, (FwUiRect){ x, y, w, h }, U.tip, wrap);
+    fw__cam_set_active(cam);
 }
 
 static void bind_defaults(void)
@@ -82,9 +141,27 @@ static void ui_after_events(void)
     U.mouse_moved = mx != U.mx || my != U.my;
     U.mx = mx; U.my = my;
     if (!fw_is_mouse_down(FW_MOUSE_LEFT) && !fw_was_mouse_released(FW_MOUSE_LEFT)) U.active = -1;
+    if (!fw_is_mouse_down(FW_MOUSE_LEFT)) { U.drag_key = 0; U.bar_drag = 0; }
+    /* panel de arriba bajo el mouse = el ultimo dibujado que lo contiene */
+    memcpy(U.prev_panels, U.panels, sizeof U.panels);
+    U.nprev_panels = U.npanels; U.npanels = 0;
+    U.top_key = 0;
+    for (int32_t i = 0; i < U.nprev_panels; i++) {
+        FwUiRect r = U.prev_panels[i].r;
+        if (mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) U.top_key = U.prev_panels[i].key;
+    }
+    U.rect_id = 0; U.last_valid = false;
+    if (!U.tip_seen) { U.tip_id = -1; U.tip_time = 0; }
+    U.tip_seen = false;
+    int32_t cap = U.cap_id;
+    U.cap_id = -1; U.list_nav = 0;
     U.nav_dx = U.nav_dy = 0; U.accept = false;
     if (U.editing >= 0 || U.prev_count == 0) return;      /* escribiendo o sin menu: no navega */
     U.nav_dy = (fw_action_pressed("ui_abajo") ? 1 : 0) - (fw_action_pressed("ui_arriba") ? 1 : 0);
+    if (U.show_focus && cap >= 0 && U.focus == cap && ((U.nav_dy < 0 && U.cap_up) || (U.nav_dy > 0 && U.cap_down))) {
+        U.list_nav = U.nav_dy;                            /* la lista se mueve por dentro */
+        U.nav_dy = 0;
+    }
     U.nav_dx = (fw_action_pressed("ui_derecha") ? 1 : 0) - (fw_action_pressed("ui_izquierda") ? 1 : 0);
     U.accept = fw_action_pressed("ui_aceptar");
     if (U.nav_dy || U.nav_dx || U.accept) {
@@ -108,6 +185,7 @@ const FwSubsystem fw__ui_subsystem = {
     .name = "ui",
     .init = ui_init,
     .after_events = ui_after_events,
+    .end_frame = ui_end_frame,
     .debug_text = ui_debug_text,
 };
 
@@ -118,6 +196,13 @@ FW_API void FW_CALL fw_ui_set_color(int32_t slot, FwColor c)
     FW_CHECK_INIT_VOID();
     if (slot < 0 || slot >= FW_UI_COLOR_COUNT) { fw__set_error("fw_ui_set_color: color invalido %d", (int)slot); return; }
     U.style.color[slot] = c;
+}
+
+FW_API void FW_CALL fw_ui_set_image(int32_t slot, FwTexture tex, float sx, float sy, float sw, float sh, float border)
+{
+    FW_CHECK_INIT_VOID();
+    if (slot < 0 || slot >= FW_UI_IMAGE_COUNT) { fw__set_error("fw_ui_set_image: imagen invalida %d", (int)slot); return; }
+    U.style.image[slot] = (FwUiImage){ tex, sx, sy, sw, sh, border < 0 ? 0 : border };
 }
 
 /* ---- Acomodo ------------------------------------------------------------------ */
@@ -163,36 +248,147 @@ static FwUiRect next_rect(float h)
         r = (FwUiRect){ U.px + U.style.pad, U.cy, U.pw - U.style.pad * 2, h };
         U.cy += h + U.style.gap;
     }
+    U.last_r = r; U.last_valid = true; U.rect_id++;
     return r;
 }
 
-static bool inside(FwUiRect r) { return U.mx >= r.x && U.mx < r.x + r.w && U.my >= r.y && U.my < r.y + r.h; }
+static bool in_rect(FwUiRect r, float x, float y) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }
 
-FW_API void FW_CALL fw_ui_begin(const char *title, float x, float y, float width)
+/* Mouse sobre r, visible (dentro del scroll) y en el panel de arriba */
+static bool inside(FwUiRect r)
 {
-    FW_CHECK_INIT_VOID();
+    if (!in_rect(r, U.mx, U.my)) return false;
+    if (U.in_scroll && !in_rect(U.sc_r, U.mx, U.my)) return false;
+    return U.top_key == 0 || U.top_key == U.pkey;
+}
+
+/* Recorte: dentro de una zona con scroll se combina con la zona */
+static void clip_to(FwUiRect r)
+{
+    if (U.in_scroll) {
+        float x0 = fmaxf(r.x, U.sc_r.x), y0 = fmaxf(r.y, U.sc_r.y);
+        float x1 = fminf(r.x + r.w, U.sc_r.x + U.sc_r.w), y1 = fminf(r.y + r.h, U.sc_r.y + U.sc_r.h);
+        r = (FwUiRect){ x0, y0, fmaxf(0, x1 - x0), fmaxf(0, y1 - y0) };
+    }
+    fw_clip_set((int32_t)floorf(r.x), (int32_t)floorf(r.y), (int32_t)ceilf(r.w), (int32_t)ceilf(r.h));
+}
+static void clip_restore(void) { if (U.in_scroll) clip_to(U.sc_r); else fw_clip_reset(); }
+
+static Scroll *scroll_get(uint32_t key)
+{
+    for (int i = 0; i < MAX_SCROLLS; i++) if (U.scrolls[i].key == key) return &U.scrolls[i];
+    for (int i = 0; i < MAX_SCROLLS; i++) if (U.scrolls[i].key == 0) { U.scrolls[i].key = key; return &U.scrolls[i]; }
+    Scroll *s = &U.scrolls[key % MAX_SCROLLS];
+    *s = (Scroll){ key, 0, 0 };
+    return s;
+}
+
+static void scroll_clamp(Scroll *s, float view)
+{
+    float max = s->content - view;
+    if (s->off > max) s->off = max;
+    if (s->off < 0) s->off = 0;
+}
+
+/* Rueda sobre r + barra a la derecha (arrastrable). Devuelve el ancho usado. */
+static float scroll_input_and_bar(Scroll *s, FwUiRect r, float step)
+{
+    if (inside(r) && fw_mouse_wheel() != 0) s->off -= fw_mouse_wheel() * step;
+    scroll_clamp(s, r.h);
+    if (s->content <= r.h) return 0;
+    FwUiRect track = { r.x + r.w - BAR_W, r.y, BAR_W, r.h };
+    float th = fmaxf(12, r.h * r.h / s->content), span = s->content - r.h;
+    FwUiRect thumb = { track.x, r.y + s->off / span * (r.h - th), BAR_W, th };
+    if (inside(track) && fw_was_mouse_pressed(FW_MOUSE_LEFT)) {
+        U.bar_drag = s->key;
+        U.bar_grab = in_rect(thumb, U.mx, U.my) ? U.my - thumb.y : th * 0.5f;
+    }
+    if (U.bar_drag == s->key && fw_is_mouse_down(FW_MOUSE_LEFT) && r.h > th) {
+        s->off = (U.my - U.bar_grab - r.y) / (r.h - th) * span;
+        scroll_clamp(s, r.h);
+        thumb.y = r.y + s->off / span * (r.h - th);
+    }
+    if (inside(track)) U.hovered = true;
+    k_skin->scrollbar(&U.style, track, thumb, U.bar_drag == s->key);
+    return BAR_W;
+}
+
+/* Que se vea el rectangulo r dentro de la zona (para el foco con teclado) */
+static void scroll_show(Scroll *s, FwUiRect view, float top, float h)
+{
+    if (top < view.y) s->off -= view.y - top;
+    else if (top + h > view.y + view.h) s->off += top + h - (view.y + view.h);
+}
+
+static void open_panel(const char *title, float x, float y, float width, uint32_t key)
+{
     if (U.open) fw_ui_end();
     U.open = true;
     fw__iso_flush();
-    U.pkey = hash(title) ^ (uint32_t)(x * 31) ^ (uint32_t)(width * 7);
+    U.pkey = key;
     float h = *panel_height(U.pkey);
     if (width <= 0) width = 160;
     if (x < 0) x = ((float)fw_screen_width() - width) * 0.5f;
     if (y < 0) y = ((float)fw_screen_height() - h) * 0.5f;
-    U.px = x; U.py = y; U.pw = width;
+    float in = fw__ui_inset(&U.style);                    /* marco de imagen: contenido mas adentro */
+    U.px = x + in; U.py = y; U.pw = width - in * 2;
     U.ncols = 1; U.col = 0;
-    U.cy = y + U.style.pad;
+    U.cy = y + U.style.pad + in;
     fw__cam_set_active(false);                          /* la interfaz va en pantalla */
     if (h > 0) k_skin->panel(&U.style, (FwUiRect){ x, y, width, h }, title);
     if (title && *title) U.cy += row_h();
     if (U.mx >= x && U.mx < x + width && U.my >= y && U.my < y + h) U.hovered = true;
 }
 
+FW_API void FW_CALL fw_ui_begin(const char *title, float x, float y, float width)
+{
+    FW_CHECK_INIT_VOID();
+    open_panel(title, x, y, width, hash(title) ^ (uint32_t)(x * 31) ^ (uint32_t)(width * 7));
+}
+
+FW_API FwBool FW_CALL fw_ui_window_begin(const char *title, float x, float y, float width)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    if (U.open) fw_ui_end();
+    uint32_t key = hash(title) ^ 0x9E3779B9u;
+    int32_t wi = -1;
+    for (int32_t i = 0; i < MAX_PANELS && wi < 0; i++) if (U.wins[i].key == key) wi = i;
+    for (int32_t i = 0; i < MAX_PANELS && wi < 0; i++) if (U.wins[i].key == 0) { wi = i; U.wins[i].key = key; U.wins[i].moved = false; }
+    if (wi < 0) { wi = (int32_t)(key % MAX_PANELS); U.wins[wi].key = key; U.wins[wi].moved = false; }
+    if (width <= 0) width = 160;
+    float sw = (float)fw_screen_width(), sh = (float)fw_screen_height(), th = row_h();
+    if (!U.wins[wi].moved) {                                   /* donde lo pidio el juego */
+        float h = *panel_height(key);
+        U.wins[wi].x = x < 0 ? (sw - width) * 0.5f : x;
+        U.wins[wi].y = y < 0 ? (sh - h) * 0.5f : y;
+    }
+    float wx = U.wins[wi].x, wy = U.wins[wi].y, in = fw__ui_inset(&U.style);
+    FwUiRect bar = { wx, wy, width - th - in, th + in }, close = { wx + width - th - in, wy + in, th, th };
+    bool top = U.top_key == 0 || U.top_key == key;
+    if (top && fw_was_mouse_pressed(FW_MOUSE_LEFT)) {
+        if (in_rect(close, U.mx, U.my)) return FW_FALSE;        /* cerrada */
+        if (in_rect(bar, U.mx, U.my)) { U.drag_key = key; U.drag_dx = U.mx - wx; U.drag_dy = U.my - wy; }
+    }
+    if (U.drag_key == key && fw_is_mouse_down(FW_MOUSE_LEFT)) {
+        wx = fminf(fmaxf(U.mx - U.drag_dx, th - width), sw - th);  /* que siempre quede de donde agarrarla */
+        wy = fminf(fmaxf(U.my - U.drag_dy, 0), sh - th);
+        U.wins[wi].x = wx; U.wins[wi].y = wy; U.wins[wi].moved = true;
+        close.x = wx + width - th - in; close.y = wy + in;
+    }
+    open_panel(title && *title ? title : " ", wx, wy, width, key);
+    k_skin->close_button(&U.style, close, (FwUiLook){ top && in_rect(close, U.mx, U.my), false, false });
+    return FW_TRUE;
+}
+
 FW_API void FW_CALL fw_ui_end(void)
 {
     if (!need_open("fw_ui_end")) return;
+    if (U.in_scroll) fw_ui_scroll_end();
     end_row();
-    *panel_height(U.pkey) = U.cy - U.style.gap + U.style.pad - U.py;
+    float in = fw__ui_inset(&U.style);
+    float h = U.cy - U.style.gap + U.style.pad + in - U.py;
+    *panel_height(U.pkey) = h;
+    if (U.npanels < MAX_PANELS) U.panels[U.npanels++] = (PanelRect){ U.pkey, { U.px - in, U.py, U.pw + in * 2, h } };
     U.open = false;
     fw__cam_resume();
 }
@@ -220,6 +416,7 @@ static Ctl control(float h)
     c.accepted = U.focus == c.id && U.accept;
     c.look = (FwUiLook){ hot && U.editing < 0, U.show_focus && U.focus == c.id, U.active == c.id && fw_is_mouse_down(FW_MOUSE_LEFT) };
     if (hot) U.hovered = true;
+    if (U.in_scroll && c.look.focus) scroll_show(U.sc, U.sc_r, c.r.y, c.r.h);   /* seguir al foco */
     return c;
 }
 
@@ -340,6 +537,142 @@ FW_API const char *FW_CALL fw_ui_text(const char *label, const char *value, int3
     }
     k_skin->text_field(&U.style, c.r, label ? label : "", editing ? U.edit : ret, editing, c.look);
     return ret;
+}
+
+/* ---- Texto largo, imagenes y listas ---------------------------------------------- */
+static float content_w(void)
+{
+    if (U.ncols > 1) return (U.pw - U.style.pad * 2 - U.style.gap * (float)(U.ncols - 1)) / (float)U.ncols;
+    return U.pw - U.style.pad * 2;
+}
+
+FW_API void FW_CALL fw_ui_paragraph(const char *text)
+{
+    if (!need_open("fw_ui_paragraph")) return;
+    float w = content_w();
+    FwUiRect r = next_rect((float)fw_text_wrap_height(U.style.font, text ? text : "", w));
+    k_skin->paragraph(&U.style, r, text ? text : "");
+}
+
+FW_API void FW_CALL fw_ui_image(FwTexture tex, float sx, float sy, float sw, float sh, float w, float h)
+{
+    if (!need_open("fw_ui_image")) return;
+    if (sw <= 0 || sh <= 0) { sx = sy = 0; sw = (float)fw_texture_width(tex); sh = (float)fw_texture_height(tex); }
+    if (sw <= 0 || sh <= 0) return;
+    if (w <= 0 && h <= 0) { w = sw; h = sh; }
+    else if (w <= 0) w = sw * h / sh;
+    else if (h <= 0) h = sh * w / sw;
+    float avail = content_w();
+    if (w > avail) { h *= avail / w; w = avail; }
+    FwUiRect r = next_rect(h);
+    k_skin->image(&U.style, (FwUiRect){ r.x + (r.w - w) * 0.5f, r.y, w, h }, tex, sx, sy, sw, sh);
+}
+
+FW_API FwBool FW_CALL fw_ui_button_image(FwTexture tex, float sx, float sy, float sw, float sh, const char *text)
+{
+    if (!need_open("fw_ui_button_image")) return FW_FALSE;
+    if (sw <= 0 || sh <= 0) { sx = sy = 0; sw = (float)fw_texture_width(tex); sh = (float)fw_texture_height(tex); }
+    Ctl c = control(row_h() + U.style.pad * 2);
+    k_skin->button_image(&U.style, c.r, tex, sx, sy, sw, sh, text ? text : "", c.look);
+    return c.clicked || c.accepted;
+}
+
+FW_API int32_t FW_CALL fw_ui_list(int32_t selected, const char *items, int32_t rows)
+{
+    if (!need_open("fw_ui_list")) return selected;
+    if (rows < 1) rows = 1;
+    char buf[128];
+    int32_t n = items && *items ? option(items, -1, buf, sizeof buf) : 0;
+    float rh = row_h();
+    Ctl c = control(rh * (float)rows);
+    Scroll *s = scroll_get(U.pkey * 31u + (uint32_t)c.id + 0x51ED27u);
+    s->content = rh * (float)n;
+    if (selected >= n) selected = n - 1;
+    if (selected < -1) selected = -1;
+    /* teclado: arriba/abajo dentro de la lista */
+    bool moved = false;
+    if (U.focus == c.id && U.show_focus && n > 0) {
+        if (U.list_nav) { selected = selected < 0 ? 0 : selected + U.list_nav; moved = true; }
+        if (selected >= n) selected = n - 1;
+        if (selected < 0 && U.list_nav) selected = 0;
+        U.cap_id = c.id; U.cap_up = selected > 0; U.cap_down = selected < n - 1;
+    }
+    k_skin->list_box(&U.style, c.r, c.look);
+    float bar = scroll_input_and_bar(s, c.r, rh * 3);
+    if (moved) { scroll_show(s, (FwUiRect){ 0, 0, c.r.w, c.r.h }, (float)selected * rh - s->off, rh); scroll_clamp(s, c.r.h); }
+    FwUiRect body = { c.r.x, c.r.y, c.r.w - bar, c.r.h };
+    int32_t hot_row = inside(body) ? (int32_t)floorf((U.my - c.r.y + s->off) / rh) : -1;
+    if (hot_row >= n) hot_row = -1;
+    if (hot_row >= 0 && fw_was_mouse_pressed(FW_MOUSE_LEFT) && U.bar_drag != s->key) selected = hot_row;
+    clip_to(body);
+    int32_t first = (int32_t)floorf(s->off / rh);
+    for (int32_t i = first < 0 ? 0 : first; i < n && (float)i * rh - s->off < c.r.h; i++) {
+        option(items, i, buf, sizeof buf);
+        k_skin->list_row(&U.style, (FwUiRect){ body.x + 1, c.r.y + (float)i * rh - s->off, body.w - 2, rh }, buf, i == selected, i == hot_row);
+    }
+    clip_restore();
+    return selected;
+}
+
+/* ---- Zona con scroll ------------------------------------------------------------- */
+FW_API void FW_CALL fw_ui_scroll_begin(float height)
+{
+    if (!need_open("fw_ui_scroll_begin")) return;
+    if (U.in_scroll) { fw__set_error("fw_ui_scroll_begin: no se pueden anidar zonas con scroll"); return; }
+    end_row();
+    FwUiRect r = next_rect(height > 8 ? height : 8);
+    Scroll *s = scroll_get(U.pkey * 31u + (uint32_t)U.rect_id + 0x5C011u);
+    k_skin->scroll_box(&U.style, r);
+    float bar = scroll_input_and_bar(s, r, row_h() * 3);
+    if (inside(r)) U.hovered = true;
+    U.sc = s; U.sc_r = r;
+    U.sc_outer_cy = U.cy; U.sc_px = U.px; U.sc_pw = U.pw;
+    U.in_scroll = true;
+    U.px = r.x; U.pw = r.w - bar;
+    U.sc_off = s->off;
+    U.cy = r.y + U.style.pad - s->off;
+    clip_to(r);
+}
+
+FW_API void FW_CALL fw_ui_scroll_to_bottom(void)
+{
+    if (!need_open("fw_ui_scroll_to_bottom")) return;
+    if (!U.in_scroll) { fw__set_error("fw_ui_scroll_to_bottom: llama a fw_ui_scroll_begin antes"); return; }
+    U.sc->off = 1e9f;                                     /* se acota al terminar */
+}
+
+FW_API void FW_CALL fw_ui_scroll_end(void)
+{
+    if (!need_open("fw_ui_scroll_end")) return;
+    if (!U.in_scroll) { fw__set_error("fw_ui_scroll_end: no hay zona con scroll abierta"); return; }
+    end_row();
+    Scroll *s = U.sc;
+    /* alto del contenido: desde el borde de arriba (corrido) hasta el ultimo control + margen */
+    s->content = (U.cy - U.style.gap + U.style.pad) - (U.sc_r.y - U.sc_off);
+    scroll_clamp(s, U.sc_r.h);
+    U.in_scroll = false;
+    fw_clip_reset();
+    U.px = U.sc_px; U.pw = U.sc_pw; U.cy = U.sc_outer_cy;
+    U.last_r = U.sc_r;
+}
+
+/* ---- Carteles ---------------------------------------------------------------------- */
+FW_API void FW_CALL fw_tooltip(const char *text)
+{
+    FW_CHECK_INIT_VOID();
+    if (!text || !*text) return;
+    snprintf(U.tip, sizeof U.tip, "%s", text);
+    U.tip_on = true;
+}
+
+FW_API void FW_CALL fw_ui_tooltip(const char *text)
+{
+    if (!need_open("fw_ui_tooltip")) return;
+    if (!U.last_valid || !inside(U.last_r) || fw_is_mouse_down(FW_MOUSE_LEFT)) return;
+    if (U.tip_id != U.rect_id || U.tip_panel != U.pkey) { U.tip_id = U.rect_id; U.tip_panel = U.pkey; U.tip_time = 0; }
+    else U.tip_time += fw_delta();
+    U.tip_seen = true;
+    if (U.tip_time >= TIP_DELAY) fw_tooltip(text);
 }
 
 /* ---- Estado -------------------------------------------------------------------- */
