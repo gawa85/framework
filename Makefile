@@ -73,6 +73,7 @@ $(BUILD)/build.ninja:
 	cmake -S . -B $(BUILD) -G Ninja -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)
 
 lib: $(BUILD)/build.ninja
+	$(PYTHON) tools/gen_bindings.py --lua
 	cmake --build $(BUILD) --target fw
 
 bindings: lib

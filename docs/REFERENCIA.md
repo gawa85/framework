@@ -59,6 +59,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
+- [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 
 ---
 
@@ -133,7 +134,7 @@ fw_shutdown();
 
 - `const char *fw_last_error(void)` — "" si no hubo error · [ej. 05](../examples/05_sprites)
 - `void fw_clear_error(void)`
-- `void fw_log(int32_t level, const char *message)`
+- `void fw_log(int32_t level, const char *message)` · [ej. 30](../examples/30_scripting)
 - `void fw_set_log_level(int32_t min_level)`
 
 **Info**
@@ -1754,3 +1755,52 @@ fw_data_parse. El cliente ve al servidor como el par FW_NET_SERVER.
 - `void fw_net_kick(int32_t peer)` — servidor: desconectar a uno
 - `int32_t fw_net_peer_count(void)` · [ej. 29](../examples/29_red)
 - `int32_t fw_net_peer(int32_t index)` — id del par numero 'index' · [ej. 29](../examples/29_red)
+
+
+---
+
+## fw_script.h - Scripting con Lua 5.4 (incluido en fw.dll, sin instalar nada).
+
+Desde Lua se puede llamar a TODAS las funciones fw_* y usar las constantes
+FW_*, con los mismos nombres que en C, Python y Pascal (menos fw_init,
+fw_frame, fw_shutdown y fw_script_*, que son del programa anfitrion).
+
+
+```c
+fw_script_load("logica.lua");          // corre el archivo
+fw_script_watch(FW_TRUE);              // si se guarda de nuevo, se recarga solo
+fw_script_set_number("velocidad", 200);
+// cada frame:
+fw_script_push_number(fw_delta());
+fw_script_call("actualizar");          // function actualizar(dt) ... end
+fw_script_call("dibujar");
+```
+
+El script le avisa cosas al programa con fw_emit("texto"):
+
+```c
+while (fw_script_poll()) usar(fw_script_message());
+```
+
+Un error en el script no corta el juego: se informa en el log y en
+fw_last_error, y la funcion devuelve falso. Lua no tiene io/os/debug
+(solo os.clock, os.time, os.date); require busca al lado del script.
+
+- `FwBool fw_script_load(const char *path)` — corre un archivo .lua · [ej. 30](../examples/30_scripting)
+- `FwBool fw_script_run(const char *code)` — corre codigo suelto
+- `void fw_script_watch(FwBool enabled)` — recargar al cambiar el archivo · [ej. 30](../examples/30_scripting)
+- `FwBool fw_script_reloaded(void)` — se recargo en este frame · [ej. 30](../examples/30_scripting)
+- `void fw_script_reset(void)` — borra todo (Lua nuevo)
+- `void fw_script_push_number(double value)` · [ej. 30](../examples/30_scripting)
+- `void fw_script_push_text(const char *text)`
+- `void fw_script_push_bool(FwBool value)`
+- `FwBool fw_script_call(const char *function)` — falso si no existe o fallo · [ej. 30](../examples/30_scripting)
+- `double fw_script_result_number(void)` — primer valor devuelto · [ej. 30](../examples/30_scripting)
+- `const char *fw_script_result_text(void)`
+- `FwBool fw_script_has(const char *name)`
+- `void fw_script_set_number(const char *name, double value)` · [ej. 30](../examples/30_scripting)
+- `void fw_script_set_text(const char *name, const char *text)`
+- `double fw_script_get_number(const char *name, double fallback)`
+- `const char *fw_script_get_text(const char *name)` — "" si no hay
+- `FwBool fw_script_poll(void)` · [ej. 30](../examples/30_scripting)
+- `const char *fw_script_message(void)` · [ej. 30](../examples/30_scripting)

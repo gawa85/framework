@@ -141,6 +141,12 @@ def package(lang, ej, example_dir, dest, binaries, dlls):
         shutil.copy2(d, dest)
     copy_assets(example_dir, dest)
     lic = copy_licenses(dlls, os.path.join(dest, "licencias"))
+    # Lua va compilado adentro de fw.dll: su licencia (MIT) pide acompanar el aviso
+    lua = os.path.join(ROOT, "third_party", "lua", "LICENSE")
+    if os.path.isfile(lua):
+        os.makedirs(os.path.join(dest, "licencias", "lua"), exist_ok=True)
+        shutil.copy2(lua, os.path.join(dest, "licencias", "lua", "LICENSE"))
+        lic.append("lua")
     return lic
 
 

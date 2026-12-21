@@ -56,6 +56,8 @@ set(FW_SOURCES
     src/core/fw_tile_shape.c
     src/core/fw_collide_slopes.c
     src/core/fw_net.c
+    src/core/fw_script.c
+    src/core/fw_script_api.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
     src/backend/null/fw_net_loopback.c
@@ -70,8 +72,17 @@ if(FW_WITH_SDL3)
     list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
 endif()
 
+# Lua 5.4 (third_party/lua, MIT): adentro de fw.dll, para fw_script.
+file(GLOB FW_LUA_SOURCES third_party/lua/*.c)
+add_library(fw_lua STATIC ${FW_LUA_SOURCES})
+set_target_properties(fw_lua PROPERTIES C_STANDARD 99 POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
+if(NOT WIN32)
+    target_compile_definitions(fw_lua PRIVATE LUA_USE_POSIX)
+endif()
+
 function(fw_setup target)
-    target_include_directories(${target} PUBLIC include PRIVATE src)
+    target_include_directories(${target} PUBLIC include PRIVATE src third_party/lua)
+    target_link_libraries(${target} PRIVATE fw_lua)
     set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
                                                C_VISIBILITY_PRESET hidden)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")

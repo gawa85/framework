@@ -35,6 +35,7 @@ extern const FwSubsystem fw__light_subsystem;
 extern const FwSubsystem fw__popup_subsystem;
 extern const FwSubsystem fw__inventory_subsystem;
 extern const FwSubsystem fw__net_subsystem;
+extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__sort_subsystem;    /* cierra el orden antes del fundido y del panel */
 extern const FwSubsystem fw__entity_subsystem;   /* despues de fisica: lee posiciones */
 extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
@@ -68,6 +69,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__popup_subsystem,
     &fw__inventory_subsystem,
     &fw__net_subsystem,
+    &fw__script_subsystem,
     &fw__sort_subsystem,
     &fw__entity_subsystem,
     &fw__ui_subsystem,

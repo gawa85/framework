@@ -2099,6 +2099,77 @@ static void test_net(void)
     fw_shutdown();                                                      /* cierra solo */
 }
 
+static void test_script(void)
+{
+    CHECK(fw_init("LUA", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_script_run("x = 1 + 2"));
+    CHECK(fw_script_get_number("x", -1) == 3 && fw_script_has("x") && !fw_script_has("nada"));
+    CHECK(fw_script_get_number("nada", 7) == 7 && !strcmp(fw_script_get_text("nada"), ""));
+    /* variables con puntos: crea las tablas */
+    fw_script_set_number("jugador.vida", 12.5);
+    fw_script_set_text("jugador.nombre", "Ana");
+    CHECK(fw_script_run("assert(jugador.vida == 12.5 and jugador.nombre == 'Ana')"));
+    CHECK(fw_script_get_number("jugador.vida", 0) == 12.5 && !strcmp(fw_script_get_text("jugador.nombre"), "Ana"));
+    /* llamar con argumentos y leer el resultado */
+    CHECK(fw_script_run("function suma(a, b) return a + b end  function saludo(n, s) if s then return 'hola ' .. n end return false end"));
+    fw_script_push_number(2); fw_script_push_number(40);
+    CHECK(fw_script_call("suma") && fw_script_result_number() == 42 && !strcmp(fw_script_result_text(), "42"));
+    fw_script_push_text("Ana"); fw_script_push_bool(FW_TRUE);
+    CHECK(fw_script_call("saludo") && !strcmp(fw_script_result_text(), "hola Ana"));
+    fw_script_push_text("x"); fw_script_push_bool(FW_FALSE);
+    CHECK(fw_script_call("saludo") && fw_script_result_number() == 0 && !strcmp(fw_script_result_text(), "false"));
+    fw_script_push_number(1);                                           /* no existe: descarta lo apilado */
+    CHECK(!fw_script_call("no_existe") && strstr(fw_last_error(), "no_existe"));
+    fw_script_push_number(1); fw_script_push_number(2);
+    CHECK(fw_script_call("suma") && fw_script_result_number() == 3);   /* la pila quedo limpia */
+    /* errores: no cortan nada */
+    fw_set_log_level(FW_LOG_ERROR + 1);
+    CHECK(!fw_script_run("esto no es lua") && fw_last_error()[0]);
+    CHECK(fw_script_run("function rompe() local t = nil; return t.campo end"));
+    CHECK(!fw_script_call("rompe") && strstr(fw_last_error(), "nil value") && strstr(fw_last_error(), "rompe"));
+    fw_set_log_level(FW_LOG_INFO);
+    /* la API de fw desde Lua, con constantes */
+    CHECK(fw_script_run("assert(fw_clamp(15, 0, 10) == 10) assert(FW_NET_MESSAGE == 3) assert(fw_rgb(255,0,0) == 0xFF0000FF)"));
+    CHECK(fw_script_run("fw_fill_rect(1, 2, 3, 4, FW_WHITE)  ok_bool = fw_is_key_down(FW_KEY_A) == false"));
+    CHECK(fw_script_get_number("ok_bool", 0) == 1);
+    CHECK(fw_script_run("assert(fw_init == nil and fw_frame == nil and fw_script_run == nil)"));
+    CHECK(fw_script_run("assert(io == nil and os.execute == nil and os.clock ~= nil and dofile == nil)"));
+    CHECK(!fw_script_run("fw_clamp('a', 1, 2)"));                     /* tipo equivocado: error de Lua, no crash */
+    CHECK(fw_script_run("print('desde lua', 1, true)"));
+    /* mensajes */
+    CHECK(fw_script_run("fw_emit('abrir 3') fw_emit('cerrar')"));
+    CHECK(fw_script_poll() && !strcmp(fw_script_message(), "abrir 3"));
+    CHECK(fw_script_poll() && !strcmp(fw_script_message(), "cerrar"));
+    CHECK(!fw_script_poll() && !strcmp(fw_script_message(), ""));
+    /* archivos, require al lado, y recarga en caliente */
+    fw_script_reset();
+    CHECK(!fw_script_has("x"));
+    FILE *f = fopen("script_util.lua", "wb");
+    fputs("return { doble = function(n) return n * 2 end }", f); fclose(f);
+    f = fopen("script_test.lua", "wb");
+    fputs("local u = require('script_util')\nversion = 1\nfunction valor() return u.doble(21) end\n", f); fclose(f);
+    CHECK(fw_script_load("script_test.lua") && fw_script_call("valor") && fw_script_result_number() == 42);
+    CHECK(!fw_script_load("no_hay.lua") && fw_last_error()[0]);
+    CHECK(fw_script_load("script_test.lua"));
+    fw_script_watch(FW_TRUE);
+    fw_frame();
+    CHECK(!fw_script_reloaded());
+    fw_sleep_ms(1100);                                                  /* mtime tiene resolucion de 1 s */
+    f = fopen("script_test.lua", "wb");
+    fputs("version = 2\n", f); fclose(f);
+    AVANZAR(200, fw_script_reloaded());
+    CHECK(fw_script_get_number("version", 0) == 2);
+    fw_sleep_ms(1100);
+    f = fopen("script_test.lua", "wb");
+    fputs("version = = 3\n", f); fclose(f);                         /* con error: queda lo anterior */
+    fw_set_log_level(FW_LOG_ERROR + 1);
+    AVANZAR(200, fw_script_reloaded());
+    fw_set_log_level(FW_LOG_INFO);
+    CHECK(fw_script_get_number("version", 0) == 2);
+    remove("script_test.lua"); remove("script_util.lua");
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -2191,6 +2262,7 @@ int main(void)
     RUN(test_ui_extra);
     RUN(test_platform_extras);
     RUN(test_net);
+    RUN(test_script);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

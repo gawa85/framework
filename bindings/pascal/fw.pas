@@ -902,6 +902,25 @@ procedure fw_net_broadcast(const text: UTF8String);
 procedure fw_net_kick(peer: LongInt); cdecl; external FWLIB;
 function fw_net_peer_count(): LongInt; cdecl; external FWLIB;
 function fw_net_peer(index: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_script.h }
+function fw_script_load(const path: UTF8String): FwBool;
+function fw_script_run(const code: UTF8String): FwBool;
+procedure fw_script_watch(enabled: FwBool); cdecl; external FWLIB;
+function fw_script_reloaded(): FwBool; cdecl; external FWLIB;
+procedure fw_script_reset(); cdecl; external FWLIB;
+procedure fw_script_push_number(value: Double); cdecl; external FWLIB;
+procedure fw_script_push_text(const text: UTF8String);
+procedure fw_script_push_bool(value: FwBool); cdecl; external FWLIB;
+function fw_script_call(const function_: UTF8String): FwBool;
+function fw_script_result_number(): Double; cdecl; external FWLIB;
+function fw_script_result_text(): UTF8String;
+function fw_script_has(const name: UTF8String): FwBool;
+procedure fw_script_set_number(const name: UTF8String; value: Double);
+procedure fw_script_set_text(const name: UTF8String; const text: UTF8String);
+function fw_script_get_number(const name: UTF8String; fallback: Double): Double;
+function fw_script_get_text(const name: UTF8String): UTF8String;
+function fw_script_poll(): FwBool; cdecl; external FWLIB;
+function fw_script_message(): UTF8String;
 
 implementation
 
@@ -1396,5 +1415,49 @@ begin Result := _fw_net_send(peer, PAnsiChar(text)); end;
 procedure _fw_net_broadcast(text: PAnsiChar); cdecl; external FWLIB name 'fw_net_broadcast';
 procedure fw_net_broadcast(const text: UTF8String);
 begin _fw_net_broadcast(PAnsiChar(text)); end;
+
+function _fw_script_load(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_load';
+function fw_script_load(const path: UTF8String): FwBool;
+begin Result := _fw_script_load(PAnsiChar(path)); end;
+
+function _fw_script_run(code: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_run';
+function fw_script_run(const code: UTF8String): FwBool;
+begin Result := _fw_script_run(PAnsiChar(code)); end;
+
+procedure _fw_script_push_text(text: PAnsiChar); cdecl; external FWLIB name 'fw_script_push_text';
+procedure fw_script_push_text(const text: UTF8String);
+begin _fw_script_push_text(PAnsiChar(text)); end;
+
+function _fw_script_call(function_: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_call';
+function fw_script_call(const function_: UTF8String): FwBool;
+begin Result := _fw_script_call(PAnsiChar(function_)); end;
+
+function _fw_script_result_text(): PAnsiChar; cdecl; external FWLIB name 'fw_script_result_text';
+function fw_script_result_text(): UTF8String;
+begin Result := _fw_str(_fw_script_result_text()); end;
+
+function _fw_script_has(name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_has';
+function fw_script_has(const name: UTF8String): FwBool;
+begin Result := _fw_script_has(PAnsiChar(name)); end;
+
+procedure _fw_script_set_number(name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_script_set_number';
+procedure fw_script_set_number(const name: UTF8String; value: Double);
+begin _fw_script_set_number(PAnsiChar(name), value); end;
+
+procedure _fw_script_set_text(name: PAnsiChar; text: PAnsiChar); cdecl; external FWLIB name 'fw_script_set_text';
+procedure fw_script_set_text(const name: UTF8String; const text: UTF8String);
+begin _fw_script_set_text(PAnsiChar(name), PAnsiChar(text)); end;
+
+function _fw_script_get_number(name: PAnsiChar; fallback: Double): Double; cdecl; external FWLIB name 'fw_script_get_number';
+function fw_script_get_number(const name: UTF8String; fallback: Double): Double;
+begin Result := _fw_script_get_number(PAnsiChar(name), fallback); end;
+
+function _fw_script_get_text(name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_script_get_text';
+function fw_script_get_text(const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_script_get_text(PAnsiChar(name))); end;
+
+function _fw_script_message(): PAnsiChar; cdecl; external FWLIB name 'fw_script_message';
+function fw_script_message(): UTF8String;
+begin Result := _fw_str(_fw_script_message()); end;
 
 end.

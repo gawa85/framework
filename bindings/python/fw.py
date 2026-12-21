@@ -2036,3 +2036,58 @@ def fw_net_peer_count(): return _lib.fw_net_peer_count()
 _lib.fw_net_peer.argtypes = [ctypes.c_int32]
 _lib.fw_net_peer.restype = ctypes.c_int32
 def fw_net_peer(index): return _lib.fw_net_peer(index)
+# fw_script.h
+_lib.fw_script_load.argtypes = [ctypes.c_char_p]
+_lib.fw_script_load.restype = ctypes.c_int32
+def fw_script_load(path): return _lib.fw_script_load(_s(path))
+_lib.fw_script_run.argtypes = [ctypes.c_char_p]
+_lib.fw_script_run.restype = ctypes.c_int32
+def fw_script_run(code): return _lib.fw_script_run(_s(code))
+_lib.fw_script_watch.argtypes = [ctypes.c_int32]
+_lib.fw_script_watch.restype = None
+def fw_script_watch(enabled): return _lib.fw_script_watch(enabled)
+_lib.fw_script_reloaded.argtypes = []
+_lib.fw_script_reloaded.restype = ctypes.c_int32
+def fw_script_reloaded(): return _lib.fw_script_reloaded()
+_lib.fw_script_reset.argtypes = []
+_lib.fw_script_reset.restype = None
+def fw_script_reset(): return _lib.fw_script_reset()
+_lib.fw_script_push_number.argtypes = [ctypes.c_double]
+_lib.fw_script_push_number.restype = None
+def fw_script_push_number(value): return _lib.fw_script_push_number(value)
+_lib.fw_script_push_text.argtypes = [ctypes.c_char_p]
+_lib.fw_script_push_text.restype = None
+def fw_script_push_text(text): return _lib.fw_script_push_text(_s(text))
+_lib.fw_script_push_bool.argtypes = [ctypes.c_int32]
+_lib.fw_script_push_bool.restype = None
+def fw_script_push_bool(value): return _lib.fw_script_push_bool(value)
+_lib.fw_script_call.argtypes = [ctypes.c_char_p]
+_lib.fw_script_call.restype = ctypes.c_int32
+def fw_script_call(function): return _lib.fw_script_call(_s(function))
+_lib.fw_script_result_number.argtypes = []
+_lib.fw_script_result_number.restype = ctypes.c_double
+def fw_script_result_number(): return _lib.fw_script_result_number()
+_lib.fw_script_result_text.argtypes = []
+_lib.fw_script_result_text.restype = ctypes.c_char_p
+def fw_script_result_text(): return (_lib.fw_script_result_text() or b'').decode('utf-8')
+_lib.fw_script_has.argtypes = [ctypes.c_char_p]
+_lib.fw_script_has.restype = ctypes.c_int32
+def fw_script_has(name): return _lib.fw_script_has(_s(name))
+_lib.fw_script_set_number.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_script_set_number.restype = None
+def fw_script_set_number(name, value): return _lib.fw_script_set_number(_s(name), value)
+_lib.fw_script_set_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_script_set_text.restype = None
+def fw_script_set_text(name, text): return _lib.fw_script_set_text(_s(name), _s(text))
+_lib.fw_script_get_number.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_script_get_number.restype = ctypes.c_double
+def fw_script_get_number(name, fallback): return _lib.fw_script_get_number(_s(name), fallback)
+_lib.fw_script_get_text.argtypes = [ctypes.c_char_p]
+_lib.fw_script_get_text.restype = ctypes.c_char_p
+def fw_script_get_text(name): return (_lib.fw_script_get_text(_s(name)) or b'').decode('utf-8')
+_lib.fw_script_poll.argtypes = []
+_lib.fw_script_poll.restype = ctypes.c_int32
+def fw_script_poll(): return _lib.fw_script_poll()
+_lib.fw_script_message.argtypes = []
+_lib.fw_script_message.restype = ctypes.c_char_p
+def fw_script_message(): return (_lib.fw_script_message() or b'').decode('utf-8')

@@ -39,5 +39,6 @@
 #include "fw_popup.h"
 #include "fw_inventory.h"
 #include "fw_net.h"
+#include "fw_script.h"
 
 #endif /* FW_H */
