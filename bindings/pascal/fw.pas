@@ -291,6 +291,13 @@ const
   FW_INV_PLACED = 2;
   FW_INV_SWAPPED = 3;
   FW_INV_REJECTED = 4;
+  { fw_net.h }
+  FW_NET_NONE = 0;
+  FW_NET_CONNECTED = 1;
+  FW_NET_DISCONNECTED = 2;
+  FW_NET_MESSAGE = 3;
+  FW_NET_SERVER = 1;
+  FW_NET_MAX_MESSAGE = 65536;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -437,6 +444,7 @@ function fw_fixed_alpha(): Single; cdecl; external FWLIB;
 function fw_fixed_tick(): Int64; cdecl; external FWLIB;
 { fw_util.h }
 procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
+function fw_random_randomize(): LongWord; cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
 function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
 procedure fw_noise_seed(seed: LongWord); cdecl; external FWLIB;
@@ -880,6 +888,20 @@ function fw_inv_release(): LongInt; cdecl; external FWLIB;
 function fw_inv_return_held(): FwBool; cdecl; external FWLIB;
 procedure fw_inv_draw(inv: FwInventory); cdecl; external FWLIB;
 procedure fw_inv_set_colors(slot: FwColor; item: FwColor; ok: FwColor; bad: FwColor); cdecl; external FWLIB;
+{ fw_net.h }
+function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
+function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
+procedure fw_net_close(); cdecl; external FWLIB;
+function fw_net_is_host(): FwBool; cdecl; external FWLIB;
+function fw_net_is_connected(): FwBool; cdecl; external FWLIB;
+function fw_net_poll(): LongInt; cdecl; external FWLIB;
+function fw_net_event_peer(): LongInt; cdecl; external FWLIB;
+function fw_net_event_text(): UTF8String;
+function fw_net_send(peer: LongInt; const text: UTF8String): FwBool;
+procedure fw_net_broadcast(const text: UTF8String);
+procedure fw_net_kick(peer: LongInt); cdecl; external FWLIB;
+function fw_net_peer_count(): LongInt; cdecl; external FWLIB;
+function fw_net_peer(index: LongInt): LongInt; cdecl; external FWLIB;
 
 implementation
 
@@ -1358,5 +1380,21 @@ begin _fw_popup_add(x, y, PAnsiChar(text), color); end;
 procedure _fw_popup_add_ex(x: Single; y: Single; text: PAnsiChar; color: FwColor; scale: Single); cdecl; external FWLIB name 'fw_popup_add_ex';
 procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
 begin _fw_popup_add_ex(x, y, PAnsiChar(text), color, scale); end;
+
+function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
+function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
+begin Result := _fw_net_connect(PAnsiChar(host), port); end;
+
+function _fw_net_event_text(): PAnsiChar; cdecl; external FWLIB name 'fw_net_event_text';
+function fw_net_event_text(): UTF8String;
+begin Result := _fw_str(_fw_net_event_text()); end;
+
+function _fw_net_send(peer: LongInt; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_net_send';
+function fw_net_send(peer: LongInt; const text: UTF8String): FwBool;
+begin Result := _fw_net_send(peer, PAnsiChar(text)); end;
+
+procedure _fw_net_broadcast(text: PAnsiChar); cdecl; external FWLIB name 'fw_net_broadcast';
+procedure fw_net_broadcast(const text: UTF8String);
+begin _fw_net_broadcast(PAnsiChar(text)); end;
 
 end.

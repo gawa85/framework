@@ -697,5 +697,6 @@ FwBackend *fw_backend_sdl3_create(void)
     b->render = &k_render;
     b->audio = &k_audio;
     b->font = &k_font;
+    b->net = &fw__net_sockets;          /* la red no pasa por SDL: sockets del sistema */
     return b;
 }

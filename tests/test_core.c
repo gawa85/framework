@@ -1996,6 +1996,109 @@ static void test_platform_extras(void)
     fw_shutdown();
 }
 
+/* El "otro lado" de la red: habla bytes crudos con la red en memoria del backend null */
+static void net_raw_send(int32_t s, const char *txt)
+{
+    const FwNetApi *n = fw__ctx.backend->net;
+    uint32_t len = (uint32_t)strlen(txt);
+    uint8_t h[4] = { (uint8_t)len, (uint8_t)(len >> 8), (uint8_t)(len >> 16), (uint8_t)(len >> 24) };
+    n->send(fw__ctx.backend->self, s, h, 2);                 /* partido a proposito */
+    n->send(fw__ctx.backend->self, s, h + 2, 2);
+    n->send(fw__ctx.backend->self, s, txt, (int32_t)len);
+}
+
+static int net_raw_recv(int32_t s, char *out, int cap)       /* un mensaje entero */
+{
+    uint8_t h[4];
+    int32_t got = fw__ctx.backend->net->recv(fw__ctx.backend->self, s, h, 4);
+    if (got < 4) return got;
+    int len = h[0] | h[1] << 8;
+    if (len >= cap) return -2;
+    got = len ? fw__ctx.backend->net->recv(fw__ctx.backend->self, s, out, len) : 0;
+    out[len] = 0;
+    return got == len ? len : -3;
+}
+
+static void test_net(void)
+{
+    CHECK(fw_init("NET", 320, 200, FW_INIT_HEADLESS));
+    const FwNetApi *n = fw__ctx.backend->net;
+    void *self = fw__ctx.backend->self;
+    CHECK(n != NULL && fw_net_poll() == FW_NET_NONE && !fw_net_is_connected());
+    uint32_t semilla = fw_random_randomize();
+    float r1 = fw_random_float(0, 1);
+    fw_random_seed(semilla);
+    CHECK(semilla != 0 && fw_random_float(0, 1) == r1);                 /* la semilla devuelta repite la partida */
+
+    /* servidor */
+    CHECK(fw_net_host(5000, 2) && fw_net_is_host() && fw_net_is_connected());
+    CHECK(n->listen(self, 5000) == 0);                                 /* puerto ocupado */
+    int32_t c1 = n->connect(self, "localhost", 5000), c2 = n->connect(self, "x", 5000), c3 = n->connect(self, "x", 5000);
+    CHECK(c1 && n->connect_status(self, c1) == 1);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == 1);
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == 2);
+    CHECK(fw_net_poll() == FW_NET_NONE && fw_net_peer_count() == 2 && fw_net_peer(1) == 2 && fw_net_peer(5) == 0);
+    char buf[128];
+    CHECK(net_raw_recv(c3, buf, sizeof buf) == -1);                     /* lleno: al tercero lo cortan */
+    net_raw_send(c1, "hola");
+    net_raw_send(c2, "");
+    net_raw_send(c1, "que tal");
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 1 && !strcmp(fw_net_event_text(), "hola"));
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 1 && !strcmp(fw_net_event_text(), "que tal"));
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 2 && !strcmp(fw_net_event_text(), ""));
+    CHECK(fw_net_poll() == FW_NET_NONE && !strcmp(fw_net_event_text(), ""));
+    CHECK(fw_net_send(1, "chau"));
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == 4 && !strcmp(buf, "chau"));
+    fw_net_broadcast("todos");
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == 5 && net_raw_recv(c2, buf, sizeof buf) == 5 && !strcmp(buf, "todos"));
+    CHECK(!fw_net_send(9, "x") && fw_last_error()[0]);
+    n->close(self, c2);                                                 /* uno se va */
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && fw_net_event_peer() == 2 && fw_net_peer_count() == 1);
+    fw_net_kick(1);
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && fw_net_event_peer() == 1 && fw_net_peer_count() == 0);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == -1);
+    /* basura: un largo imposible corta la conexion */
+    int32_t c4 = n->connect(self, "x", 5000);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED);
+    uint8_t malo[4] = { 0xFF, 0xFF, 0xFF, 0x7F };
+    n->send(self, c4, malo, 4);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED);
+    n->close(self, c1); n->close(self, c3); n->close(self, c4);
+    fw_net_close();
+    CHECK(!fw_net_is_host() && !fw_net_is_connected());
+
+    /* cliente */
+    int32_t l = n->listen(self, 6000);
+    CHECK(fw_net_connect("localhost", 6000) && !fw_net_is_host());
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == FW_NET_SERVER && fw_net_is_connected());
+    int32_t srv = n->accept(self, l);
+    CHECK(srv != 0);
+    for (int i = 0; i < 100; i++) { char m[16]; snprintf(m, sizeof m, "m%d", i); CHECK(fw_net_send(FW_NET_SERVER, m)); }
+    int ok = 0;
+    for (int i = 0; i < 100; i++) { char m[16]; snprintf(m, sizeof m, "m%d", i); ok += net_raw_recv(srv, buf, sizeof buf) > 0 && !strcmp(buf, m); }
+    CHECK(ok == 100);                                                   /* enteros y en orden */
+    net_raw_send(srv, "bienvenido");
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == FW_NET_SERVER && !strcmp(fw_net_event_text(), "bienvenido"));
+    n->close(self, srv);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && !fw_net_is_connected());
+    /* a nadie: falla como evento */
+    CHECK(fw_net_connect("localhost", 6001));
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && !fw_net_is_connected());
+    CHECK(!fw_net_host(0, 1) && fw_last_error()[0]);
+    n->close(self, l);
+    fw_net_host(5000, 4);
+    fw_shutdown();                                                      /* cierra solo */
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -2087,6 +2190,7 @@ int main(void)
     RUN(test_popup);
     RUN(test_ui_extra);
     RUN(test_platform_extras);
+    RUN(test_net);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

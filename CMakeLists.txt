@@ -55,8 +55,11 @@ set(FW_SOURCES
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
     src/core/fw_collide_slopes.c
+    src/core/fw_net.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
+    src/backend/null/fw_net_loopback.c
+    src/backend/net/fw_net_sockets.c
 )
 
 if(FW_WITH_SDL3)
@@ -78,7 +81,9 @@ function(fw_setup target)
         target_compile_definitions(${target} PRIVATE FW_HAS_SDL3)
         target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer SDL3_ttf::SDL3_ttf)
     endif()
-    if(NOT WIN32)
+    if(WIN32)
+        target_link_libraries(${target} PRIVATE ws2_32)          # sockets (fw_net)
+    else()
         target_link_libraries(${target} PRIVATE m)
     endif()
 endfunction()

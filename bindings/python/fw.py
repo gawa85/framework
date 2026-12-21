@@ -284,6 +284,13 @@ FW_INV_PICKED = 1
 FW_INV_PLACED = 2
 FW_INV_SWAPPED = 3
 FW_INV_REJECTED = 4
+# fw_net.h
+FW_NET_NONE = 0
+FW_NET_CONNECTED = 1
+FW_NET_DISCONNECTED = 2
+FW_NET_MESSAGE = 3
+FW_NET_SERVER = 1
+FW_NET_MAX_MESSAGE = 65536
 
 # ---- Funciones ----
 # fw_core.h
@@ -703,6 +710,9 @@ def fw_fixed_tick(): return _lib.fw_fixed_tick()
 _lib.fw_random_seed.argtypes = [ctypes.c_uint32]
 _lib.fw_random_seed.restype = None
 def fw_random_seed(seed): return _lib.fw_random_seed(seed)
+_lib.fw_random_randomize.argtypes = []
+_lib.fw_random_randomize.restype = ctypes.c_uint32
+def fw_random_randomize(): return _lib.fw_random_randomize()
 _lib.fw_random_int.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_random_int.restype = ctypes.c_int32
 def fw_random_int(min, max): return _lib.fw_random_int(min, max)
@@ -1986,3 +1996,43 @@ def fw_inv_draw(inv): return _lib.fw_inv_draw(inv)
 _lib.fw_inv_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_inv_set_colors.restype = None
 def fw_inv_set_colors(slot, item, ok, bad): return _lib.fw_inv_set_colors(slot, item, ok, bad)
+# fw_net.h
+_lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_net_host.restype = ctypes.c_int32
+def fw_net_host(port, max_peers): return _lib.fw_net_host(port, max_peers)
+_lib.fw_net_connect.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_net_connect.restype = ctypes.c_int32
+def fw_net_connect(host, port): return _lib.fw_net_connect(_s(host), port)
+_lib.fw_net_close.argtypes = []
+_lib.fw_net_close.restype = None
+def fw_net_close(): return _lib.fw_net_close()
+_lib.fw_net_is_host.argtypes = []
+_lib.fw_net_is_host.restype = ctypes.c_int32
+def fw_net_is_host(): return _lib.fw_net_is_host()
+_lib.fw_net_is_connected.argtypes = []
+_lib.fw_net_is_connected.restype = ctypes.c_int32
+def fw_net_is_connected(): return _lib.fw_net_is_connected()
+_lib.fw_net_poll.argtypes = []
+_lib.fw_net_poll.restype = ctypes.c_int32
+def fw_net_poll(): return _lib.fw_net_poll()
+_lib.fw_net_event_peer.argtypes = []
+_lib.fw_net_event_peer.restype = ctypes.c_int32
+def fw_net_event_peer(): return _lib.fw_net_event_peer()
+_lib.fw_net_event_text.argtypes = []
+_lib.fw_net_event_text.restype = ctypes.c_char_p
+def fw_net_event_text(): return (_lib.fw_net_event_text() or b'').decode('utf-8')
+_lib.fw_net_send.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_net_send.restype = ctypes.c_int32
+def fw_net_send(peer, text): return _lib.fw_net_send(peer, _s(text))
+_lib.fw_net_broadcast.argtypes = [ctypes.c_char_p]
+_lib.fw_net_broadcast.restype = None
+def fw_net_broadcast(text): return _lib.fw_net_broadcast(_s(text))
+_lib.fw_net_kick.argtypes = [ctypes.c_int32]
+_lib.fw_net_kick.restype = None
+def fw_net_kick(peer): return _lib.fw_net_kick(peer)
+_lib.fw_net_peer_count.argtypes = []
+_lib.fw_net_peer_count.restype = ctypes.c_int32
+def fw_net_peer_count(): return _lib.fw_net_peer_count()
+_lib.fw_net_peer.argtypes = [ctypes.c_int32]
+_lib.fw_net_peer.restype = ctypes.c_int32
+def fw_net_peer(index): return _lib.fw_net_peer(index)

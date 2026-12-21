@@ -34,7 +34,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 15 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 16 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
@@ -58,6 +58,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
+- [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 
 ---
 
@@ -566,6 +567,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 **Azar (generador propio, reproducible con semilla)**
 
 - `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
+- `uint32_t fw_random_randomize(void)` · [ej. 29](../examples/29_red)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
 - `void fw_noise_seed(uint32_t seed)`
@@ -1704,3 +1706,51 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`
+
+
+---
+
+## fw_net.h - Red: mensajes de texto entre un servidor y sus clientes (TCP).
+
+Servidor:                                   Cliente:
+
+```c
+fw_net_host(5000, 8);                       fw_net_connect("192.168.0.10", 5000);
+```
+
+Los dos, cada frame (los eventos llegan solos, sin hilos ni callbacks):
+
+```c
+int32_t ev;
+while ((ev = fw_net_poll()) != FW_NET_NONE) {
+    if (ev == FW_NET_CONNECTED)    ... fw_net_event_peer() se conecto
+    if (ev == FW_NET_MESSAGE)      ... fw_net_event_text() llego de fw_net_event_peer()
+    if (ev == FW_NET_DISCONNECTED) ... se fue (o no se pudo conectar)
+}
+fw_net_send(par, "mover 3 4");      // a uno
+fw_net_broadcast("turno 2");        // servidor: a todos; cliente: al servidor
+```
+
+Los mensajes llegan enteros y en orden (ideal para juegos por turnos o
+lockstep de estrategia). Para datos, mandar JSON: fw_data_to_text /
+fw_data_parse. El cliente ve al servidor como el par FW_NET_SERVER.
+
+- `FW_NET_NONE = 0`
+- `FW_NET_CONNECTED = 1`
+- `FW_NET_DISCONNECTED = 2`
+- `FW_NET_MESSAGE = 3`
+- `FW_NET_SERVER = 1` — el par "servidor", visto desde un cliente
+- `FW_NET_MAX_MESSAGE = 65536` — bytes por mensaje
+- `FwBool fw_net_host(int32_t port, int32_t max_peers)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_connect(const char *host, int32_t port)` — el resultado llega como evento · [ej. 29](../examples/29_red)
+- `void fw_net_close(void)` — cierra todo
+- `FwBool fw_net_is_host(void)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_is_connected(void)` — cliente: conectado; servidor: escuchando · [ej. 29](../examples/29_red)
+- `int32_t fw_net_poll(void)` — proximo evento (FW_NET_NONE: no hay mas) · [ej. 29](../examples/29_red)
+- `int32_t fw_net_event_peer(void)` · [ej. 29](../examples/29_red)
+- `const char *fw_net_event_text(void)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_send(int32_t peer, const char *text)` · [ej. 29](../examples/29_red)
+- `void fw_net_broadcast(const char *text)` · [ej. 29](../examples/29_red)
+- `void fw_net_kick(int32_t peer)` — servidor: desconectar a uno
+- `int32_t fw_net_peer_count(void)` · [ej. 29](../examples/29_red)
+- `int32_t fw_net_peer(int32_t index)` — id del par numero 'index' · [ej. 29](../examples/29_red)

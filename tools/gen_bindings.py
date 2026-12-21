@@ -10,7 +10,7 @@ import keyword, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADERS = ["fw_types.h", "fw_core.h", "fw_window.h", "fw_graphics.h", "fw_texture.h",
-           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h", "fw_grid.h", "fw_scene.h", "fw_particles.h", "fw_tween.h", "fw_tilemap.h", "fw_physics.h", "fw_collision.h", "fw_action.h", "fw_anim.h", "fw_debug.h", "fw_ui.h", "fw_entity.h", "fw_data.h", "fw_sort.h", "fw_fog.h", "fw_minimap.h", "fw_flow.h", "fw_select.h", "fw_light.h", "fw_popup.h", "fw_inventory.h"]
+           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h", "fw_grid.h", "fw_scene.h", "fw_particles.h", "fw_tween.h", "fw_tilemap.h", "fw_physics.h", "fw_collision.h", "fw_action.h", "fw_anim.h", "fw_debug.h", "fw_ui.h", "fw_entity.h", "fw_data.h", "fw_sort.h", "fw_fog.h", "fw_minimap.h", "fw_flow.h", "fw_select.h", "fw_light.h", "fw_popup.h", "fw_inventory.h", "fw_net.h"]
 HANDLE_TYPES = ["FwColor", "FwTexture", "FwFont", "FwSound", "FwMusic", "FwVoice", "FwGrid", "FwEmitter", "FwTween", "FwTilemap", "FwBody", "FwAnimator", "FwEntity", "FwData", "FwFog", "FwFlow", "FwInventory"]
 
 # tipo C -> (ctypes, Pascal)

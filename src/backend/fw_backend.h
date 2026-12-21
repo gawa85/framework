@@ -128,6 +128,25 @@ typedef struct FwFontApi {
     int32_t (*line_height)(void *self, void *font);
 } FwFontApi;
 
+/* ---- Red: conexiones de flujo (TCP), siempre no bloqueantes -------------- *
+ * Los sockets son numeros > 0 del backend (0 = error / nada). El nucleo arma
+ * los mensajes encima (fw_net.c); aca solo se mueven bytes.               */
+typedef struct FwNetApi {
+    int32_t (*listen)(void *self, int32_t port);                   /* escuchar en todas las interfaces */
+    int32_t (*accept)(void *self, int32_t listener);               /* 0 si no hay nadie esperando      */
+    int32_t (*connect)(void *self, const char *host, int32_t port);/* empieza a conectar               */
+    int32_t (*connect_status)(void *self, int32_t sock);           /* 0 esperando, 1 listo, -1 fallo   */
+    int32_t (*send)(void *self, int32_t sock, const void *data, int32_t len);  /* enviados, -1 cerrado */
+    int32_t (*recv)(void *self, int32_t sock, void *buf, int32_t cap);         /* leidos (0 nada), -1 cerrado */
+    void    (*close)(void *self, int32_t sock);
+} FwNetApi;
+
+/* Implementacion con sockets del sistema (Winsock / POSIX): no depende de SDL,
+ * la puede usar cualquier backend. self se ignora. */
+extern const FwNetApi fw__net_sockets;
+/* En memoria, dentro del mismo proceso (backend null / tests). */
+extern const FwNetApi fw__net_loopback;
+
 /* ---- Backend completo: composicion de interfaces ------------------------ */
 typedef struct FwBackend {
     const char          *name;
@@ -137,6 +156,7 @@ typedef struct FwBackend {
     const FwRenderApi   *render;
     const FwAudioApi    *audio;      /* puede ser NULL (FW_INIT_NO_AUDIO)  */
     const FwFontApi     *font;       /* puede ser NULL (sin SDL_ttf)        */
+    const FwNetApi      *net;        /* puede ser NULL (sin red)            */
 } FwBackend;
 
 /* Fabricas: cada backend expone una sola funcion. */

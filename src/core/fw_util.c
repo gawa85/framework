@@ -1,6 +1,7 @@
 /* fw_util.c - Utilidades puras: azar reproducible y colisiones.
  * (No requieren fw_init: se pueden usar en cualquier momento.) */
 #include "fw_internal.h"
+#include <time.h>
 
 /* ==== Azar: xorshift32, reproducible con fw_random_seed ================== */
 static uint32_t g_seed = 0x9E3779B9u;
@@ -15,6 +16,16 @@ static uint32_t next_u32(void)
 }
 
 FW_API void FW_CALL fw_random_seed(uint32_t seed) { g_seed = seed ? seed : 0x9E3779B9u; }
+
+FW_API uint32_t FW_CALL fw_random_randomize(void)
+{
+    uint64_t t = (uint64_t)time(NULL);
+    if (fw__ctx.backend) t ^= fw__ctx.backend->platform->ticks_ns(fw__ctx.backend->self) * 0x9E3779B97F4A7C15ull;
+    uint32_t s = (uint32_t)(t ^ (t >> 32));
+    s ^= s >> 16; s *= 0x7FEB352Du; s ^= s >> 15;               /* mezclar bien los bits */
+    fw_random_seed(s);
+    return g_seed;
+}
 
 FW_API int32_t FW_CALL fw_random_int(int32_t min, int32_t max)
 {

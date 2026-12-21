@@ -38,5 +38,6 @@
 #include "fw_light.h"
 #include "fw_popup.h"
 #include "fw_inventory.h"
+#include "fw_net.h"
 
 #endif /* FW_H */
