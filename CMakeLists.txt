@@ -40,6 +40,9 @@ set(FW_SOURCES
     src/core/fw_sort.c
     src/core/fw_grid_shapes.c
     src/core/fw_fog.c
+    src/core/fw_minimap.c
+    src/core/fw_grid_gen.c
+    src/core/fw_noise.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

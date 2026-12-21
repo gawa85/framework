@@ -8,6 +8,12 @@
 static FwPool   g_pool;
 static int32_t *g_path;           /* ultimo camino: pares col,fila */
 static int32_t  g_path_len;
+static float    g_path_cost;
+static struct {                   /* ultimo alcance (fw_grid_reach) */
+    int32_t *cost;                /* por casilla, x10; -1 = no llega */
+    int32_t *list;                /* pares col,fila (sin el origen) */
+    int32_t  n, cols, rows;
+} R;
 typedef struct { int32_t f, idx; } Node;  /* cola de prioridad de A* (abajo) */
 static Node    *heap;
 static int32_t  heap_n, heap_cap;
@@ -20,6 +26,7 @@ static void grid_shutdown(void)
     fw__pool_clear(&g_pool, destroy_grid);
     free(g_path); g_path = NULL; g_path_len = 0;
     free(heap); heap = NULL; heap_n = heap_cap = 0;
+    free(R.cost); free(R.list); memset(&R, 0, sizeof R);
 }
 
 const FwSubsystem fw__grid_subsystem = {
@@ -228,6 +235,7 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
                                          const char *walkable, FwBool diagonal)
 {
     g_path_len = 0;
+    g_path_cost = 0;
     Grid *g = get(grid, "fw_grid_find_path");
     if (!g) return 0;
     if (!inside(g, fc, fr) || !inside(g, tc, tr)) return 0;
@@ -260,7 +268,8 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
             if (!inside(g, nc, nr) || !fw__grid_in_chars(g->cells[nr * g->cols + nc], walkable)) continue;
             if (S->corner_cut(d) && (!fw__grid_in_chars(g->cells[r * g->cols + nc], walkable) ||      /* sin cortar */
                            !fw__grid_in_chars(g->cells[nr * g->cols + c], walkable))) continue; /* esquinas  */
-            int32_t ni = nr * g->cols + nc, nuevo = cost[cur.idx] + S->step_cost(d);
+            int32_t ni = nr * g->cols + nc;
+            int32_t nuevo = cost[cur.idx] + S->step_cost(d) * fw__grid_cost(g, g->cells[ni]);
             if (nuevo < cost[ni]) {
                 cost[ni] = nuevo;
                 from[ni] = cur.idx;
@@ -286,6 +295,7 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
                 g_path[2 * k + 1] = i / g->cols;
             }
             g_path_len = len;
+            g_path_cost = (float)cost[goal] / 10.0f;
         } else {
             fw__set_error("fw_grid_find_path: sin memoria");
         }
@@ -297,6 +307,73 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
 
 FW_API int32_t FW_CALL fw_path_col(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step] : -1; }
 FW_API int32_t FW_CALL fw_path_row(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step + 1] : -1; }
+FW_API float   FW_CALL fw_path_cost(void) { return g_path_cost; }
+
+/* ==== Costos y alcance (Dijkstra) ============================================ */
+FW_API void FW_CALL fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)
+{
+    Grid *g = get(grid, "fw_grid_set_cost");
+    if (!g || !chars) return;
+    if (cost < 1 || cost > 1000) { fw__set_error("fw_grid_set_cost: costo invalido (%d), va de 1 a 1000", (int)cost); return; }
+    for (const unsigned char *p = (const unsigned char *)chars; *p; p++) g->cost[*p] = (uint16_t)cost;
+}
+
+FW_API int32_t FW_CALL fw_grid_cost(FwGrid grid, int32_t col, int32_t row)
+{
+    Grid *g = get(grid, "fw_grid_cost");
+    return g && inside(g, col, row) ? fw__grid_cost(g, g->cells[row * g->cols + col]) : 0;
+}
+
+FW_API int32_t FW_CALL fw_grid_reach(FwGrid grid, int32_t col, int32_t row, float max_cost,
+                                     const char *walkable, FwBool diagonal)
+{
+    R.n = 0;
+    Grid *g = get(grid, "fw_grid_reach");
+    if (!g || !inside(g, col, row)) return 0;
+    const int32_t n = g->cols * g->rows;
+    if (R.cols * R.rows != n) {
+        int32_t *c = realloc(R.cost, (size_t)n * sizeof *c), *l = c ? realloc(R.list, (size_t)n * 2 * sizeof *l) : NULL;
+        if (c) R.cost = c;
+        if (!c || !l) { R.cols = R.rows = 0; fw__set_error("fw_grid_reach: sin memoria"); return 0; }
+        R.list = l;
+    }
+    R.cols = g->cols; R.rows = g->rows;
+    for (int32_t i = 0; i < n; i++) R.cost[i] = -1;
+    const FwGridShape *S = g->shape;
+    const int32_t dirs = S->directions(diagonal != 0), limit = (int32_t)(max_cost * 10.0f + 0.5f);
+    const int32_t start = row * g->cols + col;
+    heap_n = 0;
+    R.cost[start] = 0;
+    heap_push(0, start);
+    while (heap_n > 0) {
+        Node cur = heap_pop();
+        if (cur.f > R.cost[cur.idx]) continue;
+        int32_t c = cur.idx % g->cols, r = cur.idx / g->cols;
+        for (int32_t d = 0; d < dirs; d++) {
+            int32_t nc, nr;
+            S->neighbor(c, r, d, &nc, &nr);
+            if (!inside(g, nc, nr) || !fw__grid_in_chars(g->cells[nr * g->cols + nc], walkable)) continue;
+            if (S->corner_cut(d) && (!fw__grid_in_chars(g->cells[r * g->cols + nc], walkable) ||
+                                     !fw__grid_in_chars(g->cells[nr * g->cols + c], walkable))) continue;
+            int32_t ni = nr * g->cols + nc, nuevo = cur.f + S->step_cost(d) * fw__grid_cost(g, g->cells[ni]);
+            if (nuevo > limit || (R.cost[ni] >= 0 && nuevo >= R.cost[ni])) continue;
+            R.cost[ni] = nuevo;
+            if (!heap_push(nuevo, ni)) { fw__set_error("fw_grid_reach: sin memoria"); heap_n = 0; break; }
+        }
+    }
+    for (int32_t i = 0; i < n; i++)
+        if (R.cost[i] > 0 || (R.cost[i] == 0 && i != start)) { R.list[2 * R.n] = i % g->cols; R.list[2 * R.n + 1] = i / g->cols; R.n++; }
+    return R.n;
+}
+
+FW_API int32_t FW_CALL fw_reach_col(int32_t i) { return i >= 0 && i < R.n ? R.list[2 * i] : -1; }
+FW_API int32_t FW_CALL fw_reach_row(int32_t i) { return i >= 0 && i < R.n ? R.list[2 * i + 1] : -1; }
+FW_API float FW_CALL fw_reach_cost(int32_t col, int32_t row)
+{
+    if (col < 0 || row < 0 || col >= R.cols || row >= R.rows || R.cost[row * R.cols + col] < 0) return -1;
+    return (float)R.cost[row * R.cols + col] / 10.0f;
+}
+FW_API FwBool FW_CALL fw_reach_contains(int32_t col, int32_t row) { return fw_reach_cost(col, row) > 0; }
 
 /* ==== Forma y lugar en el mundo ============================================ */
 FW_API void FW_CALL fw_grid_set_shape(FwGrid grid, int32_t shape)
@@ -412,7 +489,7 @@ void fw__grid_fill(const Grid *g, const int32_t *cells, int32_t count, FwColor c
             t[4] = xy[2 * k + 2]; t[5] = xy[2 * k + 3];
             nv += 3;
         }
-        if (nv + (FW_GRID_MAX_CORNERS - 2) * 3 > BATCH * 3 || i == count - 1) {
+        if (nv + (FW_GRID_MAX_CORNERS - 2) * 3 > BATCH * (FW_GRID_MAX_CORNERS - 2) * 3 || i == count - 1) {
             B->render->triangles(B->self, tri, nv, color);
             nv = 0;
         }
@@ -451,4 +528,78 @@ void fw__grid_view(const Grid *g, int32_t *c0, int32_t *r0, int32_t *c1, int32_t
     *r0 = minr - 1 < 0 ? 0 : minr - 1;
     *c1 = maxc + 1 >= g->cols ? g->cols - 1 : maxc + 1;
     *r1 = maxr + 1 >= g->rows ? g->rows - 1 : maxr + 1;
+}
+
+/* ==== Colores, dibujo de todo el mapa y caja en el mundo ====================== */
+FW_API void FW_CALL fw_grid_set_color(FwGrid grid, const char *chars, FwColor color)
+{
+    Grid *g = get(grid, "fw_grid_set_color");
+    if (!g || !chars) return;
+    for (const unsigned char *p = (const unsigned char *)chars; *p; p++) g->color[*p] = color;
+}
+
+FW_API void FW_CALL fw_grid_draw(FwGrid grid)
+{
+    Grid *g = get(grid, "fw_grid_draw");
+    if (!g) return;
+    int32_t c0, r0, c1, r1;
+    fw__grid_view(g, &c0, &r0, &c1, &r1);
+    if (c1 < c0 || r1 < r0) return;
+    static int32_t *cells;
+    static int32_t cap;
+    int32_t need = (c1 - c0 + 1) * (r1 - r0 + 1) * 2;
+    if (need > cap) {
+        int32_t *p = realloc(cells, (size_t)need * sizeof *p);
+        if (!p) { fw__set_error("fw_grid_draw: sin memoria"); return; }
+        cells = p; cap = need;
+    }
+    bool used[256] = { false };
+    for (int32_t r = r0; r <= r1; r++)
+        for (int32_t c = c0; c <= c1; c++) {
+            int32_t v = g->cells[r * g->cols + c];
+            if (v >= 0 && v < 256 && g->color[v]) used[v] = true;
+        }
+    for (int32_t v = 0; v < 256; v++) {                    /* una tanda por color */
+        if (!used[v]) continue;
+        int32_t n = 0;
+        for (int32_t r = r0; r <= r1; r++)
+            for (int32_t c = c0; c <= c1; c++)
+                if (g->cells[r * g->cols + c] == v) { cells[2 * n] = c; cells[2 * n + 1] = r; n++; }
+        fw__grid_fill(g, cells, n, g->color[v]);
+    }
+}
+
+float fw__grid_row_height(const Grid *g) { return g->shape == &fw__grid_hex ? g->ch * 0.75f : g->ch; }
+
+void fw__grid_bounds(const Grid *g, float *x, float *y, float *w, float *h)
+{
+    float minx = 1e30f, miny = 1e30f, maxx = -1e30f, maxy = -1e30f, xy[FW_GRID_MAX_CORNERS * 2];
+    int32_t cs[2] = { 0, g->cols - 1 }, rs[4] = { 0, g->rows > 1 ? 1 : 0, g->rows - 1, g->rows > 1 ? g->rows - 2 : 0 };
+    for (int i = 0; i < 2; i++)
+        for (int k = 0; k < 4; k++) {
+            int32_t n = g->shape->corners(g, cs[i], rs[k], xy);
+            for (int32_t p = 0; p < n; p++) {
+                if (xy[2 * p] < minx) minx = xy[2 * p];
+                if (xy[2 * p] > maxx) maxx = xy[2 * p];
+                if (xy[2 * p + 1] < miny) miny = xy[2 * p + 1];
+                if (xy[2 * p + 1] > maxy) maxy = xy[2 * p + 1];
+            }
+        }
+    *x = minx; *y = miny; *w = maxx - minx; *h = maxy - miny;
+}
+
+FW_API float FW_CALL fw_grid_world_width(FwGrid grid)
+{
+    Grid *g = get(grid, "fw_grid_world_width");
+    float x, y, w = 0, h = 0;
+    if (g) fw__grid_bounds(g, &x, &y, &w, &h);
+    return w;
+}
+
+FW_API float FW_CALL fw_grid_world_height(FwGrid grid)
+{
+    Grid *g = get(grid, "fw_grid_world_height");
+    float x, y, w = 0, h = 0;
+    if (g) fw__grid_bounds(g, &x, &y, &w, &h);
+    return h;
 }

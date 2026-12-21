@@ -401,6 +401,9 @@ function fw_fixed_tick(): Int64; cdecl; external FWLIB;
 procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
 function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
+procedure fw_noise_seed(seed: LongWord); cdecl; external FWLIB;
+function fw_noise(x: Single; y: Single): Single; cdecl; external FWLIB;
+function fw_noise_fractal(x: Single; y: Single; octaves: LongInt): Single; cdecl; external FWLIB;
 function fw_rects_overlap(x1: Single; y1: Single; w1: Single; h1: Single; x2: Single; y2: Single; w2: Single; h2: Single): FwBool; cdecl; external FWLIB;
 function fw_circles_overlap(x1: Single; y1: Single; r1: Single; x2: Single; y2: Single; r2: Single): FwBool; cdecl; external FWLIB;
 function fw_point_in_rect(px: Single; py: Single; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
@@ -470,6 +473,20 @@ function fw_grid_directions(grid: FwGrid): LongInt; cdecl; external FWLIB;
 function fw_grid_neighbor_col(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
 function fw_grid_neighbor_row(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
 function fw_grid_distance(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
+function fw_grid_cost(grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_path_cost(): Single; cdecl; external FWLIB;
+function fw_grid_reach(grid: FwGrid; col: LongInt; row: LongInt; max_cost: Single; const walkable: UTF8String; diagonal: FwBool): LongInt;
+function fw_reach_col(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_reach_row(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_reach_cost(col: LongInt; row: LongInt): Single; cdecl; external FWLIB;
+function fw_reach_contains(col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_grid_set_color(grid: FwGrid; const chars: UTF8String; color: FwColor);
+procedure fw_grid_draw(grid: FwGrid); cdecl; external FWLIB;
+function fw_grid_world_width(grid: FwGrid): Single; cdecl; external FWLIB;
+function fw_grid_world_height(grid: FwGrid): Single; cdecl; external FWLIB;
+procedure fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
+procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
 { fw_scene.h }
 procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
 function fw_scene_current(): LongInt; cdecl; external FWLIB;
@@ -699,6 +716,12 @@ function fw_fog_is_visible_at(fog: FwFog; x: Single; y: Single): FwBool; cdecl; 
 function fw_fog_count(fog: FwFog; state: LongInt): LongInt; cdecl; external FWLIB;
 procedure fw_fog_set_colors(fog: FwFog; hidden: FwColor; seen: FwColor); cdecl; external FWLIB;
 procedure fw_fog_draw(fog: FwFog); cdecl; external FWLIB;
+{ fw_minimap.h }
+procedure fw_minimap_draw(grid: FwGrid; fog: FwFog; x: Single; y: Single; width: Single; height: Single); cdecl; external FWLIB;
+function fw_minimap_is_hovered(): FwBool; cdecl; external FWLIB;
+function fw_minimap_mouse_x(): Single; cdecl; external FWLIB;
+function fw_minimap_mouse_y(): Single; cdecl; external FWLIB;
+procedure fw_minimap_set_colors(background: FwColor; border: FwColor; view: FwColor); cdecl; external FWLIB;
 
 implementation
 
@@ -825,6 +848,26 @@ begin Result := _fw_grid_find_row(grid, PAnsiChar(chars)); end;
 function _fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path';
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
 begin Result := _fw_grid_find_path(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
+
+procedure _fw_grid_set_cost(grid: FwGrid; chars: PAnsiChar; cost: LongInt); cdecl; external FWLIB name 'fw_grid_set_cost';
+procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
+begin _fw_grid_set_cost(grid, PAnsiChar(chars), cost); end;
+
+function _fw_grid_reach(grid: FwGrid; col: LongInt; row: LongInt; max_cost: Single; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_reach';
+function fw_grid_reach(grid: FwGrid; col: LongInt; row: LongInt; max_cost: Single; const walkable: UTF8String; diagonal: FwBool): LongInt;
+begin Result := _fw_grid_reach(grid, col, row, max_cost, PAnsiChar(walkable), diagonal); end;
+
+procedure _fw_grid_set_color(grid: FwGrid; chars: PAnsiChar; color: FwColor); cdecl; external FWLIB name 'fw_grid_set_color';
+procedure fw_grid_set_color(grid: FwGrid; const chars: UTF8String; color: FwColor);
+begin _fw_grid_set_color(grid, PAnsiChar(chars), color); end;
+
+procedure _fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; chars: PAnsiChar); cdecl; external FWLIB name 'fw_grid_generate';
+procedure fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
+begin _fw_grid_generate(grid, seed, scale, PAnsiChar(chars)); end;
+
+procedure _fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; wall: PAnsiChar; floor_: PAnsiChar; steps: LongInt); cdecl; external FWLIB name 'fw_grid_cave';
+procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
+begin _fw_grid_cave(grid, seed, fill, PAnsiChar(wall), PAnsiChar(floor_), steps); end;
 
 function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
 function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;

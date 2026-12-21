@@ -11,6 +11,12 @@ FW_API void    FW_CALL fw_random_seed(uint32_t seed);
 FW_API int32_t FW_CALL fw_random_int(int32_t min, int32_t max);  /* inclusivo */
 FW_API float   FW_CALL fw_random_float(float min, float max);
 
+/* Ruido suave (Perlin): 0..1, cambia de a poco al mover x,y. Misma semilla =
+ * mismo resultado. fractal: suma de detalles (octaves 1..10, 4 va bien).  */
+FW_API void  FW_CALL fw_noise_seed(uint32_t seed);
+FW_API float FW_CALL fw_noise(float x, float y);
+FW_API float FW_CALL fw_noise_fractal(float x, float y, int32_t octaves);
+
 /* Colisiones simples ----------------------------------------------------- */
 FW_API FwBool FW_CALL fw_rects_overlap(float x1, float y1, float w1, float h1,
                                        float x2, float y2, float w2, float h2);

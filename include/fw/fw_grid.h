@@ -88,5 +88,40 @@ FW_API int32_t FW_CALL fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t ro
 FW_API int32_t FW_CALL fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir);
 FW_API int32_t FW_CALL fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2);
 
+/* Costos de terreno y alcance --------------------------------------------------- *
+ * Entrar a una casilla cuesta su costo (1 si no se dijo otra cosa; las
+ * diagonales 1.4 veces). fw_grid_find_path elige el camino MAS BARATO y
+ * fw_path_cost dice cuanto cuesta.
+ *
+ *   fw_grid_set_cost(mapa, "T^", 2);                          // bosque y colina: 2
+ *   int n = fw_grid_reach(mapa, c, f, 4, ".T^", FW_FALSE);   // a donde llego con 4 puntos
+ *   for (i < n) pintar(fw_reach_col(i), fw_reach_row(i));
+ *   if (fw_reach_contains(dc, df)) mover...                  // del ultimo alcance       */
+FW_API void    FW_CALL fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost);   /* 1..1000 */
+FW_API int32_t FW_CALL fw_grid_cost(FwGrid grid, int32_t col, int32_t row);
+FW_API float   FW_CALL fw_path_cost(void);                                               /* del ultimo camino */
+FW_API int32_t FW_CALL fw_grid_reach(FwGrid grid, int32_t col, int32_t row, float max_cost,
+                                     const char *walkable, FwBool diagonal);             /* sin el origen */
+FW_API int32_t FW_CALL fw_reach_col(int32_t index);
+FW_API int32_t FW_CALL fw_reach_row(int32_t index);
+FW_API float   FW_CALL fw_reach_cost(int32_t col, int32_t row);      /* -1 si no llega */
+FW_API FwBool  FW_CALL fw_reach_contains(int32_t col, int32_t row);
+
+/* Colores (para fw_grid_draw y el minimapa) -------------------------------------- */
+FW_API void  FW_CALL fw_grid_set_color(FwGrid grid, const char *chars, FwColor color);
+FW_API void  FW_CALL fw_grid_draw(FwGrid grid);                /* las casillas que se ven, rellenas */
+FW_API float FW_CALL fw_grid_world_width(FwGrid grid);        /* tamano del mapa en el mundo */
+FW_API float FW_CALL fw_grid_world_height(FwGrid grid);
+
+/* Generar mapas ------------------------------------------------------------------- *
+ * fw_grid_generate: terreno con ruido. Cada caracter de chars ocupa la misma
+ * parte del mapa, de lo mas bajo a lo mas alto; repetilos para darles peso:
+ *   fw_grid_generate(mapa, semilla, 0.12, "~~~..TT^");   // 3/8 agua, 2/8 pasto...
+ * scale: mas chico = manchas mas grandes.
+ * fw_grid_cave: cuevas (automata celular). fill: parte de pared al empezar
+ * (0.45 va bien); steps: pasadas de suavizado (4-5). El borde queda pared. */
+FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars);
+FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps);
+
 FW_EXTERN_C_END
 #endif /* FW_GRID_H */

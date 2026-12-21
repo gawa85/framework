@@ -34,10 +34,10 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 11 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 30 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 44 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -52,6 +52,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
 - [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 14 funciones
+- [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
 
 ---
 
@@ -392,7 +393,7 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 - `float fw_mouse_dx(void)` — movimiento del frame · [ej. 07](../examples/07_texto_y_menu)
 - `float fw_mouse_dy(void)` · [ej. 07](../examples/07_texto_y_menu)
 - `float fw_mouse_wheel(void)` — + arriba, - abajo · [ej. 09](../examples/09_isometrico)
-- `FwBool fw_is_mouse_down(int32_t button)`
+- `FwBool fw_is_mouse_down(int32_t button)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwBool fw_was_mouse_pressed(int32_t button)` · [ej. 04](../examples/04_mover_con_teclado)
 - `FwBool fw_was_mouse_released(int32_t button)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 
@@ -557,6 +558,9 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
+- `void fw_noise_seed(uint32_t seed)`
+- `float fw_noise(float x, float y)`
+- `float fw_noise_fractal(float x, float y, int32_t octaves)`
 
 **Colisiones simples**
 
@@ -671,7 +675,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 
 **Crear / cargar / liberar**
 
-- `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)`
+- `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwGrid fw_grid_load(const char *path)` — texto: una fila por linea · [ej. 10](../examples/10_caminos_y_mapas)
 - `FwGrid fw_grid_from_text(const char *text)`
 - `void fw_grid_free(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -700,15 +704,32 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `void fw_grid_set_origin(FwGrid grid, float x, float y)`
 - `float fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row)` — centro · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `float fw_grid_cell_y(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
-- `int32_t fw_grid_col_at(FwGrid grid, float x, float y)` — puede caer fuera: fw_grid_inside
-- `int32_t fw_grid_row_at(FwGrid grid, float x, float y)`
+- `int32_t fw_grid_col_at(FwGrid grid, float x, float y)` — puede caer fuera: fw_grid_inside · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_row_at(FwGrid grid, float x, float y)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_grid_mouse_col(FwGrid grid)` — casilla bajo el mouse (con camara) · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `int32_t fw_grid_mouse_row(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_grid_draw_cell(FwGrid grid, int32_t col, int32_t row, FwColor color, FwBool filled)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `int32_t fw_grid_directions(FwGrid grid)`
 - `int32_t fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
 - `int32_t fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
-- `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)`
+- `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)` — 1..1000 · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_cost(FwGrid grid, int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_path_cost(void)` — del ultimo camino · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_reach(FwGrid grid, int32_t col, int32_t row, float max_cost, const char *walkable, FwBool diagonal)` — sin el origen · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_reach_col(int32_t index)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_reach_row(int32_t index)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_reach_cost(int32_t col, int32_t row)` — -1 si no llega
+- `FwBool fw_reach_contains(int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+
+**Colores (para fw_grid_draw y el minimapa)**
+
+- `void fw_grid_set_color(FwGrid grid, const char *chars, FwColor color)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_draw(FwGrid grid)` — las casillas que se ven, rellenas · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_grid_world_width(FwGrid grid)` — tamano del mapa en el mundo · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_grid_world_height(FwGrid grid)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 
 
 ---
@@ -1337,7 +1358,7 @@ Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
 - `void fw_fog_begin(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_reveal(FwFog fog, int32_t col, int32_t row, int32_t radius)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_reveal_all(FwFog fog)`
-- `void fw_fog_reset(FwFog fog)` — todo oculto
+- `void fw_fog_reset(FwFog fog)` — todo oculto · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_fog_state(FwFog fog, int32_t col, int32_t row)` — fuera del mapa: oculto · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_set_state(FwFog fog, int32_t col, int32_t row, int32_t state)`
 - `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)`
@@ -1345,3 +1366,29 @@ Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
 - `int32_t fw_fog_count(FwFog fog, int32_t state)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)`
 - `void fw_fog_draw(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+
+
+---
+
+## fw_minimap.h - Minimapa: el mapa entero en chiquito, con la niebla y lo
+
+que muestra la camara. Click en el minimapa para ir a ese lugar.
+
+
+```c
+fw_grid_set_color(mapa, "~", fw_rgb(50, 90, 170));   // color de cada casilla
+fw_grid_set_color(mapa, ".", fw_rgb(110, 160, 80));
+
+fw_minimap_draw(mapa, niebla, 380, 180, 96, 80);    // niebla puede ser FW_NONE
+if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT))
+    ir_a(fw_minimap_mouse_x(), fw_minimap_mouse_y());   // punto del mundo
+```
+
+Se dibuja en coordenadas de pantalla (no le afecta la camara) y marca lo
+que mostraba la ultima camara, aunque antes se haya llamado fw_camera_reset.
+
+- `void fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, float width, float height)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `FwBool fw_minimap_is_hovered(void)` — el mouse esta sobre el ultimo minimapa · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_minimap_mouse_x(void)` — punto del mundo bajo el mouse · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_minimap_mouse_y(void)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_minimap_set_colors(FwColor background, FwColor border, FwColor view)`

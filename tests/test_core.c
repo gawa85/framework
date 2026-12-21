@@ -1349,6 +1349,86 @@ static void test_hex_and_fog(void)
     CHECK(fw_fog_state(f, 3, 3) == FW_FOG_HIDDEN);
 }
 
+static void test_costs_and_generation(void)
+{
+    CHECK(fw_init("CG", 320, 200, FW_INIT_HEADLESS));
+    /* costos: el camino barato rodea el bosque */
+    FwGrid m = fw_grid_from_text(".....\n.TTT.\n.TTT.\n.TTT.\n.....\n");
+    CHECK(fw_grid_cost(m, 2, 2) == 1);
+    CHECK(fw_grid_find_path(m, 2, 0, 2, 4, ".T", FW_FALSE) == 4 && fw_path_cost() == 4);
+    fw_grid_set_cost(m, "T", 5);
+    CHECK(fw_grid_cost(m, 2, 2) == 5);
+    int n = fw_grid_find_path(m, 2, 0, 2, 4, ".T", FW_FALSE);
+    CHECK(n == 8 && fw_path_cost() == 8);                  /* rodea: 8 pasos de 1 (atravesar: 3*5+1=16) */
+    fw_grid_set_cost(m, "T", 0);
+    CHECK(fw_last_error()[0] && fw_grid_cost(m, 2, 2) == 5);
+    /* alcance */
+    n = fw_grid_reach(m, 0, 0, 2, ".T", FW_FALSE);
+    CHECK(n == 4);                                          /* (1,0) (2,0) (0,1) (0,2) */
+    CHECK(fw_reach_contains(2, 0) && fw_reach_contains(0, 2) && !fw_reach_contains(1, 1) && !fw_reach_contains(0, 0));
+    CHECK(fw_reach_cost(1, 0) == 1 && fw_reach_cost(2, 0) == 2 && fw_reach_cost(3, 3) == -1);
+    n = fw_grid_reach(m, 0, 0, 6, ".T", FW_FALSE);
+    CHECK(fw_reach_contains(1, 1) && fw_reach_cost(1, 1) == 6);
+    n = fw_grid_reach(m, 0, 0, 1.4f, ".", FW_TRUE);
+    CHECK(n == 2 && !fw_reach_contains(1, 1));              /* la diagonal al bosque no se puede pisar */
+    bool listado = true;
+    for (int i = 0; i < n; i++) if (!fw_reach_contains(fw_reach_col(i), fw_reach_row(i))) listado = false;
+    CHECK(listado && fw_reach_col(n) == -1);
+    /* ruido */
+    fw_noise_seed(7);
+    float a = fw_noise(1.3f, 2.7f), b = fw_noise_fractal(4.2f, 0.5f, 4);
+    fw_noise_seed(7);
+    CHECK(a == fw_noise(1.3f, 2.7f) && b == fw_noise_fractal(4.2f, 0.5f, 4));
+    CHECK(a >= 0 && a <= 1 && fabsf(fw_noise(1.30f, 2.70f) - fw_noise(1.31f, 2.70f)) < 0.05f);
+    fw_noise_seed(8);
+    CHECK(fw_noise(1.3f, 2.7f) != a || fw_noise(5.5f, 3.3f) != fw_noise(5.5f, 3.3f) + 1);
+    /* generar: partes iguales por caracter, misma semilla = mismo mapa */
+    FwGrid g = fw_grid_create(40, 30, '.');
+    fw_grid_set_shape(g, FW_GRID_HEX);
+    fw_grid_generate(g, 42, 0.1f, "~~.T");
+    int agua = 0, pasto = 0, bosque = 0, primera = fw_grid_get(g, 10, 10);
+    for (int r = 0; r < 30; r++)
+        for (int c = 0; c < 40; c++) {
+            int v = fw_grid_get(g, c, r);
+            agua += v == '~'; pasto += v == '.'; bosque += v == 'T';
+        }
+    CHECK(agua == 600 && pasto == 300 && bosque == 300);
+    fw_grid_generate(g, 43, 0.1f, "~~.T");
+    bool distinto = false;
+    for (int r = 0; r < 30 && !distinto; r++) for (int c = 0; c < 40; c++) if (fw_grid_get(g, c, r) != '~') { distinto = true; break; }
+    fw_grid_generate(g, 42, 0.1f, "~~.T");
+    CHECK(distinto && fw_grid_get(g, 10, 10) == primera);
+    /* cuevas */
+    FwGrid q = fw_grid_create(50, 30, '?');
+    fw_grid_cave(q, 3, 0.45f, "#", ".", 5);
+    int paredes = 0, raros = 0;
+    for (int r = 0; r < 30; r++)
+        for (int c = 0; c < 50; c++) {
+            int v = fw_grid_get(q, c, r);
+            paredes += v == '#'; raros += v != '#' && v != '.';
+        }
+    CHECK(raros == 0 && paredes > 300 && paredes < 1200);
+    CHECK(fw_grid_get(q, 0, 5) == '#' && fw_grid_get(q, 49, 29) == '#' && fw_grid_get(q, 20, 0) == '#');
+    /* dibujo: una tanda por color; el minimapa no queda afectado por la camara */
+    fw_grid_set_color(g, "~", FW_BLUE);
+    fw_grid_set_color(g, ".", FW_GREEN);
+    const FwNullStats *st = stats();
+    int dc = st->draw_calls;
+    fw_grid_draw(g);
+    CHECK(st->draw_calls - dc >= 1 && st->draw_calls - dc <= 2);
+    CHECK(fw_grid_world_width(g) == 40.5f * 28 && fw_grid_world_height(g) == 29 * 24 + 32);
+    fw_camera_set(500, 300, 2, 0);
+    dc = st->draw_calls;
+    fw_minimap_draw(g, FW_NONE, 10, 10, 81, 60);
+    CHECK(st->draw_calls - dc >= 4);                        /* fondo, colores, vista, borde */
+    CHECK(fabsf(fw_minimap_mouse_x() - (0 + (fw_mouse_x() - 10) / 81 * 40.5f * 28)) < 0.01f);
+    FwFog f = fw_fog_create(g);
+    dc = st->draw_calls;
+    fw_minimap_draw(g, f, 10, 10, 81, 60);                  /* todo oculto: sin colores */
+    CHECK(st->draw_calls - dc == 3);
+    fw_camera_reset();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1432,6 +1512,7 @@ int main(void)
     RUN(test_data);
     RUN(test_sort);
     RUN(test_hex_and_fog);
+    RUN(test_costs_and_generation);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

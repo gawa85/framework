@@ -16,7 +16,12 @@ typedef struct Grid {
     const FwGridShape *shape;
     float    cw, ch, ox, oy;          /* tamano de casilla y origen en el mundo */
     bool     size_set;
+    FwColor  color[256];              /* color de cada valor (0 = no se dibuja) */
+    uint16_t cost[256];               /* costo de entrar (0 = 1)                */
 } Grid;
+
+static inline int32_t fw__grid_cost(const Grid *g, int32_t value) { return value >= 0 && value < 256 && g->cost[value] ? g->cost[value] : 1; }
+static inline FwColor fw__grid_color(const Grid *g, int32_t value) { return value >= 0 && value < 256 ? g->color[value] : 0; }
 
 #define FW_GRID_MAX_CORNERS 6
 
@@ -45,5 +50,8 @@ bool  fw__grid_in_chars(int32_t value, const char *chars);
 void  fw__grid_view(const Grid *g, int32_t *c0, int32_t *r0, int32_t *c1, int32_t *r1);
 /* Rellena muchas casillas de un color en una sola llamada al backend. */
 void  fw__grid_fill(const Grid *g, const int32_t *cells, int32_t count, FwColor color);
+/* Caja del mapa en el mundo y alto de una fila (para el minimapa). */
+void  fw__grid_bounds(const Grid *g, float *x, float *y, float *w, float *h);
+float fw__grid_row_height(const Grid *g);
 
 #endif

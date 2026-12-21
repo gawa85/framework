@@ -663,6 +663,15 @@ def fw_random_int(min, max): return _lib.fw_random_int(min, max)
 _lib.fw_random_float.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_random_float.restype = ctypes.c_float
 def fw_random_float(min, max): return _lib.fw_random_float(min, max)
+_lib.fw_noise_seed.argtypes = [ctypes.c_uint32]
+_lib.fw_noise_seed.restype = None
+def fw_noise_seed(seed): return _lib.fw_noise_seed(seed)
+_lib.fw_noise.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_noise.restype = ctypes.c_float
+def fw_noise(x, y): return _lib.fw_noise(x, y)
+_lib.fw_noise_fractal.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_noise_fractal.restype = ctypes.c_float
+def fw_noise_fractal(x, y, octaves): return _lib.fw_noise_fractal(x, y, octaves)
 _lib.fw_rects_overlap.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_rects_overlap.restype = ctypes.c_int32
 def fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2): return _lib.fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2)
@@ -864,6 +873,48 @@ def fw_grid_neighbor_row(grid, col, row, dir): return _lib.fw_grid_neighbor_row(
 _lib.fw_grid_distance.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_grid_distance.restype = ctypes.c_int32
 def fw_grid_distance(grid, col1, row1, col2, row2): return _lib.fw_grid_distance(grid, col1, row1, col2, row2)
+_lib.fw_grid_set_cost.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_set_cost.restype = None
+def fw_grid_set_cost(grid, chars, cost): return _lib.fw_grid_set_cost(grid, _s(chars), cost)
+_lib.fw_grid_cost.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_cost.restype = ctypes.c_int32
+def fw_grid_cost(grid, col, row): return _lib.fw_grid_cost(grid, col, row)
+_lib.fw_path_cost.argtypes = []
+_lib.fw_path_cost.restype = ctypes.c_float
+def fw_path_cost(): return _lib.fw_path_cost()
+_lib.fw_grid_reach.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_reach.restype = ctypes.c_int32
+def fw_grid_reach(grid, col, row, max_cost, walkable, diagonal): return _lib.fw_grid_reach(grid, col, row, max_cost, _s(walkable), diagonal)
+_lib.fw_reach_col.argtypes = [ctypes.c_int32]
+_lib.fw_reach_col.restype = ctypes.c_int32
+def fw_reach_col(index): return _lib.fw_reach_col(index)
+_lib.fw_reach_row.argtypes = [ctypes.c_int32]
+_lib.fw_reach_row.restype = ctypes.c_int32
+def fw_reach_row(index): return _lib.fw_reach_row(index)
+_lib.fw_reach_cost.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_reach_cost.restype = ctypes.c_float
+def fw_reach_cost(col, row): return _lib.fw_reach_cost(col, row)
+_lib.fw_reach_contains.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_reach_contains.restype = ctypes.c_int32
+def fw_reach_contains(col, row): return _lib.fw_reach_contains(col, row)
+_lib.fw_grid_set_color.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32]
+_lib.fw_grid_set_color.restype = None
+def fw_grid_set_color(grid, chars, color): return _lib.fw_grid_set_color(grid, _s(chars), color)
+_lib.fw_grid_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_draw.restype = None
+def fw_grid_draw(grid): return _lib.fw_grid_draw(grid)
+_lib.fw_grid_world_width.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_world_width.restype = ctypes.c_float
+def fw_grid_world_width(grid): return _lib.fw_grid_world_width(grid)
+_lib.fw_grid_world_height.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_world_height.restype = ctypes.c_float
+def fw_grid_world_height(grid): return _lib.fw_grid_world_height(grid)
+_lib.fw_grid_generate.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_grid_generate.restype = None
+def fw_grid_generate(grid, seed, scale, chars): return _lib.fw_grid_generate(grid, seed, scale, _s(chars))
+_lib.fw_grid_cave.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_cave.restype = None
+def fw_grid_cave(grid, seed, fill, wall, floor_, steps): return _lib.fw_grid_cave(grid, seed, fill, _s(wall), _s(floor_), steps)
 # fw_scene.h
 _lib.fw_scene_go.argtypes = [ctypes.c_int32]
 _lib.fw_scene_go.restype = None
@@ -1523,3 +1574,19 @@ def fw_fog_set_colors(fog, hidden, seen): return _lib.fw_fog_set_colors(fog, hid
 _lib.fw_fog_draw.argtypes = [ctypes.c_uint32]
 _lib.fw_fog_draw.restype = None
 def fw_fog_draw(fog): return _lib.fw_fog_draw(fog)
+# fw_minimap.h
+_lib.fw_minimap_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_minimap_draw.restype = None
+def fw_minimap_draw(grid, fog, x, y, width, height): return _lib.fw_minimap_draw(grid, fog, x, y, width, height)
+_lib.fw_minimap_is_hovered.argtypes = []
+_lib.fw_minimap_is_hovered.restype = ctypes.c_int32
+def fw_minimap_is_hovered(): return _lib.fw_minimap_is_hovered()
+_lib.fw_minimap_mouse_x.argtypes = []
+_lib.fw_minimap_mouse_x.restype = ctypes.c_float
+def fw_minimap_mouse_x(): return _lib.fw_minimap_mouse_x()
+_lib.fw_minimap_mouse_y.argtypes = []
+_lib.fw_minimap_mouse_y.restype = ctypes.c_float
+def fw_minimap_mouse_y(): return _lib.fw_minimap_mouse_y()
+_lib.fw_minimap_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_minimap_set_colors.restype = None
+def fw_minimap_set_colors(background, border, view): return _lib.fw_minimap_set_colors(background, border, view)

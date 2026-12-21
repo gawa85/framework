@@ -27,6 +27,7 @@ extern const FwSubsystem fw__action_subsystem;
 extern const FwSubsystem fw__anim_subsystem;
 extern const FwSubsystem fw__data_subsystem;
 extern const FwSubsystem fw__fog_subsystem;
+extern const FwSubsystem fw__minimap_subsystem;
 extern const FwSubsystem fw__sort_subsystem;    /* cierra el orden antes del fundido y del panel */
 extern const FwSubsystem fw__entity_subsystem;   /* despues de fisica: lee posiciones */
 extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
@@ -52,6 +53,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__anim_subsystem,
     &fw__data_subsystem,
     &fw__fog_subsystem,
+    &fw__minimap_subsystem,
     &fw__sort_subsystem,
     &fw__entity_subsystem,
     &fw__ui_subsystem,
