@@ -213,6 +213,30 @@ function fw_screen_to_world_x(sx: Single; sy: Single): Single; cdecl; external F
 function fw_screen_to_world_y(sx: Single; sy: Single): Single; cdecl; external FWLIB;
 procedure fw_clip_set(x: LongInt; y: LongInt; w: LongInt; h: LongInt); cdecl; external FWLIB;
 procedure fw_clip_reset(); cdecl; external FWLIB;
+{ fw_input.h }
+function fw_is_key_down(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_key_pressed(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_key_released(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_last_key_pressed(): LongInt; cdecl; external FWLIB;
+function fw_axis_x(): Single; cdecl; external FWLIB;
+function fw_axis_y(): Single; cdecl; external FWLIB;
+procedure fw_text_input_start(); cdecl; external FWLIB;
+procedure fw_text_input_stop(); cdecl; external FWLIB;
+function fw_text_input_get(): PAnsiChar; cdecl; external FWLIB;
+function fw_mouse_x(): Single; cdecl; external FWLIB;
+function fw_mouse_y(): Single; cdecl; external FWLIB;
+function fw_mouse_dx(): Single; cdecl; external FWLIB;
+function fw_mouse_dy(): Single; cdecl; external FWLIB;
+function fw_mouse_wheel(): Single; cdecl; external FWLIB;
+function fw_is_mouse_down(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_mouse_pressed(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_mouse_released(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_pad_is_connected(pad: LongInt): FwBool; cdecl; external FWLIB;
+function fw_is_pad_down(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_pad_pressed(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_pad_released(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_pad_axis(pad: LongInt; axis: LongInt): Single; cdecl; external FWLIB;
+procedure fw_pad_rumble(pad: LongInt; strength: Single; duration_ms: LongInt); cdecl; external FWLIB;
 { fw_text.h }
 procedure fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
 { fw_time.h }

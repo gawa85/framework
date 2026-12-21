@@ -176,6 +176,80 @@ static void test_dibujo_y_camara(void)
     CHECK(stats()->last_clear == FW_BLUE);
 }
 
+static void push(FwEvent ev) { fw_backend_null_push_event(fw__ctx.backend, &ev); }
+static FwEvent key(int32_t k, int down) { FwEvent e = { .type = FW_EV_KEY, .a = k, .b = down }; return e; }
+
+static void test_teclado(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    push(key(FW_KEY_SPACE, 1));
+    CHECK(fw_frame());
+    CHECK(fw_is_key_down(FW_KEY_SPACE) && fw_was_key_pressed(FW_KEY_SPACE));
+    CHECK(fw_last_key_pressed() == FW_KEY_SPACE);
+    CHECK(fw_frame());                                   /* sigue apretada */
+    CHECK(fw_is_key_down(FW_KEY_SPACE) && !fw_was_key_pressed(FW_KEY_SPACE));
+    CHECK(fw_last_key_pressed() == FW_KEY_UNKNOWN);
+    push(key(FW_KEY_SPACE, 0));
+    CHECK(fw_frame());
+    CHECK(!fw_is_key_down(FW_KEY_SPACE) && fw_was_key_released(FW_KEY_SPACE));
+    CHECK(fw_frame());
+    CHECK(!fw_was_key_released(FW_KEY_SPACE));
+    /* apretar y soltar en el mismo frame: se detectan ambos */
+    push(key(FW_KEY_Z, 1)); push(key(FW_KEY_Z, 0));
+    CHECK(fw_frame());
+    CHECK(fw_was_key_pressed(FW_KEY_Z) && fw_was_key_released(FW_KEY_Z) && !fw_is_key_down(FW_KEY_Z));
+    CHECK(!fw_is_key_down(-1) && !fw_is_key_down(99999));   /* fuera de rango: falso */
+}
+
+static void test_ejes_virtuales(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    push(key(FW_KEY_RIGHT, 1)); push(key(FW_KEY_W, 1));
+    CHECK(fw_frame());
+    CHECK(fw_axis_x() == 1.0f && fw_axis_y() == -1.0f);
+    push(key(FW_KEY_A, 1));                               /* izquierda + derecha = 0 */
+    CHECK(fw_frame());
+    CHECK(fw_axis_x() == 0.0f);
+    push(key(FW_KEY_RIGHT, 0)); push(key(FW_KEY_A, 0)); push(key(FW_KEY_W, 0));
+    FwEvent add = { .type = FW_EV_PAD_ADDED, .a = 0 };
+    FwEvent ax  = { .type = FW_EV_PAD_AXIS, .a = 0, .b = FW_AXIS_LEFT_X, .fx = 0.6f };
+    FwEvent dz  = { .type = FW_EV_PAD_AXIS, .a = 0, .b = FW_AXIS_LEFT_Y, .fx = 0.1f };
+    push(add); push(ax); push(dz);
+    CHECK(fw_frame());
+    CHECK(fw_pad_is_connected(0) && !fw_pad_is_connected(1));
+    CHECK(near(fw_axis_x(), 0.5f));                       /* (0.6-0.2)/0.8 */
+    CHECK(fw_axis_y() == 0.0f);                           /* zona muerta */
+    FwEvent btn = { .type = FW_EV_PAD_BUTTON, .a = 0, .b = FW_PAD_A, .c = 1 };
+    push(btn);
+    CHECK(fw_frame());
+    CHECK(fw_is_pad_down(0, FW_PAD_A) && fw_was_pad_pressed(0, FW_PAD_A));
+    FwEvent rem = { .type = FW_EV_PAD_REMOVED, .a = 0 };
+    push(rem);
+    CHECK(fw_frame());
+    CHECK(!fw_pad_is_connected(0) && !fw_is_pad_down(0, FW_PAD_A) && fw_axis_x() == 0.0f);
+}
+
+static void test_mouse_y_texto(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    FwEvent mv1 = { .type = FW_EV_MOUSE_MOVE, .fx = 10, .fy = 20 };
+    FwEvent mv2 = { .type = FW_EV_MOUSE_MOVE, .fx = 15, .fy = 18 };
+    FwEvent bt  = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    FwEvent wh  = { .type = FW_EV_MOUSE_WHEEL, .fy = -1 };
+    FwEvent t1  = { .type = FW_EV_TEXT, .text = "ho" };
+    FwEvent t2  = { .type = FW_EV_TEXT, .text = "la" };
+    push(mv1); push(mv2); push(bt); push(wh); push(t1); push(t2);
+    CHECK(fw_frame());
+    CHECK(fw_mouse_x() == 15 && fw_mouse_y() == 18);
+    CHECK(fw_mouse_dx() == 15 && fw_mouse_dy() == 18);
+    CHECK(fw_is_mouse_down(FW_MOUSE_LEFT) && fw_was_mouse_pressed(FW_MOUSE_LEFT));
+    CHECK(fw_mouse_wheel() == -1);
+    CHECK(strcmp(fw_text_input_get(), "hola") == 0);
+    CHECK(fw_frame());
+    CHECK(fw_mouse_dx() == 0 && fw_mouse_wheel() == 0 && fw_text_input_get()[0] == '\0');
+    CHECK(fw_is_mouse_down(FW_MOUSE_LEFT) && !fw_was_mouse_pressed(FW_MOUSE_LEFT));
+}
+
 int main(void)
 {
     fw_set_log_level(FW_LOG_WARN + 10);         /* silencio: los errores son esperados */
@@ -190,6 +264,9 @@ int main(void)
     RUN(test_handles);
     RUN(test_colores);
     RUN(test_dibujo_y_camara);
+    RUN(test_teclado);
+    RUN(test_ejes_virtuales);
+    RUN(test_mouse_y_texto);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

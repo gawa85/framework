@@ -12,6 +12,7 @@ set(FW_SOURCES
     src/core/fw_time.c
     src/core/fw_window.c
     src/core/fw_graphics.c
+    src/core/fw_input.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

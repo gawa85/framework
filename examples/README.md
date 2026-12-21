@@ -8,6 +8,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 | 01 | [bucle_basico](01_bucle_basico) | `fw_init` / `fw_frame` / `fw_shutdown`, tiempo y FPS (sin ventana) |
 | 02 | [ventana_y_figuras](02_ventana_y_figuras) | Ventana SDL3, rectángulos, círculos, líneas, triángulos, píxeles, colores, texto debug |
 | 03 | [objeto_en_movimiento](03_objeto_en_movimiento) | Pelota que rebota: movimiento con `fw_delta`, resolución lógica 400x300 escalada |
+| 04 | [mover_con_teclado](04_mover_con_teclado) | Teclado (flechas/WASD, Shift, Espacio, Esc), mouse (click) y gamepad con `fw_axis_x/y` |
 
 ## Cómo correrlos
 

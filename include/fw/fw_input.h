@@ -91,8 +91,10 @@ FW_API FwBool  FW_CALL fw_was_key_pressed(int32_t key);
 FW_API FwBool  FW_CALL fw_was_key_released(int32_t key);
 FW_API int32_t FW_CALL fw_last_key_pressed(void);      /* FW_KEY_UNKNOWN si ninguna */
 
-/* Ejes virtuales: -1, 0 o +1 a partir de flechas/WASD + stick izquierdo.
- * Simplifica el 90% del movimiento: x += fw_axis_x() * velocidad * dt.  */
+/* Ejes virtuales -1..1: flechas/WASD (prioridad), si no d-pad o stick
+ * izquierdo de cualquier gamepad. Simplifica el 90% del movimiento:
+ *     x += fw_axis_x() * velocidad * fw_delta();
+ * Ojo: en diagonal ambos ejes valen 1 (normalizar si importa).          */
 FW_API float   FW_CALL fw_axis_x(void);
 FW_API float   FW_CALL fw_axis_y(void);
 

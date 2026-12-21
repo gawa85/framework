@@ -8,10 +8,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define MAX_PADS 4
+
 typedef struct SdlState {
-    SDL_Window   *window;
-    SDL_Renderer *renderer;
+    SDL_Window    *window;
+    SDL_Renderer  *renderer;
+    SDL_Gamepad   *pads[MAX_PADS];   /* slot fw (0..3) -> gamepad SDL */
 } SdlState;
+
+/* SDL usa ids de instancia que cambian al reconectar; fw expone slots 0..3. */
+static int pad_slot(void *self, SDL_JoystickID id);
 
 #define S ((SdlState *)self)
 
@@ -32,7 +38,7 @@ static void draw_color(void *self, FwColor c)
 /* ==== Plataforma ========================================================== */
 static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32_t flags)
 {
-    if (!SDL_Init(SDL_INIT_VIDEO)) { sdl_fail("SDL_Init"); return FW_FALSE; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { sdl_fail("SDL_Init"); return FW_FALSE; }
 
     SDL_WindowFlags wf = 0;
     if (flags & FW_INIT_RESIZABLE)  wf |= SDL_WINDOW_RESIZABLE;
@@ -52,6 +58,8 @@ static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32
 
 static void p_close(void *self)
 {
+    for (int i = 0; i < MAX_PADS; i++)
+        if (S->pads[i]) { SDL_CloseGamepad(S->pads[i]); S->pads[i] = NULL; }
     if (S->renderer) SDL_DestroyRenderer(S->renderer);
     if (S->window)   SDL_DestroyWindow(S->window);
     S->renderer = NULL;
@@ -84,6 +92,38 @@ static bool translate(void *self, SDL_Event *e, FwEvent *out)
         out->fx = e->button.x; out->fy = e->button.y; return true;
     case SDL_EVENT_MOUSE_WHEEL:
         out->type = FW_EV_MOUSE_WHEEL; out->fy = e->wheel.y; return true;
+    case SDL_EVENT_GAMEPAD_ADDED: {
+        int slot = -1;
+        for (int i = 0; i < MAX_PADS; i++) if (!S->pads[i]) { slot = i; break; }
+        if (slot < 0) return false;                       /* mas de 4: se ignora */
+        S->pads[slot] = SDL_OpenGamepad(e->gdevice.which);
+        if (!S->pads[slot]) return false;
+        out->type = FW_EV_PAD_ADDED; out->a = slot; return true;
+    }
+    case SDL_EVENT_GAMEPAD_REMOVED: {
+        int slot = pad_slot(self, e->gdevice.which);
+        if (slot < 0) return false;
+        SDL_CloseGamepad(S->pads[slot]);
+        S->pads[slot] = NULL;
+        out->type = FW_EV_PAD_REMOVED; out->a = slot; return true;
+    }
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+        int slot = pad_slot(self, e->gbutton.which);
+        if (slot < 0) return false;
+        /* SDL_GamepadButton 0..14 coincide con FW_PAD_A..FW_PAD_DPAD_RIGHT */
+        out->type = FW_EV_PAD_BUTTON; out->a = slot; out->b = e->gbutton.button; out->c = e->gbutton.down;
+        return true;
+    }
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+        int slot = pad_slot(self, e->gaxis.which);
+        if (slot < 0) return false;
+        /* SDL_GamepadAxis 0..5 coincide con FW_AXIS_*; valor -32768..32767 */
+        float v = e->gaxis.value / 32767.0f;
+        out->type = FW_EV_PAD_AXIS; out->a = slot; out->b = e->gaxis.axis;
+        out->fx = v < -1.0f ? -1.0f : v;
+        return true;
+    }
     case SDL_EVENT_TEXT_INPUT:
         out->type = FW_EV_TEXT;
         SDL_strlcpy(out->text, e->text.text, sizeof out->text);
@@ -112,7 +152,19 @@ static void p_get_size(void *self, int32_t *w, int32_t *h)
 static void p_fullscreen(void *self, FwBool on) { SDL_SetWindowFullscreen(S->window, on != 0); }
 static void p_cursor(void *self, FwBool on)     { (void)self; if (on) SDL_ShowCursor(); else SDL_HideCursor(); }
 static void p_text_input(void *self, FwBool on) { if (on) SDL_StartTextInput(S->window); else SDL_StopTextInput(S->window); }
-static void p_rumble(void *self, int32_t pad, float s, int32_t ms) { (void)self; (void)pad; (void)s; (void)ms; /* paso input */ }
+static int pad_slot(void *self, SDL_JoystickID id)
+{
+    for (int i = 0; i < MAX_PADS; i++)
+        if (S->pads[i] && SDL_GetGamepadID(S->pads[i]) == id) return i;
+    return -1;
+}
+
+static void p_rumble(void *self, int32_t pad, float s, int32_t ms)
+{
+    if (pad < 0 || pad >= MAX_PADS || !S->pads[pad]) return;
+    Uint16 v = (Uint16)(s * 65535.0f);
+    SDL_RumbleGamepad(S->pads[pad], v, v, ms > 0 ? (Uint32)ms : 0);
+}
 static uint64_t p_ticks_ns(void *self) { (void)self; return SDL_GetTicksNS(); }
 static void p_delay_ns(void *self, uint64_t ns) { (void)self; SDL_DelayPrecise(ns); }
 

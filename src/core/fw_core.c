@@ -11,10 +11,12 @@ FwContext fw__ctx;
  * leer eventos, asi el input del frame es lo mas fresco posible.     */
 extern const FwSubsystem fw__time_subsystem;
 extern const FwSubsystem fw__window_subsystem;
+extern const FwSubsystem fw__input_subsystem;
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
     &fw__window_subsystem,
+    &fw__input_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
 

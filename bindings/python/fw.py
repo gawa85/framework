@@ -304,6 +304,76 @@ def fw_clip_set(x, y, w, h): return _lib.fw_clip_set(x, y, w, h)
 _lib.fw_clip_reset.argtypes = []
 _lib.fw_clip_reset.restype = None
 def fw_clip_reset(): return _lib.fw_clip_reset()
+# fw_input.h
+_lib.fw_is_key_down.argtypes = [ctypes.c_int32]
+_lib.fw_is_key_down.restype = ctypes.c_int32
+def fw_is_key_down(key): return _lib.fw_is_key_down(key)
+_lib.fw_was_key_pressed.argtypes = [ctypes.c_int32]
+_lib.fw_was_key_pressed.restype = ctypes.c_int32
+def fw_was_key_pressed(key): return _lib.fw_was_key_pressed(key)
+_lib.fw_was_key_released.argtypes = [ctypes.c_int32]
+_lib.fw_was_key_released.restype = ctypes.c_int32
+def fw_was_key_released(key): return _lib.fw_was_key_released(key)
+_lib.fw_last_key_pressed.argtypes = []
+_lib.fw_last_key_pressed.restype = ctypes.c_int32
+def fw_last_key_pressed(): return _lib.fw_last_key_pressed()
+_lib.fw_axis_x.argtypes = []
+_lib.fw_axis_x.restype = ctypes.c_float
+def fw_axis_x(): return _lib.fw_axis_x()
+_lib.fw_axis_y.argtypes = []
+_lib.fw_axis_y.restype = ctypes.c_float
+def fw_axis_y(): return _lib.fw_axis_y()
+_lib.fw_text_input_start.argtypes = []
+_lib.fw_text_input_start.restype = None
+def fw_text_input_start(): return _lib.fw_text_input_start()
+_lib.fw_text_input_stop.argtypes = []
+_lib.fw_text_input_stop.restype = None
+def fw_text_input_stop(): return _lib.fw_text_input_stop()
+_lib.fw_text_input_get.argtypes = []
+_lib.fw_text_input_get.restype = ctypes.c_char_p
+def fw_text_input_get(): return (_lib.fw_text_input_get() or b'').decode('utf-8')
+_lib.fw_mouse_x.argtypes = []
+_lib.fw_mouse_x.restype = ctypes.c_float
+def fw_mouse_x(): return _lib.fw_mouse_x()
+_lib.fw_mouse_y.argtypes = []
+_lib.fw_mouse_y.restype = ctypes.c_float
+def fw_mouse_y(): return _lib.fw_mouse_y()
+_lib.fw_mouse_dx.argtypes = []
+_lib.fw_mouse_dx.restype = ctypes.c_float
+def fw_mouse_dx(): return _lib.fw_mouse_dx()
+_lib.fw_mouse_dy.argtypes = []
+_lib.fw_mouse_dy.restype = ctypes.c_float
+def fw_mouse_dy(): return _lib.fw_mouse_dy()
+_lib.fw_mouse_wheel.argtypes = []
+_lib.fw_mouse_wheel.restype = ctypes.c_float
+def fw_mouse_wheel(): return _lib.fw_mouse_wheel()
+_lib.fw_is_mouse_down.argtypes = [ctypes.c_int32]
+_lib.fw_is_mouse_down.restype = ctypes.c_int32
+def fw_is_mouse_down(button): return _lib.fw_is_mouse_down(button)
+_lib.fw_was_mouse_pressed.argtypes = [ctypes.c_int32]
+_lib.fw_was_mouse_pressed.restype = ctypes.c_int32
+def fw_was_mouse_pressed(button): return _lib.fw_was_mouse_pressed(button)
+_lib.fw_was_mouse_released.argtypes = [ctypes.c_int32]
+_lib.fw_was_mouse_released.restype = ctypes.c_int32
+def fw_was_mouse_released(button): return _lib.fw_was_mouse_released(button)
+_lib.fw_pad_is_connected.argtypes = [ctypes.c_int32]
+_lib.fw_pad_is_connected.restype = ctypes.c_int32
+def fw_pad_is_connected(pad): return _lib.fw_pad_is_connected(pad)
+_lib.fw_is_pad_down.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_is_pad_down.restype = ctypes.c_int32
+def fw_is_pad_down(pad, button): return _lib.fw_is_pad_down(pad, button)
+_lib.fw_was_pad_pressed.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_was_pad_pressed.restype = ctypes.c_int32
+def fw_was_pad_pressed(pad, button): return _lib.fw_was_pad_pressed(pad, button)
+_lib.fw_was_pad_released.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_was_pad_released.restype = ctypes.c_int32
+def fw_was_pad_released(pad, button): return _lib.fw_was_pad_released(pad, button)
+_lib.fw_pad_axis.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_pad_axis.restype = ctypes.c_float
+def fw_pad_axis(pad, axis): return _lib.fw_pad_axis(pad, axis)
+_lib.fw_pad_rumble.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_pad_rumble.restype = None
+def fw_pad_rumble(pad, strength, duration_ms): return _lib.fw_pad_rumble(pad, strength, duration_ms)
 # fw_text.h
 _lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
 _lib.fw_draw_debug_text.restype = None
