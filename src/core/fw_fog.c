@@ -15,13 +15,30 @@ typedef struct Fog {
     uint8_t *state;
     char     blockers[64];
     FwColor  hidden, seen;
+    int32_t *vis, nvis, capvis;       /* casillas que se hicieron visibles (para fw_fog_begin) */
+    bool     vis_all;                 /* la lista no alcanza: recorrer todo */
 } Fog;
+
+/* Visible + anotarla, asi fw_fog_begin no recorre todo el mapa */
+static void mark_visible(Fog *f, int32_t i)
+{
+    if (f->state[i] == FW_FOG_VISIBLE) return;
+    f->state[i] = FW_FOG_VISIBLE;
+    if (f->vis_all) return;
+    if (f->nvis == f->capvis) {
+        int32_t cap = f->capvis ? f->capvis * 2 : 256;
+        int32_t *n = realloc(f->vis, (size_t)cap * sizeof *n);
+        if (!n) { f->vis_all = true; return; }
+        f->vis = n; f->capvis = cap;
+    }
+    f->vis[f->nvis++] = i;
+}
 
 static FwPool g_pool;
 static int32_t *g_cells;      /* lista de casillas para dibujar en tandas */
 static int32_t  g_cells_cap;
 
-static void free_fog(void *item) { Fog *f = item; free(f->state); free(f); }
+static void free_fog(void *item) { Fog *f = item; free(f->state); free(f->vis); free(f); }
 static bool fog_init(void) { fw__pool_init(&g_pool); g_cells = NULL; g_cells_cap = 0; return true; }
 static void fog_shutdown(void) { fw__pool_clear(&g_pool, free_fog); free(g_cells); g_cells = NULL; g_cells_cap = 0; }
 static void fog_debug_text(char *out, size_t size) { snprintf(out, size, "nieblas: %u", (unsigned)fw__pool_live_count(&g_pool)); }
@@ -77,8 +94,27 @@ FW_API void FW_CALL fw_fog_begin(FwFog h)
 {
     Fog *f = get(h, NULL, "fw_fog_begin");
     if (!f) return;
-    for (int32_t i = 0; i < f->cols * f->rows; i++)
-        if (f->state[i] == FW_FOG_VISIBLE) f->state[i] = FW_FOG_SEEN;
+    if (f->vis_all) {
+        for (int32_t i = 0; i < f->cols * f->rows; i++)
+            if (f->state[i] == FW_FOG_VISIBLE) f->state[i] = FW_FOG_SEEN;
+    } else {
+        for (int32_t k = 0; k < f->nvis; k++)
+            if (f->state[f->vis[k]] == FW_FOG_VISIBLE) f->state[f->vis[k]] = FW_FOG_SEEN;
+    }
+    f->nvis = 0;
+    f->vis_all = false;
+}
+
+const uint8_t *fw__fog_states(FwFog h, int32_t cols, int32_t rows)
+{
+    Fog *f = fw__ctx.initialized ? fw__pool_get(&g_pool, h) : NULL;
+    return f && f->cols == cols && f->rows == rows ? f->state : NULL;
+}
+
+void fw__fog_mark_all(FwFog h)              /* despues de cambiar estados en bloque */
+{
+    Fog *f = fw__ctx.initialized ? fw__pool_get(&g_pool, h) : NULL;
+    if (f) f->vis_all = true;
 }
 
 static bool sight_clear(const Fog *f, const Grid *g, int32_t c0, int32_t r0, int32_t c1, int32_t r1)
@@ -104,13 +140,21 @@ FW_API void FW_CALL fw_fog_reveal(FwFog h, int32_t col, int32_t row, int32_t rad
             if (!fw__grid_inside(g, c, r)) continue;
             if (g->shape->radius_distance(col, row, c, r) > (float)radius + 0.5f) continue;
             if (f->state[r * f->cols + c] == FW_FOG_VISIBLE) continue;
-            if (sight_clear(f, g, col, row, c, r)) f->state[r * f->cols + c] = FW_FOG_VISIBLE;
+            if (sight_clear(f, g, col, row, c, r)) mark_visible(f, r * f->cols + c);
         }
     }
 }
 
-FW_API void FW_CALL fw_fog_reveal_all(FwFog h) { Fog *f = get(h, NULL, "fw_fog_reveal_all"); if (f) memset(f->state, FW_FOG_VISIBLE, (size_t)f->cols * (size_t)f->rows); }
-FW_API void FW_CALL fw_fog_reset(FwFog h)      { Fog *f = get(h, NULL, "fw_fog_reset");      if (f) memset(f->state, FW_FOG_HIDDEN, (size_t)f->cols * (size_t)f->rows); }
+FW_API void FW_CALL fw_fog_reveal_all(FwFog h)
+{
+    Fog *f = get(h, NULL, "fw_fog_reveal_all");
+    if (f) { memset(f->state, FW_FOG_VISIBLE, (size_t)f->cols * (size_t)f->rows); f->vis_all = true; }
+}
+FW_API void FW_CALL fw_fog_reset(FwFog h)
+{
+    Fog *f = get(h, NULL, "fw_fog_reset");
+    if (f) { memset(f->state, FW_FOG_HIDDEN, (size_t)f->cols * (size_t)f->rows); f->nvis = 0; f->vis_all = false; }
+}
 
 FW_API int32_t FW_CALL fw_fog_state(FwFog h, int32_t col, int32_t row)
 {
@@ -124,7 +168,55 @@ FW_API void FW_CALL fw_fog_set_state(FwFog h, int32_t col, int32_t row, int32_t 
     Fog *f = get(h, NULL, "fw_fog_set_state");
     if (!f || col < 0 || row < 0 || col >= f->cols || row >= f->rows) return;
     if (state < FW_FOG_HIDDEN || state > FW_FOG_VISIBLE) { fw__set_error("fw_fog_set_state: estado invalido (%d)", (int)state); return; }
-    f->state[row * f->cols + col] = (uint8_t)state;
+    if (state == FW_FOG_VISIBLE) mark_visible(f, row * f->cols + col);
+    else f->state[row * f->cols + col] = (uint8_t)state;
+}
+
+/* ==== Partidas ============================================================== */
+FW_API FwBool FW_CALL fw_fog_to_data(FwFog h, FwData data, const char *path)
+{
+    Fog *f = get(h, NULL, "fw_fog_to_data");
+    if (!f) return FW_FALSE;
+    if (!path || !*path) { fw__set_error("fw_fog_to_data: falta el camino"); return FW_FALSE; }
+    int32_t n = f->cols * f->rows, *v = malloc((size_t)n * sizeof *v);
+    if (!v) { fw__set_error("fw_fog_to_data: sin memoria"); return FW_FALSE; }
+    for (int32_t i = 0; i < n; i++) v[i] = f->state[i] == FW_FOG_VISIBLE ? FW_FOG_SEEN : f->state[i];   /* lo visible se recalcula */
+    char *text = fw__rle_encode(v, n);
+    free(v);
+    if (!text) { fw__set_error("fw_fog_to_data: sin memoria"); return FW_FALSE; }
+    char k[320];
+    fw_data_set_object(data, path);
+    bool ok = fw_data_type(data, path) == FW_DATA_OBJECT;
+    if (ok) {
+        snprintf(k, sizeof k, "%s.cols", path);   fw_data_set_number(data, k, f->cols);
+        snprintf(k, sizeof k, "%s.rows", path);   fw_data_set_number(data, k, f->rows);
+        snprintf(k, sizeof k, "%s.states", path); fw_data_set_text(data, k, text);
+    }
+    free(text);
+    return ok;
+}
+
+FW_API FwBool FW_CALL fw_fog_from_data(FwFog h, FwData data, const char *path)
+{
+    Fog *f = get(h, NULL, "fw_fog_from_data");
+    if (!f) return FW_FALSE;
+    if (!path || !*path) { fw__set_error("fw_fog_from_data: falta el camino"); return FW_FALSE; }
+    char k[320];
+    snprintf(k, sizeof k, "%s.cols", path); int32_t cols = (int32_t)fw_data_get_number(data, k, -1);
+    snprintf(k, sizeof k, "%s.rows", path); int32_t rows = (int32_t)fw_data_get_number(data, k, -1);
+    if (cols != f->cols || rows != f->rows) {
+        fw__set_error("fw_fog_from_data: la niebla guardada es de %dx%d y esta de %dx%d", (int)cols, (int)rows, (int)f->cols, (int)f->rows);
+        return FW_FALSE;
+    }
+    int32_t n = cols * rows, *v = malloc((size_t)n * sizeof *v);
+    if (!v) { fw__set_error("fw_fog_from_data: sin memoria"); return FW_FALSE; }
+    snprintf(k, sizeof k, "%s.states", path);
+    bool ok = fw__rle_decode(fw_data_get_text(data, k, ""), v, n) == n;
+    for (int32_t i = 0; ok && i < n; i++) ok = v[i] >= FW_FOG_HIDDEN && v[i] <= FW_FOG_VISIBLE;
+    if (ok) { for (int32_t i = 0; i < n; i++) f->state[i] = (uint8_t)v[i]; f->nvis = 0; f->vis_all = true; }
+    else fw__set_error("fw_fog_from_data: los estados de '%s' estan incompletos o rotos", path);
+    free(v);
+    return ok;
 }
 
 FW_API FwBool FW_CALL fw_fog_is_visible(FwFog h, int32_t col, int32_t row) { return fw_fog_state(h, col, row) == FW_FOG_VISIBLE; }

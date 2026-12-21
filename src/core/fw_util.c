@@ -17,6 +17,8 @@ static uint32_t next_u32(void)
 
 FW_API void FW_CALL fw_random_seed(uint32_t seed) { g_seed = seed ? seed : 0x9E3779B9u; }
 
+FW_API uint32_t FW_CALL fw_random_state(void) { return g_seed; }
+
 FW_API uint32_t FW_CALL fw_random_randomize(void)
 {
     uint64_t t = (uint64_t)time(NULL);

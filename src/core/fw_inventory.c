@@ -2,6 +2,7 @@
  * casillas y el objeto que esta en la mano. No sabe de mouse ni de dibujo
  * (eso es fw_inventory_ui.c). */
 #include "fw_inventory_internal.h"
+#include <stdio.h>
 #include "fw_handles.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -240,4 +241,42 @@ FW_API FwBool FW_CALL fw_inv_return_held(void)
     g_held.item = 0;
     g_held.from = FW_NONE;
     return FW_TRUE;
+}
+
+/* ==== Partidas: que hay y donde ============================================== */
+FW_API FwBool FW_CALL fw_inv_to_data(FwInventory inv, FwData data, const char *path)
+{
+    Inv *v = fw__inv_get(inv, "fw_inv_to_data");
+    if (!v) return FW_FALSE;
+    if (!path || !*path) { fw__set_error("fw_inv_to_data: falta el camino"); return FW_FALSE; }
+    fw_data_set_list(data, path);
+    if (fw_data_type(data, path) != FW_DATA_LIST) return FW_FALSE;
+    char k[320];
+    for (int32_t i = 0; i < v->n; i++) {
+        int32_t c = 0, r = 0;
+        fw__inv_find(v, v->list[i], &c, &r);
+        snprintf(k, sizeof k, "%s[%d].item", path, (int)i); fw_data_set_number(data, k, v->list[i]);
+        snprintf(k, sizeof k, "%s[%d].col", path, (int)i);  fw_data_set_number(data, k, c);
+        snprintf(k, sizeof k, "%s[%d].row", path, (int)i);  fw_data_set_number(data, k, r);
+    }
+    return FW_TRUE;
+}
+
+/* Vacia el inventario y pone lo guardado; falso si algo no entro */
+FW_API FwBool FW_CALL fw_inv_from_data(FwInventory inv, FwData data, const char *path)
+{
+    Inv *v = fw__inv_get(inv, "fw_inv_from_data");
+    if (!v) return FW_FALSE;
+    if (!path || !*path || fw_data_type(data, path) != FW_DATA_LIST) { fw__set_error("fw_inv_from_data: no hay una lista en '%s'", path ? path : ""); return FW_FALSE; }
+    fw_inv_clear(inv);
+    bool ok = true;
+    char k[320];
+    for (int32_t i = 0, n = fw_data_count(data, path); i < n; i++) {
+        snprintf(k, sizeof k, "%s[%d].item", path, (int)i); int32_t item = (int32_t)fw_data_get_number(data, k, 0);
+        snprintf(k, sizeof k, "%s[%d].col", path, (int)i);  int32_t c = (int32_t)fw_data_get_number(data, k, 0);
+        snprintf(k, sizeof k, "%s[%d].row", path, (int)i);  int32_t r = (int32_t)fw_data_get_number(data, k, 0);
+        if (!fw_inv_place(inv, item, c, r)) ok = false;
+    }
+    if (!ok) fw__set_error("fw_inv_from_data: algun objeto de '%s' no entro", path);
+    return ok;
 }

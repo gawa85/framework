@@ -1,0 +1,3 @@
+# Los scripts de shell se ejecutan en Linux (Docker, jugar.sh): siempre con LF,
+# aunque el checkout de Windows use autocrlf.
+*.sh text eol=lf

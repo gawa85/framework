@@ -713,6 +713,9 @@ def fw_random_seed(seed): return _lib.fw_random_seed(seed)
 _lib.fw_random_randomize.argtypes = []
 _lib.fw_random_randomize.restype = ctypes.c_uint32
 def fw_random_randomize(): return _lib.fw_random_randomize()
+_lib.fw_random_state.argtypes = []
+_lib.fw_random_state.restype = ctypes.c_uint32
+def fw_random_state(): return _lib.fw_random_state()
 _lib.fw_random_int.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_random_int.restype = ctypes.c_int32
 def fw_random_int(min, max): return _lib.fw_random_int(min, max)
@@ -896,6 +899,21 @@ def fw_grid_find_row(grid, chars): return _lib.fw_grid_find_row(grid, _s(chars))
 _lib.fw_grid_find_path.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_grid_find_path.restype = ctypes.c_int32
 def fw_grid_find_path(grid, from_col, from_row, to_col, to_row, walkable, diagonal): return _lib.fw_grid_find_path(grid, from_col, from_row, to_col, to_row, _s(walkable), diagonal)
+_lib.fw_grid_find_path_fast.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_find_path_fast.restype = ctypes.c_int32
+def fw_grid_find_path_fast(grid, from_col, from_row, to_col, to_row, walkable, diagonal): return _lib.fw_grid_find_path_fast(grid, from_col, from_row, to_col, to_row, _s(walkable), diagonal)
+_lib.fw_grid_prepare_paths.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_prepare_paths.restype = None
+def fw_grid_prepare_paths(grid, walkable, diagonal): return _lib.fw_grid_prepare_paths(grid, _s(walkable), diagonal)
+_lib.fw_grid_set_cluster_size.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_grid_set_cluster_size.restype = None
+def fw_grid_set_cluster_size(grid, cells): return _lib.fw_grid_set_cluster_size(grid, cells)
+_lib.fw_grid_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_to_data.restype = ctypes.c_int32
+def fw_grid_to_data(grid, data, path): return _lib.fw_grid_to_data(grid, data, _s(path))
+_lib.fw_grid_from_data.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_from_data.restype = ctypes.c_uint32
+def fw_grid_from_data(data, path): return _lib.fw_grid_from_data(data, _s(path))
 _lib.fw_path_col.argtypes = [ctypes.c_int32]
 _lib.fw_path_col.restype = ctypes.c_int32
 def fw_path_col(step): return _lib.fw_path_col(step)
@@ -1639,6 +1657,12 @@ def fw_entity_nearest(x, y, tag, max_distance): return _lib.fw_entity_nearest(x,
 _lib.fw_entity_set_cell_size.argtypes = [ctypes.c_float]
 _lib.fw_entity_set_cell_size.restype = None
 def fw_entity_set_cell_size(pixels): return _lib.fw_entity_set_cell_size(pixels)
+_lib.fw_entity_to_data.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_entity_to_data.restype = ctypes.c_int32
+def fw_entity_to_data(data, path, tag): return _lib.fw_entity_to_data(data, _s(path), _s(tag))
+_lib.fw_entity_from_data.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_entity_from_data.restype = ctypes.c_int32
+def fw_entity_from_data(data, path): return _lib.fw_entity_from_data(data, _s(path))
 # fw_data.h
 _lib.fw_data_create.argtypes = []
 _lib.fw_data_create.restype = ctypes.c_uint32
@@ -1747,6 +1771,12 @@ def fw_fog_is_visible_at(fog, x, y): return _lib.fw_fog_is_visible_at(fog, x, y)
 _lib.fw_fog_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_fog_count.restype = ctypes.c_int32
 def fw_fog_count(fog, state): return _lib.fw_fog_count(fog, state)
+_lib.fw_fog_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_fog_to_data.restype = ctypes.c_int32
+def fw_fog_to_data(fog, data, path): return _lib.fw_fog_to_data(fog, data, _s(path))
+_lib.fw_fog_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_fog_from_data.restype = ctypes.c_int32
+def fw_fog_from_data(fog, data, path): return _lib.fw_fog_from_data(fog, data, _s(path))
 _lib.fw_fog_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_fog_set_colors.restype = None
 def fw_fog_set_colors(fog, hidden, seen): return _lib.fw_fog_set_colors(fog, hidden, seen)
@@ -1942,6 +1972,12 @@ def fw_inv_count(inv): return _lib.fw_inv_count(inv)
 _lib.fw_inv_item.argtypes = [ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_inv_item.restype = ctypes.c_int32
 def fw_inv_item(inv, index): return _lib.fw_inv_item(inv, index)
+_lib.fw_inv_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_inv_to_data.restype = ctypes.c_int32
+def fw_inv_to_data(inv, data, path): return _lib.fw_inv_to_data(inv, data, _s(path))
+_lib.fw_inv_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_inv_from_data.restype = ctypes.c_int32
+def fw_inv_from_data(inv, data, path): return _lib.fw_inv_from_data(inv, data, _s(path))
 _lib.fw_inv_item_col.argtypes = [ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_inv_item_col.restype = ctypes.c_int32
 def fw_inv_item_col(inv, item): return _lib.fw_inv_item_col(inv, item)
@@ -2091,3 +2127,16 @@ def fw_script_poll(): return _lib.fw_script_poll()
 _lib.fw_script_message.argtypes = []
 _lib.fw_script_message.restype = ctypes.c_char_p
 def fw_script_message(): return (_lib.fw_script_message() or b'').decode('utf-8')
+# fw_profile.h
+_lib.fw_profile_begin.argtypes = [ctypes.c_char_p]
+_lib.fw_profile_begin.restype = None
+def fw_profile_begin(name): return _lib.fw_profile_begin(_s(name))
+_lib.fw_profile_end.argtypes = []
+_lib.fw_profile_end.restype = None
+def fw_profile_end(): return _lib.fw_profile_end()
+_lib.fw_profile_ms.argtypes = [ctypes.c_char_p]
+_lib.fw_profile_ms.restype = ctypes.c_float
+def fw_profile_ms(name): return _lib.fw_profile_ms(_s(name))
+_lib.fw_profile_max_ms.argtypes = [ctypes.c_char_p]
+_lib.fw_profile_max_ms.restype = ctypes.c_float
+def fw_profile_max_ms(name): return _lib.fw_profile_max_ms(_s(name))

@@ -434,3 +434,70 @@ FW_API void FW_CALL fw_entity_set_cell_size(float px)
     FW_CHECK_INIT_VOID();
     if (px >= 4) { g_cell = px; g_dirty = true; }
 }
+
+/* ---- Partidas ---------------------------------------------------------------------- *
+ * Se guarda lo que es de la entidad: nombre, lugar, tamano, etiquetas y valores.
+ * Cuerpo, animacion y emisor NO (son recursos del juego): al cargar, el juego
+ * los vuelve a poner segun las etiquetas (fw_entity_next(0, "enemigo")...). */
+FW_API int32_t FW_CALL fw_entity_to_data(FwData data, const char *path, const char *tag)
+{
+    FW_CHECK_INIT(0);
+    if (!path || !*path) { fw__set_error("fw_entity_to_data: falta el camino"); return 0; }
+    fw_data_set_list(data, path);
+    if (fw_data_type(data, path) != FW_DATA_LIST) return 0;
+    uint64_t m = 0;
+    if (tag && *tag && !tag_mask(tag, &m)) return 0;                   /* etiqueta que nadie tiene */
+    char k[400];
+    int32_t n = 0;
+    for (uint32_t h = fw__pool_next(&g_pool, 0); h; h = fw__pool_next(&g_pool, h)) {
+        Entity *e = peek(h);
+        if (!e || !matches(e, m)) continue;
+        sync(e);
+        #define K(fmt, ...) (snprintf(k, sizeof k, "%s[%d]" fmt, path, (int)n, __VA_ARGS__), k)
+        fw_data_set_text(data, K(".name%s", ""), e->name);
+        fw_data_set_number(data, K(".x%s", ""), e->x);
+        fw_data_set_number(data, K(".y%s", ""), e->y);
+        fw_data_set_number(data, K(".w%s", ""), e->w);
+        fw_data_set_number(data, K(".h%s", ""), e->h);
+        fw_data_set_list(data, K(".tags%s", ""));
+        for (int32_t t = 0; t < g_ntags; t++)
+            if (e->tags & (1ull << t)) fw_data_set_text(data, K(".tags[]%s", ""), g_tags[t]);
+        fw_data_set_object(data, K(".values%s", ""));
+        for (int32_t p = 0; p < e->nprops; p++)
+            fw_data_set_number(data, K(".values.%s", g_keys[e->props[p].key]), e->props[p].value);
+        #undef K
+        n++;
+    }
+    return n;
+}
+
+FW_API int32_t FW_CALL fw_entity_from_data(FwData data, const char *path)
+{
+    FW_CHECK_INIT(0);
+    if (!path || !*path || fw_data_type(data, path) != FW_DATA_LIST) {
+        fw__set_error("fw_entity_from_data: no hay una lista en '%s'", path ? path : "");
+        return 0;
+    }
+    char k[400], vk[800];
+    int32_t made = 0;
+    for (int32_t i = 0, n = fw_data_count(data, path); i < n; i++) {
+        #define K(fmt, ...) (snprintf(k, sizeof k, "%s[%d]" fmt, path, (int)i, __VA_ARGS__), k)
+        FwEntity en = fw_entity_create((float)fw_data_get_number(data, K(".x%s", ""), 0), (float)fw_data_get_number(data, K(".y%s", ""), 0),
+                                       (float)fw_data_get_number(data, K(".w%s", ""), 0), (float)fw_data_get_number(data, K(".h%s", ""), 0));
+        if (!en) break;
+        made++;
+        const char *name = fw_data_get_text(data, K(".name%s", ""), "");
+        if (name[0]) fw_entity_set_name(en, name);
+        for (int32_t t = 0, nt = fw_data_count(data, K(".tags%s", "")); t < nt; t++)
+            fw_entity_add_tag(en, fw_data_get_text(data, K(".tags[%d]", (int)t), ""));
+        K(".values%s", "");
+        for (int32_t v = 0, nv = fw_data_count(data, k); v < nv; v++) {
+            const char *key = fw_data_key(data, k, v);
+            snprintf(vk, sizeof vk, "%s.%s", k, key);
+            fw_entity_set(en, key, (float)fw_data_get_number(data, vk, 0));
+            K(".values%s", "");                                       /* (fw_data_key puede reusar su texto) */
+        }
+        #undef K
+    }
+    return made;
+}

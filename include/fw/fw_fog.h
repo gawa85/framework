@@ -42,6 +42,11 @@ FW_API FwBool  FW_CALL fw_fog_is_visible(FwFog fog, int32_t col, int32_t row);
 FW_API FwBool  FW_CALL fw_fog_is_visible_at(FwFog fog, float x, float y);   /* punto del mundo */
 FW_API int32_t FW_CALL fw_fog_count(FwFog fog, int32_t state);
 
+/* Partidas: lo descubierto (lo visible se guarda como "ya visto": se vuelve
+ * a calcular con fw_fog_reveal). from_data carga en una niebla del mismo tamano. */
+FW_API FwBool FW_CALL fw_fog_to_data(FwFog fog, FwData data, const char *path);
+FW_API FwBool FW_CALL fw_fog_from_data(FwFog fog, FwData data, const char *path);
+
 FW_API void FW_CALL fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen);
 FW_API void FW_CALL fw_fog_draw(FwFog fog);
 

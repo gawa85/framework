@@ -40,5 +40,6 @@
 #include "fw_inventory.h"
 #include "fw_net.h"
 #include "fw_script.h"
+#include "fw_profile.h"
 
 #endif /* FW_H */

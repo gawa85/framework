@@ -41,6 +41,7 @@ FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, co
     qsort(rk, (size_t)n, sizeof *rk, by_value);
     for (int32_t k = 0; k < n; k++)
         g->cells[rk[k].i] = (unsigned char)chars[(size_t)k * nchars / (size_t)n];
+    fw__grid_touch(g);
     free(rk);
 }
 
@@ -74,5 +75,6 @@ FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const c
         memcpy(a, b, (size_t)n);
     }
     for (int32_t i = 0; i < n; i++) g->cells[i] = a[i] ? W : F;
+    fw__grid_touch(g);
     free(a); free(b);
 }

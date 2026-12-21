@@ -57,6 +57,28 @@ FW_API int32_t FW_CALL fw_grid_find_row(FwGrid grid, const char *chars);
 FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t from_row,
                                          int32_t to_col, int32_t to_row,
                                          const char *walkable, FwBool diagonal);
+/* Lo mismo, para mapas GRANDES (de 200x200 para arriba): A* jerarquico.
+ * Divide el mapa en bloques y precalcula como cruzarlos; despues cada
+ * busqueda cuesta una fraccion (en 1024x1024: 1-2 ms en vez de 12-40 ms;
+ * sin camino, 5 ms en vez de 150). El camino es casi el mas barato (en
+ * promedio 5-10 % mas largo; de cerca es exacto). Cada bloque se arma la
+ * primera vez que se pasa por el: para no tener ese tiron en el juego, llamar
+ * fw_grid_prepare_paths al cargar el mapa. Despues de cambiarlo (fw_grid_set,
+ * fw_grid_fill_area...) solo se rehacen los bloques tocados. Usar siempre el
+ * mismo walkable y diagonal por mapa: si cambian, se arma todo de nuevo.    */
+FW_API int32_t FW_CALL fw_grid_find_path_fast(FwGrid grid, int32_t from_col, int32_t from_row,
+                                              int32_t to_col, int32_t to_row,
+                                              const char *walkable, FwBool diagonal);
+FW_API void    FW_CALL fw_grid_prepare_paths(FwGrid grid, const char *walkable, FwBool diagonal);
+FW_API void    FW_CALL fw_grid_set_cluster_size(FwGrid grid, int32_t cells);   /* 4..64, 16 por defecto */
+
+/* Partidas (ver fw_data.h): el mapa entero (casillas, costos, forma, tamano y
+ * origen) adentro de data, en 'path'. Las casillas van comprimidas: un mapa de
+ * 1024x1024 con manchas ocupa decenas de KB. Los colores no se guardan (son
+ * del dibujo: el juego los pone al crear el mapa).
+ *   fw_grid_to_data(mapa, partida, "mapa");  ...  mapa = fw_grid_from_data(partida, "mapa"); */
+FW_API FwBool FW_CALL fw_grid_to_data(FwGrid grid, FwData data, const char *path);
+FW_API FwGrid FW_CALL fw_grid_from_data(FwData data, const char *path);   /* mapa nuevo; 0 si falla */
 FW_API int32_t FW_CALL fw_path_col(int32_t step);   /* step 0 = primer paso */
 FW_API int32_t FW_CALL fw_path_row(int32_t step);
 

@@ -275,6 +275,8 @@ static int l_fw_random_seed(lua_State *L)
 { fw_random_seed((uint32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_random_randomize(lua_State *L)
 { uint32_t r = fw_random_randomize(); lua_pushinteger(L, r); return 1; }
+static int l_fw_random_state(lua_State *L)
+{ uint32_t r = fw_random_state(); lua_pushinteger(L, r); return 1; }
 static int l_fw_random_int(lua_State *L)
 { int32_t r = fw_random_int((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_random_float(lua_State *L)
@@ -395,6 +397,16 @@ static int l_fw_grid_find_row(lua_State *L)
 { int32_t r = fw_grid_find_row((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_grid_find_path(lua_State *L)
 { int32_t r = fw_grid_find_path((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), luaL_optstring(L, 6, NULL), arg_bool(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_grid_find_path_fast(lua_State *L)
+{ int32_t r = fw_grid_find_path_fast((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), luaL_optstring(L, 6, NULL), arg_bool(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_grid_prepare_paths(lua_State *L)
+{ fw_grid_prepare_paths((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), arg_bool(L, 3)); return 0; }
+static int l_fw_grid_set_cluster_size(lua_State *L)
+{ fw_grid_set_cluster_size((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_grid_to_data(lua_State *L)
+{ FwBool r = fw_grid_to_data((FwGrid)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_grid_from_data(lua_State *L)
+{ FwGrid r = fw_grid_from_data((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_path_col(lua_State *L)
 { int32_t r = fw_path_col((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_path_row(lua_State *L)
@@ -883,6 +895,10 @@ static int l_fw_entity_nearest(lua_State *L)
 { FwEntity r = fw_entity_nearest((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
 static int l_fw_entity_set_cell_size(lua_State *L)
 { fw_entity_set_cell_size((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_entity_to_data(lua_State *L)
+{ int32_t r = fw_entity_to_data((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_entity_from_data(lua_State *L)
+{ int32_t r = fw_entity_from_data((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_data_create(lua_State *L)
 { FwData r = fw_data_create(); lua_pushinteger(L, r); return 1; }
 static int l_fw_data_load(lua_State *L)
@@ -953,6 +969,10 @@ static int l_fw_fog_is_visible_at(lua_State *L)
 { FwBool r = fw_fog_is_visible_at((FwFog)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_fog_count(lua_State *L)
 { int32_t r = fw_fog_count((FwFog)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fog_to_data(lua_State *L)
+{ FwBool r = fw_fog_to_data((FwFog)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fog_from_data(lua_State *L)
+{ FwBool r = fw_fog_from_data((FwFog)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_fog_set_colors(lua_State *L)
 { fw_fog_set_colors((FwFog)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_fog_draw(lua_State *L)
@@ -1079,6 +1099,10 @@ static int l_fw_inv_count(lua_State *L)
 { int32_t r = fw_inv_count((FwInventory)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_inv_item(lua_State *L)
 { int32_t r = fw_inv_item((FwInventory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_inv_to_data(lua_State *L)
+{ FwBool r = fw_inv_to_data((FwInventory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_inv_from_data(lua_State *L)
+{ FwBool r = fw_inv_from_data((FwInventory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_inv_item_col(lua_State *L)
 { int32_t r = fw_inv_item_col((FwInventory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_inv_item_row(lua_State *L)
@@ -1141,6 +1165,14 @@ static int l_fw_net_peer_count(lua_State *L)
 { int32_t r = fw_net_peer_count(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_peer(lua_State *L)
 { int32_t r = fw_net_peer((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_profile_begin(lua_State *L)
+{ fw_profile_begin(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_profile_end(lua_State *L)
+{ (void)L; fw_profile_end(); return 0; }
+static int l_fw_profile_ms(lua_State *L)
+{ float r = fw_profile_ms(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_profile_max_ms(lua_State *L)
+{ float r = fw_profile_max_ms(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
 
 static const luaL_Reg k_funcs[] = {
     { "fw_is_initialized", l_fw_is_initialized },
@@ -1275,6 +1307,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_fixed_tick", l_fw_fixed_tick },
     { "fw_random_seed", l_fw_random_seed },
     { "fw_random_randomize", l_fw_random_randomize },
+    { "fw_random_state", l_fw_random_state },
     { "fw_random_int", l_fw_random_int },
     { "fw_random_float", l_fw_random_float },
     { "fw_noise_seed", l_fw_noise_seed },
@@ -1335,6 +1368,11 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_find_col", l_fw_grid_find_col },
     { "fw_grid_find_row", l_fw_grid_find_row },
     { "fw_grid_find_path", l_fw_grid_find_path },
+    { "fw_grid_find_path_fast", l_fw_grid_find_path_fast },
+    { "fw_grid_prepare_paths", l_fw_grid_prepare_paths },
+    { "fw_grid_set_cluster_size", l_fw_grid_set_cluster_size },
+    { "fw_grid_to_data", l_fw_grid_to_data },
+    { "fw_grid_from_data", l_fw_grid_from_data },
     { "fw_path_col", l_fw_path_col },
     { "fw_path_row", l_fw_path_row },
     { "fw_grid_set_shape", l_fw_grid_set_shape },
@@ -1579,6 +1617,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_entity_query_result", l_fw_entity_query_result },
     { "fw_entity_nearest", l_fw_entity_nearest },
     { "fw_entity_set_cell_size", l_fw_entity_set_cell_size },
+    { "fw_entity_to_data", l_fw_entity_to_data },
+    { "fw_entity_from_data", l_fw_entity_from_data },
     { "fw_data_create", l_fw_data_create },
     { "fw_data_load", l_fw_data_load },
     { "fw_data_parse", l_fw_data_parse },
@@ -1614,6 +1654,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_fog_is_visible", l_fw_fog_is_visible },
     { "fw_fog_is_visible_at", l_fw_fog_is_visible_at },
     { "fw_fog_count", l_fw_fog_count },
+    { "fw_fog_to_data", l_fw_fog_to_data },
+    { "fw_fog_from_data", l_fw_fog_from_data },
     { "fw_fog_set_colors", l_fw_fog_set_colors },
     { "fw_fog_draw", l_fw_fog_draw },
     { "fw_minimap_draw", l_fw_minimap_draw },
@@ -1677,6 +1719,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_inv_item_at", l_fw_inv_item_at },
     { "fw_inv_count", l_fw_inv_count },
     { "fw_inv_item", l_fw_inv_item },
+    { "fw_inv_to_data", l_fw_inv_to_data },
+    { "fw_inv_from_data", l_fw_inv_from_data },
     { "fw_inv_item_col", l_fw_inv_item_col },
     { "fw_inv_item_row", l_fw_inv_item_row },
     { "fw_inv_item_x", l_fw_inv_item_x },
@@ -1708,6 +1752,10 @@ static const luaL_Reg k_funcs[] = {
     { "fw_net_kick", l_fw_net_kick },
     { "fw_net_peer_count", l_fw_net_peer_count },
     { "fw_net_peer", l_fw_net_peer },
+    { "fw_profile_begin", l_fw_profile_begin },
+    { "fw_profile_end", l_fw_profile_end },
+    { "fw_profile_ms", l_fw_profile_ms },
+    { "fw_profile_max_ms", l_fw_profile_max_ms },
     { NULL, NULL },
 };
 

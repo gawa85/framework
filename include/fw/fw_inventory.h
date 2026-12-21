@@ -50,6 +50,10 @@ FW_API FwBool      FW_CALL fw_inv_contains(FwInventory inv, int32_t item);
 FW_API int32_t     FW_CALL fw_inv_item_at(FwInventory inv, int32_t col, int32_t row);  /* 0 = vacia */
 FW_API int32_t     FW_CALL fw_inv_count(FwInventory inv);
 FW_API int32_t     FW_CALL fw_inv_item(FwInventory inv, int32_t index);
+/* Partidas: los objetos y donde estan (lista en 'path'). from_data vacia el
+ * inventario y los vuelve a poner; falso si alguno no entro. */
+FW_API FwBool      FW_CALL fw_inv_to_data(FwInventory inv, FwData data, const char *path);
+FW_API FwBool      FW_CALL fw_inv_from_data(FwInventory inv, FwData data, const char *path);
 FW_API int32_t     FW_CALL fw_inv_item_col(FwInventory inv, int32_t item);
 FW_API int32_t     FW_CALL fw_inv_item_row(FwInventory inv, int32_t item);
 /* Rectangulo en pantalla donde dibujar el icono. */

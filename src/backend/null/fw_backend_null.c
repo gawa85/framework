@@ -116,11 +116,14 @@ static FwBool p_set_icon(void *self, const void *img, int32_t size) { (void)self
 static FwBool p_save_file(void *self, const char *path, const void *data, size_t size)
 {
     (void)self;
-    FILE *f = fopen(path, "wb");
+    char tmp[1024];                                   /* .tmp + renombrar, como el de SDL */
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { fw__set_error("Ruta muy larga: '%s'", path); return FW_FALSE; }
+    FILE *f = fopen(tmp, "wb");
     if (!f) { fw__set_error("No se pudo escribir '%s'", path); return FW_FALSE; }
     bool ok = fwrite(data, 1, size, f) == size;
     ok = (fclose(f) == 0) && ok;
-    if (!ok) fw__set_error("No se pudo escribir '%s'", path);
+    if (ok) { remove(path); ok = rename(tmp, path) == 0; }    /* (en Windows rename no pisa) */
+    if (!ok) { remove(tmp); fw__set_error("No se pudo escribir '%s'", path); }
     return ok;
 }
 

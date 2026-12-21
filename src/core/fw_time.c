@@ -29,7 +29,7 @@ static void run_fixed_hooks(void)
 {
     int n;
     const FwSubsystem *const *subs = fw__subsystems(&n);
-    for (int i = 0; i < n; i++) if (subs[i]->fixed_step) subs[i]->fixed_step(F.step);
+    for (int i = 0; i < n; i++) if (subs[i]->fixed_step) { fw__prof_push(i); subs[i]->fixed_step(F.step); fw__prof_pop(); }
 }
 
 /* Abre el proximo paso si hay tiempo acumulado */
