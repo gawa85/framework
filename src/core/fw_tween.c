@@ -2,6 +2,7 @@
 #include "fw_internal.h"
 #include "fw_handles.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #define PI_F 3.14159265358979f
@@ -62,6 +63,7 @@ static void advance(void *item, void *ud)
     else if (span > 0) tw->elapsed = fmodf(tw->elapsed, span);
 }
 
+static void tw_debug_text(char *out, size_t size) { snprintf(out, size, "tweens: %u", (unsigned)fw__pool_live_count(&g_pool)); }
 static bool tw_init(void) { fw__pool_init(&g_pool); return true; }
 static void tw_shutdown(void) { fw__pool_clear(&g_pool, free); }
 static void tw_begin_frame(void) { fw__pool_each(&g_pool, advance, NULL); }
@@ -71,6 +73,7 @@ const FwSubsystem fw__tween_subsystem = {
     .init = tw_init,
     .shutdown = tw_shutdown,
     .begin_frame = tw_begin_frame,
+    .debug_text = tw_debug_text,
 };
 
 static Tween *get(FwTween h, const char *fn)

@@ -60,6 +60,9 @@ static void clamp_to_bounds(void)
     C.y = C.bh <= 2 * hh ? C.by + C.bh * 0.5f : fw_clamp(C.y, C.by + hh, C.by + C.bh - hh);
 }
 
+bool fw__cam_resume(void) { bool was = C.on; if (C.valid) C.on = true; return was; }
+void fw__cam_set_active(bool on) { C.on = on && C.valid; }
+
 FW_API void FW_CALL fw_camera_set_bounds(float x, float y, float w, float h)
 {
     C.bx = x; C.by = y; C.bw = w; C.bh = h;

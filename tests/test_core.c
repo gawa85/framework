@@ -641,6 +641,136 @@ static void test_tilemap_iso(void)
     fw_camera_reset();
 }
 
+static void test_action(void)
+{
+    CHECK(fw_init("A", 320, 200, FW_INIT_HEADLESS));
+    CHECK(!fw_action_down("saltar") && fw_action_binding_count("saltar") == 0);  /* sin asignar: nunca */
+    fw_action_bind_key("saltar", FW_KEY_SPACE);
+    fw_action_bind_key("saltar", FW_KEY_UP);
+    fw_action_bind_key("saltar", FW_KEY_UP);              /* repetida: no se duplica */
+    fw_action_bind_pad("saltar", FW_PAD_A);
+    fw_action_bind_key("izq", FW_KEY_LEFT);
+    fw_action_bind_axis("der", FW_AXIS_LEFT_X, +1);
+    fw_action_bind_mouse("tiro", FW_MOUSE_LEFT);
+    CHECK(fw_action_binding_count("saltar") == 3);
+    push(key(FW_KEY_UP, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_down("saltar") && fw_action_pressed("saltar") && !fw_action_released("saltar"));
+    CHECK(fw_frame());
+    CHECK(fw_action_down("saltar") && !fw_action_pressed("saltar"));   /* sigue apretada */
+    push(key(FW_KEY_UP, 0));
+    CHECK(fw_frame());
+    CHECK(!fw_action_down("saltar") && fw_action_released("saltar"));
+    /* joystick: boton y stick analogico */
+    FwEvent add = { .type = FW_EV_PAD_ADDED, .a = 1 };
+    FwEvent btn = { .type = FW_EV_PAD_BUTTON, .a = 1, .b = FW_PAD_A, .c = 1 };
+    FwEvent ax  = { .type = FW_EV_PAD_AXIS, .a = 1, .b = FW_AXIS_LEFT_X, .fx = 0.8f };
+    push(add); push(btn); push(ax); push(key(FW_KEY_LEFT, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("saltar"));
+    CHECK(fw_action_value("der") > 0.5f && fw_action_down("der"));
+    CHECK(fw_action_axis("izq", "der") < 0.0f + fw_action_value("der") && fw_action_axis("izq", "der") > -0.3f);
+    FwEvent bt = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    push(bt);
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("tiro"));
+    /* reasignar: limpiar y asignar otra tecla */
+    fw_action_clear("saltar");
+    CHECK(fw_action_binding_count("saltar") == 0 && !fw_action_down("saltar"));
+    fw_action_bind_key("saltar", FW_KEY_W);
+    push(key(FW_KEY_W, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("saltar"));
+}
+
+static void test_anim(void)
+{
+    CHECK(fw_init("AN", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTexture hoja = fw_texture_create(64, 24);
+    FwAnimator a = fw_anim_create(hoja, 16, 24);
+    fw_anim_add(a, "caminar", 0, 4, 100, FW_TRUE);         /* 100 fps: cambia rapido */
+    fw_anim_add_frames(a, "saludo", "3, 1,2", 100, FW_FALSE);
+    CHECK(fw_anim_frame(a) == 0 && strcmp(fw_anim_current(a), "") == 0);
+    fw_anim_play(a, "saludo");
+    CHECK(strcmp(fw_anim_current(a), "saludo") == 0 && fw_anim_frame(a) == 3 && !fw_anim_finished(a));
+    for (int i = 0; i < 40; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_anim_finished(a) && fw_anim_frame(a) == 2);   /* sin loop: queda en el ultimo */
+    fw_anim_play(a, "caminar");
+    int vistos = 0, prev = -1;
+    for (int i = 0; i < 60; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        int f = fw_anim_frame(a);
+        CHECK(f >= 0 && f <= 3);
+        if (f != prev) vistos++;
+        prev = f;
+    }
+    CHECK(vistos > 4 && !fw_anim_finished(a));            /* loop: da vueltas */
+    fw_anim_set_speed(a, 0);
+    int quieto = fw_anim_frame(a);
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(3); CHECK(fw_frame()); }
+    CHECK(fw_anim_frame(a) == quieto);
+    FwNullStats *st = (FwNullStats *)stats();
+    int antes = st->draw_calls;
+    fw_anim_draw(a, 10, 10, FW_FLIP_NONE);
+    CHECK(st->draw_calls == antes + 1);
+    fw_anim_play(a, "no_existe");
+    CHECK(fw_last_error()[0] && strcmp(fw_anim_current(a), "caminar") == 0);
+}
+
+static void test_jump_and_debug(void)
+{
+    CHECK(fw_init("J", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTilemap m = fw_tilemap_load("datos/tiled/m.tmx");    /* piso en y = 64, de x 0 a 96 */
+    FwBody b = fw_body_create(30, 52, 10, 12);
+    fw_body_set_gravity(b, 900, 400);
+    fw_body_set_tilemap(b, m, 0, -1);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_floor(b));
+    /* sin ayudas: pedir salto en el aire no hace nada */
+    fw_body_set_position(b, 30, 10);
+    fw_body_set_velocity(b, 0, 0);
+    fw_sleep_ms(5); CHECK(fw_frame());
+    fw_body_jump(b, 300);
+    fw_sleep_ms(5); CHECK(fw_frame());
+    CHECK(!fw_body_jumped(b) && fw_body_vy(b) >= 0);
+    /* buffer: pedido en el aire, se ejecuta al tocar el piso */
+    fw_body_set_jump_assist(b, 0.1f, 0.5f);
+    for (int i = 0; i < 200 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw_body_set_position(b, 30, 40);                       /* justo arriba del piso */
+    fw_body_set_velocity(b, 0, 50);
+    fw_body_jump(b, 300);
+    int salto = 0;
+    for (int i = 0; i < 100 && !salto; i++) { fw_sleep_ms(2); CHECK(fw_frame()); salto = fw_body_jumped(b); }
+    CHECK(salto && fw_body_vy(b) < -200);
+    /* corte: soltar mientras sube reduce la velocidad */
+    float vy = fw_body_vy(b);
+    fw_body_cut_jump(b, 0.5f);
+    CHECK(near(fw_body_vy(b), vy * 0.5f));
+    /* depuracion: prendida dibuja cajas y panel; F1 la apaga */
+    for (int i = 0; i < 200 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(!fw_debug_is_enabled());
+    CHECK(fw_frame());
+    int sin = st->draw_calls;
+    CHECK(fw_frame());
+    sin = st->draw_calls - sin;
+    fw_debug_set_enabled(FW_TRUE);
+    CHECK(fw_frame());
+    int con = st->draw_calls;
+    CHECK(fw_frame());
+    con = st->draw_calls - con;
+    CHECK(con > sin + 5);
+    push(key(FW_KEY_F1, 1));
+    CHECK(fw_frame());
+    CHECK(!fw_debug_is_enabled());
+    fw_debug_set_key(0);
+    push(key(FW_KEY_F1, 0)); push(key(FW_KEY_F1, 1));
+    CHECK(fw_frame());
+    CHECK(!fw_debug_is_enabled());                         /* sin tecla */
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -713,6 +843,9 @@ int main(void)
     RUN(test_tween);
     RUN(test_tilemap_physics);
     RUN(test_tilemap_iso);
+    RUN(test_action);
+    RUN(test_anim);
+    RUN(test_jump_and_debug);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

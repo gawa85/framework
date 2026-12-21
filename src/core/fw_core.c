@@ -22,7 +22,10 @@ extern const FwSubsystem fw__particles_subsystem;
 extern const FwSubsystem fw__tween_subsystem;
 extern const FwSubsystem fw__tilemap_subsystem;
 extern const FwSubsystem fw__physics_subsystem;
-extern const FwSubsystem fw__scene_subsystem;   /* ultimo: su fundido va encima de todo */
+extern const FwSubsystem fw__action_subsystem;
+extern const FwSubsystem fw__anim_subsystem;
+extern const FwSubsystem fw__scene_subsystem;   /* su fundido va encima de todo... */
+extern const FwSubsystem fw__debug_subsystem;   /* ...salvo el panel de depuracion */
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
@@ -38,9 +41,14 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__tween_subsystem,
     &fw__physics_subsystem,
     &fw__tilemap_subsystem,   /* despues de physics: al cerrar, los cuerpos ya no lo usan */
+    &fw__action_subsystem,
+    &fw__anim_subsystem,
     &fw__scene_subsystem,
+    &fw__debug_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
+
+const FwSubsystem *const *fw__subsystems(int *count) { *count = SUBSYSTEM_COUNT; return k_subsystems; }
 
 #define STR2(x) #x
 #define STR(x)  STR2(x)
@@ -162,6 +170,8 @@ FW_API FwBool FW_CALL fw_frame(void)
             if (k_subsystems[i]->on_event) k_subsystems[i]->on_event(&ev);
     }
     if (fw__ctx.quit_requested) return FW_FALSE;
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+        if (k_subsystems[i]->after_events) k_subsystems[i]->after_events();
 
     if (!b->render->begin(b->self)) {
         fw__set_error("fw_frame: el backend no pudo comenzar el frame");

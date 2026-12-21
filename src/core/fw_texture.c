@@ -1,6 +1,7 @@
 /* fw_texture.c - Subsistema de texturas: handles, dibujo con camara, targets. */
 #include "fw_internal.h"
 #include "fw_handles.h"
+#include <stdio.h>
 #include <stdlib.h>
 
 typedef struct Tex {
@@ -24,10 +25,13 @@ static void tex_shutdown(void)
     fw__pool_clear(&g_pool, destroy_tex);    /* libera lo que el juego olvido */
 }
 
+static void tex_debug_text(char *out, size_t size) { snprintf(out, size, "texturas: %u", (unsigned)fw__pool_live_count(&g_pool)); }
+
 const FwSubsystem fw__texture_subsystem = {
     .name = "texture",
     .init = tex_init,
     .shutdown = tex_shutdown,
+    .debug_text = tex_debug_text,
 };
 
 #define B (fw__ctx.backend)

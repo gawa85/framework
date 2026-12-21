@@ -26,6 +26,9 @@ set(FW_SOURCES
     src/core/fw_tween.c
     src/core/fw_tilemap.c
     src/core/fw_physics.c
+    src/core/fw_action.c
+    src/core/fw_anim.c
+    src/core/fw_debug.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

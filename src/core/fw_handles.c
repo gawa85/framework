@@ -78,3 +78,5 @@ void fw__pool_each(FwPool *pool, void (*fn)(void *item, void *ud), void *ud)
     for (uint32_t i = 0; i < pool->used; i++)
         if (pool->items[i]) fn(pool->items[i], ud);
 }
+
+uint32_t fw__pool_live_count(const void *pool) { return ((const FwPool *)pool)->live; }

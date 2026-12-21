@@ -1,5 +1,6 @@
 /* fw_scene.c - Escenas numeradas, fundidos y pila (pausa). */
 #include "fw_internal.h"
+#include <stdio.h>
 
 #define STACK_MAX 8
 enum { F_NONE, F_OUT, F_IN };
@@ -67,11 +68,18 @@ static void scene_end_frame(void)
     B->render->set_blend(B->self, fw__blend_mode());
 }
 
+static void scene_debug_text(char *out, size_t size)
+{
+    snprintf(out, size, "escena: %d (%.1f s)%s%s", (int)S.cur, (double)S.time,
+             S.depth ? "  apiladas" : "", S.phase != F_NONE ? "  fundido" : "");
+}
+
 const FwSubsystem fw__scene_subsystem = {
     .name = "scene",
     .init = scene_init,
     .begin_frame = scene_begin_frame,
     .end_frame = scene_end_frame,
+    .debug_text = scene_debug_text,
 };
 
 FW_API void FW_CALL fw_scene_go(int32_t scene)

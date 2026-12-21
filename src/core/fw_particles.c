@@ -2,6 +2,7 @@
 #include "fw_internal.h"
 #include "fw_handles.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #define MAX_PARTICLES 8192
@@ -74,6 +75,14 @@ static void update(void *item, void *ud)
     }
 }
 
+static void count_p(void *item, void *ud) { *(int32_t *)ud += ((Emitter *)item)->count; }
+static void part_debug_text(char *out, size_t size)
+{
+    int32_t total = 0;
+    fw__pool_each(&g_pool, count_p, &total);
+    snprintf(out, size, "particulas: %d en %u emisores", (int)total, (unsigned)fw__pool_live_count(&g_pool));
+}
+
 static bool part_init(void) { fw__pool_init(&g_pool); return true; }
 static void part_shutdown(void) { fw__pool_clear(&g_pool, destroy_em); }
 static void part_begin_frame(void) { fw__pool_each(&g_pool, update, NULL); }
@@ -83,6 +92,7 @@ const FwSubsystem fw__particles_subsystem = {
     .init = part_init,
     .shutdown = part_shutdown,
     .begin_frame = part_begin_frame,
+    .debug_text = part_debug_text,
 };
 
 static Emitter *get(FwEmitter h, const char *fn)

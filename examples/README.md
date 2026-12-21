@@ -16,6 +16,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 | 12 | [tweens](12_tweens) | Menú que entra animado (cae, rebota, se desliza) y todas las curvas lado a lado (`fw_tween_*`, `fw_ease`) |
 | 13 | [plataformas](13_plataformas) | Plataformas con un nivel de **Tiled** más grande que la pantalla: scroll con límites, paralaje, gravedad, saltos y plataformas que se atraviesan (`fw_tilemap_*`, `fw_body_*`, `fw_camera_set_bounds`) |
 | 14 | [isometrico_tiled](14_isometrico_tiled) | Mapa **isométrico de Tiled** de 40×40 con scroll: árboles ordenados con el héroe, click = caminar esquivando agua y árboles (`fw_tilemap_layer_to_grid`) |
+| 15 | [acciones_y_animaciones](15_acciones_y_animaciones) | Acciones con nombre (teclado + joystick, cambiar la tecla en vivo), animaciones con nombre, ayudas de salto (coyote, buffer, salto corto) y panel de depuración F1 (`fw_action_*`, `fw_anim_*`, `fw_body_jump`, `fw_debug_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

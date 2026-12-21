@@ -22,6 +22,7 @@ type
   FwTween = LongWord;
   FwTilemap = LongWord;
   FwBody = LongWord;
+  FwAnimator = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -487,10 +488,42 @@ function fw_body_vy(body: FwBody): Single; cdecl; external FWLIB;
 procedure fw_body_set_gravity(body: FwBody; gravity: Single; max_fall_speed: Single); cdecl; external FWLIB;
 procedure fw_body_set_tilemap(body: FwBody; map: FwTilemap; solid_layer: LongInt; oneway_layer: LongInt); cdecl; external FWLIB;
 procedure fw_body_drop_through(body: FwBody); cdecl; external FWLIB;
+procedure fw_body_set_jump_assist(body: FwBody; coyote_seconds: Single; buffer_seconds: Single); cdecl; external FWLIB;
+procedure fw_body_jump(body: FwBody; speed: Single); cdecl; external FWLIB;
+procedure fw_body_cut_jump(body: FwBody; factor: Single); cdecl; external FWLIB;
+function fw_body_jumped(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_overlaps(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
+{ fw_action.h }
+procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
+procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);
+procedure fw_action_bind_pad(const action: UTF8String; button: LongInt);
+procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
+procedure fw_action_clear(const action: UTF8String);
+function fw_action_binding_count(const action: UTF8String): LongInt;
+function fw_action_down(const action: UTF8String): FwBool;
+function fw_action_pressed(const action: UTF8String): FwBool;
+function fw_action_released(const action: UTF8String): FwBool;
+function fw_action_value(const action: UTF8String): Single;
+function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
+{ fw_anim.h }
+function fw_anim_create(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt): FwAnimator; cdecl; external FWLIB;
+procedure fw_anim_free(anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+procedure fw_anim_add_frames(anim: FwAnimator; const name: UTF8String; const frames: UTF8String; fps: Single; loop: FwBool);
+procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
+procedure fw_anim_restart(anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_anim_set_speed(anim: FwAnimator; multiplier: Single); cdecl; external FWLIB;
+function fw_anim_current(anim: FwAnimator): UTF8String;
+function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
+function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+{ fw_debug.h }
+procedure fw_debug_set_enabled(enabled: FwBool); cdecl; external FWLIB;
+function fw_debug_is_enabled(): FwBool; cdecl; external FWLIB;
+procedure fw_debug_set_key(key: LongInt); cdecl; external FWLIB;
 
 implementation
 
@@ -641,5 +674,65 @@ begin Result := _fw_str(_fw_tilemap_object_name(map, index)); end;
 function _fw_tilemap_object_type(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_type';
 function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_tilemap_object_type(map, index)); end;
+
+procedure _fw_action_bind_key(action: PAnsiChar; key: LongInt); cdecl; external FWLIB name 'fw_action_bind_key';
+procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
+begin _fw_action_bind_key(PAnsiChar(action), key); end;
+
+procedure _fw_action_bind_mouse(action: PAnsiChar; button: LongInt); cdecl; external FWLIB name 'fw_action_bind_mouse';
+procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);
+begin _fw_action_bind_mouse(PAnsiChar(action), button); end;
+
+procedure _fw_action_bind_pad(action: PAnsiChar; button: LongInt); cdecl; external FWLIB name 'fw_action_bind_pad';
+procedure fw_action_bind_pad(const action: UTF8String; button: LongInt);
+begin _fw_action_bind_pad(PAnsiChar(action), button); end;
+
+procedure _fw_action_bind_axis(action: PAnsiChar; axis: LongInt; direction: Single); cdecl; external FWLIB name 'fw_action_bind_axis';
+procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
+begin _fw_action_bind_axis(PAnsiChar(action), axis, direction); end;
+
+procedure _fw_action_clear(action: PAnsiChar); cdecl; external FWLIB name 'fw_action_clear';
+procedure fw_action_clear(const action: UTF8String);
+begin _fw_action_clear(PAnsiChar(action)); end;
+
+function _fw_action_binding_count(action: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_action_binding_count';
+function fw_action_binding_count(const action: UTF8String): LongInt;
+begin Result := _fw_action_binding_count(PAnsiChar(action)); end;
+
+function _fw_action_down(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_down';
+function fw_action_down(const action: UTF8String): FwBool;
+begin Result := _fw_action_down(PAnsiChar(action)); end;
+
+function _fw_action_pressed(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_pressed';
+function fw_action_pressed(const action: UTF8String): FwBool;
+begin Result := _fw_action_pressed(PAnsiChar(action)); end;
+
+function _fw_action_released(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_released';
+function fw_action_released(const action: UTF8String): FwBool;
+begin Result := _fw_action_released(PAnsiChar(action)); end;
+
+function _fw_action_value(action: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_value';
+function fw_action_value(const action: UTF8String): Single;
+begin Result := _fw_action_value(PAnsiChar(action)); end;
+
+function _fw_action_axis(negative: PAnsiChar; positive: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_axis';
+function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
+begin Result := _fw_action_axis(PAnsiChar(negative), PAnsiChar(positive)); end;
+
+procedure _fw_anim_add(anim: FwAnimator; name: PAnsiChar; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add';
+procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+begin _fw_anim_add(anim, PAnsiChar(name), first_frame, frame_count, fps, loop); end;
+
+procedure _fw_anim_add_frames(anim: FwAnimator; name: PAnsiChar; frames: PAnsiChar; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add_frames';
+procedure fw_anim_add_frames(anim: FwAnimator; const name: UTF8String; const frames: UTF8String; fps: Single; loop: FwBool);
+begin _fw_anim_add_frames(anim, PAnsiChar(name), PAnsiChar(frames), fps, loop); end;
+
+procedure _fw_anim_play(anim: FwAnimator; name: PAnsiChar); cdecl; external FWLIB name 'fw_anim_play';
+procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
+begin _fw_anim_play(anim, PAnsiChar(name)); end;
+
+function _fw_anim_current(anim: FwAnimator): PAnsiChar; cdecl; external FWLIB name 'fw_anim_current';
+function fw_anim_current(anim: FwAnimator): UTF8String;
+begin Result := _fw_str(_fw_anim_current(anim)); end;
 
 end.

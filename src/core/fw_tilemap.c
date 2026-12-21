@@ -41,10 +41,13 @@ static void destroy_map(void *item)
 static bool tm_init(void) { fw__pool_init(&g_pool); return true; }
 static void tm_shutdown(void) { fw__pool_clear(&g_pool, destroy_map); }
 
+static void tm_debug_text(char *out, size_t size) { snprintf(out, size, "mapas de Tiled: %u", (unsigned)fw__pool_live_count(&g_pool)); }
+
 const FwSubsystem fw__tilemap_subsystem = {
     .name = "tilemap",
     .init = tm_init,
     .shutdown = tm_shutdown,
+    .debug_text = tm_debug_text,
 };
 
 /* ==== Mini lector XML (lo justo para TMX/TSX) ============================== */

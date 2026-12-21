@@ -17,6 +17,14 @@
  *  - capa de plataformas (one-way): se atraviesan desde abajo y de costado,
  *    y se puede parar encima; -1 = ninguna
  * Bajar de una plataforma: fw_body_drop_through(cuerpo).
+ *
+ * Ayudas de salto (para que se sienta bien, sin programarlo en cada juego):
+ *   fw_body_set_jump_assist(yo, 0.1f, 0.12f);   // coyote 0.1 s, buffer 0.12 s
+ *   if (fw_action_pressed("saltar"))  fw_body_jump(yo, 330);     // pedir salto
+ *   if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
+ *  - coyote: se puede saltar un instante despues de dejar el borde
+ *  - buffer: un salto pedido justo antes de tocar el piso no se pierde
+ *  - cut: soltar el boton mientras sube = salto mas bajo (altura variable)
  */
 #ifndef FW_PHYSICS_H
 #define FW_PHYSICS_H
@@ -41,6 +49,11 @@ FW_API void   FW_CALL fw_body_set_gravity(FwBody body, float gravity, float max_
 
 FW_API void   FW_CALL fw_body_set_tilemap(FwBody body, FwTilemap map, int32_t solid_layer, int32_t oneway_layer);
 FW_API void   FW_CALL fw_body_drop_through(FwBody body);   /* atravesar la plataforma de abajo */
+
+FW_API void   FW_CALL fw_body_set_jump_assist(FwBody body, float coyote_seconds, float buffer_seconds);
+FW_API void   FW_CALL fw_body_jump(FwBody body, float speed);       /* pide un salto (px/s hacia arriba) */
+FW_API void   FW_CALL fw_body_cut_jump(FwBody body, float factor);  /* al soltar: vy *= factor si sube */
+FW_API FwBool FW_CALL fw_body_jumped(FwBody body);                  /* salto este frame (sonido...)   */
 
 FW_API FwBool FW_CALL fw_body_on_floor(FwBody body);       /* apoyado (para saltar) */
 FW_API FwBool FW_CALL fw_body_on_ceiling(FwBody body);

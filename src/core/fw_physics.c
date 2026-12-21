@@ -2,6 +2,7 @@
 #include "fw_internal.h"
 #include "fw_handles.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 bool     fw__tilemap_dims(FwTilemap h, int32_t *cols, int32_t *rows, int32_t *tw, int32_t *th);
@@ -15,6 +16,10 @@ typedef struct Body {
     int32_t   solid, oneway;
     bool      floor, ceiling, wall;
     float     drop;                      /* segundos atravesando plataformas */
+    /* Ayudas de salto: regla de MOVIMIENTO, por eso vive aca y no en la entrada */
+    float     coyote, buffer;            /* configuracion (segundos)            */
+    float     air, want, want_speed;     /* tiempo en el aire, salto pedido     */
+    bool      jumped;
 } Body;
 
 static FwPool g_pool;
@@ -69,6 +74,17 @@ static void step(void *item, void *ud)
     Body *b = item;
     float dt = fw_delta();
     if (dt <= 0) return;                         /* pausa: no cambia nada */
+    b->jumped = false;
+    if (b->want > 0) {                           /* salto pedido: en el piso o recien salido (coyote) */
+        if (b->floor || b->air <= b->coyote) {
+            b->vy = -b->want_speed;
+            b->want = 0;
+            b->jumped = true;
+            b->air = b->coyote + 1;              /* el coyote se usa una sola vez */
+        } else {
+            b->want -= dt;                       /* buffer: sigue pidiendo un rato */
+        }
+    }
     b->vy += b->gravity * dt;
     if (b->max_fall > 0 && b->vy > b->max_fall) b->vy = b->max_fall;
     if (b->drop > 0) b->drop -= dt;
@@ -85,9 +101,22 @@ static void step(void *item, void *ud)
         if (sx != 0) { move_x(b, &d, sx); if (b->wall) sx = 0; }
         if (sy != 0) { move_y(b, &d, sy); if (b->floor || b->ceiling) sy = 0; }
     }
+    if (b->floor) b->air = 0; else b->air += dt;
 }
 
 static bool ph_init(void) { fw__pool_init(&g_pool); return true; }
+
+/* Depuracion: caja de cada cuerpo (verde apoyado, amarillo en el aire, rojo contra pared) */
+static void dbg_body(void *item, void *ud)
+{
+    (void)ud;
+    const Body *b = item;
+    FwColor c = b->wall ? 0xFF4040FFu : b->floor ? 0x40FF60FFu : 0xFFE040FFu;
+    fw_draw_rect(b->x, b->y, b->w, b->h, c);
+    fw_draw_line(b->x + b->w * 0.5f, b->y + b->h * 0.5f, b->x + b->w * 0.5f + b->vx * 0.1f, b->y + b->h * 0.5f + b->vy * 0.1f, c);
+}
+static void ph_debug_draw(void) { fw__pool_each(&g_pool, dbg_body, NULL); }
+static void ph_debug_text(char *out, size_t size) { snprintf(out, size, "cuerpos: %u", (unsigned)fw__pool_live_count(&g_pool)); }
 static void ph_shutdown(void) { fw__pool_clear(&g_pool, free); }
 static void ph_begin_frame(void) { fw__pool_each(&g_pool, step, NULL); }
 
@@ -96,6 +125,8 @@ const FwSubsystem fw__physics_subsystem = {
     .init = ph_init,
     .shutdown = ph_shutdown,
     .begin_frame = ph_begin_frame,
+    .debug_draw = ph_debug_draw,
+    .debug_text = ph_debug_text,
 };
 
 static Body *get(FwBody h, const char *fn)
@@ -149,6 +180,30 @@ FW_API void FW_CALL fw_body_drop_through(FwBody h)
     Body *b = get(h, "fw_body_drop_through");
     if (b) { b->drop = 0.25f; b->floor = false; }
 }
+
+FW_API void FW_CALL fw_body_set_jump_assist(FwBody h, float coyote_seconds, float buffer_seconds)
+{
+    Body *b = get(h, "fw_body_set_jump_assist");
+    if (b) { b->coyote = coyote_seconds > 0 ? coyote_seconds : 0; b->buffer = buffer_seconds > 0 ? buffer_seconds : 0; }
+}
+
+FW_API void FW_CALL fw_body_jump(FwBody h, float speed)
+{
+    Body *b = get(h, "fw_body_jump");
+    if (!b) return;
+    b->want = b->buffer > 0 ? b->buffer : 0.0001f;   /* sin buffer: vale solo para el proximo paso */
+    b->want_speed = speed;
+}
+
+FW_API void FW_CALL fw_body_cut_jump(FwBody h, float factor)
+{
+    Body *b = get(h, "fw_body_cut_jump");
+    if (!b) return;
+    b->want = 0;
+    if (b->vy < 0) b->vy *= factor < 0 ? 0 : factor > 1 ? 1 : factor;
+}
+
+FW_API FwBool FW_CALL fw_body_jumped(FwBody h) { Body *b = get(h, "fw_body_jumped"); return b && b->jumped; }
 
 FW_API FwBool FW_CALL fw_body_on_floor(FwBody h)   { Body *b = get(h, "fw_body_on_floor");   return b && b->floor; }
 FW_API FwBool FW_CALL fw_body_on_ceiling(FwBody h) { Body *b = get(h, "fw_body_on_ceiling"); return b && b->ceiling; }
