@@ -17,5 +17,6 @@
 #include "fw_util.h"
 #include "fw_math.h"
 #include "fw_iso.h"
+#include "fw_grid.h"
 
 #endif /* FW_H */

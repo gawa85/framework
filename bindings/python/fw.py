@@ -660,3 +660,49 @@ def fw_iso_draw_diamond(col, row, z, color, filled): return _lib.fw_iso_draw_dia
 _lib.fw_iso_flush.argtypes = []
 _lib.fw_iso_flush.restype = None
 def fw_iso_flush(): return _lib.fw_iso_flush()
+# fw_grid.h
+_lib.fw_grid_create.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_create.restype = ctypes.c_uint32
+def fw_grid_create(cols, rows, fill): return _lib.fw_grid_create(cols, rows, fill)
+_lib.fw_grid_load.argtypes = [ctypes.c_char_p]
+_lib.fw_grid_load.restype = ctypes.c_uint32
+def fw_grid_load(path): return _lib.fw_grid_load(_s(path))
+_lib.fw_grid_from_text.argtypes = [ctypes.c_char_p]
+_lib.fw_grid_from_text.restype = ctypes.c_uint32
+def fw_grid_from_text(text): return _lib.fw_grid_from_text(_s(text))
+_lib.fw_grid_free.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_free.restype = None
+def fw_grid_free(grid): return _lib.fw_grid_free(grid)
+_lib.fw_grid_cols.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_cols.restype = ctypes.c_int32
+def fw_grid_cols(grid): return _lib.fw_grid_cols(grid)
+_lib.fw_grid_rows.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_rows.restype = ctypes.c_int32
+def fw_grid_rows(grid): return _lib.fw_grid_rows(grid)
+_lib.fw_grid_get.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_get.restype = ctypes.c_int32
+def fw_grid_get(grid, col, row): return _lib.fw_grid_get(grid, col, row)
+_lib.fw_grid_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_set.restype = None
+def fw_grid_set(grid, col, row, value): return _lib.fw_grid_set(grid, col, row, value)
+_lib.fw_grid_is.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_grid_is.restype = ctypes.c_int32
+def fw_grid_is(grid, col, row, chars): return _lib.fw_grid_is(grid, col, row, _s(chars))
+_lib.fw_grid_inside.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_inside.restype = ctypes.c_int32
+def fw_grid_inside(grid, col, row): return _lib.fw_grid_inside(grid, col, row)
+_lib.fw_grid_find_col.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_find_col.restype = ctypes.c_int32
+def fw_grid_find_col(grid, chars): return _lib.fw_grid_find_col(grid, _s(chars))
+_lib.fw_grid_find_row.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_find_row.restype = ctypes.c_int32
+def fw_grid_find_row(grid, chars): return _lib.fw_grid_find_row(grid, _s(chars))
+_lib.fw_grid_find_path.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_find_path.restype = ctypes.c_int32
+def fw_grid_find_path(grid, from_col, from_row, to_col, to_row, walkable, diagonal): return _lib.fw_grid_find_path(grid, from_col, from_row, to_col, to_row, _s(walkable), diagonal)
+_lib.fw_path_col.argtypes = [ctypes.c_int32]
+_lib.fw_path_col.restype = ctypes.c_int32
+def fw_path_col(step): return _lib.fw_path_col(step)
+_lib.fw_path_row.argtypes = [ctypes.c_int32]
+_lib.fw_path_row.restype = ctypes.c_int32
+def fw_path_row(step): return _lib.fw_path_row(step)

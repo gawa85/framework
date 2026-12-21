@@ -389,6 +389,42 @@ static void test_iso(void)
     CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
 }
 
+static void test_grid(void)
+{
+    CHECK(fw_init("G", 320, 200, FW_INIT_HEADLESS));
+    FwGrid m = fw_grid_from_text("#####\r\n#@..#\n#.#.#\n#..X#\n###\n\n");
+    CHECK(m != FW_NONE);
+    CHECK(fw_grid_cols(m) == 5 && fw_grid_rows(m) == 5);           /* ancho = linea mas larga */
+    CHECK(fw_grid_get(m, 1, 1) == '@' && fw_grid_get(m, 4, 4) == ' ' && fw_grid_get(m, 9, 9) == 0);
+    CHECK(fw_grid_is(m, 0, 0, "#T") && !fw_grid_is(m, 1, 1, "#T") && !fw_grid_is(m, -1, 0, "#"));
+    CHECK(fw_grid_find_col(m, "X") == 3 && fw_grid_find_row(m, "X") == 3);
+    CHECK(fw_grid_find_col(m, "Z") == -1);
+    /* camino mas corto @(1,1) -> X(3,3) sin diagonales: 4 pasos */
+    int n = fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_FALSE);
+    CHECK(n == 4);
+    CHECK(fw_path_col(n - 1) == 3 && fw_path_row(n - 1) == 3);
+    for (int i = 0; i < n; i++) {
+        int pc = i ? fw_path_col(i - 1) : 1, pr = i ? fw_path_row(i - 1) : 1;
+        CHECK(abs(fw_path_col(i) - pc) + abs(fw_path_row(i) - pr) == 1);     /* pasos de a uno */
+        CHECK(fw_grid_is(m, fw_path_col(i), fw_path_row(i), ".X"));
+    }
+    CHECK(fw_path_col(n) == -1);
+    /* diagonal: no corta la esquina del '#' en (2,2) -> sigue siendo 4 */
+    CHECK(fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_TRUE) == 4);
+    /* destino no pisable / encerrado / mismo lugar */
+    CHECK(fw_grid_find_path(m, 1, 1, 0, 0, ".@X", FW_FALSE) == 0);
+    fw_grid_set(m, 2, 1, '#'); fw_grid_set(m, 1, 2, '#');
+    CHECK(fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_FALSE) == 0);
+    CHECK(fw_grid_find_path(m, 3, 3, 3, 3, ".@X", FW_FALSE) == 0);
+    /* mapa grande abierto: diagonal recta */
+    FwGrid big = fw_grid_create(200, 200, '.');
+    CHECK(fw_grid_find_path(big, 0, 0, 199, 199, ".", FW_TRUE) == 199);
+    CHECK(fw_grid_find_path(big, 0, 0, 199, 199, ".", FW_FALSE) == 398);
+    fw_grid_free(big);
+    CHECK(fw_grid_cols(big) == 0);                                   /* handle liberado */
+    CHECK(fw_grid_create(0, 5, 0) == FW_NONE && fw_grid_from_text("\n\n") == FW_NONE);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -455,6 +491,7 @@ int main(void)
     RUN(test_archivos);
     RUN(test_iso);
     RUN(test_math);
+    RUN(test_grid);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

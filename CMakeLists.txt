@@ -20,6 +20,7 @@ set(FW_SOURCES
     src/core/fw_files.c
     src/core/fw_iso.c
     src/core/fw_math.c
+    src/core/fw_grid.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

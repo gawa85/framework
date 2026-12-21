@@ -17,6 +17,7 @@ type
   FwSound = LongWord;
   FwMusic = LongWord;
   FwVoice = LongWord;
+  FwGrid = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -355,6 +356,22 @@ procedure fw_iso_draw_sprite(tex: FwTexture; col: Single; row: Single; z: Single
 procedure fw_iso_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
 procedure fw_iso_draw_diamond(col: Single; row: Single; z: Single; color: FwColor; filled: FwBool); cdecl; external FWLIB;
 procedure fw_iso_flush(); cdecl; external FWLIB;
+{ fw_grid.h }
+function fw_grid_create(cols: LongInt; rows: LongInt; fill: LongInt): FwGrid; cdecl; external FWLIB;
+function fw_grid_load(const path: UTF8String): FwGrid;
+function fw_grid_from_text(const text: UTF8String): FwGrid;
+procedure fw_grid_free(grid: FwGrid); cdecl; external FWLIB;
+function fw_grid_cols(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_rows(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_get(grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_grid_set(grid: FwGrid; col: LongInt; row: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; const chars: UTF8String): FwBool;
+function fw_grid_inside(grid: FwGrid; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_grid_find_col(grid: FwGrid; const chars: UTF8String): LongInt;
+function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
+function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+function fw_path_col(step: LongInt): LongInt; cdecl; external FWLIB;
+function fw_path_row(step: LongInt): LongInt; cdecl; external FWLIB;
 
 implementation
 
@@ -457,5 +474,29 @@ begin Result := _fw_str(_fw_file_read_text(PAnsiChar(path))); end;
 function _fw_file_write_text(path: PAnsiChar; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_file_write_text';
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
 begin Result := _fw_file_write_text(PAnsiChar(path), PAnsiChar(text)); end;
+
+function _fw_grid_load(path: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_load';
+function fw_grid_load(const path: UTF8String): FwGrid;
+begin Result := _fw_grid_load(PAnsiChar(path)); end;
+
+function _fw_grid_from_text(text: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_from_text';
+function fw_grid_from_text(const text: UTF8String): FwGrid;
+begin Result := _fw_grid_from_text(PAnsiChar(text)); end;
+
+function _fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_is';
+function fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; const chars: UTF8String): FwBool;
+begin Result := _fw_grid_is(grid, col, row, PAnsiChar(chars)); end;
+
+function _fw_grid_find_col(grid: FwGrid; chars: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_find_col';
+function fw_grid_find_col(grid: FwGrid; const chars: UTF8String): LongInt;
+begin Result := _fw_grid_find_col(grid, PAnsiChar(chars)); end;
+
+function _fw_grid_find_row(grid: FwGrid; chars: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_find_row';
+function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
+begin Result := _fw_grid_find_row(grid, PAnsiChar(chars)); end;
+
+function _fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path';
+function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+begin Result := _fw_grid_find_path(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
 
 end.

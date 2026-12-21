@@ -53,6 +53,7 @@ typedef uint32_t FwFont;
 typedef uint32_t FwSound;
 typedef uint32_t FwMusic;
 typedef uint32_t FwVoice;   /* una instancia de sonido sonando               */
+typedef uint32_t FwGrid;    /* mapa de casillas (fw_grid.h)                  */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

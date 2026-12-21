@@ -17,6 +17,7 @@ extern const FwSubsystem fw__audio_subsystem;
 extern const FwSubsystem fw__text_subsystem;
 extern const FwSubsystem fw__files_subsystem;
 extern const FwSubsystem fw__iso_subsystem;
+extern const FwSubsystem fw__grid_subsystem;
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
@@ -27,6 +28,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__text_subsystem,
     &fw__files_subsystem,
     &fw__iso_subsystem,
+    &fw__grid_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
 
