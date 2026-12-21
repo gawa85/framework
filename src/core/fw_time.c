@@ -8,7 +8,7 @@ static struct {
     uint64_t start_ns, last_ns, fps_window_ns;
     int32_t  fps_frames, fps, target_fps;
     int64_t  frame_count;
-    float    delta, scale;
+    float    delta, scale, raw;
     bool     first;
 } T;
 
@@ -23,7 +23,7 @@ static bool time_init(void)
     T.start_ns = T.last_ns = T.fps_window_ns = now_ns();
     T.fps_frames = T.fps = 0;
     T.frame_count = 0;
-    T.delta = 0.0f;
+    T.delta = T.raw = 0.0f;
     T.scale = 1.0f;
     T.target_fps = 0;
     T.first = true;
@@ -47,6 +47,7 @@ static void time_begin_frame(void)
     float raw = T.first ? 0.0f : (float)((double)(now - T.last_ns) / (double)NS_PER_SEC);
     if (raw > MAX_DELTA) raw = MAX_DELTA;
     T.delta = raw * T.scale;
+    T.raw = raw;
     T.last_ns = now;
     T.first = false;
     T.frame_count++;
@@ -66,6 +67,7 @@ const FwSubsystem fw__time_subsystem = {
 };
 
 FW_API float FW_CALL fw_delta(void) { FW_CHECK_INIT(0.0f); return T.delta; }
+FW_API float FW_CALL fw_delta_unscaled(void) { FW_CHECK_INIT(0.0f); return T.raw; }
 
 FW_API double FW_CALL fw_time(void)
 {

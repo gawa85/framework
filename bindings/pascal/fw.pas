@@ -18,6 +18,7 @@ type
   FwMusic = LongWord;
   FwVoice = LongWord;
   FwGrid = LongWord;
+  FwEmitter = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -194,6 +195,13 @@ const
   FW_ALIGN_LEFT = 0;
   FW_ALIGN_CENTER = 1;
   FW_ALIGN_RIGHT = 2;
+  { fw_particles.h }
+  FW_PARTICLES_BASIC = 0;
+  FW_PARTICLES_EXPLOSION = 1;
+  FW_PARTICLES_SMOKE = 2;
+  FW_PARTICLES_FIRE = 3;
+  FW_PARTICLES_SPARKLE = 4;
+  FW_PARTICLES_SNOW = 5;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -309,6 +317,7 @@ function fw_text_height(font: FwFont): LongInt; cdecl; external FWLIB;
 procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
 { fw_time.h }
 function fw_delta(): Single; cdecl; external FWLIB;
+function fw_delta_unscaled(): Single; cdecl; external FWLIB;
 function fw_time(): Double; cdecl; external FWLIB;
 function fw_fps(): LongInt; cdecl; external FWLIB;
 function fw_frame_count(): Int64; cdecl; external FWLIB;
@@ -372,6 +381,35 @@ function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
 function fw_path_col(step: LongInt): LongInt; cdecl; external FWLIB;
 function fw_path_row(step: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_scene.h }
+procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
+function fw_scene_current(): LongInt; cdecl; external FWLIB;
+function fw_scene_previous(): LongInt; cdecl; external FWLIB;
+function fw_scene_entered(): FwBool; cdecl; external FWLIB;
+function fw_scene_time(): Single; cdecl; external FWLIB;
+function fw_scene_changing(): FwBool; cdecl; external FWLIB;
+procedure fw_scene_set_fade(seconds: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_scene_push(scene: LongInt); cdecl; external FWLIB;
+procedure fw_scene_pop(); cdecl; external FWLIB;
+function fw_scene_below(): LongInt; cdecl; external FWLIB;
+{ fw_particles.h }
+function fw_emitter_create(preset: LongInt): FwEmitter; cdecl; external FWLIB;
+procedure fw_emitter_free(e: FwEmitter); cdecl; external FWLIB;
+procedure fw_emitter_set_position(e: FwEmitter; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_area(e: FwEmitter; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_rate(e: FwEmitter; per_second: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_direction(e: FwEmitter; angle_deg: Single; spread_deg: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_speed(e: FwEmitter; min: Single; max: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_life(e: FwEmitter; min: Single; max: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_size(e: FwEmitter; start: Single; end_: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_colors(e: FwEmitter; start: FwColor; end_: FwColor); cdecl; external FWLIB;
+procedure fw_emitter_set_gravity(e: FwEmitter; gx: Single; gy: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_texture(e: FwEmitter; tex: FwTexture); cdecl; external FWLIB;
+procedure fw_emitter_set_additive(e: FwEmitter; additive: FwBool); cdecl; external FWLIB;
+procedure fw_emitter_burst(e: FwEmitter; count: LongInt); cdecl; external FWLIB;
+procedure fw_emitter_clear(e: FwEmitter); cdecl; external FWLIB;
+function fw_emitter_count(e: FwEmitter): LongInt; cdecl; external FWLIB;
+procedure fw_emitter_draw(e: FwEmitter); cdecl; external FWLIB;
 
 implementation
 

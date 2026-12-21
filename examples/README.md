@@ -12,6 +12,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 | 08 | [guardar_record](08_guardar_record) | Mini juego de reflejos con el récord guardado en la carpeta del usuario (`fw_save_path`, leer/escribir texto) |
 | 09 | [isometrico](09_isometrico) | Mapa isométrico: el juego usa casillas y fw calcula posiciones, orden de dibujo y casilla bajo el mouse (`fw_iso_*`, `fw_move_towards_x/y`, `fw_camera_follow`) |
 | 10 | [caminos_y_mapas](10_caminos_y_mapas) | Nivel en `assets/mapa.txt` (editable, R recarga); click = ir esquivando obstáculos (A*) y un slime que te persigue (`fw_grid_*`, `fw_grid_find_path`) |
+| 11 | [escenas_y_particulas](11_escenas_y_particulas) | Mini juego completo: menú → juego → pausa → fin con fundidos (`fw_scene_*`) y partículas: nieve, fuego, humo, explosiones, brillos (`fw_emitter_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

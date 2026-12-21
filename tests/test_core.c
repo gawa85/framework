@@ -425,6 +425,83 @@ static void test_grid(void)
     CHECK(fw_grid_create(0, 5, 0) == FW_NONE && fw_grid_from_text("\n\n") == FW_NONE);
 }
 
+static void test_scene(void)
+{
+    CHECK(fw_init("S", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    CHECK(fw_frame());
+    CHECK(fw_scene_current() == 0 && fw_scene_entered() && fw_scene_previous() == -1);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered());
+    /* en seco */
+    fw_scene_set_fade(0, FW_BLACK);
+    fw_scene_go(2);
+    CHECK(fw_scene_changing() && fw_scene_current() == 0);
+    CHECK(fw_frame());
+    CHECK(fw_scene_current() == 2 && fw_scene_entered() && fw_scene_previous() == 0);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered() && !fw_scene_changing());
+    /* con fundido: cambia a la mitad, dibuja un rectangulo encima */
+    fw_scene_set_fade(0.1f, FW_BLACK);
+    fw_scene_go(3);
+    fw_scene_go(4);                          /* ya se esta yendo: se ignora */
+    int frames = 0, cambio = -1;
+    while (fw_scene_changing() && frames < 1000) {
+        fw_sleep_ms(2);
+        CHECK(fw_frame());
+        if (fw_scene_entered()) cambio = frames;
+        frames++;
+    }
+    CHECK(fw_scene_current() == 3 && cambio > 0 && frames > cambio);
+    /* pila: pausa */
+    fw_scene_push(9);
+    CHECK(fw_scene_current() == 9 && fw_scene_below() == 3);
+    CHECK(fw_frame());
+    CHECK(fw_scene_entered());
+    fw_scene_pop();
+    CHECK(fw_scene_current() == 3 && fw_scene_below() == -1);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered());              /* volver no re-prepara */
+    fw_scene_pop();                          /* nada apilado: error, no crash */
+    CHECK(fw_last_error()[0] != 0);
+}
+
+static void test_particles(void)
+{
+    CHECK(fw_init("P", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwEmitter e = fw_emitter_create(FW_PARTICLES_EXPLOSION);
+    CHECK(e != FW_NONE);
+    fw_emitter_set_position(e, 100, 100);
+    fw_emitter_burst(e, 50);
+    CHECK(fw_emitter_count(e) == 50);
+    fw_emitter_set_life(e, 10, 10);
+    fw_emitter_burst(e, 10);
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(fw_frame());
+    int antes = st->draw_calls;
+    fw_emitter_draw(e);
+    CHECK(st->draw_calls > antes);
+    /* las de vida corta (<=0.8 s) se mueren; quedan las 10 de vida 10 */
+    for (int i = 0; i < 200 && fw_emitter_count(e) > 10; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(e) == 10);
+    fw_emitter_clear(e);
+    CHECK(fw_emitter_count(e) == 0);
+    /* continuo: rate */
+    FwEmitter f = fw_emitter_create(FW_PARTICLES_FIRE);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(f) > 0);
+    fw_set_time_scale(0);                    /* pausa: no se mueven ni nacen */
+    CHECK(fw_frame());
+    int n = fw_emitter_count(f);
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(f) == n);
+    fw_set_time_scale(1);
+    fw_emitter_free(f);
+    CHECK(fw_emitter_count(f) == 0);
+    CHECK(fw_emitter_create(99) != FW_NONE);  /* preset desconocido: basico + error */
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -492,6 +569,8 @@ int main(void)
     RUN(test_iso);
     RUN(test_math);
     RUN(test_grid);
+    RUN(test_scene);
+    RUN(test_particles);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

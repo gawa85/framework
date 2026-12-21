@@ -114,9 +114,14 @@ FW_API void FW_CALL fw_clear(FwColor color)
     B->render->clear(B->self, color);
 }
 
+static int32_t g_blend = FW_BLEND_ALPHA;
+int32_t fw__blend_mode(void) { return g_blend; }
+
 FW_API void FW_CALL fw_set_blend_mode(int32_t mode)
 {
     FW_CHECK_INIT_VOID();
+    FW_BEFORE_DRAW();
+    g_blend = mode;
     B->render->set_blend(B->self, mode);
 }
 

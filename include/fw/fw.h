@@ -18,5 +18,7 @@
 #include "fw_math.h"
 #include "fw_iso.h"
 #include "fw_grid.h"
+#include "fw_scene.h"
+#include "fw_particles.h"
 
 #endif /* FW_H */

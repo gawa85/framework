@@ -72,3 +72,9 @@ void *fw__pool_remove(FwPool *pool, uint32_t h)
     pool->live--;
     return item;
 }
+
+void fw__pool_each(FwPool *pool, void (*fn)(void *item, void *ud), void *ud)
+{
+    for (uint32_t i = 0; i < pool->used; i++)
+        if (pool->items[i]) fn(pool->items[i], ud);
+}

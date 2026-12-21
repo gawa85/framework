@@ -18,6 +18,8 @@ extern const FwSubsystem fw__text_subsystem;
 extern const FwSubsystem fw__files_subsystem;
 extern const FwSubsystem fw__iso_subsystem;
 extern const FwSubsystem fw__grid_subsystem;
+extern const FwSubsystem fw__particles_subsystem;
+extern const FwSubsystem fw__scene_subsystem;   /* ultimo: su fundido va encima de todo */
 
 static const FwSubsystem *const k_subsystems[] = {
     &fw__time_subsystem,
@@ -29,6 +31,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__files_subsystem,
     &fw__iso_subsystem,
     &fw__grid_subsystem,
+    &fw__particles_subsystem,
+    &fw__scene_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
 

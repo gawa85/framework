@@ -197,6 +197,13 @@ FW_AXIS_TRIGGER_R = 5
 FW_ALIGN_LEFT = 0
 FW_ALIGN_CENTER = 1
 FW_ALIGN_RIGHT = 2
+# fw_particles.h
+FW_PARTICLES_BASIC = 0
+FW_PARTICLES_EXPLOSION = 1
+FW_PARTICLES_SMOKE = 2
+FW_PARTICLES_FIRE = 3
+FW_PARTICLES_SPARKLE = 4
+FW_PARTICLES_SNOW = 5
 
 # ---- Funciones ----
 # fw_core.h
@@ -525,6 +532,9 @@ def fw_draw_text_aligned(font, text, x, y, align, color): return _lib.fw_draw_te
 _lib.fw_delta.argtypes = []
 _lib.fw_delta.restype = ctypes.c_float
 def fw_delta(): return _lib.fw_delta()
+_lib.fw_delta_unscaled.argtypes = []
+_lib.fw_delta_unscaled.restype = ctypes.c_float
+def fw_delta_unscaled(): return _lib.fw_delta_unscaled()
 _lib.fw_time.argtypes = []
 _lib.fw_time.restype = ctypes.c_double
 def fw_time(): return _lib.fw_time()
@@ -706,3 +716,86 @@ def fw_path_col(step): return _lib.fw_path_col(step)
 _lib.fw_path_row.argtypes = [ctypes.c_int32]
 _lib.fw_path_row.restype = ctypes.c_int32
 def fw_path_row(step): return _lib.fw_path_row(step)
+# fw_scene.h
+_lib.fw_scene_go.argtypes = [ctypes.c_int32]
+_lib.fw_scene_go.restype = None
+def fw_scene_go(scene): return _lib.fw_scene_go(scene)
+_lib.fw_scene_current.argtypes = []
+_lib.fw_scene_current.restype = ctypes.c_int32
+def fw_scene_current(): return _lib.fw_scene_current()
+_lib.fw_scene_previous.argtypes = []
+_lib.fw_scene_previous.restype = ctypes.c_int32
+def fw_scene_previous(): return _lib.fw_scene_previous()
+_lib.fw_scene_entered.argtypes = []
+_lib.fw_scene_entered.restype = ctypes.c_int32
+def fw_scene_entered(): return _lib.fw_scene_entered()
+_lib.fw_scene_time.argtypes = []
+_lib.fw_scene_time.restype = ctypes.c_float
+def fw_scene_time(): return _lib.fw_scene_time()
+_lib.fw_scene_changing.argtypes = []
+_lib.fw_scene_changing.restype = ctypes.c_int32
+def fw_scene_changing(): return _lib.fw_scene_changing()
+_lib.fw_scene_set_fade.argtypes = [ctypes.c_float, ctypes.c_uint32]
+_lib.fw_scene_set_fade.restype = None
+def fw_scene_set_fade(seconds, color): return _lib.fw_scene_set_fade(seconds, color)
+_lib.fw_scene_push.argtypes = [ctypes.c_int32]
+_lib.fw_scene_push.restype = None
+def fw_scene_push(scene): return _lib.fw_scene_push(scene)
+_lib.fw_scene_pop.argtypes = []
+_lib.fw_scene_pop.restype = None
+def fw_scene_pop(): return _lib.fw_scene_pop()
+_lib.fw_scene_below.argtypes = []
+_lib.fw_scene_below.restype = ctypes.c_int32
+def fw_scene_below(): return _lib.fw_scene_below()
+# fw_particles.h
+_lib.fw_emitter_create.argtypes = [ctypes.c_int32]
+_lib.fw_emitter_create.restype = ctypes.c_uint32
+def fw_emitter_create(preset): return _lib.fw_emitter_create(preset)
+_lib.fw_emitter_free.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_free.restype = None
+def fw_emitter_free(e): return _lib.fw_emitter_free(e)
+_lib.fw_emitter_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_position.restype = None
+def fw_emitter_set_position(e, x, y): return _lib.fw_emitter_set_position(e, x, y)
+_lib.fw_emitter_set_area.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_area.restype = None
+def fw_emitter_set_area(e, w, h): return _lib.fw_emitter_set_area(e, w, h)
+_lib.fw_emitter_set_rate.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_emitter_set_rate.restype = None
+def fw_emitter_set_rate(e, per_second): return _lib.fw_emitter_set_rate(e, per_second)
+_lib.fw_emitter_set_direction.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_direction.restype = None
+def fw_emitter_set_direction(e, angle_deg, spread_deg): return _lib.fw_emitter_set_direction(e, angle_deg, spread_deg)
+_lib.fw_emitter_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_speed.restype = None
+def fw_emitter_set_speed(e, min, max): return _lib.fw_emitter_set_speed(e, min, max)
+_lib.fw_emitter_set_life.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_life.restype = None
+def fw_emitter_set_life(e, min, max): return _lib.fw_emitter_set_life(e, min, max)
+_lib.fw_emitter_set_size.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_size.restype = None
+def fw_emitter_set_size(e, start, end): return _lib.fw_emitter_set_size(e, start, end)
+_lib.fw_emitter_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_emitter_set_colors.restype = None
+def fw_emitter_set_colors(e, start, end): return _lib.fw_emitter_set_colors(e, start, end)
+_lib.fw_emitter_set_gravity.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_gravity.restype = None
+def fw_emitter_set_gravity(e, gx, gy): return _lib.fw_emitter_set_gravity(e, gx, gy)
+_lib.fw_emitter_set_texture.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_emitter_set_texture.restype = None
+def fw_emitter_set_texture(e, tex): return _lib.fw_emitter_set_texture(e, tex)
+_lib.fw_emitter_set_additive.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_emitter_set_additive.restype = None
+def fw_emitter_set_additive(e, additive): return _lib.fw_emitter_set_additive(e, additive)
+_lib.fw_emitter_burst.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_emitter_burst.restype = None
+def fw_emitter_burst(e, count): return _lib.fw_emitter_burst(e, count)
+_lib.fw_emitter_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_clear.restype = None
+def fw_emitter_clear(e): return _lib.fw_emitter_clear(e)
+_lib.fw_emitter_count.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_count.restype = ctypes.c_int32
+def fw_emitter_count(e): return _lib.fw_emitter_count(e)
+_lib.fw_emitter_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_draw.restype = None
+def fw_emitter_draw(e): return _lib.fw_emitter_draw(e)

@@ -43,6 +43,7 @@ float fw__cam_rotation(void);   /* grados */
 /* Isometrico (fw_iso.c): toda funcion que dibuja llama a FW_BEFORE_DRAW()
  * para que lo isometrico acumulado quede DEBAJO de lo que se dibuja despues. */
 void fw__cam_clear(void);
+int32_t fw__blend_mode(void);
 extern int32_t fw__iso_pending;
 void fw__iso_flush(void);
 #define FW_BEFORE_DRAW() do { if (fw__iso_pending) fw__iso_flush(); } while (0)

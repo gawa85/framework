@@ -122,6 +122,8 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 10. **Build y distribución** — `make dist`: exe/py + DLL detectadas + assets + licencias. ✅
 11. **Isométrico y ayudas de movimiento** — `fw_iso_*` (casilla↔mundo, orden automático de dibujo atrás→adelante, casilla bajo el mouse), `fw_math` (`fw_move_towards_x/y`, `fw_distance`, `fw_angle_to`, `fw_camera_follow`). ✅ (ejemplo 09)
 12. **Mapas y caminos** — `fw_grid` (mapas de casillas como handle, cargables desde texto: un carácter por casilla) y A* (`fw_grid_find_path`, 4 u 8 direcciones sin cortar esquinas; resultado en `fw_path_col/row`). ✅ (ejemplo 10)
+13. **Escenas** — `fw_scene_*`: escenas numeradas (sin callbacks, sirve igual en C/Python/Pascal), `entered` el primer frame, fundido dibujado por fw en `end_frame` (último subsistema, encima de todo, usa `fw_delta_unscaled` para no congelarse en pausa), pila para pausas (`push`/`pop`/`below`). ✅ (ejemplo 11)
+14. **Partículas** — `fw_emitter_*`: emisores como handles con presets (explosión, humo, fuego, brillos, nieve), actualizados por fw en `begin_frame` (respetan `fw_set_time_scale`), dibujados cuando el juego quiere; ráfagas y emisión continua. ✅ (ejemplo 11)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.
