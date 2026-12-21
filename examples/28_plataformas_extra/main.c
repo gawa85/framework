@@ -14,8 +14,9 @@
  * El mapa tambien trae propiedades propias: su titulo y la velocidad del
  * objeto "inicio". El dash hace temblar la camara, que tiene zona muerta.
  *
- * Novedades: FW_TILE_*, fw_tilemap_*_property, fw_parse_number,
- * fw_body_set_climbing, fw_body_on_ladder, fw_body_dash, fw_body_on_slope,
+ * Novedades: FW_TILE_*, fw_tilemap_tile_shape, fw_tilemap_get_at,
+ * fw_tilemap_*_property, fw_parse_number, fw_body_set_climbing, fw_body_on_ladder,
+ * fw_body_dash, fw_body_on_slope,
  * fw_camera_set_deadzone, fw_camera_shake.
  */
 #include <fw/fw.h>
@@ -85,6 +86,25 @@ static void dibujar_jugador(float x, float y)
     fw_fill_rect(x, y, ANCHO, ALTO, color);
 }
 
+/* Nombre de cada forma de tile (FW_TILE_*): las pone Tiled con la
+ * propiedad "shape" del tileset, o el codigo con fw_tilemap_set_tile_shape. */
+static const char *nombre_de_forma(int forma)
+{
+    switch (forma) {
+    case FW_TILE_SOLID:           return "solido";
+    case FW_TILE_ONEWAY:          return "plataforma";
+    case FW_TILE_SLOPE_UP:
+    case FW_TILE_SLOPE_DOWN:
+    case FW_TILE_SLOPE_UP_LOW:
+    case FW_TILE_SLOPE_UP_HIGH:
+    case FW_TILE_SLOPE_DOWN_HIGH:
+    case FW_TILE_SLOPE_DOWN_LOW:  return "rampa";
+    case FW_TILE_LADDER:          return "escalera";
+    case FW_TILE_EMPTY:           return "vacio";
+    default:                      return "piso";      /* FW_TILE_NORMAL */
+    }
+}
+
 /* Arriba: el titulo del mapa (propiedad propia) y lo que esta haciendo el jugador */
 static void dibujar_interfaz(void)
 {
@@ -105,6 +125,17 @@ static void dibujar_interfaz(void)
     char estado[96];
     snprintf(estado, sizeof estado, "%s%s%s", rampa, escalera, dash);
     fw_draw_debug_text(estado, 4, 14, FW_YELLOW);
+
+    /* el tile que esta justo debajo de los pies */
+    float pies_x = fw_body_x(jugador) + ANCHO / 2;
+    float pies_y = fw_body_y(jugador) + ALTO + 1;
+    int tile = fw_tilemap_get_at(mapa, 0, pies_x, pies_y);
+    char debajo[64] = "debajo: aire";
+    if (tile != 0) {
+        int forma = fw_tilemap_tile_shape(mapa, tile);
+        snprintf(debajo, sizeof debajo, "debajo: %s", nombre_de_forma(forma));
+    }
+    fw_draw_debug_text(debajo, 4, 24, FW_GRAY);
 }
 
 int main(void)

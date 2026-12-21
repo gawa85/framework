@@ -13,8 +13,9 @@ puestas en el tileset con Tiled (propiedad "shape" y editor de animacion).
 El mapa tambien trae propiedades propias: su titulo y la velocidad del
 objeto "inicio". El dash hace temblar la camara, que tiene zona muerta.
 
-Novedades: FW_TILE_*, fw_tilemap_*_property, fw_parse_number,
-fw_body_set_climbing, fw_body_on_ladder, fw_body_dash, fw_body_on_slope,
+Novedades: FW_TILE_*, fw_tilemap_tile_shape, fw_tilemap_get_at,
+fw_tilemap_*_property, fw_parse_number, fw_body_set_climbing, fw_body_on_ladder,
+fw_body_dash, fw_body_on_slope,
 fw_camera_set_deadzone, fw_camera_shake.
 """
 import os, sys
@@ -86,6 +87,26 @@ def dibujar_jugador(x, y):
     fw_fill_rect(x, y, ANCHO, ALTO, color)
 
 
+# Nombre de cada forma de tile (FW_TILE_*): las pone Tiled con la
+# propiedad "shape" del tileset, o el codigo con fw_tilemap_set_tile_shape.
+NOMBRE_DE_FORMA = {
+    FW_TILE_SOLID: "solido",
+    FW_TILE_ONEWAY: "plataforma",
+    FW_TILE_SLOPE_UP: "rampa",
+    FW_TILE_SLOPE_DOWN: "rampa",
+    FW_TILE_SLOPE_UP_LOW: "rampa",
+    FW_TILE_SLOPE_UP_HIGH: "rampa",
+    FW_TILE_SLOPE_DOWN_HIGH: "rampa",
+    FW_TILE_SLOPE_DOWN_LOW: "rampa",
+    FW_TILE_LADDER: "escalera",
+    FW_TILE_EMPTY: "vacio",
+}
+
+
+def nombre_de_forma(forma):
+    return NOMBRE_DE_FORMA.get(forma, "piso")     # FW_TILE_NORMAL
+
+
 def dibujar_interfaz():
     """Arriba: el titulo del mapa (propiedad propia) y lo que esta haciendo el jugador."""
     fw_draw_debug_text(fw_tilemap_property(mapa, "titulo"), 4, 4, FW_WHITE)
@@ -104,6 +125,15 @@ def dibujar_interfaz():
 
     estado = f"{rampa}{escalera}{dash}"
     fw_draw_debug_text(estado, 4, 14, FW_YELLOW)
+
+    # el tile que esta justo debajo de los pies
+    pies_x = fw_body_x(jugador) + ANCHO / 2
+    pies_y = fw_body_y(jugador) + ALTO + 1
+    tile = fw_tilemap_get_at(mapa, 0, pies_x, pies_y)
+    debajo = "debajo: aire"
+    if tile != 0:
+        debajo = "debajo: " + nombre_de_forma(fw_tilemap_tile_shape(mapa, tile))
+    fw_draw_debug_text(debajo, 4, 24, FW_GRAY)
 
 
 if not fw_init("28 - Extras de plataformas", 960, 540, FW_INIT_RESIZABLE):

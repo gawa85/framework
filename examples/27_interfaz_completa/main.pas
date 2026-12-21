@@ -17,7 +17,7 @@
   Novedades: fw_ui_window_begin, fw_ui_list, fw_ui_scroll_begin/end,
   fw_ui_scroll_to_bottom, fw_ui_paragraph, fw_ui_image, fw_ui_button_image,
   fw_ui_tooltip, fw_tooltip, fw_ui_set_image, fw_draw_nine_slice,
-  fw_draw_text_wrapped. }
+  fw_draw_text_wrapped, fw_text_wrap_height. }
 program InterfazCompleta;
 
 uses SysUtils, fw;
@@ -65,6 +65,9 @@ const
   COFRE_Y     = 160;
   COFRE_ANCHO = 40;
   COFRE_ALTO  = 26;
+  CARTEL_ANCHO = 150;    { cartel de madera arriba del cofre, en pixeles }
+  CARTEL_BORDE = 10;     { de la madera al texto: mas que el marco de 8 }
+  CARTEL = 'Cofre de la aldea. Dicen que la llave esta en el fondo del pozo.';
 
 var
   marco: FwTexture;                    { madera para paneles y botones }
@@ -80,6 +83,7 @@ var
   mision: LongInt = 0;                 { la elegida en la lista (-1 ninguna) }
   oro: LongInt = ORO_INICIAL;
   aceptadas: LongInt = 0;
+  ultimaCompra: LongInt = -1;          { producto de la tienda (-1 ninguno) }
   volumen: Single = 0.7;
 
 procedure Anotar(const texto: String);
@@ -107,6 +111,21 @@ begin
 end;
 
 { El "mundo": pasto y un cofre con cartel propio }
+{ Cartel de madera arriba del cofre: fw_draw_nine_slice estira la madera sin
+  deformar las esquinas y fw_draw_text_wrapped corta el texto en renglones. }
+procedure DibujarCartel;
+var
+  anchoTexto, alto, x, y: Single;
+begin
+  anchoTexto := CARTEL_ANCHO - 2 * CARTEL_BORDE;
+  alto := fw_text_wrap_height(FW_NONE, CARTEL, anchoTexto) + 2 * CARTEL_BORDE;
+  x := COFRE_X + COFRE_ANCHO / 2 - CARTEL_ANCHO / 2;
+  y := COFRE_Y - alto - 6;
+  fw_draw_nine_slice(marco, 0, 0, 24, 24, 8, x, y, CARTEL_ANCHO, alto, FW_WHITE);
+  fw_draw_text_wrapped(FW_NONE, CARTEL, x + CARTEL_BORDE, y + CARTEL_BORDE, anchoTexto,
+                       FW_ALIGN_CENTER, FW_WHITE);
+end;
+
 procedure DibujarMundo;
 var
   i: LongInt;
@@ -122,6 +141,7 @@ begin
   end;
   fw_fill_rect(COFRE_X, COFRE_Y, COFRE_ANCHO, COFRE_ALTO, fw_rgb(120, 80, 40));
   fw_fill_rect(COFRE_X, COFRE_Y + 8, COFRE_ANCHO, 4, fw_rgb(220, 180, 70));
+  DibujarCartel;
 
   { el cartel solo si el mouse no esta sobre una ventana }
   sobreCofre := fw_point_in_rect(fw_mouse_x(), fw_mouse_y(),
@@ -153,9 +173,11 @@ begin
   fw_ui_end();
 end;
 
-procedure Comprar(const producto: TProducto);
+{ Verdadero si alcanzo el oro }
+function Comprar(const producto: TProducto): Boolean;
 begin
-  if oro >= producto.precio then
+  Result := oro >= producto.precio;
+  if Result then
   begin
     oro := oro - producto.precio;
     Anotar('Compraste: ' + producto.nombre + '.');
@@ -168,6 +190,7 @@ procedure VentanaTienda;
 var
   i: LongInt;
   ancho, alto: Single;
+  apretado: Boolean;
 begin
   if not verTienda then
     Exit;
@@ -183,11 +206,22 @@ begin
   begin
     ancho := TIENDA[i].columnas * CASILLA;
     alto := TIENDA[i].filas * CASILLA;
-    if fw_ui_button_image(iconos, TIENDA[i].hojaX, 0, ancho, alto, TIENDA[i].nombre) then
-      Comprar(TIENDA[i]);
+    apretado := fw_ui_button_image(iconos, TIENDA[i].hojaX, 0, ancho, alto, TIENDA[i].nombre);
+    if apretado and Comprar(TIENDA[i]) then
+      ultimaCompra := i;
     fw_ui_tooltip(TIENDA[i].nombre + #10 + 'Precio: ' + IntToStr(TIENDA[i].precio) + ' de oro');
     if i = 1 then
       fw_ui_columns(2);                      { la segunda fila }
+  end;
+
+  { fw_ui_image: una imagen suelta, sin boton (alto 24, el ancho proporcional) }
+  if ultimaCompra >= 0 then
+  begin
+    ancho := TIENDA[ultimaCompra].columnas * CASILLA;
+    alto := TIENDA[ultimaCompra].filas * CASILLA;
+    fw_ui_columns(2);
+    fw_ui_label('Ultima compra:');
+    fw_ui_image(iconos, TIENDA[ultimaCompra].hojaX, 0, ancho, alto, 0, 24);
   end;
   fw_ui_end();
 end;

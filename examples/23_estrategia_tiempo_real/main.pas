@@ -33,6 +33,9 @@ const
   VEL_UNIDAD = 55;        { de una unidad en pradera, pixeles por segundo }
   CUARTEL    = 3;        { lado del cuartel, en casillas }
   VEL_CAMARA = 300;      { pixeles por segundo }
+  INICIO_X   = 560;      { centro de la formacion inicial, en pixeles }
+  INICIO_Y   = 440;
+  SEPARACION = 11;       { entre unidades de la formacion, en pixeles }
 
 var
   mapa: FwGrid;
@@ -69,27 +72,20 @@ begin
   end;
 end;
 
-{ Unidades al azar en la pradera, cerca del centro del mapa. }
+{ Las unidades arrancan en formacion, en una pradera cerca del centro del
+  mapa: fw_formation_x/y dan el centro del lugar numero i de un cuadrado. }
 procedure CrearUnidades;
 var
-  creadas: LongInt;
-  x, y: Single;
-  centroPisable, enPradera: Boolean;
+  i: LongInt;
+  centroX, centroY: Single;
   unidad: FwEntity;
 begin
-  creadas := 0;
-  while creadas < UNIDADES do
+  for i := 0 to UNIDADES - 1 do
   begin
-    x := fw_random_float(560, 720);
-    y := fw_random_float(330, 470);
-    centroPisable := EsPisable(x + LADO / 2, y + LADO / 2);
-    enPradera := fw_grid_is(mapa, Trunc(x / CASILLA), Trunc(y / CASILLA), '.');
-    if centroPisable and enPradera then
-    begin
-      unidad := fw_entity_create(x, y, LADO, LADO);
-      fw_entity_add_tag(unidad, 'unidad');
-      Inc(creadas);
-    end;
+    centroX := fw_formation_x(i, UNIDADES, INICIO_X, SEPARACION);
+    centroY := fw_formation_y(i, UNIDADES, INICIO_Y, SEPARACION);
+    unidad := fw_entity_create(centroX - LADO / 2, centroY - LADO / 2, LADO, LADO);
+    fw_entity_add_tag(unidad, 'unidad');
   end;
 end;
 

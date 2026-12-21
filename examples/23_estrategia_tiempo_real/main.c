@@ -35,6 +35,9 @@
 #define VEL_UNIDAD 55       /* de una unidad en pradera, pixeles por segundo */
 #define CUARTEL    3        /* lado del cuartel, en casillas */
 #define VEL_CAMARA 300      /* pixeles por segundo */
+#define INICIO_X   560      /* centro de la formacion inicial, en pixeles */
+#define INICIO_Y   440
+#define SEPARACION 11       /* entre unidades de la formacion, en pixeles */
 
 static FwGrid mapa;
 static FwFlow orden[ORDENES];
@@ -62,20 +65,16 @@ static void crear_mapa(void)
         orden[i] = fw_flow_create(mapa);
 }
 
-/* Unidades al azar en la pradera, cerca del centro del mapa. */
+/* Las unidades arrancan en formacion, en una pradera cerca del centro del
+ * mapa: fw_formation_x/y dan el centro del lugar numero i de un cuadrado. */
 static void crear_unidades(void)
 {
-    int creadas = 0;
-    while (creadas < UNIDADES) {
-        float x = fw_random_float(560, 720);
-        float y = fw_random_float(330, 470);
-        bool centro_pisable = es_pisable(x + LADO / 2.0f, y + LADO / 2.0f);
-        bool en_pradera = fw_grid_is(mapa, (int)(x / CASILLA), (int)(y / CASILLA), ".");
-        if (centro_pisable && en_pradera) {
-            FwEntity unidad = fw_entity_create(x, y, LADO, LADO);
-            fw_entity_add_tag(unidad, "unidad");
-            creadas++;
-        }
+    for (int i = 0; i < UNIDADES; i++) {
+        float centro_x = fw_formation_x(i, UNIDADES, INICIO_X, SEPARACION);
+        float centro_y = fw_formation_y(i, UNIDADES, INICIO_Y, SEPARACION);
+        FwEntity unidad = fw_entity_create(centro_x - LADO / 2.0f, centro_y - LADO / 2.0f,
+                                           LADO, LADO);
+        fw_entity_add_tag(unidad, "unidad");
     }
 }
 

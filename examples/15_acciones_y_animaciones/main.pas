@@ -15,7 +15,7 @@
    - F1: panel de depuracion (cajas de colision y estado de cada modulo).
 
   Novedades: fw_action_*, fw_anim_*, fw_body_set_jump_assist / fw_body_jump /
-  fw_body_cut_jump, fw_debug_*. }
+  fw_body_cut_jump, fw_debug_is_enabled. }
 program AccionesYAnimaciones;
 
 uses SysUtils, fw;
@@ -133,6 +133,8 @@ begin
   fw_fill_rect(0, 166, ANCHO_VISTA, 14, fw_rgba(0, 0, 0, 140));
   if esperandoTecla then
     fw_draw_debug_text('Apreta la nueva tecla de SALTAR...', 4, 169, FW_WHITE)
+  else if fw_debug_is_enabled() then   { el panel de F1 lo pone el motor solo }
+    fw_draw_debug_text('F1: ocultar depuracion   C: tecla de saltar', 4, 169, FW_WHITE)
   else
     fw_draw_debug_text('F1: depuracion   C: tecla de saltar', 4, 169, FW_WHITE);
 end;
