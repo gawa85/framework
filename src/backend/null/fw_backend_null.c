@@ -112,10 +112,38 @@ static void *p_load_file(void *self, const char *path, size_t *size)
 static void   p_free_file(void *self, void *data) { (void)self; free(data); }
 static FwBool p_set_icon(void *self, const void *img, int32_t size) { (void)self; (void)img; (void)size; return FW_TRUE; }
 
+static FwBool p_save_file(void *self, const char *path, const void *data, size_t size)
+{
+    (void)self;
+    FILE *f = fopen(path, "wb");
+    if (!f) { fw__set_error("No se pudo escribir '%s'", path); return FW_FALSE; }
+    bool ok = fwrite(data, 1, size, f) == size;
+    ok = (fclose(f) == 0) && ok;
+    if (!ok) fw__set_error("No se pudo escribir '%s'", path);
+    return ok;
+}
+
+static FwBool p_file_exists(void *self, const char *path)
+{
+    (void)self;
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    return f != NULL;
+}
+
+/* El backend null usa la carpeta actual para todo (tests reproducibles). */
+static FwBool p_base_path(void *self, char *out, size_t cap) { (void)self; snprintf(out, cap, "./"); return FW_TRUE; }
+static FwBool p_pref_path(void *self, const char *org, const char *app, char *out, size_t cap)
+{
+    (void)self; (void)org; (void)app;
+    snprintf(out, cap, "./");
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
-    p_load_file, p_free_file, p_set_icon
+    p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path
 };
 
 /* ---- Render -------------------------------------------------------------- */

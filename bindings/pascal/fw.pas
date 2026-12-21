@@ -321,6 +321,11 @@ function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLI
 function fw_rects_overlap(x1: Single; y1: Single; w1: Single; h1: Single; x2: Single; y2: Single; w2: Single; h2: Single): FwBool; cdecl; external FWLIB;
 function fw_circles_overlap(x1: Single; y1: Single; r1: Single; x2: Single; y2: Single; r2: Single): FwBool; cdecl; external FWLIB;
 function fw_point_in_rect(px: Single; py: Single; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
+function fw_base_path(): UTF8String;
+function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
+function fw_file_exists(const path: UTF8String): FwBool;
+function fw_file_read_text(const path: UTF8String): UTF8String;
+function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
 
 implementation
 
@@ -403,5 +408,25 @@ begin Result := _fw_text_width(font, PAnsiChar(text)); end;
 procedure _fw_draw_text_aligned(font: FwFont; text: PAnsiChar; x: Single; y: Single; align: LongInt; color: FwColor); cdecl; external FWLIB name 'fw_draw_text_aligned';
 procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
 begin _fw_draw_text_aligned(font, PAnsiChar(text), x, y, align, color); end;
+
+function _fw_base_path(): PAnsiChar; cdecl; external FWLIB name 'fw_base_path';
+function fw_base_path(): UTF8String;
+begin Result := _fw_str(_fw_base_path()); end;
+
+function _fw_save_path(org: PAnsiChar; app: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_save_path';
+function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_save_path(PAnsiChar(org), PAnsiChar(app))); end;
+
+function _fw_file_exists(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_file_exists';
+function fw_file_exists(const path: UTF8String): FwBool;
+begin Result := _fw_file_exists(PAnsiChar(path)); end;
+
+function _fw_file_read_text(path: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_file_read_text';
+function fw_file_read_text(const path: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_file_read_text(PAnsiChar(path))); end;
+
+function _fw_file_write_text(path: PAnsiChar; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_file_write_text';
+function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+begin Result := _fw_file_write_text(PAnsiChar(path), PAnsiChar(text)); end;
 
 end.

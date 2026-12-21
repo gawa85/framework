@@ -18,10 +18,17 @@ FW_API FwBool FW_CALL fw_circles_overlap(float x1, float y1, float r1,
                                          float x2, float y2, float r2);
 FW_API FwBool FW_CALL fw_point_in_rect(float px, float py, float x, float y, float w, float h);
 
-/* Archivos --------------------------------------------------------------- */
-FW_API const char *FW_CALL fw_base_path(void);   /* carpeta del ejecutable   */
-FW_API const char *FW_CALL fw_save_path(const char *org, const char *app); /* carpeta escribible */
+/* Archivos --------------------------------------------------------------- *
+ * Rutas UTF-8. Las carpetas devueltas terminan en separador ("C:\\x\\"),
+ * asi se arma una ruta con solo concatenar: fw_save_path(...) + "record.txt" */
+FW_API const char *FW_CALL fw_base_path(void);   /* carpeta del ejecutable                 */
+FW_API const char *FW_CALL fw_save_path(const char *org, const char *app);  /* para guardar: la crea */
 FW_API FwBool      FW_CALL fw_file_exists(const char *path);
+
+/* Texto completo de un archivo. "" si no existe (y queda el error).
+ * La cadena es de fw y vale hasta la proxima llamada a fw_file_read_text. */
+FW_API const char *FW_CALL fw_file_read_text(const char *path);
+FW_API FwBool      FW_CALL fw_file_write_text(const char *path, const char *text);  /* reemplaza */
 
 FW_EXTERN_C_END
 #endif /* FW_UTIL_H */

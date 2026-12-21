@@ -57,6 +57,11 @@ typedef struct FwPlatformApi {
     void   *(*load_file)(void *self, const char *path, size_t *size);
     void    (*free_file)(void *self, void *data);
     FwBool  (*set_icon)(void *self, const void *image, int32_t size);
+    FwBool  (*save_file)(void *self, const char *path, const void *data, size_t size);
+    FwBool  (*file_exists)(void *self, const char *path);
+    /* Carpetas: escriben en out (terminado en separador). FW_FALSE si falla. */
+    FwBool  (*base_path)(void *self, char *out, size_t cap);
+    FwBool  (*pref_path)(void *self, const char *org, const char *app, char *out, size_t cap);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

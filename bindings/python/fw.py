@@ -559,3 +559,18 @@ def fw_circles_overlap(x1, y1, r1, x2, y2, r2): return _lib.fw_circles_overlap(x
 _lib.fw_point_in_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_point_in_rect.restype = ctypes.c_int32
 def fw_point_in_rect(px, py, x, y, w, h): return _lib.fw_point_in_rect(px, py, x, y, w, h)
+_lib.fw_base_path.argtypes = []
+_lib.fw_base_path.restype = ctypes.c_char_p
+def fw_base_path(): return (_lib.fw_base_path() or b'').decode('utf-8')
+_lib.fw_save_path.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_save_path.restype = ctypes.c_char_p
+def fw_save_path(org, app): return (_lib.fw_save_path(_s(org), _s(app)) or b'').decode('utf-8')
+_lib.fw_file_exists.argtypes = [ctypes.c_char_p]
+_lib.fw_file_exists.restype = ctypes.c_int32
+def fw_file_exists(path): return _lib.fw_file_exists(_s(path))
+_lib.fw_file_read_text.argtypes = [ctypes.c_char_p]
+_lib.fw_file_read_text.restype = ctypes.c_char_p
+def fw_file_read_text(path): return (_lib.fw_file_read_text(_s(path)) or b'').decode('utf-8')
+_lib.fw_file_write_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_file_write_text.restype = ctypes.c_int32
+def fw_file_write_text(path, text): return _lib.fw_file_write_text(_s(path), _s(text))

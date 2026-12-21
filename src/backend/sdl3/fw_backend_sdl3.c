@@ -227,10 +227,44 @@ static FwBool p_set_icon(void *self, const void *img, int32_t size)
     return ok ? FW_TRUE : FW_FALSE;
 }
 
+static FwBool p_save_file(void *self, const char *path, const void *data, size_t size)
+{
+    (void)self;
+    if (SDL_SaveFile(path, data, size)) return FW_TRUE;
+    fw__set_error("No se pudo escribir '%s': %s", path, SDL_GetError());
+    return FW_FALSE;
+}
+
+static FwBool p_file_exists(void *self, const char *path)
+{
+    (void)self;
+    SDL_PathInfo info;
+    return SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_FILE;
+}
+
+static FwBool p_base_path(void *self, char *out, size_t cap)
+{
+    (void)self;
+    const char *p = SDL_GetBasePath();        /* de SDL: no se libera */
+    if (!p) { sdl_fail("fw_base_path"); return FW_FALSE; }
+    SDL_strlcpy(out, p, cap);
+    return FW_TRUE;
+}
+
+static FwBool p_pref_path(void *self, const char *org, const char *app, char *out, size_t cap)
+{
+    (void)self;
+    char *p = SDL_GetPrefPath(org, app);      /* la crea si no existe */
+    if (!p) { sdl_fail("fw_save_path"); return FW_FALSE; }
+    SDL_strlcpy(out, p, cap);
+    SDL_free(p);
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
-    p_load_file, p_free_file, p_set_icon
+    p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path
 };
 
 /* ==== Render ============================================================== */

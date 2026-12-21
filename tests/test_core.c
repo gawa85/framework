@@ -326,6 +326,24 @@ static void test_texto(void)
     CHECK(strstr(fw_last_error(), "fuente invalida") != NULL);
 }
 
+static void test_archivos(void)
+{
+    CHECK(fw_init("F", 320, 200, FW_INIT_HEADLESS));
+    const char *ruta = "fw_test_record.txt";
+    CHECK(fw_file_write_text(ruta, "42\nhola \xC3\xB1"));
+    CHECK(fw_file_exists(ruta));
+    CHECK(strcmp(fw_file_read_text(ruta), "42\nhola \xC3\xB1") == 0);
+    CHECK(fw_file_write_text(ruta, "7"));                 /* reemplaza */
+    CHECK(strcmp(fw_file_read_text(ruta), "7") == 0);
+    remove(ruta);
+    CHECK(!fw_file_exists(ruta));
+    CHECK(strcmp(fw_file_read_text(ruta), "") == 0);      /* no existe: "" + error */
+    CHECK(strstr(fw_last_error(), ruta) != NULL);
+    CHECK(fw_base_path()[0] != '\0');
+    CHECK(fw_save_path("", "x")[0] == '\0');               /* org vacio: error */
+    CHECK(fw_save_path("fw", "test")[0] != '\0');
+}
+
 static void test_util(void)
 {
     fw_random_seed(42);
@@ -366,6 +384,7 @@ int main(void)
     RUN(test_util);
     RUN(test_audio_silencioso);
     RUN(test_texto);
+    RUN(test_archivos);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

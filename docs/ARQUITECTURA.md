@@ -118,5 +118,5 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 6. **Texturas** — carga (SDL3_image), sprites, sprite sheets, render targets. ✅ (ejemplo 05)
 7. **Audio** — efectos y música (SDL3_mixer); en silencio si no hay dispositivo. ✅ (ejemplo 06)
 8. **Texto** — fuente debug y TTF (SDL3_ttf), con caché de textos. ✅ (ejemplo 07)
-9. **Utilidades** — azar, colisiones, rutas.
+9. **Utilidades** — azar, colisiones, rutas, leer/escribir texto. ✅ (ejemplo 08)
 10. **Build y distribución** — CMake, DLL + SDL empaquetados, ejemplos.

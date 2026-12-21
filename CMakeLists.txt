@@ -17,6 +17,7 @@ set(FW_SOURCES
     src/core/fw_util.c
     src/core/fw_audio.c
     src/core/fw_text.c
+    src/core/fw_files.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )
