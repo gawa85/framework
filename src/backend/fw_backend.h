@@ -98,17 +98,22 @@ typedef struct FwAudioApi {
     int32_t(*sound_play)(void *self, void *snd, float vol, float pan, float pitch, FwBool loop);
     void   (*voice_stop)(void *self, int32_t voice);
     void   (*voice_volume)(void *self, int32_t voice, float vol);
+    void   (*voice_pan)(void *self, int32_t voice, float pan);   /* -1 izq .. 1 der */
     FwBool (*voice_playing)(void *self, int32_t voice);
     void   (*stop_all_sounds)(void *self);              /* no afecta la musica */
+    /* Musica: FW_MUSIC_CHANNELS pistas en streaming. El backend solo reproduce;
+     * fundidos, cruces y grupos de volumen los hace el nucleo (fw_music.c). */
     void  *(*music_load)(void *self, const char *path);
     void   (*music_free)(void *self, void *mus);
-    void   (*music_play)(void *self, void *mus, FwBool loop, float fade_in);
-    void   (*music_stop)(void *self, float fade_out);
-    void   (*music_pause)(void *self, FwBool paused);
-    void   (*music_volume)(void *self, float vol);
-    FwBool (*music_playing)(void *self);
+    void   (*music_play)(void *self, int32_t channel, void *mus, FwBool loop);
+    void   (*music_stop)(void *self, int32_t channel);
+    void   (*music_pause)(void *self, int32_t channel, FwBool paused);
+    void   (*music_volume)(void *self, int32_t channel, float vol);
+    FwBool (*music_playing)(void *self, int32_t channel);   /* sonando o en pausa (no termino) */
     void   (*master_volume)(void *self, float vol);
 } FwAudioApi;
+
+#define FW_MUSIC_CHANNELS 2
 
 /* ---- Fuentes ------------------------------------------------------------- */
 typedef struct FwFontApi {

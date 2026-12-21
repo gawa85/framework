@@ -193,6 +193,12 @@ FW_AXIS_RIGHT_X = 2
 FW_AXIS_RIGHT_Y = 3
 FW_AXIS_TRIGGER_L = 4
 FW_AXIS_TRIGGER_R = 5
+# fw_audio.h
+FW_AUDIO_SFX = 0
+FW_AUDIO_MUSIC = 1
+FW_AUDIO_UI = 2
+FW_AUDIO_VOICE = 3
+FW_AUDIO_GROUPS = 8
 # fw_text.h
 FW_ALIGN_LEFT = 0
 FW_ALIGN_CENTER = 1
@@ -486,24 +492,54 @@ def fw_audio_set_master_volume(volume): return _lib.fw_audio_set_master_volume(v
 _lib.fw_audio_master_volume.argtypes = []
 _lib.fw_audio_master_volume.restype = ctypes.c_float
 def fw_audio_master_volume(): return _lib.fw_audio_master_volume()
+_lib.fw_audio_set_group_volume.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_audio_set_group_volume.restype = None
+def fw_audio_set_group_volume(group, volume): return _lib.fw_audio_set_group_volume(group, volume)
+_lib.fw_audio_group_volume.argtypes = [ctypes.c_int32]
+_lib.fw_audio_group_volume.restype = ctypes.c_float
+def fw_audio_group_volume(group): return _lib.fw_audio_group_volume(group)
+_lib.fw_audio_set_listener.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_audio_set_listener.restype = None
+def fw_audio_set_listener(x, y): return _lib.fw_audio_set_listener(x, y)
+_lib.fw_audio_listener_auto.argtypes = []
+_lib.fw_audio_listener_auto.restype = None
+def fw_audio_listener_auto(): return _lib.fw_audio_listener_auto()
+_lib.fw_audio_set_hearing_range.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_hearing_range.restype = None
+def fw_audio_set_hearing_range(pixels): return _lib.fw_audio_set_hearing_range(pixels)
 _lib.fw_sound_load.argtypes = [ctypes.c_char_p]
 _lib.fw_sound_load.restype = ctypes.c_uint32
 def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
 _lib.fw_sound_free.argtypes = [ctypes.c_uint32]
 _lib.fw_sound_free.restype = None
 def fw_sound_free(sound): return _lib.fw_sound_free(sound)
+_lib.fw_sound_set_group.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_sound_set_group.restype = None
+def fw_sound_set_group(sound, group): return _lib.fw_sound_set_group(sound, group)
+_lib.fw_sound_set_variation.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_sound_set_variation.restype = None
+def fw_sound_set_variation(sound, pitch_range, volume_range): return _lib.fw_sound_set_variation(sound, pitch_range, volume_range)
+_lib.fw_sound_set_max_voices.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_sound_set_max_voices.restype = None
+def fw_sound_set_max_voices(sound, count): return _lib.fw_sound_set_max_voices(sound, count)
 _lib.fw_sound_play.argtypes = [ctypes.c_uint32]
 _lib.fw_sound_play.restype = ctypes.c_uint32
 def fw_sound_play(sound): return _lib.fw_sound_play(sound)
 _lib.fw_sound_play_ex.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_sound_play_ex.restype = ctypes.c_uint32
 def fw_sound_play_ex(sound, volume, pan, pitch, loop): return _lib.fw_sound_play_ex(sound, volume, pan, pitch, loop)
+_lib.fw_sound_play_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_sound_play_at.restype = ctypes.c_uint32
+def fw_sound_play_at(sound, x, y): return _lib.fw_sound_play_at(sound, x, y)
 _lib.fw_voice_stop.argtypes = [ctypes.c_uint32]
 _lib.fw_voice_stop.restype = None
 def fw_voice_stop(voice): return _lib.fw_voice_stop(voice)
 _lib.fw_voice_set_volume.argtypes = [ctypes.c_uint32, ctypes.c_float]
 _lib.fw_voice_set_volume.restype = None
 def fw_voice_set_volume(voice, volume): return _lib.fw_voice_set_volume(voice, volume)
+_lib.fw_voice_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_voice_set_position.restype = None
+def fw_voice_set_position(voice, x, y): return _lib.fw_voice_set_position(voice, x, y)
 _lib.fw_voice_is_playing.argtypes = [ctypes.c_uint32]
 _lib.fw_voice_is_playing.restype = ctypes.c_int32
 def fw_voice_is_playing(voice): return _lib.fw_voice_is_playing(voice)
@@ -519,6 +555,9 @@ def fw_music_free(music): return _lib.fw_music_free(music)
 _lib.fw_music_play.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
 _lib.fw_music_play.restype = None
 def fw_music_play(music, loop, fade_in_seconds): return _lib.fw_music_play(music, loop, fade_in_seconds)
+_lib.fw_music_crossfade.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_music_crossfade.restype = None
+def fw_music_crossfade(music, loop, seconds): return _lib.fw_music_crossfade(music, loop, seconds)
 _lib.fw_music_stop.argtypes = [ctypes.c_float]
 _lib.fw_music_stop.restype = None
 def fw_music_stop(fade_out_seconds): return _lib.fw_music_stop(fade_out_seconds)
@@ -534,6 +573,9 @@ def fw_music_set_volume(volume): return _lib.fw_music_set_volume(volume)
 _lib.fw_music_is_playing.argtypes = []
 _lib.fw_music_is_playing.restype = ctypes.c_int32
 def fw_music_is_playing(): return _lib.fw_music_is_playing()
+_lib.fw_music_current.argtypes = []
+_lib.fw_music_current.restype = ctypes.c_uint32
+def fw_music_current(): return _lib.fw_music_current()
 # fw_text.h
 _lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
 _lib.fw_draw_debug_text.restype = None

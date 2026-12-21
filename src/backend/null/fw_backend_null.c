@@ -16,6 +16,7 @@
 
 typedef struct NullState {
     FwNullStats stats;
+    uint8_t     voice_gen[16];
     FwEvent     queue[QUEUE_SIZE];
     int32_t     head, count;
 } NullState;
@@ -229,7 +230,60 @@ static int32_t f_height(void *self, void *font) { (void)self; return ((NullFont 
 
 static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
 
-/* Sin audio: el nucleo debe tolerar NULL (Liskov + Segregacion). */
+/* ---- Audio de mentira ------------------------------------------------------
+ * Por defecto el backend null NO tiene audio (el nucleo debe tolerar NULL:
+ * Liskov + Segregacion). Los tests pueden pedir este, que solo anota. */
+static bool g_fake_audio;
+void fw_backend_null_set_audio(FwBool enabled) { g_fake_audio = enabled != 0; }
+
+static char k_fake_data;
+static FwBool a_open(void *self) { S->stats.master = 1; return FW_TRUE; }
+static void   a_close(void *self) { (void)self; }
+static void  *a_load(void *self, const char *path) { (void)self; (void)path; return &k_fake_data; }
+static void   a_free(void *self, void *p) { (void)self; (void)p; }
+static int    v_slot(void *self, int32_t v)
+{
+    int s = (v & 0xFF) - 1;
+    return s >= 0 && s < 16 && S->voice_gen[s] == (uint8_t)(v >> 8) ? s : -1;
+}
+static int32_t a_play(void *self, void *snd, float vol, float pan, float pitch, FwBool loop)
+{
+    (void)snd; (void)loop;
+    int s = 0;
+    while (s < 16 && S->stats.voice_on[s]) s++;
+    if (s == 16) s = 0;
+    S->stats.sound_plays++;
+    S->stats.last_volume = vol; S->stats.last_pan = pan; S->stats.last_pitch = pitch;
+    S->stats.voice_on[s] = true; S->stats.voice_volume[s] = vol; S->stats.voice_pan[s] = pan;
+    S->voice_gen[s]++;
+    return ((int32_t)S->voice_gen[s] << 8) | (s + 1);
+}
+static void   a_vstop(void *self, int32_t v)         { int s = v_slot(self, v); if (s >= 0) S->stats.voice_on[s] = false; }
+static void   a_vvol(void *self, int32_t v, float g) { int s = v_slot(self, v); if (s >= 0) S->stats.voice_volume[s] = g; }
+static void   a_vpan(void *self, int32_t v, float p) { int s = v_slot(self, v); if (s >= 0) S->stats.voice_pan[s] = p; }
+static FwBool a_vplaying(void *self, int32_t v)      { int s = v_slot(self, v); return s >= 0 && S->stats.voice_on[s]; }
+static void   a_stop_all(void *self) { for (int i = 0; i < 16; i++) S->stats.voice_on[i] = false; }
+static bool   ch_ok(int32_t c) { return c >= 0 && c < 2; }
+static void   a_mplay(void *self, int32_t c, void *m, FwBool loop) { (void)loop; if (ch_ok(c)) { S->stats.music_on[c] = true; S->stats.music_paused[c] = false; S->stats.music_track[c] = m; } }
+static void   a_mstop(void *self, int32_t c) { if (ch_ok(c)) { S->stats.music_on[c] = false; S->stats.music_track[c] = NULL; } }
+static void   a_mpause(void *self, int32_t c, FwBool p) { if (ch_ok(c)) S->stats.music_paused[c] = p != 0; }
+static void   a_mvol(void *self, int32_t c, float g) { if (ch_ok(c)) S->stats.music_volume[c] = g; }
+static FwBool a_mplaying(void *self, int32_t c) { return ch_ok(c) && S->stats.music_on[c]; }
+static void   a_master(void *self, float g) { S->stats.master = g; }
+
+static const FwAudioApi k_audio = {
+    .open = a_open, .close = a_close, .sound_load = a_load, .sound_free = a_free, .sound_play = a_play,
+    .voice_stop = a_vstop, .voice_volume = a_vvol, .voice_pan = a_vpan, .voice_playing = a_vplaying,
+    .stop_all_sounds = a_stop_all, .music_load = a_load, .music_free = a_free, .music_play = a_mplay,
+    .music_stop = a_mstop, .music_pause = a_mpause, .music_volume = a_mvol, .music_playing = a_mplaying,
+    .master_volume = a_master,
+};
+
+void fw_backend_null_end_music(FwBackend *backend, int32_t c)
+{
+    NullState *s = backend->self;
+    if (ch_ok(c)) s->stats.music_on[c] = false;
+}
 
 /* ---- Fabrica ------------------------------------------------------------- */
 static void null_destroy(FwBackend *b)
@@ -253,7 +307,7 @@ FwBackend *fw_backend_null_create(void)
     b->self = s;
     b->platform = &k_platform;
     b->render = &k_render;
-    b->audio = NULL;
+    b->audio = g_fake_audio ? &k_audio : NULL;
     b->font = &k_font;
     return b;
 }

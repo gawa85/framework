@@ -89,6 +89,7 @@ FW_API void FW_CALL fw_draw_text(FwFont font, const char *text, float x, float y
     int ok;
     void *f = resolve(font, __func__, &ok);
     if (!ok || !text) return;
+    fw__cam_apply(&x, &y);          /* la posicion sigue a la camara (el tamano no se escala) */
     if (f) FONTS->draw(B->self, f, text, x, y, color);
     else   B->render->debug_text(B->self, text, x, y, color);
 }

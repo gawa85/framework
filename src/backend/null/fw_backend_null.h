@@ -7,13 +7,28 @@
 #define FW_BACKEND_NULL_H
 
 #include "backend/fw_backend.h"
+#include <stdbool.h>
 
 typedef struct FwNullStats {
     int32_t frames_begun, frames_presented, clears, draw_calls;
     FwColor last_clear;
     int32_t width, height;
     int32_t tex_log[64], tex_log_n;     /* ancho de cada textura dibujada, en orden */
+    /* audio de mentira (solo si se pidio con fw_backend_null_set_audio) */
+    int32_t sound_plays;
+    float   last_volume, last_pan, last_pitch, master;
+    bool    voice_on[16];
+    float   voice_volume[16], voice_pan[16];
+    bool    music_on[2], music_paused[2];
+    float   music_volume[2];
+    const void *music_track[2];
 } FwNullStats;
+
+/* Que los proximos backends null tengan un audio de mentira que anota todo
+ * (para probar la logica de audio del nucleo sin parlantes). */
+void               fw_backend_null_set_audio(FwBool enabled);
+/* Termina la musica de un canal como si se hubiera acabado el archivo. */
+void               fw_backend_null_end_music(FwBackend *backend, int32_t channel);
 
 /* Encola un evento que saldra en el proximo poll_event. */
 FwBool             fw_backend_null_push_event(FwBackend *backend, const FwEvent *ev);

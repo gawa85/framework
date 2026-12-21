@@ -195,6 +195,12 @@ const
   FW_AXIS_RIGHT_Y = 3;
   FW_AXIS_TRIGGER_L = 4;
   FW_AXIS_TRIGGER_R = 5;
+  { fw_audio.h }
+  FW_AUDIO_SFX = 0;
+  FW_AUDIO_MUSIC = 1;
+  FW_AUDIO_UI = 2;
+  FW_AUDIO_VOICE = 3;
+  FW_AUDIO_GROUPS = 8;
   { fw_text.h }
   FW_ALIGN_LEFT = 0;
   FW_ALIGN_CENTER = 1;
@@ -323,22 +329,34 @@ procedure fw_pad_rumble(pad: LongInt; strength: Single; duration_ms: LongInt); c
 { fw_audio.h }
 procedure fw_audio_set_master_volume(volume: Single); cdecl; external FWLIB;
 function fw_audio_master_volume(): Single; cdecl; external FWLIB;
+procedure fw_audio_set_group_volume(group: LongInt; volume: Single); cdecl; external FWLIB;
+function fw_audio_group_volume(group: LongInt): Single; cdecl; external FWLIB;
+procedure fw_audio_set_listener(x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_audio_listener_auto(); cdecl; external FWLIB;
+procedure fw_audio_set_hearing_range(pixels: Single); cdecl; external FWLIB;
 function fw_sound_load(const path: UTF8String): FwSound;
 procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
+procedure fw_sound_set_group(sound: FwSound; group: LongInt); cdecl; external FWLIB;
+procedure fw_sound_set_variation(sound: FwSound; pitch_range: Single; volume_range: Single); cdecl; external FWLIB;
+procedure fw_sound_set_max_voices(sound: FwSound; count: LongInt); cdecl; external FWLIB;
 function fw_sound_play(sound: FwSound): FwVoice; cdecl; external FWLIB;
 function fw_sound_play_ex(sound: FwSound; volume: Single; pan: Single; pitch: Single; loop: FwBool): FwVoice; cdecl; external FWLIB;
+function fw_sound_play_at(sound: FwSound; x: Single; y: Single): FwVoice; cdecl; external FWLIB;
 procedure fw_voice_stop(voice: FwVoice); cdecl; external FWLIB;
 procedure fw_voice_set_volume(voice: FwVoice; volume: Single); cdecl; external FWLIB;
+procedure fw_voice_set_position(voice: FwVoice; x: Single; y: Single); cdecl; external FWLIB;
 function fw_voice_is_playing(voice: FwVoice): FwBool; cdecl; external FWLIB;
 procedure fw_sound_stop_all(); cdecl; external FWLIB;
 function fw_music_load(const path: UTF8String): FwMusic;
 procedure fw_music_free(music: FwMusic); cdecl; external FWLIB;
 procedure fw_music_play(music: FwMusic; loop: FwBool; fade_in_seconds: Single); cdecl; external FWLIB;
+procedure fw_music_crossfade(music: FwMusic; loop: FwBool; seconds: Single); cdecl; external FWLIB;
 procedure fw_music_stop(fade_out_seconds: Single); cdecl; external FWLIB;
 procedure fw_music_pause(); cdecl; external FWLIB;
 procedure fw_music_resume(); cdecl; external FWLIB;
 procedure fw_music_set_volume(volume: Single); cdecl; external FWLIB;
 function fw_music_is_playing(): FwBool; cdecl; external FWLIB;
+function fw_music_current(): FwMusic; cdecl; external FWLIB;
 { fw_text.h }
 procedure fw_draw_debug_text(const text: UTF8String; x: Single; y: Single; color: FwColor);
 function fw_font_load(const path: UTF8String; size_px: Single): FwFont;

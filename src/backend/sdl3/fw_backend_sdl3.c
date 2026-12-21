@@ -33,7 +33,7 @@ typedef struct SdlState {
     MIX_Track     *voices[MAX_VOICES];
     uint8_t        voice_gen[MAX_VOICES];
     int            next_voice;
-    MIX_Track     *music;
+    MIX_Track     *music[FW_MUSIC_CHANNELS];
     /* texto */
     TTF_TextEngine *engine;
     CachedText      texts[TEXT_CACHE];
@@ -416,7 +416,7 @@ static FwBool a_open(void *self)
     S->mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
     if (!S->mixer) { sdl_fail("dispositivo de audio"); MIX_Quit(); SDL_QuitSubSystem(SDL_INIT_AUDIO); return FW_FALSE; }
     for (int i = 0; i < MAX_VOICES; i++) S->voices[i] = MIX_CreateTrack(S->mixer);
-    S->music = MIX_CreateTrack(S->mixer);
+    for (int i = 0; i < FW_MUSIC_CHANNELS; i++) S->music[i] = MIX_CreateTrack(S->mixer);
     return FW_TRUE;
 }
 
@@ -426,7 +426,7 @@ static void a_close(void *self)
     MIX_DestroyMixer(S->mixer);          /* destruye tambien sus tracks */
     S->mixer = NULL;
     memset(S->voices, 0, sizeof S->voices);
-    S->music = NULL;
+    memset(S->music, 0, sizeof S->music);
     MIX_Quit();
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }
@@ -485,6 +485,7 @@ static int32_t a_sound_play(void *self, void *snd, float vol, float pan, float p
 
 static void a_voice_stop(void *self, int32_t v)          { MIX_Track *t = voice_track(self, v); if (t) MIX_StopTrack(t, 0); }
 static void a_voice_volume(void *self, int32_t v, float g) { MIX_Track *t = voice_track(self, v); if (t) MIX_SetTrackGain(t, g); }
+static void a_voice_pan(void *self, int32_t v, float pan)  { MIX_Track *t = voice_track(self, v); if (t) set_pan(t, pan); }
 static FwBool a_voice_playing(void *self, int32_t v)     { MIX_Track *t = voice_track(self, v); return t && MIX_TrackPlaying(t); }
 
 static void a_stop_all(void *self)
@@ -492,31 +493,42 @@ static void a_stop_all(void *self)
     for (int i = 0; i < MAX_VOICES; i++) MIX_StopTrack(S->voices[i], 0);
 }
 
-static void a_music_play(void *self, void *mus, FwBool loop, float fade_in)
+static MIX_Track *music_track(void *self, int32_t ch) { return ch >= 0 && ch < FW_MUSIC_CHANNELS ? S->music[ch] : NULL; }
+
+static void a_music_play(void *self, int32_t ch, void *mus, FwBool loop)
 {
-    MIX_StopTrack(S->music, 0);
-    MIX_SetTrackAudio(S->music, mus);
+    MIX_Track *t = music_track(self, ch);
+    if (!t) return;
+    MIX_StopTrack(t, 0);
+    MIX_SetTrackAudio(t, mus);
     SDL_PropertiesID p = SDL_CreateProperties();
     SDL_SetNumberProperty(p, MIX_PROP_PLAY_LOOPS_NUMBER, loop ? -1 : 0);
-    if (fade_in > 0) SDL_SetNumberProperty(p, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, (Sint64)(fade_in * 1000));
-    if (!MIX_PlayTrack(S->music, p)) sdl_fail("fw_music_play");
+    if (!MIX_PlayTrack(t, p)) sdl_fail("fw_music_play");
     SDL_DestroyProperties(p);
 }
 
-static void a_music_stop(void *self, float fade_out)
+static void a_music_stop(void *self, int32_t ch) { MIX_Track *t = music_track(self, ch); if (t) MIX_StopTrack(t, 0); }
+static void a_music_pause(void *self, int32_t ch, FwBool p)
 {
-    Sint64 frames = fade_out > 0 ? MIX_TrackMSToFrames(S->music, (Sint64)(fade_out * 1000)) : 0;
-    MIX_StopTrack(S->music, frames > 0 ? frames : 0);
+    MIX_Track *t = music_track(self, ch);
+    if (t) { if (p) MIX_PauseTrack(t); else MIX_ResumeTrack(t); }
 }
-static void   a_music_pause(void *self, FwBool p) { if (p) MIX_PauseTrack(S->music); else MIX_ResumeTrack(S->music); }
-static void   a_music_volume(void *self, float g) { MIX_SetTrackGain(S->music, g); }
-static FwBool a_music_playing(void *self)        { return MIX_TrackPlaying(S->music) && !MIX_TrackPaused(S->music); }
+static void   a_music_volume(void *self, int32_t ch, float g) { MIX_Track *t = music_track(self, ch); if (t) MIX_SetTrackGain(t, g); }
+static FwBool a_music_playing(void *self, int32_t ch)
+{
+    MIX_Track *t = music_track(self, ch);
+    return t && (MIX_TrackPlaying(t) || MIX_TrackPaused(t));
+}
 static void   a_master(void *self, float g)      { MIX_SetMixerGain(S->mixer, g); }
 
 static const FwAudioApi k_audio = {
-    a_open, a_close, a_sound_load, a_free, a_sound_play, a_voice_stop, a_voice_volume,
-    a_voice_playing, a_stop_all, a_music_load, a_free, a_music_play, a_music_stop, a_music_pause,
-    a_music_volume, a_music_playing, a_master
+    .open = a_open, .close = a_close,
+    .sound_load = a_sound_load, .sound_free = a_free, .sound_play = a_sound_play,
+    .voice_stop = a_voice_stop, .voice_volume = a_voice_volume, .voice_pan = a_voice_pan,
+    .voice_playing = a_voice_playing, .stop_all_sounds = a_stop_all,
+    .music_load = a_music_load, .music_free = a_free, .music_play = a_music_play, .music_stop = a_music_stop,
+    .music_pause = a_music_pause, .music_volume = a_music_volume, .music_playing = a_music_playing,
+    .master_volume = a_master,
 };
 
 /* ==== Fuentes (SDL3_ttf) ==================================================

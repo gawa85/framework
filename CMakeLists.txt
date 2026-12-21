@@ -16,6 +16,7 @@ set(FW_SOURCES
     src/core/fw_texture.c
     src/core/fw_util.c
     src/core/fw_audio.c
+    src/core/fw_music.c
     src/core/fw_text.c
     src/core/fw_files.c
     src/core/fw_iso.c

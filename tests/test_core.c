@@ -950,6 +950,99 @@ static void test_ui(void)
     CHECK(fw_last_error()[0]);
 }
 
+static int voice_slot(FwVoice v) { return (int)(v & 0xFF) - 1; }
+static void wait_s(float s) { double t0 = fw_time(); while (fw_time() - t0 < s) { fw_sleep_ms(4); CHECK(fw_frame()); } }
+
+static void test_audio(void)
+{
+    fw_backend_null_set_audio(FW_TRUE);
+    CHECK(fw_init("AU", 320, 200, FW_INIT_HEADLESS));
+    fw_backend_null_set_audio(FW_FALSE);
+    CHECK(fw__ctx.audio != NULL);
+    const FwNullStats *st = stats();
+    FwSound s = fw_sound_load("x.wav");
+    FwVoice v = fw_sound_play(s);
+    CHECK(v && st->sound_plays == 1 && near(st->last_volume, 1) && near(st->last_pitch, 1));
+    /* grupos: cambia tambien lo que ya suena */
+    fw_audio_set_group_volume(FW_AUDIO_SFX, 0.5f);
+    CHECK(near(st->voice_volume[voice_slot(v)], 0.5f) && near(fw_audio_group_volume(FW_AUDIO_SFX), 0.5f));
+    fw_sound_play_ex(s, 0.8f, -0.3f, 1, FW_FALSE);
+    CHECK(near(st->last_volume, 0.4f) && near(st->last_pan, -0.3f));
+    FwSound ui = fw_sound_load("click.wav");
+    fw_sound_set_group(ui, FW_AUDIO_UI);
+    fw_sound_play(ui);
+    CHECK(near(st->last_volume, 1));
+    fw_audio_set_group_volume(99, 1);
+    CHECK(fw_last_error()[0]);
+    fw_sound_stop_all();
+    fw_audio_set_group_volume(FW_AUDIO_SFX, 1);
+    /* variacion */
+    fw_sound_set_variation(s, 0.1f, 0);
+    float lo = 9, hi = 0;
+    for (int i = 0; i < 30; i++) {
+        fw_sound_play(s);
+        if (st->last_pitch < lo) lo = st->last_pitch;
+        if (st->last_pitch > hi) hi = st->last_pitch;
+    }
+    CHECK(lo >= 0.9f - 0.001f && hi <= 1.1f + 0.001f && hi - lo > 0.02f);
+    fw_sound_stop_all();
+    fw_sound_set_variation(s, 0, 0);
+    /* limite de voces: la mas vieja se corta */
+    fw_sound_set_max_voices(s, 2);
+    FwVoice a = fw_sound_play(s), b = fw_sound_play(s), c = fw_sound_play(s);
+    CHECK(!fw_voice_is_playing(a) && fw_voice_is_playing(b) && fw_voice_is_playing(c));
+    fw_sound_stop_all();
+    fw_sound_set_max_voices(s, 0);
+    /* espacio: oyente fijo, alcance 400 */
+    fw_audio_set_listener(0, 0);
+    fw_audio_set_hearing_range(400);
+    FwVoice p = fw_sound_play_at(s, 200, 0);
+    CHECK(near(st->last_volume, 0.25f) && near(st->last_pan, 0.8f));
+    FwVoice lejos = fw_sound_play_at(s, -500, 0);
+    CHECK(near(st->last_volume, 0) && near(st->last_pan, -0.8f));
+    fw_audio_set_listener(200, 0);
+    CHECK(fw_frame());                                  /* se recalcula solo */
+    CHECK(near(st->voice_volume[voice_slot(p)], 1) && near(st->voice_pan[voice_slot(p)], 0));
+    fw_voice_set_position(p, 300, 0);
+    CHECK(near(st->voice_volume[voice_slot(p)], 0.5625f) && st->voice_pan[voice_slot(p)] > 0.3f);
+    fw_audio_listener_auto();                           /* sigue a la camara */
+    fw_camera_set(300, 0, 1, 0);
+    CHECK(fw_frame());
+    CHECK(near(st->voice_volume[voice_slot(p)], 1));
+    (void)lejos;
+    fw_sound_free(s);
+    CHECK(fw_frame());
+    /* musica: cruce entre dos */
+    FwMusic m1 = fw_music_load("a.ogg"), m2 = fw_music_load("b.ogg");
+    fw_music_play(m1, FW_TRUE, 0);
+    CHECK(st->music_on[0] && near(st->music_volume[0], 1) && fw_music_current() == m1 && fw_music_is_playing());
+    fw_music_crossfade(m2, FW_TRUE, 0.2f);
+    CHECK(st->music_on[1] && near(st->music_volume[1], 0) && fw_music_current() == m2);
+    wait_s(0.08f);
+    CHECK(st->music_volume[1] > 0.1f && st->music_volume[1] < 0.9f && st->music_volume[0] < 0.9f && st->music_on[0]);
+    wait_s(0.2f);
+    CHECK(!st->music_on[0] && near(st->music_volume[1], 1));
+    fw_music_crossfade(m2, FW_TRUE, 0.2f);              /* ya suena: no hace nada */
+    CHECK(st->music_on[1] && !st->music_on[0]);
+    fw_music_set_volume(0.5f);
+    CHECK(near(st->music_volume[1], 0.5f));
+    fw_music_pause();
+    CHECK(st->music_paused[1] && !fw_music_is_playing());
+    fw_music_resume();
+    CHECK(!st->music_paused[1] && fw_music_is_playing());
+    fw_music_stop(0.1f);
+    wait_s(0.15f);
+    CHECK(!st->music_on[1] && fw_music_current() == FW_NONE && !fw_music_is_playing());
+    /* una musica sin loop que termina sola */
+    fw_music_play(m1, FW_FALSE, 0);
+    fw_backend_null_end_music(fw__ctx.backend, 1);
+    CHECK(fw_frame());
+    CHECK(!fw_music_is_playing());
+    fw_music_play(m1, FW_FALSE, 0.5f);
+    fw_music_free(m1);
+    CHECK(!st->music_on[0] && !st->music_on[1]);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1027,6 +1120,7 @@ int main(void)
     RUN(test_jump_and_debug);
     RUN(test_bodies);
     RUN(test_ui);
+    RUN(test_audio);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

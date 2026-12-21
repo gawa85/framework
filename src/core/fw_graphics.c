@@ -282,7 +282,9 @@ FW_API void FW_CALL fw_draw_debug_text(const char *text, float x, float y, FwCol
 {
     FW_CHECK_INIT_VOID();
     FW_BEFORE_DRAW();
-    if (text) B->render->debug_text(B->self, text, x, y, color);
+    if (!text) return;
+    fw__cam_apply(&x, &y);          /* la posicion sigue a la camara (el tamano no se escala) */
+    B->render->debug_text(B->self, text, x, y, color);
 }
 
 void fw__view_rect(float *x0, float *y0, float *x1, float *y1)
