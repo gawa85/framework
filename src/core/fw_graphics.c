@@ -47,9 +47,24 @@ FW_API FwColor FW_CALL fw_color_lerp(FwColor from, FwColor to, float t)
 /* ==== Camara ============================================================== */
 /* 'valid': hubo camara alguna vez. fw_camera_reset la apaga (para el HUD) pero
  * guarda posicion y zoom: fw_camera_follow retoma desde ahi el proximo frame. */
-static struct { bool on, valid; float x, y, zoom, rot, cos_r, sin_r; } C = { false, false, 0, 0, 1, 0, 1, 0 };
+static struct { bool on, valid; float x, y, zoom, rot, cos_r, sin_r; float bx, by, bw, bh; } C = { false, false, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0 };
 
-void fw__cam_clear(void) { C.on = C.valid = false; C.zoom = 1.0f; C.rot = 0.0f; C.cos_r = 1.0f; C.sin_r = 0.0f; }
+void fw__cam_clear(void) { C.on = C.valid = false; C.zoom = 1.0f; C.rot = 0.0f; C.cos_r = 1.0f; C.sin_r = 0.0f; C.bw = C.bh = 0; }
+
+/* Mantiene la vista (sin rotacion) dentro de los limites. */
+static void clamp_to_bounds(void)
+{
+    if (C.bw <= 0 || C.bh <= 0) return;
+    float hw = (float)fw_screen_width() * 0.5f / C.zoom, hh = (float)fw_screen_height() * 0.5f / C.zoom;
+    C.x = C.bw <= 2 * hw ? C.bx + C.bw * 0.5f : fw_clamp(C.x, C.bx + hw, C.bx + C.bw - hw);
+    C.y = C.bh <= 2 * hh ? C.by + C.bh * 0.5f : fw_clamp(C.y, C.by + hh, C.by + C.bh - hh);
+}
+
+FW_API void FW_CALL fw_camera_set_bounds(float x, float y, float w, float h)
+{
+    C.bx = x; C.by = y; C.bw = w; C.bh = h;
+    if (C.valid) clamp_to_bounds();
+}
 
 bool  fw__cam_active(void)   { return C.on; }
 float fw__cam_zoom(void)     { return C.on ? C.zoom : 1.0f; }
@@ -72,6 +87,7 @@ FW_API void FW_CALL fw_camera_set(float x, float y, float zoom, float rotation_d
     C.rot = rotation_deg;
     C.cos_r = cosf(rotation_deg * PI_F / 180.0f);
     C.sin_r = sinf(rotation_deg * PI_F / 180.0f);
+    clamp_to_bounds();
 }
 
 FW_API void FW_CALL fw_camera_reset(void) { FW_BEFORE_DRAW(); C.on = false; }
@@ -85,6 +101,7 @@ FW_API void FW_CALL fw_camera_follow(float x, float y, float speed)
     float t = speed <= 0.0f ? 1.0f : 1.0f - expf(-speed * fw_delta());
     C.x += (x - C.x) * t;
     C.y += (y - C.y) * t;
+    clamp_to_bounds();
 }
 
 /* Ultima camara usada (aunque este apagada para el HUD). */
@@ -264,3 +281,18 @@ FW_API void FW_CALL fw_draw_debug_text(const char *text, float x, float y, FwCol
     FW_BEFORE_DRAW();
     if (text) B->render->debug_text(B->self, text, x, y, color);
 }
+
+void fw__view_rect(float *x0, float *y0, float *x1, float *y1)
+{
+    float sw = (float)fw_screen_width(), sh = (float)fw_screen_height();
+    float cx[4] = { 0, sw, 0, sw }, cy[4] = { 0, 0, sh, sh };
+    *x0 = *y0 = 1e30f; *x1 = *y1 = -1e30f;
+    for (int i = 0; i < 4; i++) {
+        float wx = fw_screen_to_world_x(cx[i], cy[i]), wy = fw_screen_to_world_y(cx[i], cy[i]);
+        if (wx < *x0) *x0 = wx;
+        if (wx > *x1) *x1 = wx;
+        if (wy < *y0) *y0 = wy;
+        if (wy > *y1) *y1 = wy;
+    }
+}
+

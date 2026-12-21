@@ -46,6 +46,10 @@ void fw__cam_clear(void);
 int32_t fw__blend_mode(void);
 extern int32_t fw__iso_pending;
 void fw__iso_flush(void);
+void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
+                          float x, float y, int32_t flip, float depth, bool floor);
+/* Rectangulo del mundo que se ve en pantalla (con camara, zoom y rotacion). */
+void fw__view_rect(float *x0, float *y0, float *x1, float *y1);
 #define FW_BEFORE_DRAW() do { if (fw__iso_pending) fw__iso_flush(); } while (0)
 
 /* Errores y log (fw_error.c) */

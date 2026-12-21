@@ -23,6 +23,9 @@ set(FW_SOURCES
     src/core/fw_grid.c
     src/core/fw_scene.c
     src/core/fw_particles.c
+    src/core/fw_tween.c
+    src/core/fw_tilemap.c
+    src/core/fw_physics.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )
@@ -78,7 +81,8 @@ if(FW_BUILD_TESTS)
     add_executable(test_core tests/test_core.c)
     target_link_libraries(test_core PRIVATE fw_static)
     target_include_directories(test_core PRIVATE src)
-    add_test(NAME core COMMAND test_core)
+    add_test(NAME core COMMAND test_core WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+    file(COPY tests/datos DESTINATION ${CMAKE_BINARY_DIR})   # mapas de prueba (Tiled)
 
     # Los headers publicos deben compilar limpios en C y C++.
     add_executable(test_headers_c tests/test_headers.c)

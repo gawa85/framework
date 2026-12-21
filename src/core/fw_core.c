@@ -19,6 +19,9 @@ extern const FwSubsystem fw__files_subsystem;
 extern const FwSubsystem fw__iso_subsystem;
 extern const FwSubsystem fw__grid_subsystem;
 extern const FwSubsystem fw__particles_subsystem;
+extern const FwSubsystem fw__tween_subsystem;
+extern const FwSubsystem fw__tilemap_subsystem;
+extern const FwSubsystem fw__physics_subsystem;
 extern const FwSubsystem fw__scene_subsystem;   /* ultimo: su fundido va encima de todo */
 
 static const FwSubsystem *const k_subsystems[] = {
@@ -32,6 +35,9 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__iso_subsystem,
     &fw__grid_subsystem,
     &fw__particles_subsystem,
+    &fw__tween_subsystem,
+    &fw__physics_subsystem,
+    &fw__tilemap_subsystem,   /* despues de physics: al cerrar, los cuerpos ya no lo usan */
     &fw__scene_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))

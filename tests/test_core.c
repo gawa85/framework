@@ -4,6 +4,7 @@
 #include "core/fw_handles.h"
 #include "backend/null/fw_backend_null.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 
@@ -502,6 +503,144 @@ static void test_particles(void)
     CHECK(fw_emitter_create(99) != FW_NONE);  /* preset desconocido: basico + error */
 }
 
+static void test_tween(void)
+{
+    for (int e = 0; e < FW_EASE_COUNT; e++) {               /* toda curva va de 0 a 1 */
+        CHECK(near(fw_ease(e, 0), 0) && near(fw_ease(e, 1), 1));
+    }
+    CHECK(near(fw_ease(FW_EASE_LINEAR, 0.25f), 0.25f) && near(fw_ease(FW_EASE_IN_QUAD, 0.5f), 0.25f));
+    CHECK(fw_ease(FW_EASE_OUT_BACK, 0.7f) > 1.0f);          /* se pasa */
+    CHECK(fw_init("T", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTween a = fw_tween_create(10, 20, 0.05f, FW_EASE_LINEAR, FW_TWEEN_ONCE);
+    FwTween p = fw_tween_create(0, 1, 0.05f, FW_EASE_LINEAR, FW_TWEEN_PINGPONG);
+    FwTween d = fw_tween_create(0, 1, 0.01f, FW_EASE_LINEAR, FW_TWEEN_ONCE);
+    fw_tween_set_delay(d, 10);
+    CHECK(near(fw_tween_value(a), 10) && !fw_tween_done(a));
+    float maxp = 0;
+    for (int i = 0; i < 60; i++) { fw_sleep_ms(2); CHECK(fw_frame()); if (fw_tween_value(p) > maxp) maxp = fw_tween_value(p); }
+    CHECK(near(fw_tween_value(a), 20) && fw_tween_done(a));
+    CHECK(maxp > 0.5f && maxp <= 1.0f);
+    CHECK(near(fw_tween_value(d), 0) && !fw_tween_done(d)); /* todavia esperando */
+    fw_tween_restart(a);
+    CHECK(near(fw_tween_value(a), 10));
+    fw_tween_set_range(a, 5, 6);
+    CHECK(near(fw_tween_value(a), 5));
+    fw_tween_free(a);
+    CHECK(fw_tween_value(a) == 0);
+    /* limites de camara: vista 320x200 */
+    fw_camera_set_bounds(0, 0, 1000, 400);
+    fw_camera_set(0, 0, 1, 0);
+    CHECK(near(fw_camera_x(), 160) && near(fw_camera_y(), 100));
+    fw_camera_set(5000, 5000, 1, 0);
+    CHECK(near(fw_camera_x(), 840) && near(fw_camera_y(), 300));
+    fw_camera_set(500, 200, 2, 0);                           /* con zoom la vista es 160x100 */
+    fw_camera_follow(0, 0, 0);
+    CHECK(near(fw_camera_x(), 80) && near(fw_camera_y(), 50));
+    fw_camera_set_bounds(0, 0, 100, 50);                     /* mundo chico: centrado */
+    CHECK(near(fw_camera_x(), 50) && near(fw_camera_y(), 25));
+    fw_camera_set_bounds(0, 0, 0, 0);
+    fw_camera_set(-7, -7, 1, 0);
+    CHECK(near(fw_camera_x(), -7));
+}
+
+static void test_tilemap_physics(void)
+{
+    CHECK(fw_init("TM", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTilemap m = fw_tilemap_load("datos/tiled/m.tmx");
+    CHECK(m != FW_NONE);
+    if (!m) { printf("  (%s)\n", fw_last_error()); return; }
+    CHECK(fw_tilemap_cols(m) == 6 && fw_tilemap_rows(m) == 5 && fw_tilemap_width(m) == 96 && fw_tilemap_height(m) == 80);
+    CHECK(fw_tilemap_layer_count(m) == 2 && fw_tilemap_layer_find(m, "plataformas") == 1 && fw_tilemap_layer_find(m, "x") == -1);
+    CHECK(strcmp(fw_tilemap_layer_name(m, 0), "suelo") == 0);
+    CHECK(fw_tilemap_get(m, 0, 0, 0) == 1 && fw_tilemap_get(m, 0, 1, 0) == 0 && fw_tilemap_get(m, 0, 5, 4) == 1);  /* sin flags */
+    CHECK(fw_tilemap_get_at(m, 1, 40, 40) == 1 && fw_tilemap_get(m, 0, 99, 0) == 0);
+    CHECK(fw_tilemap_object_count(m) == 3 && fw_tilemap_object_find(m, "moneda") == 1);
+    CHECK(strcmp(fw_tilemap_object_type(m, 1), "item") == 0 && strcmp(fw_tilemap_object_name(m, 2), "a & b") == 0);
+    CHECK(near(fw_tilemap_object_x(m, 1), 40.5f) && near(fw_tilemap_object_w(m, 0), 10));
+    /* dibujo: solo capas visibles y solo lo que entra en pantalla */
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(fw_frame());
+    int antes = st->draw_calls;
+    fw_tilemap_draw(m);
+    CHECK(st->draw_calls - antes == 14);          /* 14 tiles en "suelo"; "plataformas" oculta */
+    fw_tilemap_set(m, 0, 2, 2, 1);
+    CHECK(fw_tilemap_get(m, 0, 2, 2) == 1);
+    fw_tilemap_set(m, 0, 2, 2, 0);
+    /* mapa enorme: dibuja solo lo visible */
+    /* fisica: cae y se apoya en el piso (fila 4 => y = 64) */
+    FwBody b = fw_body_create(20, 0, 10, 12);
+    fw_body_set_gravity(b, 900, 300);
+    fw_body_set_tilemap(b, m, 0, -1);
+    for (int i = 0; i < 300 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b), 64 - 12));
+    /* camina contra la pared derecha (columna 5 => x = 80) */
+    fw_body_set_velocity_x(b, 300);
+    for (int i = 0; i < 300 && !fw_body_on_wall(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_wall(b) && near(fw_body_x(b), 80 - 10));
+    CHECK(fw_body_on_floor(b));
+    /* plataforma one-way (fila 2, cols 2-3): se atraviesa desde abajo y se para encima */
+    fw_body_set_tilemap(b, m, 0, 1);
+    fw_body_set_position(b, 36, 50);
+    fw_body_set_velocity(b, 0, -400);              /* salta atravesandola */
+    float min_y = 99;
+    for (int i = 0; i < 400; i++) {
+        fw_sleep_ms(6); CHECK(fw_frame());
+        if (fw_body_y(b) < min_y) min_y = fw_body_y(b);        if (fw_body_on_floor(b) && fw_body_vy(b) == 0 && fw_body_y(b) < 40) break;
+    }
+    CHECK(min_y < 20);                             /* paso por arriba de la plataforma */
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b), 32 - 12));   /* quedo parado encima */
+    fw_body_drop_through(b);                       /* bajar */
+    for (int i = 0; i < 300 && !(fw_body_on_floor(b) && fw_body_y(b) > 50); i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    CHECK(near(fw_body_y(b), 64 - 12));
+    /* rapido no atraviesa: 3000 px/s contra la pared izquierda */
+    fw_body_set_velocity_x(b, -3000);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(near(fw_body_x(b), 16));
+    FwBody o = fw_body_create(10, 50, 8, 8);
+    CHECK(fw_body_overlaps(b, o));
+    fw_tilemap_free(m);                            /* cuerpo con mapa liberado: no crashea */
+    CHECK(fw_frame());
+    CHECK(fw_tilemap_load("datos/tiled/no.tmx") == FW_NONE && fw_last_error()[0]);
+}
+
+static void test_tilemap_iso(void)
+{
+    CHECK(fw_init("TI", 320, 200, FW_INIT_HEADLESS));
+    FwTilemap m = fw_tilemap_load("datos/tiled/iso.tmx");
+    CHECK(m != FW_NONE);
+    if (!m) { printf("  (%s)\n", fw_last_error()); return; }
+    CHECK(fw_tilemap_is_isometric(m));
+    CHECK(fw_tilemap_width(m) == 112 && fw_tilemap_height(m) == 56);      /* rombo en su rectangulo */
+    CHECK(near(fw_iso_to_world_x(0, 0, 0), 48) && near(fw_iso_to_world_y(0, 0, 0), 0));  /* fw_iso alineado */
+    CHECK(near(fw_tilemap_object_col(m, 0), 1.5f) && near(fw_tilemap_object_row(m, 0), 0.5f));
+    int obj = fw_tilemap_layer_find(m, "objetos");
+    CHECK(fw_tilemap_get_at(m, obj, fw_iso_to_world_x(2.5f, 1.5f, 0), fw_iso_to_world_y(2.5f, 1.5f, 0)) == 1);
+    CHECK(fw_tilemap_get_at(m, obj, fw_iso_to_world_x(0.5f, 0.5f, 0), fw_iso_to_world_y(0.5f, 0.5f, 0)) == 0);
+    FwGrid g = fw_tilemap_layer_to_grid(m, obj);
+    CHECK(fw_grid_is(g, 2, 1, "#") && fw_grid_is(g, 0, 0, ".") && fw_grid_cols(g) == 4);
+    /* dibujo: piso + objetos ordenados con un sprite */
+    FwNullStats *st = (FwNullStats *)stats();
+    FwTexture atras = fw_texture_create(13, 8), adelante = fw_texture_create(15, 8);
+    CHECK(fw_frame());
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(adelante, 3, 2, 0, 0);       /* delante del bloque (2,1) */
+    fw_tilemap_draw(m);
+    fw_iso_draw_sprite(atras, 0, 0, 0, 0);          /* detras */
+    fw_iso_flush();
+    CHECK(st->tex_log_n == 15);                     /* 12 piso + 1 bloque + 2 sprites */
+    CHECK(st->tex_log[12] == 13 && st->tex_log[13] == 32 && st->tex_log[14] == 15);
+    /* lejos de la camara: no se dibuja nada */
+    fw_camera_set(5000, 5000, 1, 0);
+    int antes = st->draw_calls;
+    fw_tilemap_draw(m);
+    fw_iso_draw_sprite(atras, 1, 1, 0, 0);
+    fw_iso_flush();
+    CHECK(st->draw_calls == antes);
+    fw_camera_reset();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -571,6 +710,9 @@ int main(void)
     RUN(test_grid);
     RUN(test_scene);
     RUN(test_particles);
+    RUN(test_tween);
+    RUN(test_tilemap_physics);
+    RUN(test_tilemap_iso);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -20,5 +20,8 @@
 #include "fw_grid.h"
 #include "fw_scene.h"
 #include "fw_particles.h"
+#include "fw_tween.h"
+#include "fw_tilemap.h"
+#include "fw_physics.h"
 
 #endif /* FW_H */

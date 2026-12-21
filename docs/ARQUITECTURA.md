@@ -124,6 +124,9 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 12. **Mapas y caminos** — `fw_grid` (mapas de casillas como handle, cargables desde texto: un carácter por casilla) y A* (`fw_grid_find_path`, 4 u 8 direcciones sin cortar esquinas; resultado en `fw_path_col/row`). ✅ (ejemplo 10)
 13. **Escenas** — `fw_scene_*`: escenas numeradas (sin callbacks, sirve igual en C/Python/Pascal), `entered` el primer frame, fundido dibujado por fw en `end_frame` (último subsistema, encima de todo, usa `fw_delta_unscaled` para no congelarse en pausa), pila para pausas (`push`/`pop`/`below`). ✅ (ejemplo 11)
 14. **Partículas** — `fw_emitter_*`: emisores como handles con presets (explosión, humo, fuego, brillos, nieve), actualizados por fw en `begin_frame` (respetan `fw_set_time_scale`), dibujados cuando el juego quiere; ráfagas y emisión continua. ✅ (ejemplo 11)
+15. **Tweens** — `fw_tween_*` (handles avanzados por fw, ONCE/LOOP/PINGPONG, demora) y `fw_ease` (11 curvas). ✅ (ejemplo 12)
+16. **Mapas de Tiled y scroll** — `fw_tilemap_*`: lector TMX/TSX propio (CSV, tilesets embebidos o externos, volteos, objetos), dibujo recortado a la vista (`fw__view_rect`), `fw_camera_set_bounds`. Isométricos: la 1ª capa es piso y el resto entra en la cola ordenada de `fw_iso` (que también recorta lo que no se ve). ✅ (ejemplos 13 y 14)
+17. **Física de plataformas** — `fw_body_*`: cajas con gravedad que chocan contra una capa sólida y una de plataformas one-way, en pasos de media celda (no atraviesan paredes). ✅ (ejemplo 13)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

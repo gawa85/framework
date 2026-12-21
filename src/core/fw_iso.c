@@ -10,7 +10,7 @@
 #include <stdlib.h>
 
 enum { L_FLOOR = 0, L_OBJECTS = 1 };          /* capas: piso siempre detras */
-enum { K_TEXTURE, K_FRAME, K_DIAMOND };
+enum { K_TEXTURE, K_FRAME, K_DIAMOND, K_REGION };
 enum { PRIO_BLOCK = 0, PRIO_SPRITE = 1 };     /* empate: el bloque antes que el sprite */
 
 typedef struct Item {
@@ -20,6 +20,7 @@ typedef struct Item {
     FwTexture tex;
     float     x, y;                           /* esquina sup-izq en el mundo */
     int32_t   frame_w, frame_h, frame, flip;
+    float     sx, sy, sw, sh;                 /* K_REGION: parte de la textura (tilesets) */
     float     col, row, z;                    /* para rombos */
     FwColor   color;
     FwBool    filled;
@@ -162,6 +163,16 @@ FW_API void FW_CALL fw_iso_draw_diamond(float col, float row, float z, FwColor c
     it->col = col; it->row = row; it->z = z; it->color = color; it->filled = filled;
 }
 
+/* Para fw_tilemap: un tile de un tileset, ya ubicado en el mundo. */
+void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
+                          float x, float y, int32_t flip, float depth, bool floor)
+{
+    Item *it = push(floor ? L_FLOOR : L_OBJECTS, K_REGION, PRIO_BLOCK, depth);
+    if (!it) return;
+    it->tex = tex; it->x = x; it->y = y; it->flip = flip;
+    it->sx = sx; it->sy = sy; it->sw = sw; it->sh = sh;
+}
+
 /* ==== Dibujo ordenado ===================================================== */
 static int cmp_items(const void *a, const void *b)
 {
@@ -197,9 +208,19 @@ void fw__iso_flush(void)
     int32_t n = ISO.count;
     ISO.count = 0;
     qsort(ISO.items, (size_t)n, sizeof *ISO.items, cmp_items);
+    float vx0, vy0, vx1, vy1;                  /* lo que no se ve no se dibuja (mapas grandes) */
+    fw__view_rect(&vx0, &vy0, &vx1, &vy1);
     for (int32_t i = 0; i < n; i++) {
         const Item *it = &ISO.items[i];
+        float w = 0, h = 0;
+        if (it->kind == K_TEXTURE) { w = (float)fw_texture_width(it->tex); h = (float)fw_texture_height(it->tex); }
+        else if (it->kind == K_FRAME) { w = (float)it->frame_w; h = (float)it->frame_h; }
+        else if (it->kind == K_REGION) { w = it->sw; h = it->sh; }
+        if (it->kind != K_DIAMOND && (it->x > vx1 || it->y > vy1 || it->x + w < vx0 || it->y + h < vy0)) continue;
         switch (it->kind) {
+        case K_REGION:
+            fw_draw_texture_ex(it->tex, it->sx, it->sy, it->sw, it->sh, it->x, it->y, it->sw, it->sh, 0, 0, 0, it->flip, FW_WHITE);
+            break;
         case K_TEXTURE:
             fw_draw_texture_ex(it->tex, 0, 0, 0, 0, it->x, it->y, 0, 0, 0, 0, 0, it->flip, FW_WHITE);
             break;

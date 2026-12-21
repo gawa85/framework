@@ -31,6 +31,10 @@ FW_API float FW_CALL fw_move_towards_y(float x, float y, float target_x, float t
  * fw_camera_x/y/zoom dan la ultima camara usada (para cambiar el zoom:
  *   fw_camera_set(fw_camera_x(), fw_camera_y(), nuevo_zoom, 0)).          */
 FW_API void  FW_CALL fw_camera_follow(float x, float y, float speed);
+/* Limites del mundo: la camara nunca muestra afuera de este rectangulo
+ * (mapa mas grande que la pantalla). Si el mundo es mas chico que la vista,
+ * se centra. w <= 0 quita los limites. */
+FW_API void  FW_CALL fw_camera_set_bounds(float x, float y, float w, float h);
 FW_API float FW_CALL fw_camera_x(void);
 FW_API float FW_CALL fw_camera_y(void);
 FW_API float FW_CALL fw_camera_zoom(void);

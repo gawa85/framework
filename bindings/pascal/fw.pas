@@ -1,5 +1,5 @@
 { fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.
-  Los textos son UTF8String: en programas con acentos usar {$codepage utf8}. }
+  Los textos son UTF8String: en programas con acentos usar (*$codepage utf8*) entre llaves. }
 unit fw;
 
 {$mode objfpc}{$H+}
@@ -19,6 +19,9 @@ type
   FwVoice = LongWord;
   FwGrid = LongWord;
   FwEmitter = LongWord;
+  FwTween = LongWord;
+  FwTilemap = LongWord;
+  FwBody = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -202,6 +205,22 @@ const
   FW_PARTICLES_FIRE = 3;
   FW_PARTICLES_SPARKLE = 4;
   FW_PARTICLES_SNOW = 5;
+  { fw_tween.h }
+  FW_EASE_LINEAR = 0;
+  FW_EASE_IN_QUAD = 1;
+  FW_EASE_OUT_QUAD = 2;
+  FW_EASE_IN_OUT_QUAD = 3;
+  FW_EASE_IN_CUBIC = 4;
+  FW_EASE_OUT_CUBIC = 5;
+  FW_EASE_IN_OUT_CUBIC = 6;
+  FW_EASE_IN_OUT_SINE = 7;
+  FW_EASE_OUT_BACK = 8;
+  FW_EASE_OUT_ELASTIC = 9;
+  FW_EASE_OUT_BOUNCE = 10;
+  FW_EASE_COUNT = 11;
+  FW_TWEEN_ONCE = 0;
+  FW_TWEEN_LOOP = 1;
+  FW_TWEEN_PINGPONG = 2;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -347,6 +366,7 @@ function fw_move_towards(current: Single; target: Single; max_step: Single): Sin
 function fw_move_towards_x(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
 function fw_move_towards_y(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
 procedure fw_camera_follow(x: Single; y: Single; speed: Single); cdecl; external FWLIB;
+procedure fw_camera_set_bounds(x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
 function fw_camera_x(): Single; cdecl; external FWLIB;
 function fw_camera_y(): Single; cdecl; external FWLIB;
 function fw_camera_zoom(): Single; cdecl; external FWLIB;
@@ -410,6 +430,67 @@ procedure fw_emitter_burst(e: FwEmitter; count: LongInt); cdecl; external FWLIB;
 procedure fw_emitter_clear(e: FwEmitter); cdecl; external FWLIB;
 function fw_emitter_count(e: FwEmitter): LongInt; cdecl; external FWLIB;
 procedure fw_emitter_draw(e: FwEmitter); cdecl; external FWLIB;
+{ fw_tween.h }
+function fw_ease(ease: LongInt; t: Single): Single; cdecl; external FWLIB;
+function fw_tween_create(from: Single; to_: Single; seconds: Single; ease: LongInt; repeat_: LongInt): FwTween; cdecl; external FWLIB;
+procedure fw_tween_free(tween: FwTween); cdecl; external FWLIB;
+function fw_tween_value(tween: FwTween): Single; cdecl; external FWLIB;
+function fw_tween_progress(tween: FwTween): Single; cdecl; external FWLIB;
+function fw_tween_done(tween: FwTween): FwBool; cdecl; external FWLIB;
+procedure fw_tween_restart(tween: FwTween); cdecl; external FWLIB;
+procedure fw_tween_set_delay(tween: FwTween; seconds: Single); cdecl; external FWLIB;
+procedure fw_tween_set_range(tween: FwTween; from: Single; to_: Single); cdecl; external FWLIB;
+{ fw_tilemap.h }
+function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
+procedure fw_tilemap_free(map: FwTilemap); cdecl; external FWLIB;
+function fw_tilemap_width(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_height(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_cols(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_rows(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_tile_width(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_tile_height(map: FwTilemap): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_draw(map: FwTilemap); cdecl; external FWLIB;
+procedure fw_tilemap_draw_layer(map: FwTilemap; layer: LongInt); cdecl; external FWLIB;
+procedure fw_tilemap_draw_layer_sorted(map: FwTilemap; layer: LongInt); cdecl; external FWLIB;
+function fw_tilemap_is_isometric(map: FwTilemap): FwBool; cdecl; external FWLIB;
+function fw_tilemap_layer_count(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_layer_find(map: FwTilemap; const name: UTF8String): LongInt;
+function fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): UTF8String;
+procedure fw_tilemap_layer_set_visible(map: FwTilemap; layer: LongInt; visible: FwBool); cdecl; external FWLIB;
+function fw_tilemap_get(map: FwTilemap; layer: LongInt; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_set(map: FwTilemap; layer: LongInt; col: LongInt; row: LongInt; gid: LongInt); cdecl; external FWLIB;
+function fw_tilemap_get_at(map: FwTilemap; layer: LongInt; world_x: Single; world_y: Single): LongInt; cdecl; external FWLIB;
+function fw_tilemap_layer_to_grid(map: FwTilemap; layer: LongInt): FwGrid; cdecl; external FWLIB;
+function fw_tilemap_object_count(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_object_find(map: FwTilemap; const name: UTF8String): LongInt;
+function fw_tilemap_object_name(map: FwTilemap; index: LongInt): UTF8String;
+function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
+function fw_tilemap_object_x(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_y(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_w(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_h(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_col(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_row(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+{ fw_physics.h }
+function fw_body_create(x: Single; y: Single; w: Single; h: Single): FwBody; cdecl; external FWLIB;
+procedure fw_body_free(body: FwBody); cdecl; external FWLIB;
+procedure fw_body_set_position(body: FwBody; x: Single; y: Single); cdecl; external FWLIB;
+function fw_body_x(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_y(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_w(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_h(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_velocity(body: FwBody; vx: Single; vy: Single); cdecl; external FWLIB;
+procedure fw_body_set_velocity_x(body: FwBody; vx: Single); cdecl; external FWLIB;
+procedure fw_body_set_velocity_y(body: FwBody; vy: Single); cdecl; external FWLIB;
+function fw_body_vx(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_vy(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_gravity(body: FwBody; gravity: Single; max_fall_speed: Single); cdecl; external FWLIB;
+procedure fw_body_set_tilemap(body: FwBody; map: FwTilemap; solid_layer: LongInt; oneway_layer: LongInt); cdecl; external FWLIB;
+procedure fw_body_drop_through(body: FwBody); cdecl; external FWLIB;
+function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_overlaps(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
 
 implementation
 
@@ -536,5 +617,29 @@ begin Result := _fw_grid_find_row(grid, PAnsiChar(chars)); end;
 function _fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path';
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
 begin Result := _fw_grid_find_path(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
+
+function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
+function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
+begin Result := _fw_tilemap_load(PAnsiChar(tmx_path)); end;
+
+function _fw_tilemap_layer_find(map: FwTilemap; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_tilemap_layer_find';
+function fw_tilemap_layer_find(map: FwTilemap; const name: UTF8String): LongInt;
+begin Result := _fw_tilemap_layer_find(map, PAnsiChar(name)); end;
+
+function _fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_layer_name';
+function fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_layer_name(map, layer)); end;
+
+function _fw_tilemap_object_find(map: FwTilemap; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_tilemap_object_find';
+function fw_tilemap_object_find(map: FwTilemap; const name: UTF8String): LongInt;
+begin Result := _fw_tilemap_object_find(map, PAnsiChar(name)); end;
+
+function _fw_tilemap_object_name(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_name';
+function fw_tilemap_object_name(map: FwTilemap; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_name(map, index)); end;
+
+function _fw_tilemap_object_type(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_type';
+function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_type(map, index)); end;
 
 end.
