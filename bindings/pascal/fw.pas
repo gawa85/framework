@@ -108,6 +108,18 @@ const
   FW_KEY_BACKSPACE = 42;
   FW_KEY_TAB = 43;
   FW_KEY_SPACE = 44;
+  FW_KEY_MINUS = 45;
+  FW_KEY_EQUALS = 46;
+  FW_KEY_LEFTBRACKET = 47;
+  FW_KEY_RIGHTBRACKET = 48;
+  FW_KEY_BACKSLASH = 49;
+  FW_KEY_SEMICOLON = 51;
+  FW_KEY_APOSTROPHE = 52;
+  FW_KEY_GRAVE = 53;
+  FW_KEY_COMMA = 54;
+  FW_KEY_PERIOD = 55;
+  FW_KEY_SLASH = 56;
+  FW_KEY_CAPSLOCK = 57;
   FW_KEY_F1 = 58;
   FW_KEY_F2 = 59;
   FW_KEY_F3 = 60;
@@ -130,6 +142,21 @@ const
   FW_KEY_LEFT = 80;
   FW_KEY_DOWN = 81;
   FW_KEY_UP = 82;
+  FW_KEY_KP_DIVIDE = 84;
+  FW_KEY_KP_MULTIPLY = 85;
+  FW_KEY_KP_MINUS = 86;
+  FW_KEY_KP_PLUS = 87;
+  FW_KEY_KP_ENTER = 88;
+  FW_KEY_KP_1 = 89;
+  FW_KEY_KP_2 = 90;
+  FW_KEY_KP_3 = 91;
+  FW_KEY_KP_4 = 92;
+  FW_KEY_KP_5 = 93;
+  FW_KEY_KP_6 = 94;
+  FW_KEY_KP_7 = 95;
+  FW_KEY_KP_8 = 96;
+  FW_KEY_KP_9 = 97;
+  FW_KEY_KP_0 = 98;
   FW_KEY_LCTRL = 224;
   FW_KEY_LSHIFT = 225;
   FW_KEY_LALT = 226;
@@ -251,6 +278,25 @@ function fw_was_pad_pressed(pad: LongInt; button: LongInt): FwBool; cdecl; exter
 function fw_was_pad_released(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
 function fw_pad_axis(pad: LongInt; axis: LongInt): Single; cdecl; external FWLIB;
 procedure fw_pad_rumble(pad: LongInt; strength: Single; duration_ms: LongInt); cdecl; external FWLIB;
+{ fw_audio.h }
+procedure fw_audio_set_master_volume(volume: Single); cdecl; external FWLIB;
+function fw_audio_master_volume(): Single; cdecl; external FWLIB;
+function fw_sound_load(path: PAnsiChar): FwSound; cdecl; external FWLIB;
+procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
+function fw_sound_play(sound: FwSound): FwVoice; cdecl; external FWLIB;
+function fw_sound_play_ex(sound: FwSound; volume: Single; pan: Single; pitch: Single; loop: FwBool): FwVoice; cdecl; external FWLIB;
+procedure fw_voice_stop(voice: FwVoice); cdecl; external FWLIB;
+procedure fw_voice_set_volume(voice: FwVoice; volume: Single); cdecl; external FWLIB;
+function fw_voice_is_playing(voice: FwVoice): FwBool; cdecl; external FWLIB;
+procedure fw_sound_stop_all(); cdecl; external FWLIB;
+function fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB;
+procedure fw_music_free(music: FwMusic); cdecl; external FWLIB;
+procedure fw_music_play(music: FwMusic; loop: FwBool; fade_in_seconds: Single); cdecl; external FWLIB;
+procedure fw_music_stop(fade_out_seconds: Single); cdecl; external FWLIB;
+procedure fw_music_pause(); cdecl; external FWLIB;
+procedure fw_music_resume(); cdecl; external FWLIB;
+procedure fw_music_set_volume(volume: Single); cdecl; external FWLIB;
+function fw_music_is_playing(): FwBool; cdecl; external FWLIB;
 { fw_text.h }
 procedure fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
 { fw_time.h }

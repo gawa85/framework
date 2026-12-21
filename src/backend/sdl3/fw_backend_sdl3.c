@@ -6,15 +6,23 @@
 #include "core/fw_internal.h"
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_PADS 4
+#define MAX_PADS   4
+#define MAX_VOICES 32             /* sonidos simultaneos */
 
 typedef struct SdlState {
     SDL_Window    *window;
     SDL_Renderer  *renderer;
     SDL_Gamepad   *pads[MAX_PADS];   /* slot fw (0..3) -> gamepad SDL */
+    /* audio */
+    MIX_Mixer     *mixer;
+    MIX_Track     *voices[MAX_VOICES];
+    uint8_t        voice_gen[MAX_VOICES];
+    int            next_voice;
+    MIX_Track     *music;
 } SdlState;
 
 /* SDL usa ids de instancia que cambian al reconectar; fw expone slots 0..3. */
@@ -334,6 +342,117 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
 };
 
+/* ==== Audio (SDL3_mixer) ================================================== */
+static FwBool a_open(void *self)
+{
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) { sdl_fail("audio"); return FW_FALSE; }
+    if (!MIX_Init()) { sdl_fail("SDL_mixer"); SDL_QuitSubSystem(SDL_INIT_AUDIO); return FW_FALSE; }
+    S->mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
+    if (!S->mixer) { sdl_fail("dispositivo de audio"); MIX_Quit(); SDL_QuitSubSystem(SDL_INIT_AUDIO); return FW_FALSE; }
+    for (int i = 0; i < MAX_VOICES; i++) S->voices[i] = MIX_CreateTrack(S->mixer);
+    S->music = MIX_CreateTrack(S->mixer);
+    return FW_TRUE;
+}
+
+static void a_close(void *self)
+{
+    if (!S->mixer) return;
+    MIX_DestroyMixer(S->mixer);          /* destruye tambien sus tracks */
+    S->mixer = NULL;
+    memset(S->voices, 0, sizeof S->voices);
+    S->music = NULL;
+    MIX_Quit();
+    SDL_QuitSubSystem(SDL_INIT_AUDIO);
+}
+
+static void *a_load(void *self, const char *path, bool predecode)
+{
+    MIX_Audio *a = MIX_LoadAudio(S->mixer, path, predecode);
+    if (!a) fw__set_error("No se pudo cargar el audio '%s': %s", path, SDL_GetError());
+    return a;
+}
+static void *a_sound_load(void *self, const char *path) { return a_load(self, path, true); }
+static void *a_music_load(void *self, const char *path) { return a_load(self, path, false); }
+static void  a_free(void *self, void *a) { (void)self; MIX_DestroyAudio(a); }  /* seguro aunque suene */
+
+/* Voz = (generacion << 8) | (slot + 1): una voz vieja no controla al sonido nuevo del slot. */
+static MIX_Track *voice_track(void *self, int32_t voice)
+{
+    int slot = (voice & 0xFF) - 1;
+    if (slot < 0 || slot >= MAX_VOICES || S->voice_gen[slot] != (uint8_t)(voice >> 8)) return NULL;
+    return S->voices[slot];
+}
+
+static void set_pan(MIX_Track *t, float pan)
+{
+    if (pan < -1) pan = -1;
+    if (pan > 1) pan = 1;
+    MIX_StereoGains g = { pan > 0 ? 1.0f - pan : 1.0f, pan < 0 ? 1.0f + pan : 1.0f };
+    MIX_SetTrackStereo(t, pan == 0.0f ? NULL : &g);
+}
+
+static int32_t a_sound_play(void *self, void *snd, float vol, float pan, float pitch, FwBool loop)
+{
+    /* Busca un track libre; si estan todos ocupados reutiliza el mas viejo. */
+    int slot = -1;
+    for (int i = 0; i < MAX_VOICES; i++) {
+        int s = (S->next_voice + i) % MAX_VOICES;
+        if (!MIX_TrackPlaying(S->voices[s])) { slot = s; break; }
+    }
+    if (slot < 0) slot = S->next_voice;
+    S->next_voice = (slot + 1) % MAX_VOICES;
+
+    MIX_Track *t = S->voices[slot];
+    MIX_StopTrack(t, 0);
+    MIX_SetTrackAudio(t, snd);
+    MIX_SetTrackGain(t, vol < 0 ? 0 : vol);
+    MIX_SetTrackFrequencyRatio(t, pitch > 0.01f ? pitch : 1.0f);
+    set_pan(t, pan);
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetNumberProperty(p, MIX_PROP_PLAY_LOOPS_NUMBER, loop ? -1 : 0);
+    bool ok = MIX_PlayTrack(t, p);
+    SDL_DestroyProperties(p);
+    if (!ok) { sdl_fail("fw_sound_play"); return 0; }
+    S->voice_gen[slot]++;
+    return ((int32_t)S->voice_gen[slot] << 8) | (slot + 1);
+}
+
+static void a_voice_stop(void *self, int32_t v)          { MIX_Track *t = voice_track(self, v); if (t) MIX_StopTrack(t, 0); }
+static void a_voice_volume(void *self, int32_t v, float g) { MIX_Track *t = voice_track(self, v); if (t) MIX_SetTrackGain(t, g); }
+static FwBool a_voice_playing(void *self, int32_t v)     { MIX_Track *t = voice_track(self, v); return t && MIX_TrackPlaying(t); }
+
+static void a_stop_all(void *self)
+{
+    for (int i = 0; i < MAX_VOICES; i++) MIX_StopTrack(S->voices[i], 0);
+}
+
+static void a_music_play(void *self, void *mus, FwBool loop, float fade_in)
+{
+    MIX_StopTrack(S->music, 0);
+    MIX_SetTrackAudio(S->music, mus);
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetNumberProperty(p, MIX_PROP_PLAY_LOOPS_NUMBER, loop ? -1 : 0);
+    if (fade_in > 0) SDL_SetNumberProperty(p, MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER, (Sint64)(fade_in * 1000));
+    if (!MIX_PlayTrack(S->music, p)) sdl_fail("fw_music_play");
+    SDL_DestroyProperties(p);
+}
+
+static void a_music_stop(void *self, float fade_out)
+{
+    Sint64 frames = fade_out > 0 ? MIX_TrackMSToFrames(S->music, (Sint64)(fade_out * 1000)) : 0;
+    MIX_StopTrack(S->music, frames > 0 ? frames : 0);
+}
+static void   a_music_pause(void *self, FwBool p) { if (p) MIX_PauseTrack(S->music); else MIX_ResumeTrack(S->music); }
+static void   a_music_volume(void *self, float g) { MIX_SetTrackGain(S->music, g); }
+static FwBool a_music_playing(void *self)        { return MIX_TrackPlaying(S->music) && !MIX_TrackPaused(S->music); }
+static void   a_master(void *self, float g)      { MIX_SetMixerGain(S->mixer, g); }
+
+static const FwAudioApi k_audio = {
+    a_open, a_close, a_sound_load, a_free, a_sound_play, a_voice_stop, a_voice_volume,
+    a_voice_playing, a_stop_all, a_music_load, a_free, a_music_play, a_music_stop, a_music_pause,
+    a_music_volume, a_music_playing, a_master
+};
+
 /* ==== Fabrica ============================================================= */
 static void sdl3_destroy(FwBackend *b)
 {
@@ -356,7 +475,7 @@ FwBackend *fw_backend_sdl3_create(void)
     b->self = s;
     b->platform = &k_platform;
     b->render = &k_render;
-    b->audio = NULL;   /* paso de audio (SDL3_mixer) */
+    b->audio = &k_audio;
     b->font = NULL;    /* paso de texto (SDL3_ttf)   */
     return b;
 }

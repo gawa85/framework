@@ -110,6 +110,18 @@ FW_KEY_ESCAPE = 41
 FW_KEY_BACKSPACE = 42
 FW_KEY_TAB = 43
 FW_KEY_SPACE = 44
+FW_KEY_MINUS = 45
+FW_KEY_EQUALS = 46
+FW_KEY_LEFTBRACKET = 47
+FW_KEY_RIGHTBRACKET = 48
+FW_KEY_BACKSLASH = 49
+FW_KEY_SEMICOLON = 51
+FW_KEY_APOSTROPHE = 52
+FW_KEY_GRAVE = 53
+FW_KEY_COMMA = 54
+FW_KEY_PERIOD = 55
+FW_KEY_SLASH = 56
+FW_KEY_CAPSLOCK = 57
 FW_KEY_F1 = 58
 FW_KEY_F2 = 59
 FW_KEY_F3 = 60
@@ -132,6 +144,21 @@ FW_KEY_RIGHT = 79
 FW_KEY_LEFT = 80
 FW_KEY_DOWN = 81
 FW_KEY_UP = 82
+FW_KEY_KP_DIVIDE = 84
+FW_KEY_KP_MULTIPLY = 85
+FW_KEY_KP_MINUS = 86
+FW_KEY_KP_PLUS = 87
+FW_KEY_KP_ENTER = 88
+FW_KEY_KP_1 = 89
+FW_KEY_KP_2 = 90
+FW_KEY_KP_3 = 91
+FW_KEY_KP_4 = 92
+FW_KEY_KP_5 = 93
+FW_KEY_KP_6 = 94
+FW_KEY_KP_7 = 95
+FW_KEY_KP_8 = 96
+FW_KEY_KP_9 = 97
+FW_KEY_KP_0 = 98
 FW_KEY_LCTRL = 224
 FW_KEY_LSHIFT = 225
 FW_KEY_LALT = 226
@@ -414,6 +441,61 @@ def fw_pad_axis(pad, axis): return _lib.fw_pad_axis(pad, axis)
 _lib.fw_pad_rumble.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
 _lib.fw_pad_rumble.restype = None
 def fw_pad_rumble(pad, strength, duration_ms): return _lib.fw_pad_rumble(pad, strength, duration_ms)
+# fw_audio.h
+_lib.fw_audio_set_master_volume.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_master_volume.restype = None
+def fw_audio_set_master_volume(volume): return _lib.fw_audio_set_master_volume(volume)
+_lib.fw_audio_master_volume.argtypes = []
+_lib.fw_audio_master_volume.restype = ctypes.c_float
+def fw_audio_master_volume(): return _lib.fw_audio_master_volume()
+_lib.fw_sound_load.argtypes = [ctypes.c_char_p]
+_lib.fw_sound_load.restype = ctypes.c_uint32
+def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
+_lib.fw_sound_free.argtypes = [ctypes.c_uint32]
+_lib.fw_sound_free.restype = None
+def fw_sound_free(sound): return _lib.fw_sound_free(sound)
+_lib.fw_sound_play.argtypes = [ctypes.c_uint32]
+_lib.fw_sound_play.restype = ctypes.c_uint32
+def fw_sound_play(sound): return _lib.fw_sound_play(sound)
+_lib.fw_sound_play_ex.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_sound_play_ex.restype = ctypes.c_uint32
+def fw_sound_play_ex(sound, volume, pan, pitch, loop): return _lib.fw_sound_play_ex(sound, volume, pan, pitch, loop)
+_lib.fw_voice_stop.argtypes = [ctypes.c_uint32]
+_lib.fw_voice_stop.restype = None
+def fw_voice_stop(voice): return _lib.fw_voice_stop(voice)
+_lib.fw_voice_set_volume.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_voice_set_volume.restype = None
+def fw_voice_set_volume(voice, volume): return _lib.fw_voice_set_volume(voice, volume)
+_lib.fw_voice_is_playing.argtypes = [ctypes.c_uint32]
+_lib.fw_voice_is_playing.restype = ctypes.c_int32
+def fw_voice_is_playing(voice): return _lib.fw_voice_is_playing(voice)
+_lib.fw_sound_stop_all.argtypes = []
+_lib.fw_sound_stop_all.restype = None
+def fw_sound_stop_all(): return _lib.fw_sound_stop_all()
+_lib.fw_music_load.argtypes = [ctypes.c_char_p]
+_lib.fw_music_load.restype = ctypes.c_uint32
+def fw_music_load(path): return _lib.fw_music_load(_s(path))
+_lib.fw_music_free.argtypes = [ctypes.c_uint32]
+_lib.fw_music_free.restype = None
+def fw_music_free(music): return _lib.fw_music_free(music)
+_lib.fw_music_play.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_music_play.restype = None
+def fw_music_play(music, loop, fade_in_seconds): return _lib.fw_music_play(music, loop, fade_in_seconds)
+_lib.fw_music_stop.argtypes = [ctypes.c_float]
+_lib.fw_music_stop.restype = None
+def fw_music_stop(fade_out_seconds): return _lib.fw_music_stop(fade_out_seconds)
+_lib.fw_music_pause.argtypes = []
+_lib.fw_music_pause.restype = None
+def fw_music_pause(): return _lib.fw_music_pause()
+_lib.fw_music_resume.argtypes = []
+_lib.fw_music_resume.restype = None
+def fw_music_resume(): return _lib.fw_music_resume()
+_lib.fw_music_set_volume.argtypes = [ctypes.c_float]
+_lib.fw_music_set_volume.restype = None
+def fw_music_set_volume(volume): return _lib.fw_music_set_volume(volume)
+_lib.fw_music_is_playing.argtypes = []
+_lib.fw_music_is_playing.restype = ctypes.c_int32
+def fw_music_is_playing(): return _lib.fw_music_is_playing()
 # fw_text.h
 _lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
 _lib.fw_draw_debug_text.restype = None

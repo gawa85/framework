@@ -94,6 +94,7 @@ typedef struct FwAudioApi {
     void   (*voice_stop)(void *self, int32_t voice);
     void   (*voice_volume)(void *self, int32_t voice, float vol);
     FwBool (*voice_playing)(void *self, int32_t voice);
+    void   (*stop_all_sounds)(void *self);              /* no afecta la musica */
     void  *(*music_load)(void *self, const char *path);
     void   (*music_free)(void *self, void *mus);
     void   (*music_play)(void *self, void *mus, FwBool loop, float fade_in);

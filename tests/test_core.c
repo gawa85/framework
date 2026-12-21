@@ -282,6 +282,26 @@ static void test_texturas(void)
     /* rt queda sin liberar a proposito: fw_shutdown la libera */
 }
 
+static void test_audio_silencioso(void)
+{
+    /* El backend null no tiene audio: todo debe funcionar en silencio. */
+    CHECK(fw_init("A", 320, 200, FW_INIT_HEADLESS));
+    FwSound s = fw_sound_load("no/importa.wav");
+    FwMusic m = fw_music_load("no/importa.ogg");
+    CHECK(s != FW_NONE && m != FW_NONE);
+    CHECK(fw_sound_play(s) == FW_NONE);                  /* no suena, no falla */
+    fw_music_play(m, FW_TRUE, 1.0f);
+    CHECK(!fw_music_is_playing());
+    fw_audio_set_master_volume(2.0f);
+    CHECK(fw_audio_master_volume() == 1.0f);             /* se acota a 0..1 */
+    fw_sound_stop_all();
+    fw_sound_free(s);
+    fw_clear_error();
+    fw_sound_play(s);                                    /* handle liberado */
+    CHECK(strstr(fw_last_error(), "invalido") != NULL);
+    /* m queda sin liberar a proposito: fw_shutdown la libera */
+}
+
 static void test_util(void)
 {
     fw_random_seed(42);
@@ -320,6 +340,7 @@ int main(void)
     RUN(test_mouse_y_texto);
     RUN(test_texturas);
     RUN(test_util);
+    RUN(test_audio_silencioso);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
