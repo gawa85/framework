@@ -37,7 +37,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 11 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 15 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 30 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -51,6 +51,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
+- [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 14 funciones
 
 ---
 
@@ -654,6 +655,19 @@ for (int i = 0; i < pasos; i++)  fw_path_col(i), fw_path_row(i) ...
 El valor de cada casilla es un entero (el codigo del caracter en los mapas
 de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 
+HEXAGONOS: el mismo mapa (columnas y filas, tambien desde texto) con
+casillas hexagonales. Las filas impares van corridas media casilla:
+
+
+```c
+fw_grid_set_shape(mapa, FW_GRID_HEX);
+fw_grid_set_cell_size(mapa, 28, 32);              // ancho y alto del hexagono
+int c = fw_grid_mouse_col(mapa), f = fw_grid_mouse_row(mapa);
+fw_grid_draw_cell(mapa, c, f, FW_YELLOW, FW_FALSE);
+```
+
+Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
+
 
 **Crear / cargar / liberar**
 
@@ -666,7 +680,7 @@ de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 
 **Casillas**
 
-- `int32_t fw_grid_get(FwGrid grid, int32_t col, int32_t row)`
+- `int32_t fw_grid_get(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_grid_set(FwGrid grid, int32_t col, int32_t row, int32_t value)` · [ej. 14](../examples/14_isometrico_tiled)
 - `FwBool fw_grid_is(FwGrid grid, int32_t col, int32_t row, const char *chars)` — valor es uno de chars · [ej. 10](../examples/10_caminos_y_mapas)
 - `FwBool fw_grid_inside(FwGrid grid, int32_t col, int32_t row)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -675,6 +689,26 @@ de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 - `int32_t fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t from_row, int32_t to_col, int32_t to_row, const char *walkable, FwBool diagonal)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_path_col(int32_t step)` — step 0 = primer paso · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_path_row(int32_t step)` · [ej. 10](../examples/10_caminos_y_mapas)
+
+**Forma de las casillas**
+
+- `FW_GRID_SQUARE = 0` — cuadradas (por defecto)
+- `FW_GRID_HEX = 1` — hexagonos con punta arriba, filas impares corridas
+- `void fw_grid_set_shape(FwGrid grid, int32_t shape)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_shape(FwGrid grid)`
+- `void fw_grid_set_cell_size(FwGrid grid, float width, float height)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_grid_set_origin(FwGrid grid, float x, float y)`
+- `float fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row)` — centro · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `float fw_grid_cell_y(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_col_at(FwGrid grid, float x, float y)` — puede caer fuera: fw_grid_inside
+- `int32_t fw_grid_row_at(FwGrid grid, float x, float y)`
+- `int32_t fw_grid_mouse_col(FwGrid grid)` — casilla bajo el mouse (con camara) · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_mouse_row(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_grid_draw_cell(FwGrid grid, int32_t col, int32_t row, FwColor color, FwBool filled)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_directions(FwGrid grid)`
+- `int32_t fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
+- `int32_t fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
+- `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)`
 
 
 ---
@@ -1270,3 +1304,44 @@ fw_sort_end, el motor lo cierra al terminar el frame.
 - `void fw_sort_depth(float depth)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_sort_end(void)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `FwBool fw_sort_is_active(void)`
+
+
+---
+
+## fw_fog.h - Niebla de guerra: que casillas del mapa ve el jugador.
+
+Cada casilla esta OCULTA (nunca vista), EXPLORADA (se vio alguna vez: se
+conoce el terreno pero no lo que pasa) o VISIBLE (alguien la ve ahora).
+
+
+```c
+FwFog niebla = fw_fog_create(mapa);         // mismo tamano y forma que el mapa
+fw_fog_set_blockers(niebla, "#^");          // montanas y paredes tapan la vista
+
+// cada frame (o cada turno):
+fw_fog_begin(niebla);                       // lo visible pasa a explorado
+fw_fog_reveal(niebla, col, fila, 4);        // por cada unidad: lo que ve
+...dibujar el mapa y las unidades...
+if (fw_fog_is_visible(niebla, c, f)) dibujar_enemigo();
+fw_fog_draw(niebla);                        // tapa lo oculto y oscurece lo explorado
+```
+
+Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
+
+- `FW_FOG_HIDDEN = 0`
+- `FW_FOG_SEEN = 1`
+- `FW_FOG_VISIBLE = 2`
+- `FwFog fw_fog_create(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_free(FwFog fog)`
+- `void fw_fog_set_blockers(FwFog fog, const char *chars)` — "" = nada tapa · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_begin(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_reveal(FwFog fog, int32_t col, int32_t row, int32_t radius)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_reveal_all(FwFog fog)`
+- `void fw_fog_reset(FwFog fog)` — todo oculto
+- `int32_t fw_fog_state(FwFog fog, int32_t col, int32_t row)` — fuera del mapa: oculto · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_set_state(FwFog fog, int32_t col, int32_t row, int32_t state)`
+- `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)`
+- `FwBool fw_fog_is_visible_at(FwFog fog, float x, float y)` — punto del mundo
+- `int32_t fw_fog_count(FwFog fog, int32_t state)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)`
+- `void fw_fog_draw(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)

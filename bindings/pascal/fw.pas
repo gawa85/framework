@@ -25,6 +25,7 @@ type
   FwAnimator = LongWord;
   FwEntity = LongWord;
   FwData = LongWord;
+  FwFog = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -207,6 +208,9 @@ const
   FW_ALIGN_LEFT = 0;
   FW_ALIGN_CENTER = 1;
   FW_ALIGN_RIGHT = 2;
+  { fw_grid.h }
+  FW_GRID_SQUARE = 0;
+  FW_GRID_HEX = 1;
   { fw_particles.h }
   FW_PARTICLES_BASIC = 0;
   FW_PARTICLES_EXPLOSION = 1;
@@ -250,6 +254,10 @@ const
   FW_DATA_TEXT = 4;
   FW_DATA_LIST = 5;
   FW_DATA_OBJECT = 6;
+  { fw_fog.h }
+  FW_FOG_HIDDEN = 0;
+  FW_FOG_SEEN = 1;
+  FW_FOG_VISIBLE = 2;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -447,6 +455,21 @@ function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
 function fw_path_col(step: LongInt): LongInt; cdecl; external FWLIB;
 function fw_path_row(step: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_grid_set_shape(grid: FwGrid; shape: LongInt); cdecl; external FWLIB;
+function fw_grid_shape(grid: FwGrid): LongInt; cdecl; external FWLIB;
+procedure fw_grid_set_cell_size(grid: FwGrid; width: Single; height: Single); cdecl; external FWLIB;
+procedure fw_grid_set_origin(grid: FwGrid; x: Single; y: Single); cdecl; external FWLIB;
+function fw_grid_cell_x(grid: FwGrid; col: LongInt; row: LongInt): Single; cdecl; external FWLIB;
+function fw_grid_cell_y(grid: FwGrid; col: LongInt; row: LongInt): Single; cdecl; external FWLIB;
+function fw_grid_col_at(grid: FwGrid; x: Single; y: Single): LongInt; cdecl; external FWLIB;
+function fw_grid_row_at(grid: FwGrid; x: Single; y: Single): LongInt; cdecl; external FWLIB;
+function fw_grid_mouse_col(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_mouse_row(grid: FwGrid): LongInt; cdecl; external FWLIB;
+procedure fw_grid_draw_cell(grid: FwGrid; col: LongInt; row: LongInt; color: FwColor; filled: FwBool); cdecl; external FWLIB;
+function fw_grid_directions(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_neighbor_col(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
+function fw_grid_neighbor_row(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
+function fw_grid_distance(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt): LongInt; cdecl; external FWLIB;
 { fw_scene.h }
 procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
 function fw_scene_current(): LongInt; cdecl; external FWLIB;
@@ -661,6 +684,21 @@ procedure fw_sort_begin(); cdecl; external FWLIB;
 procedure fw_sort_depth(depth: Single); cdecl; external FWLIB;
 procedure fw_sort_end(); cdecl; external FWLIB;
 function fw_sort_is_active(): FwBool; cdecl; external FWLIB;
+{ fw_fog.h }
+function fw_fog_create(grid: FwGrid): FwFog; cdecl; external FWLIB;
+procedure fw_fog_free(fog: FwFog); cdecl; external FWLIB;
+procedure fw_fog_set_blockers(fog: FwFog; const chars: UTF8String);
+procedure fw_fog_begin(fog: FwFog); cdecl; external FWLIB;
+procedure fw_fog_reveal(fog: FwFog; col: LongInt; row: LongInt; radius: LongInt); cdecl; external FWLIB;
+procedure fw_fog_reveal_all(fog: FwFog); cdecl; external FWLIB;
+procedure fw_fog_reset(fog: FwFog); cdecl; external FWLIB;
+function fw_fog_state(fog: FwFog; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_fog_set_state(fog: FwFog; col: LongInt; row: LongInt; state: LongInt); cdecl; external FWLIB;
+function fw_fog_is_visible(fog: FwFog; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_fog_is_visible_at(fog: FwFog; x: Single; y: Single): FwBool; cdecl; external FWLIB;
+function fw_fog_count(fog: FwFog; state: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_fog_set_colors(fog: FwFog; hidden: FwColor; seen: FwColor); cdecl; external FWLIB;
+procedure fw_fog_draw(fog: FwFog); cdecl; external FWLIB;
 
 implementation
 
@@ -1027,5 +1065,9 @@ begin Result := _fw_data_count(data, PAnsiChar(path)); end;
 function _fw_data_key(data: FwData; path: PAnsiChar; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_data_key';
 function fw_data_key(data: FwData; const path: UTF8String; index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_data_key(data, PAnsiChar(path), index)); end;
+
+procedure _fw_fog_set_blockers(fog: FwFog; chars: PAnsiChar); cdecl; external FWLIB name 'fw_fog_set_blockers';
+procedure fw_fog_set_blockers(fog: FwFog; const chars: UTF8String);
+begin _fw_fog_set_blockers(fog, PAnsiChar(chars)); end;
 
 end.

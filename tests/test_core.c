@@ -1255,6 +1255,100 @@ static void test_sort(void)
     CHECK(!fw_sort_is_active() && st->tex_log_n == base + 2 && st->tex_log[base] == 20);
 }
 
+static void test_hex_and_fog(void)
+{
+    CHECK(fw_init("HX", 320, 200, FW_INIT_HEADLESS));
+    FwGrid m = fw_grid_create(10, 8, '.');
+    CHECK(fw_grid_shape(m) == FW_GRID_SQUARE && fw_grid_directions(m) == 4);
+    /* cuadradas: centro, casilla en un punto, origen */
+    fw_grid_set_origin(m, 100, 50);
+    CHECK(fw_grid_cell_x(m, 2, 3) == 100 + 2.5f * 32 && fw_grid_cell_y(m, 2, 3) == 50 + 3.5f * 32);
+    CHECK(fw_grid_col_at(m, 99, 60) == -1 && fw_grid_col_at(m, 100 + 64, 60) == 2 && fw_grid_row_at(m, 0, 50 + 95) == 2);
+    CHECK(fw_grid_distance(m, 0, 0, 3, 5) == 5);
+    /* hexagonos */
+    fw_grid_set_shape(m, FW_GRID_HEX);
+    fw_grid_set_origin(m, 0, 0);
+    fw_grid_set_cell_size(m, 28, 32);
+    CHECK(fw_grid_shape(m) == FW_GRID_HEX && fw_grid_directions(m) == 6);
+    CHECK(fw_grid_cell_x(m, 0, 0) == 14 && fw_grid_cell_y(m, 0, 0) == 16);
+    CHECK(fw_grid_cell_x(m, 0, 1) == 28 && fw_grid_cell_y(m, 0, 1) == 40);    /* fila impar corrida */
+    bool ida_vuelta = true;
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 10; c++) {
+            float x = fw_grid_cell_x(m, c, r), y = fw_grid_cell_y(m, c, r);
+            for (int k = 0; k < 6; k++) {                                     /* cerca del centro */
+                float px = x + 9 * cosf((float)k), py = y + 9 * sinf((float)k);
+                if (fw_grid_col_at(m, px, py) != c || fw_grid_row_at(m, px, py) != r) ida_vuelta = false;
+            }
+        }
+    CHECK(ida_vuelta);
+    /* vecinos: todos a distancia 1, y el vecino del vecino opuesto vuelve */
+    bool vecinos = true;
+    for (int r = 1; r <= 2; r++)
+        for (int d = 0; d < 6; d++) {
+            int nc = fw_grid_neighbor_col(m, 4, r, d), nr = fw_grid_neighbor_row(m, 4, r, d);
+            if (fw_grid_distance(m, 4, r, nc, nr) != 1) vecinos = false;
+            if (fw_grid_neighbor_col(m, nc, nr, (d + 3) % 6) != 4 || fw_grid_neighbor_row(m, nc, nr, (d + 3) % 6) != r) vecinos = false;
+        }
+    CHECK(vecinos);
+    CHECK(fw_grid_neighbor_col(m, 4, 2, 1) == 4 && fw_grid_neighbor_col(m, 4, 3, 1) == 5);   /* noreste par / impar */
+    CHECK(fw_grid_distance(m, 0, 0, 3, 0) == 3 && fw_grid_distance(m, 0, 0, 0, 4) == 4 && fw_grid_distance(m, 0, 0, 2, 4) == 4);
+    /* A* en hexagonos: el largo es la distancia; con una pared rodea */
+    CHECK(fw_grid_find_path(m, 0, 0, 5, 6, ".", FW_FALSE) == fw_grid_distance(m, 0, 0, 5, 6));
+    bool contiguo = true;
+    int pc = 0, pr = 0;
+    for (int i = 0; i < fw_grid_distance(m, 0, 0, 5, 6); i++) {
+        if (fw_grid_distance(m, pc, pr, fw_path_col(i), fw_path_row(i)) != 1) contiguo = false;
+        pc = fw_path_col(i); pr = fw_path_row(i);
+    }
+    CHECK(contiguo && pc == 5 && pr == 6);
+    for (int r = 0; r < 7; r++) fw_grid_set(m, 5, r, '#');
+    int n = fw_grid_find_path(m, 2, 3, 8, 3, ".", FW_FALSE);
+    CHECK(n > fw_grid_distance(m, 2, 3, 8, 3));
+    /* niebla */
+    FwFog f = fw_fog_create(m);
+    CHECK(f && fw_fog_count(f, FW_FOG_HIDDEN) == 80);
+    fw_fog_set_blockers(f, "#");
+    fw_fog_begin(f);
+    fw_fog_reveal(f, 3, 3, 3);
+    CHECK(fw_fog_is_visible(f, 3, 3) && fw_fog_is_visible(f, 4, 3) && fw_fog_is_visible(f, 5, 3));  /* la pared se ve */
+    CHECK(!fw_fog_is_visible(f, 6, 3));                                                              /* detras no */
+    CHECK(fw_fog_is_visible(f, 3, 0) && !fw_fog_is_visible(f, 3, 7) && fw_fog_state(f, 0, 7) == FW_FOG_HIDDEN);
+    CHECK(fw_fog_is_visible_at(f, fw_grid_cell_x(m, 4, 3), fw_grid_cell_y(m, 4, 3)));
+    int vistas = fw_fog_count(f, FW_FOG_VISIBLE);
+    fw_fog_begin(f);
+    CHECK(fw_fog_count(f, FW_FOG_VISIBLE) == 0 && fw_fog_count(f, FW_FOG_SEEN) == vistas && fw_fog_state(f, 3, 3) == FW_FOG_SEEN);
+    fw_fog_set_blockers(f, "");
+    fw_fog_reveal(f, 3, 3, 3);
+    CHECK(fw_fog_is_visible(f, 6, 3));
+    /* dibujo: oculto y explorado, una llamada cada uno, 4 triangulos por hexagono */
+    const FwNullStats *st = stats();
+    int dc = st->draw_calls;
+    fw_fog_draw(f);
+    CHECK(st->draw_calls == dc + 1);                      /* no hay explorado: todo lo visto es visible ahora */
+    fw_fog_begin(f);
+    dc = st->draw_calls;
+    fw_fog_draw(f);
+    CHECK(st->draw_calls == dc + 2);
+    fw_fog_reveal_all(f);
+    CHECK(fw_fog_count(f, FW_FOG_VISIBLE) == 80);
+    fw_fog_reset(f);
+    CHECK(fw_fog_count(f, FW_FOG_HIDDEN) == 80);
+    fw_fog_set_state(f, 1, 1, FW_FOG_SEEN);
+    CHECK(fw_fog_state(f, 1, 1) == FW_FOG_SEEN && fw_fog_state(f, -1, 0) == FW_FOG_HIDDEN);
+    /* cuadradas: circulo con linea de vista */
+    FwGrid q = fw_grid_from_text("..........\n....#.....\n..........\n..........\n");
+    FwFog g = fw_fog_create(q);
+    fw_fog_set_blockers(g, "#");
+    fw_fog_reveal(g, 4, 3, 5);
+    CHECK(fw_fog_is_visible(g, 4, 1) && !fw_fog_is_visible(g, 4, 0) && fw_fog_is_visible(g, 0, 0));
+    fw_grid_free(q);
+    fw_fog_reveal(g, 0, 0, 1);
+    CHECK(fw_last_error()[0]);                            /* el mapa ya no existe */
+    fw_fog_free(f);
+    CHECK(fw_fog_state(f, 3, 3) == FW_FOG_HIDDEN);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1337,6 +1431,7 @@ int main(void)
     RUN(test_entities);
     RUN(test_data);
     RUN(test_sort);
+    RUN(test_hex_and_fog);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -31,5 +31,6 @@
 #include "fw_entity.h"
 #include "fw_data.h"
 #include "fw_sort.h"
+#include "fw_fog.h"
 
 #endif /* FW_H */

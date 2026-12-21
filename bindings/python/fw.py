@@ -203,6 +203,9 @@ FW_AUDIO_GROUPS = 8
 FW_ALIGN_LEFT = 0
 FW_ALIGN_CENTER = 1
 FW_ALIGN_RIGHT = 2
+# fw_grid.h
+FW_GRID_SQUARE = 0
+FW_GRID_HEX = 1
 # fw_particles.h
 FW_PARTICLES_BASIC = 0
 FW_PARTICLES_EXPLOSION = 1
@@ -246,6 +249,10 @@ FW_DATA_NUMBER = 3
 FW_DATA_TEXT = 4
 FW_DATA_LIST = 5
 FW_DATA_OBJECT = 6
+# fw_fog.h
+FW_FOG_HIDDEN = 0
+FW_FOG_SEEN = 1
+FW_FOG_VISIBLE = 2
 
 # ---- Funciones ----
 # fw_core.h
@@ -812,6 +819,51 @@ def fw_path_col(step): return _lib.fw_path_col(step)
 _lib.fw_path_row.argtypes = [ctypes.c_int32]
 _lib.fw_path_row.restype = ctypes.c_int32
 def fw_path_row(step): return _lib.fw_path_row(step)
+_lib.fw_grid_set_shape.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_grid_set_shape.restype = None
+def fw_grid_set_shape(grid, shape): return _lib.fw_grid_set_shape(grid, shape)
+_lib.fw_grid_shape.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_shape.restype = ctypes.c_int32
+def fw_grid_shape(grid): return _lib.fw_grid_shape(grid)
+_lib.fw_grid_set_cell_size.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_grid_set_cell_size.restype = None
+def fw_grid_set_cell_size(grid, width, height): return _lib.fw_grid_set_cell_size(grid, width, height)
+_lib.fw_grid_set_origin.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_grid_set_origin.restype = None
+def fw_grid_set_origin(grid, x, y): return _lib.fw_grid_set_origin(grid, x, y)
+_lib.fw_grid_cell_x.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_cell_x.restype = ctypes.c_float
+def fw_grid_cell_x(grid, col, row): return _lib.fw_grid_cell_x(grid, col, row)
+_lib.fw_grid_cell_y.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_cell_y.restype = ctypes.c_float
+def fw_grid_cell_y(grid, col, row): return _lib.fw_grid_cell_y(grid, col, row)
+_lib.fw_grid_col_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_grid_col_at.restype = ctypes.c_int32
+def fw_grid_col_at(grid, x, y): return _lib.fw_grid_col_at(grid, x, y)
+_lib.fw_grid_row_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_grid_row_at.restype = ctypes.c_int32
+def fw_grid_row_at(grid, x, y): return _lib.fw_grid_row_at(grid, x, y)
+_lib.fw_grid_mouse_col.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_mouse_col.restype = ctypes.c_int32
+def fw_grid_mouse_col(grid): return _lib.fw_grid_mouse_col(grid)
+_lib.fw_grid_mouse_row.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_mouse_row.restype = ctypes.c_int32
+def fw_grid_mouse_row(grid): return _lib.fw_grid_mouse_row(grid)
+_lib.fw_grid_draw_cell.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_grid_draw_cell.restype = None
+def fw_grid_draw_cell(grid, col, row, color, filled): return _lib.fw_grid_draw_cell(grid, col, row, color, filled)
+_lib.fw_grid_directions.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_directions.restype = ctypes.c_int32
+def fw_grid_directions(grid): return _lib.fw_grid_directions(grid)
+_lib.fw_grid_neighbor_col.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_neighbor_col.restype = ctypes.c_int32
+def fw_grid_neighbor_col(grid, col, row, dir): return _lib.fw_grid_neighbor_col(grid, col, row, dir)
+_lib.fw_grid_neighbor_row.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_neighbor_row.restype = ctypes.c_int32
+def fw_grid_neighbor_row(grid, col, row, dir): return _lib.fw_grid_neighbor_row(grid, col, row, dir)
+_lib.fw_grid_distance.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_distance.restype = ctypes.c_int32
+def fw_grid_distance(grid, col1, row1, col2, row2): return _lib.fw_grid_distance(grid, col1, row1, col2, row2)
 # fw_scene.h
 _lib.fw_scene_go.argtypes = [ctypes.c_int32]
 _lib.fw_scene_go.restype = None
@@ -1428,3 +1480,46 @@ def fw_sort_end(): return _lib.fw_sort_end()
 _lib.fw_sort_is_active.argtypes = []
 _lib.fw_sort_is_active.restype = ctypes.c_int32
 def fw_sort_is_active(): return _lib.fw_sort_is_active()
+# fw_fog.h
+_lib.fw_fog_create.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_create.restype = ctypes.c_uint32
+def fw_fog_create(grid): return _lib.fw_fog_create(grid)
+_lib.fw_fog_free.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_free.restype = None
+def fw_fog_free(fog): return _lib.fw_fog_free(fog)
+_lib.fw_fog_set_blockers.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_fog_set_blockers.restype = None
+def fw_fog_set_blockers(fog, chars): return _lib.fw_fog_set_blockers(fog, _s(chars))
+_lib.fw_fog_begin.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_begin.restype = None
+def fw_fog_begin(fog): return _lib.fw_fog_begin(fog)
+_lib.fw_fog_reveal.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fog_reveal.restype = None
+def fw_fog_reveal(fog, col, row, radius): return _lib.fw_fog_reveal(fog, col, row, radius)
+_lib.fw_fog_reveal_all.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_reveal_all.restype = None
+def fw_fog_reveal_all(fog): return _lib.fw_fog_reveal_all(fog)
+_lib.fw_fog_reset.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_reset.restype = None
+def fw_fog_reset(fog): return _lib.fw_fog_reset(fog)
+_lib.fw_fog_state.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fog_state.restype = ctypes.c_int32
+def fw_fog_state(fog, col, row): return _lib.fw_fog_state(fog, col, row)
+_lib.fw_fog_set_state.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fog_set_state.restype = None
+def fw_fog_set_state(fog, col, row, state): return _lib.fw_fog_set_state(fog, col, row, state)
+_lib.fw_fog_is_visible.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fog_is_visible.restype = ctypes.c_int32
+def fw_fog_is_visible(fog, col, row): return _lib.fw_fog_is_visible(fog, col, row)
+_lib.fw_fog_is_visible_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_fog_is_visible_at.restype = ctypes.c_int32
+def fw_fog_is_visible_at(fog, x, y): return _lib.fw_fog_is_visible_at(fog, x, y)
+_lib.fw_fog_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fog_count.restype = ctypes.c_int32
+def fw_fog_count(fog, state): return _lib.fw_fog_count(fog, state)
+_lib.fw_fog_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_fog_set_colors.restype = None
+def fw_fog_set_colors(fog, hidden, seen): return _lib.fw_fog_set_colors(fog, hidden, seen)
+_lib.fw_fog_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_fog_draw.restype = None
+def fw_fog_draw(fog): return _lib.fw_fog_draw(fog)

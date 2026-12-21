@@ -16,6 +16,16 @@
  *
  * El valor de cada casilla es un entero (el codigo del caracter en los mapas
  * de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
+ *
+ * HEXAGONOS: el mismo mapa (columnas y filas, tambien desde texto) con
+ * casillas hexagonales. Las filas impares van corridas media casilla:
+ *
+ *   fw_grid_set_shape(mapa, FW_GRID_HEX);
+ *   fw_grid_set_cell_size(mapa, 28, 32);              // ancho y alto del hexagono
+ *   int c = fw_grid_mouse_col(mapa), f = fw_grid_mouse_row(mapa);
+ *   fw_grid_draw_cell(mapa, c, f, FW_YELLOW, FW_FALSE);
+ *
+ * Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
  */
 #ifndef FW_GRID_H
 #define FW_GRID_H
@@ -49,6 +59,34 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t 
                                          const char *walkable, FwBool diagonal);
 FW_API int32_t FW_CALL fw_path_col(int32_t step);   /* step 0 = primer paso */
 FW_API int32_t FW_CALL fw_path_row(int32_t step);
+
+/* Forma de las casillas ------------------------------------------------------ */
+#define FW_GRID_SQUARE 0   /* cuadradas (por defecto)                         */
+#define FW_GRID_HEX    1   /* hexagonos con punta arriba, filas impares corridas */
+FW_API void    FW_CALL fw_grid_set_shape(FwGrid grid, int32_t shape);
+FW_API int32_t FW_CALL fw_grid_shape(FwGrid grid);
+
+/* Donde esta en el mundo ------------------------------------------------------- *
+ * Tamano de casilla por defecto: 32x32 (hexagonos 28x32; uno regular tiene
+ * alto = ancho * 1.1547). El origen es la esquina de arriba a la izquierda.  */
+FW_API void    FW_CALL fw_grid_set_cell_size(FwGrid grid, float width, float height);
+FW_API void    FW_CALL fw_grid_set_origin(FwGrid grid, float x, float y);
+FW_API float   FW_CALL fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row);   /* centro */
+FW_API float   FW_CALL fw_grid_cell_y(FwGrid grid, int32_t col, int32_t row);
+FW_API int32_t FW_CALL fw_grid_col_at(FwGrid grid, float x, float y);   /* puede caer fuera: fw_grid_inside */
+FW_API int32_t FW_CALL fw_grid_row_at(FwGrid grid, float x, float y);
+FW_API int32_t FW_CALL fw_grid_mouse_col(FwGrid grid);                   /* casilla bajo el mouse (con camara) */
+FW_API int32_t FW_CALL fw_grid_mouse_row(FwGrid grid);
+FW_API void    FW_CALL fw_grid_draw_cell(FwGrid grid, int32_t col, int32_t row, FwColor color, FwBool filled);
+
+/* Vecinos y distancias ----------------------------------------------------------- *
+ * Direcciones: 4 en cuadradas (derecha, izquierda, abajo, arriba), 6 en
+ * hexagonos (0 este, 1 noreste, 2 noroeste, 3 oeste, 4 suroeste, 5 sureste).
+ * Distancia en pasos: hexagonos exacta; cuadradas contando diagonales.     */
+FW_API int32_t FW_CALL fw_grid_directions(FwGrid grid);
+FW_API int32_t FW_CALL fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir);
+FW_API int32_t FW_CALL fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir);
+FW_API int32_t FW_CALL fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2);
 
 FW_EXTERN_C_END
 #endif /* FW_GRID_H */
