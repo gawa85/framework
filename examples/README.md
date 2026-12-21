@@ -4,6 +4,7 @@
 
 Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguajes
 (`main.c`, `main.py`, `main.pas`) para comparar. Los ejemplos viejos no se borran.
+Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md](ESTILO.md).
 
 | # | Ejemplo | Qué muestra |
 |---|---|---|

@@ -1,11 +1,17 @@
 """Ejemplo 13 - Plataformas con un mapa de Tiled
+
 El nivel (assets/nivel.tmx) es mucho mas grande que la pantalla: la camara
-sigue al heroe y el mapa "corre", sin salirse de los bordes. Se puede
-abrir y editar con Tiled (https://www.mapeditor.org).
+sigue al heroe y el mapa "corre", sin salirse de los bordes.
+
+  Flechas / WASD / stick    caminar
+  Espacio / Arriba / W      saltar (tambien el boton A del mando)
+  Abajo + Espacio           bajar de una plataforma
+  R                         reiniciar
+
+El mapa se abre y se edita con Tiled (https://www.mapeditor.org).
 Capas: "fondo" (decoracion), "suelo" (solido), "plataformas" (se suben
 desde abajo); objetos: "inicio", monedas (tipo "moneda") y "meta".
-Controles: flechas/WASD o stick, Espacio/Arriba para saltar,
-Abajo + Espacio para bajar de una plataforma, R para reiniciar.
+
 Novedades: fw_tilemap_* (Tiled), fw_body_* (gravedad, choques, plataformas),
 fw_camera_set_bounds, fondo con paralaje y fw_tween para el cartel final.
 """
@@ -13,113 +19,209 @@ import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "bindings", "python"))
 from fw import *
 
+ANCHO_VISTA = 320      # pixeles del mundo que entran en la pantalla
+ALTO_VISTA = 180
+ANCHO_HEROE = 10       # el cuerpo que choca, mas chico que el dibujo
+ALTO_HEROE = 20
+ANCHO_CUADRO = 16      # cada cuadro de heroe.png
+ALTO_CUADRO = 24
+GRAVEDAD = 900         # pixeles por segundo, cada segundo
+CAIDA_MAXIMA = 400     # pixeles por segundo
+VELOCIDAD = 110        # pixeles por segundo
+SALTO = 330            # pixeles por segundo, hacia arriba
+
+mapa = 0
+imagen_heroe = 0              # 4 cuadros de 16x24
+imagen_moneda = 0
+heroe = 0                     # el cuerpo: gravedad y choques
+brillos = 0                   # chispas al juntar una moneda
+cartel = 0                    # altura del cartel de la meta
+alto_mapa = 0.0               # en pixeles
+inicio = 0                    # objeto "inicio" del mapa
+meta = 0                      # objeto "meta" del mapa
+monedas = []                  # [(x, y), ...]
+juntada = []                  # una por moneda
+juntadas = 0
+gano = False
+direccion = 0.0               # -1 izquierda, 1 derecha, 0 quieto
+espejo = FW_FLIP_NONE         # el dibujo mira a la derecha
+
+
+def buscar_monedas():
+    global monedas
+    monedas = []
+    for i in range(fw_tilemap_object_count(mapa)):
+        if fw_tilemap_object_type(mapa, i) != "moneda":
+            continue
+        monedas.append((fw_tilemap_object_x(mapa, i), fw_tilemap_object_y(mapa, i)))
+
+
+def reiniciar_nivel():
+    global juntada, juntadas, gano
+    inicio_x = fw_tilemap_object_x(mapa, inicio)
+    inicio_y = fw_tilemap_object_y(mapa, inicio)
+    fw_body_set_position(heroe, inicio_x, inicio_y)
+    fw_body_set_velocity(heroe, 0, 0)
+    juntada = [False] * len(monedas)
+    juntadas = 0
+    gano = False
+    fw_camera_set(fw_body_x(heroe), fw_body_y(heroe), 1, 0)
+
+
+def mover_heroe():
+    """fw se encarga de la gravedad y los choques: aca solo se da la velocidad."""
+    global direccion, espejo
+    direccion = 0 if gano else fw_axis_x()
+    fw_body_set_velocity_x(heroe, direccion * VELOCIDAD)
+    if direccion < 0:
+        espejo = FW_FLIP_H
+    if direccion > 0:
+        espejo = FW_FLIP_NONE
+
+    saltar = (fw_was_key_pressed(FW_KEY_SPACE) or fw_was_key_pressed(FW_KEY_UP) or
+              fw_was_key_pressed(FW_KEY_W) or fw_was_pad_pressed(0, FW_PAD_A))
+    if not saltar or not fw_body_on_floor(heroe) or gano:
+        return
+    if fw_axis_y() > 0.5:
+        fw_body_drop_through(heroe)         # abajo + saltar: bajar
+    else:
+        fw_body_set_velocity_y(heroe, -SALTO)
+
+
+def juntar_monedas():
+    """Las monedas son de 16x16; se toca solo el centro, de 12x12."""
+    global juntadas
+    x = fw_body_x(heroe)
+    y = fw_body_y(heroe)
+    for i, (moneda_x, moneda_y) in enumerate(monedas):
+        if juntada[i]:
+            continue
+        centro_x = moneda_x + 2
+        centro_y = moneda_y + 2
+        if not fw_rects_overlap(x, y, ANCHO_HEROE, ALTO_HEROE, centro_x, centro_y, 12, 12):
+            continue
+        juntada[i] = True
+        juntadas += 1
+        fw_emitter_set_position(brillos, moneda_x + 8, moneda_y + 8)
+        fw_emitter_burst(brillos, 25)
+
+
+def revisar_meta():
+    global gano
+    if gano:
+        return
+    meta_x = fw_tilemap_object_x(mapa, meta)
+    meta_y = fw_tilemap_object_y(mapa, meta)
+    meta_ancho = fw_tilemap_object_w(mapa, meta)
+    meta_alto = fw_tilemap_object_h(mapa, meta)
+    if fw_rects_overlap(fw_body_x(heroe), fw_body_y(heroe), ANCHO_HEROE, ALTO_HEROE,
+                        meta_x, meta_y, meta_ancho, meta_alto):
+        gano = True
+        fw_tween_restart(cartel)
+
+
+def dibujar_fondo():
+    """Dos filas de colinas que se mueven mas lento que el mapa: parecen lejos.
+    Se dibujan en coordenadas de pantalla y despues se vuelve a la camara."""
+    cam_x = fw_camera_x()
+    cam_y = fw_camera_y()
+    fw_camera_reset()
+    for capa in range(2):
+        lentitud = 0.2 if capa == 0 else 0.45         # lejos = mas lento
+        color = fw_rgb(150, 190, 220) if capa == 0 else fw_rgb(110, 170, 120)
+        base = 150 + capa * 20 - (cam_y - alto_mapa / 2) * lentitud * 0.3
+        corrimiento = math.fmod(cam_x * lentitud, 120.0)
+        for i in range(-1, 5):
+            fw_fill_circle(i * 120 - corrimiento + capa * 50, base, 70 - capa * 20, color)
+    fw_camera_set(cam_x, cam_y, 1, 0)
+
+
+def elegir_cuadro():
+    if not fw_body_on_floor(heroe):
+        return 1                            # en el aire
+    if direccion == 0:
+        return 0                            # quieto
+    return int(fw_time() * 10) % 4          # caminando: 10 cuadros por segundo
+
+
+def dibujar_mundo():
+    fw_tilemap_draw(mapa)                   # solo dibuja lo visible
+    for i, (moneda_x, moneda_y) in enumerate(monedas):
+        if juntada[i]:
+            continue
+        flotar = math.sin(fw_time() * 4 + i) * 2
+        fw_draw_texture(imagen_moneda, moneda_x, moneda_y + flotar)
+    # el dibujo es mas grande que el cuerpo: se corre para que quede centrado
+    x = fw_body_x(heroe) - 3
+    y = fw_body_y(heroe) - 4
+    fw_draw_frame(imagen_heroe, ANCHO_CUADRO, ALTO_CUADRO, elegir_cuadro(), x, y, espejo)
+    fw_emitter_draw(brillos)
+
+
+def dibujar_interfaz():
+    fw_camera_reset()
+    fw_fill_rect(0, 0, ANCHO_VISTA, 14, fw_rgba(0, 0, 0, 120))
+    fw_draw_debug_text(f"Monedas: {juntadas}/{len(monedas)}", 4, 3, FW_WHITE)
+    if not gano:
+        return
+    cartel_y = fw_tween_value(cartel)
+    fw_fill_rect(60, cartel_y, 200, 34, fw_rgba(0, 0, 0, 170))
+    fw_draw_debug_text("LLEGASTE A LA META!", 84, cartel_y + 8, FW_YELLOW)
+    fw_draw_debug_text("R: jugar de nuevo", 92, cartel_y + 20, FW_WHITE)
+
+
 if not fw_init("13 - Plataformas", 960, 540, FW_INIT_RESIZABLE):
     sys.exit(1)
-fw_set_logical_size(320, 180, FW_SCALE_LETTERBOX)
+fw_set_logical_size(ANCHO_VISTA, ALTO_VISTA, FW_SCALE_LETTERBOX)
 fw_set_clear_color(fw_rgb(120, 180, 230))
 
 mapa = fw_tilemap_load("assets/nivel.tmx")
-heroe = fw_texture_load("assets/heroe.png")     # 4 cuadros 16x24
-moneda = fw_texture_load("assets/moneda.png")
-if not (mapa and heroe and moneda):
+imagen_heroe = fw_texture_load("assets/heroe.png")
+imagen_moneda = fw_texture_load("assets/moneda.png")
+if not mapa or not imagen_heroe or not imagen_moneda:
     print("Faltan archivos:", fw_last_error())
     fw_shutdown()
     sys.exit(1)
+alto_mapa = fw_tilemap_height(mapa)
+inicio = fw_tilemap_object_find(mapa, "inicio")
+meta = fw_tilemap_object_find(mapa, "meta")
+buscar_monedas()
+
+# el heroe choca con la capa "suelo" y se sube a "plataformas" desde abajo
+heroe = fw_body_create(0, 0, ANCHO_HEROE, ALTO_HEROE)
+fw_body_set_gravity(heroe, GRAVEDAD, CAIDA_MAXIMA)
 suelo = fw_tilemap_layer_find(mapa, "suelo")
 plataformas = fw_tilemap_layer_find(mapa, "plataformas")
-ancho, alto = fw_tilemap_width(mapa), fw_tilemap_height(mapa)
-
-# Objetos del mapa
-ini = fw_tilemap_object_find(mapa, "inicio")
-meta = fw_tilemap_object_find(mapa, "meta")
-monedas = [(fw_tilemap_object_x(mapa, i), fw_tilemap_object_y(mapa, i))
-           for i in range(fw_tilemap_object_count(mapa)) if fw_tilemap_object_type(mapa, i) == "moneda"]
-meta_rect = (fw_tilemap_object_x(mapa, meta), fw_tilemap_object_y(mapa, meta),
-             fw_tilemap_object_w(mapa, meta), fw_tilemap_object_h(mapa, meta))
-
-# El heroe es un cuerpo de 10x20 que choca con "suelo" y "plataformas"
-yo = fw_body_create(0, 0, 10, 20)
-fw_body_set_gravity(yo, 900, 400)
-fw_body_set_tilemap(yo, mapa, suelo, plataformas)
+fw_body_set_tilemap(heroe, mapa, suelo, plataformas)
 
 brillos = fw_emitter_create(FW_PARTICLES_SPARKLE)
 cartel = fw_tween_create(-40, 70, 0.9, FW_EASE_OUT_BOUNCE, FW_TWEEN_ONCE)
 
-fw_camera_set_bounds(0, 0, ancho, alto)         # la camara no muestra fuera del mapa
-flip = FW_FLIP_NONE
-reiniciar = True
+# la camara no muestra nada fuera del mapa
+fw_camera_set_bounds(0, 0, fw_tilemap_width(mapa), alto_mapa)
+hay_que_reiniciar = True
 
 while fw_frame():
-    if reiniciar or fw_was_key_pressed(FW_KEY_R):
-        reiniciar = False
-        fw_body_set_position(yo, fw_tilemap_object_x(mapa, ini), fw_tilemap_object_y(mapa, ini))
-        fw_body_set_velocity(yo, 0, 0)
-        juntada = [False] * len(monedas)
-        gano = False
-        fw_camera_set(fw_body_x(yo), fw_body_y(yo), 1, 0)
+    # entrada
+    if hay_que_reiniciar or fw_was_key_pressed(FW_KEY_R):
+        hay_que_reiniciar = False
+        reiniciar_nivel()
+    mover_heroe()
 
-    # --- Control: fw se encarga de la gravedad y los choques ---
-    ax = 0 if gano else fw_axis_x()
-    fw_body_set_velocity_x(yo, ax * 110)
-    if ax < 0: flip = FW_FLIP_H
-    if ax > 0: flip = FW_FLIP_NONE
-    saltar = (fw_was_key_pressed(FW_KEY_SPACE) or fw_was_key_pressed(FW_KEY_UP) or
-              fw_was_key_pressed(FW_KEY_W) or fw_was_pad_pressed(0, FW_PAD_A))
-    if saltar and fw_body_on_floor(yo) and not gano:
-        if fw_axis_y() > 0.5:
-            fw_body_drop_through(yo)                # abajo + saltar: bajar
-        else:
-            fw_body_set_velocity_y(yo, -330)
-    x, y = fw_body_x(yo), fw_body_y(yo)
-    if y > alto:
-        reiniciar = True                            # se cayo en un pozo
+    # logica
+    if fw_body_y(heroe) > alto_mapa:
+        hay_que_reiniciar = True            # se cayo en un pozo
+    juntar_monedas()
+    revisar_meta()
+    fw_camera_follow(fw_body_x(heroe) + ANCHO_HEROE / 2, fw_body_y(heroe) + ALTO_HEROE / 2, 8)
 
-    # --- Monedas y meta ---
-    for i, (mx, my) in enumerate(monedas):
-        if not juntada[i] and fw_rects_overlap(x, y, 10, 20, mx + 2, my + 2, 12, 12):
-            juntada[i] = True
-            fw_emitter_set_position(brillos, mx + 8, my + 8)
-            fw_emitter_burst(brillos, 25)
-    if not gano and fw_rects_overlap(x, y, 10, 20, *meta_rect):
-        gano = True
-        fw_tween_restart(cartel)
+    # dibujo
+    dibujar_fondo()
+    dibujar_mundo()
 
-    # --- Camara: sigue al heroe; los limites los pone fw ---
-    fw_camera_follow(x + 5, y + 10, 8)
-
-    # --- Fondo con paralaje: colinas que se mueven mas lento que el mapa ---
-    cam_x, cam_y = fw_camera_x(), fw_camera_y()
-    fw_camera_reset()
-    for capa in range(2):
-        vel = 0.2 if capa == 0 else 0.45            # lejos = mas lento
-        color = fw_rgb(150, 190, 220) if capa == 0 else fw_rgb(110, 170, 120)
-        base = 150 + capa * 20 - (cam_y - alto / 2) * vel * 0.3
-        desplaz = math.fmod(cam_x * vel, 120.0)
-        for i in range(-1, 5):
-            fw_fill_circle(i * 120 - desplaz + capa * 50, base, 70 - capa * 20, color)
-    fw_camera_set(cam_x, cam_y, 1, 0)               # volver a la camara del mundo
-
-    # --- Mundo ---
-    fw_tilemap_draw(mapa)                           # solo dibuja lo visible
-    for i, (mx, my) in enumerate(monedas):
-        if not juntada[i]:
-            fw_draw_texture(moneda, mx, my + math.sin(fw_time() * 4 + i) * 2)
-    if not fw_body_on_floor(yo):
-        cuadro = 1
-    else:
-        cuadro = int(fw_time() * 10) % 4 if ax else 0
-    fw_draw_frame(heroe, 16, 24, cuadro, x - 3, y - 4, flip)
-    fw_emitter_draw(brillos)
-
-    # --- HUD ---
-    fw_camera_reset()
-    fw_fill_rect(0, 0, 320, 14, fw_rgba(0, 0, 0, 120))
-    fw_draw_debug_text("Monedas: %d/%d" % (sum(juntada), len(monedas)), 4, 3, FW_WHITE)
-    if gano:
-        cy = fw_tween_value(cartel)
-        fw_fill_rect(60, cy, 200, 34, fw_rgba(0, 0, 0, 170))
-        fw_draw_debug_text("LLEGASTE A LA META!", 84, cy + 8, FW_YELLOW)
-        fw_draw_debug_text("R: jugar de nuevo", 92, cy + 20, FW_WHITE)
-    if fw_was_key_pressed(FW_KEY_ESCAPE): fw_quit()
+    # interfaz
+    dibujar_interfaz()
+    if fw_was_key_pressed(FW_KEY_ESCAPE):
+        fw_quit()
 
 fw_shutdown()

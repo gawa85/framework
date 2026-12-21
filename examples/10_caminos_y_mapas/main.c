@@ -1,55 +1,222 @@
 /*
  * Ejemplo 10 - Caminos y mapas desde archivo
- * El nivel esta en assets/mapa.txt (editalo y apreta R para recargarlo).
- * Click en una casilla: el heroe va hasta ahi ESQUIVANDO obstaculos (A*).
- * Un slime te persigue buscando su propio camino.
+ *
+ * El heroe va hasta la casilla del click ESQUIVANDO obstaculos (A*) y un
+ * slime lo persigue buscando su propio camino.
+ *
+ *   Click             ir hasta esa casilla
+ *   R                 recargar assets/mapa.txt
+ *   Rueda del mouse   zoom
+ *
+ * El nivel esta en assets/mapa.txt: se puede editar con cualquier editor de
+ * texto y apretar R para verlo sin cerrar el juego.
+ *
  * Novedades: fw_grid_load (mapa de texto), fw_grid_is / fw_grid_find_col/row,
  * fw_grid_find_path + fw_path_col/row (busqueda de caminos), fw_distance.
  */
 #include <fw/fw.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 
-#define PISABLE ".-@S"          /* caracteres del mapa que se pueden pisar */
-#define MAX_PASOS 512
+#define PISABLE          ".-@S"   /* caracteres del mapa que se pueden pisar */
+#define MAX_PASOS        512
+#define VELOCIDAD_HEROE  3.5f     /* casillas por segundo */
+#define VELOCIDAD_SLIME  1.6f
+#define PENSAR_CADA      0.4f     /* segundos entre busquedas del slime */
+#define DISTANCIA_ATRAPA 0.5f     /* en casillas */
+#define ZOOM_PASO        0.25f    /* cuanto acerca cada vuelta de la rueda */
 
-typedef struct {                /* algo que camina siguiendo un camino */
-    float col, fila;            /* pies, en casillas */
-    int   paso_c[MAX_PASOS], paso_f[MAX_PASOS], pasos, actual;
-    float velocidad;
-    int   flip;
+/* Algo que camina siguiendo un camino de casillas. */
+typedef struct {
+    float col, fila;              /* pies, en casillas (con decimales) */
+    int   camino_col[MAX_PASOS];  /* las casillas del camino, en orden */
+    int   camino_fila[MAX_PASOS];
+    int   pasos;                  /* largo del camino */
+    int   actual;                 /* por que paso del camino va */
+    float velocidad;              /* casillas por segundo */
+    int   flip;                   /* hacia donde mira */
 } Caminante;
 
-/* Busca camino hasta (dc, df) y lo copia (fw_path_* se pisa en cada busqueda). */
-static void ir_a(Caminante *w, FwGrid mapa, int dc, int df)
+static FwTexture pasto;
+static FwTexture camino;
+static FwTexture bloque;
+static FwTexture arbol;
+static FwTexture heroe;           /* 4 cuadros 16x24 */
+static FwTexture slime;           /* 4 cuadros 16x16 */
+static FwGrid    mapa;
+
+static Caminante jugador = { .velocidad = VELOCIDAD_HEROE, .flip = FW_FLIP_NONE };
+static Caminante perseguidor = { .velocidad = VELOCIDAD_SLIME, .flip = FW_FLIP_NONE };
+static float     tiempo_para_pensar;  /* el slime recalcula su camino cada tanto */
+static int       veces_atrapado;
+
+/* Busca el camino hasta la casilla y lo copia: fw_path_* se pisa en cada busqueda. */
+static void ir_a(Caminante *quien, int destino_col, int destino_fila)
 {
-    int n = fw_grid_find_path(mapa, (int)floorf(w->col), (int)floorf(w->fila), dc, df, PISABLE, FW_TRUE);
-    if (n > MAX_PASOS) n = MAX_PASOS;
-    for (int i = 0; i < n; i++) { w->paso_c[i] = fw_path_col(i); w->paso_f[i] = fw_path_row(i); }
-    w->pasos = n;
-    w->actual = 0;
+    int desde_col = (int)floorf(quien->col);
+    int desde_fila = (int)floorf(quien->fila);
+    int pasos = fw_grid_find_path(mapa, desde_col, desde_fila, destino_col, destino_fila,
+                                  PISABLE, FW_TRUE);
+    if (pasos > MAX_PASOS)
+        pasos = MAX_PASOS;
+    for (int i = 0; i < pasos; i++) {
+        quien->camino_col[i] = fw_path_col(i);
+        quien->camino_fila[i] = fw_path_row(i);
+    }
+    quien->pasos = pasos;
+    quien->actual = 0;
 }
 
-/* Avanza hacia el centro de la proxima casilla del camino. Devuelve 1 si camina. */
-static int avanzar(Caminante *w)
+/* Avanza hacia el centro de la proxima casilla del camino.
+ * Devuelve true si esta caminando. */
+static bool avanzar(Caminante *quien)
 {
-    if (w->actual >= w->pasos) return 0;
-    float tc = (float)w->paso_c[w->actual] + 0.5f, tf = (float)w->paso_f[w->actual] + 0.5f;
-    float nc = fw_move_towards_x(w->col, w->fila, tc, tf, w->velocidad * fw_delta());
-    float nf = fw_move_towards_y(w->col, w->fila, tc, tf, w->velocidad * fw_delta());
-    float dx_pantalla = (nc - w->col) - (nf - w->fila);
-    if (dx_pantalla < -0.001f) w->flip = FW_FLIP_H;
-    if (dx_pantalla > 0.001f) w->flip = FW_FLIP_NONE;
-    w->col = nc; w->fila = nf;
-    if (nc == tc && nf == tf) w->actual++;
-    return 1;
+    if (quien->actual >= quien->pasos)
+        return false;
+
+    float meta_col = (float)quien->camino_col[quien->actual] + 0.5f;
+    float meta_fila = (float)quien->camino_fila[quien->actual] + 0.5f;
+    float paso = quien->velocidad * fw_delta();
+    float nueva_col = fw_move_towards_x(quien->col, quien->fila, meta_col, meta_fila, paso);
+    float nueva_fila = fw_move_towards_y(quien->col, quien->fila, meta_col, meta_fila, paso);
+
+    /* en pantalla, subir de columna va a la derecha y subir de fila a la izquierda */
+    float movimiento_x = (nueva_col - quien->col) - (nueva_fila - quien->fila);
+    if (movimiento_x < -0.001f)
+        quien->flip = FW_FLIP_H;
+    if (movimiento_x > 0.001f)
+        quien->flip = FW_FLIP_NONE;
+
+    quien->col = nueva_col;
+    quien->fila = nueva_fila;
+    if (nueva_col == meta_col && nueva_fila == meta_fila)
+        quien->actual++;
+    return true;
 }
 
-static void a_la_salida(Caminante *w, FwGrid mapa, const char *marca)
+/* Lo pone en la casilla del mapa marcada con esa letra, quieto. */
+static void volver_a_la_salida(Caminante *quien, const char *marca)
 {
-    w->col = (float)fw_grid_find_col(mapa, marca) + 0.5f;
-    w->fila = (float)fw_grid_find_row(mapa, marca) + 0.5f;
-    w->pasos = w->actual = 0;
+    quien->col = (float)fw_grid_find_col(mapa, marca) + 0.5f;
+    quien->fila = (float)fw_grid_find_row(mapa, marca) + 0.5f;
+    quien->pasos = 0;
+    quien->actual = 0;
+}
+
+static bool cargar_archivos(void)
+{
+    pasto  = fw_texture_load("assets/pasto.png");
+    camino = fw_texture_load("assets/tierra.png");
+    bloque = fw_texture_load("assets/bloque.png");
+    arbol  = fw_texture_load("assets/arbol.png");
+    heroe  = fw_texture_load("assets/heroe.png");
+    slime  = fw_texture_load("assets/slime.png");
+    mapa   = fw_grid_load("assets/mapa.txt");
+    return pasto && camino && bloque && arbol && heroe && slime && mapa;
+}
+
+/* R: vuelve a leer mapa.txt (por si lo editaste). */
+static void recargar_mapa(void)
+{
+    FwGrid nuevo = fw_grid_load("assets/mapa.txt");
+    if (!nuevo)
+        return;
+    fw_grid_free(mapa);
+    mapa = nuevo;
+    volver_a_la_salida(&jugador, "@");
+    volver_a_la_salida(&perseguidor, "S");
+}
+
+/* El slime busca el camino hacia el heroe cada tanto; si lo alcanza, vuelve a salir. */
+static void perseguir(void)
+{
+    tiempo_para_pensar -= fw_delta();
+    if (tiempo_para_pensar <= 0) {
+        tiempo_para_pensar = PENSAR_CADA;
+        ir_a(&perseguidor, (int)floorf(jugador.col), (int)floorf(jugador.fila));
+    }
+    avanzar(&perseguidor);
+
+    float distancia = fw_distance(jugador.col, jugador.fila, perseguidor.col, perseguidor.fila);
+    if (distancia < DISTANCIA_ATRAPA) {
+        veces_atrapado++;
+        volver_a_la_salida(&perseguidor, "S");
+    }
+}
+
+static void mover_camara(void)
+{
+    float zoom = fw_clamp(fw_camera_zoom() + fw_mouse_wheel() * ZOOM_PASO, 1, 4);
+    fw_camera_set(fw_camera_x(), fw_camera_y(), zoom, 0);
+
+    /* la camara sigue al heroe, un poco arriba de los pies */
+    float x = fw_iso_to_world_x(jugador.col, jugador.fila, 0);
+    float y = fw_iso_to_world_y(jugador.col, jugador.fila, 0) - 12;
+    fw_camera_follow(x, y, 5);
+}
+
+static void dibujar_mapa(void)
+{
+    for (int fila = 0; fila < fw_grid_rows(mapa); fila++) {
+        for (int col = 0; col < fw_grid_cols(mapa); col++) {
+            if (fw_grid_is(mapa, col, fila, "-"))
+                fw_iso_draw_floor(camino, (float)col, (float)fila);
+            else
+                fw_iso_draw_floor(pasto, (float)col, (float)fila);
+            if (fw_grid_is(mapa, col, fila, "#"))
+                fw_iso_draw_block(bloque, (float)col, (float)fila, 16);
+            if (fw_grid_is(mapa, col, fila, "T"))
+                fw_iso_draw_sprite(arbol, (float)col, (float)fila, 0, FW_FLIP_NONE);
+        }
+    }
+}
+
+/* El camino que haria con un click ahi: es la ultima busqueda, la que guarda fw_path_*.
+ * El rombo del mouse es blanco si se puede llegar y rojo si no. */
+static void dibujar_vista_previa(int pasos, int col_mouse, int fila_mouse)
+{
+    for (int i = 0; i < pasos; i++) {
+        float col = (float)fw_path_col(i);
+        float fila = (float)fw_path_row(i);
+        fw_iso_draw_diamond(col, fila, 0, fw_rgba(255, 255, 120, 110), FW_TRUE);
+    }
+    if (!fw_grid_inside(mapa, col_mouse, fila_mouse))
+        return;
+    FwColor color = fw_rgba(255, 60, 60, 200);
+    if (pasos > 0)
+        color = fw_rgba(255, 255, 255, 200);
+    fw_iso_draw_diamond((float)col_mouse, (float)fila_mouse, 0, color, FW_FALSE);
+}
+
+static void dibujar_personajes(bool heroe_camina)
+{
+    int cuadro_heroe = 0;
+    if (heroe_camina)
+        cuadro_heroe = (int)(fw_time() * 8) % 4;
+    int cuadro_slime = (int)(fw_time() * 6) % 4;
+
+    /* (col, fila) son los pies; draw_frame espera la casilla */
+    fw_iso_draw_frame(heroe, 16, 24, cuadro_heroe,
+                      jugador.col - 0.5f, jugador.fila - 0.5f, 0, jugador.flip);
+    fw_iso_draw_frame(slime, 16, 16, cuadro_slime,
+                      perseguidor.col - 0.5f, perseguidor.fila - 0.5f, 0, perseguidor.flip);
+}
+
+/* Sin camara: en coordenadas de pantalla. */
+static void dibujar_interfaz(int pasos, int col_mouse, int fila_mouse)
+{
+    const char *estado = "";
+    if (pasos > 0)
+        estado = "click: ir";
+    else if (fw_grid_inside(mapa, col_mouse, fila_mouse))
+        estado = "no se puede llegar";
+
+    char texto[96];
+    snprintf(texto, sizeof texto, "Atrapado: %d   %s", veces_atrapado, estado);
+    fw_fill_rect(0, 0, 480, 14, fw_rgba(0, 0, 0, 140));
+    fw_draw_debug_text(texto, 4, 3, FW_WHITE);
+    fw_draw_debug_text("R: recargar assets/mapa.txt  Rueda: zoom", 4, 256, fw_rgb(200, 200, 220));
 }
 
 int main(void)
@@ -59,86 +226,41 @@ int main(void)
     fw_set_logical_size(480, 270, FW_SCALE_LETTERBOX);
     fw_set_clear_color(fw_rgb(24, 26, 40));
 
-    FwTexture pasto  = fw_texture_load("assets/pasto.png");
-    FwTexture camino = fw_texture_load("assets/tierra.png");
-    FwTexture bloque = fw_texture_load("assets/bloque.png");
-    FwTexture arbol  = fw_texture_load("assets/arbol.png");
-    FwTexture heroe  = fw_texture_load("assets/heroe.png");   /* 4 cuadros 16x24 */
-    FwTexture slime  = fw_texture_load("assets/slime.png");   /* 4 cuadros 16x16 */
-    FwGrid    mapa   = fw_grid_load("assets/mapa.txt");
-    if (!pasto || !camino || !bloque || !arbol || !heroe || !slime || !mapa) {
+    if (!cargar_archivos()) {
         printf("Faltan archivos: %s\n", fw_last_error());
         fw_shutdown();
         return 1;
     }
     fw_iso_setup(32, 16);
 
-    Caminante yo = { .velocidad = 3.5f }, bicho = { .velocidad = 1.6f };
-    a_la_salida(&yo, mapa, "@");
-    a_la_salida(&bicho, mapa, "S");
-    float pensar = 0;            /* el slime recalcula su camino cada tanto */
-    int atrapado = 0;
-    char hud[96];
-
-    fw_camera_set(fw_iso_to_world_x(yo.col, yo.fila, 0), fw_iso_to_world_y(yo.col, yo.fila, 0), 2.0f, 0);
+    volver_a_la_salida(&jugador, "@");
+    volver_a_la_salida(&perseguidor, "S");
+    float camara_x = fw_iso_to_world_x(jugador.col, jugador.fila, 0);
+    float camara_y = fw_iso_to_world_y(jugador.col, jugador.fila, 0);
+    fw_camera_set(camara_x, camara_y, 2.0f, 0);
 
     while (fw_frame()) {
-        /* R: recargar el mapa (editaste mapa.txt?) */
-        if (fw_was_key_pressed(FW_KEY_R)) {
-            FwGrid nuevo = fw_grid_load("assets/mapa.txt");
-            if (nuevo) {
-                fw_grid_free(mapa);
-                mapa = nuevo;
-                a_la_salida(&yo, mapa, "@");
-                a_la_salida(&bicho, mapa, "S");
-            }
-        }
+        /* entrada */
+        if (fw_was_key_pressed(FW_KEY_R)) recargar_mapa();
+        int col_mouse = fw_iso_mouse_col();
+        int fila_mouse = fw_iso_mouse_row();
+        if (fw_was_mouse_pressed(FW_MOUSE_LEFT)) ir_a(&jugador, col_mouse, fila_mouse);
 
-        /* Click: camino hasta la casilla (si se puede llegar) */
-        int mc = fw_iso_mouse_col(), mf = fw_iso_mouse_row();
-        if (fw_was_mouse_pressed(FW_MOUSE_LEFT)) ir_a(&yo, mapa, mc, mf);
-        int camina = avanzar(&yo);
+        /* logica */
+        bool heroe_camina = avanzar(&jugador);
+        perseguir();
+        mover_camara();
 
-        /* El slime: cada 0.4 s busca el camino hacia el heroe */
-        pensar -= fw_delta();
-        if (pensar <= 0) {
-            pensar = 0.4f;
-            ir_a(&bicho, mapa, (int)floorf(yo.col), (int)floorf(yo.fila));
-        }
-        avanzar(&bicho);
-        if (fw_distance(yo.col, yo.fila, bicho.col, bicho.fila) < 0.5f) {
-            atrapado++;
-            a_la_salida(&bicho, mapa, "S");
-        }
+        /* dibujo */
+        dibujar_mapa();
+        int pasos = fw_grid_find_path(mapa, (int)floorf(jugador.col), (int)floorf(jugador.fila),
+                                      col_mouse, fila_mouse, PISABLE, FW_TRUE);
+        dibujar_vista_previa(pasos, col_mouse, fila_mouse);
+        dibujar_personajes(heroe_camina);
 
-        /* Camara y zoom */
-        float zoom = fw_clamp(fw_camera_zoom() + fw_mouse_wheel() * 0.25f, 1, 4);
-        fw_camera_set(fw_camera_x(), fw_camera_y(), zoom, 0);
-        fw_camera_follow(fw_iso_to_world_x(yo.col, yo.fila, 0), fw_iso_to_world_y(yo.col, yo.fila, 0) - 12, 5);
-
-        /* Mundo */
-        for (int f = 0; f < fw_grid_rows(mapa); f++)
-            for (int c = 0; c < fw_grid_cols(mapa); c++) {
-                fw_iso_draw_floor(fw_grid_is(mapa, c, f, "-") ? camino : pasto, (float)c, (float)f);
-                if (fw_grid_is(mapa, c, f, "#")) fw_iso_draw_block(bloque, (float)c, (float)f, 16);
-                if (fw_grid_is(mapa, c, f, "T")) fw_iso_draw_sprite(arbol, (float)c, (float)f, 0, FW_FLIP_NONE);
-            }
-        /* Vista previa: el camino que haria si haces click ahi */
-        int n = fw_grid_find_path(mapa, (int)floorf(yo.col), (int)floorf(yo.fila), mc, mf, PISABLE, FW_TRUE);
-        for (int i = 0; i < n; i++)
-            fw_iso_draw_diamond((float)fw_path_col(i), (float)fw_path_row(i), 0, fw_rgba(255, 255, 120, 110), FW_TRUE);
-        if (fw_grid_inside(mapa, mc, mf))
-            fw_iso_draw_diamond((float)mc, (float)mf, 0, n ? fw_rgba(255, 255, 255, 200) : fw_rgba(255, 60, 60, 200), FW_FALSE);
-
-        fw_iso_draw_frame(heroe, 16, 24, camina ? (int)(fw_time() * 8) % 4 : 0, yo.col - 0.5f, yo.fila - 0.5f, 0, yo.flip);
-        fw_iso_draw_frame(slime, 16, 16, (int)(fw_time() * 6) % 4, bicho.col - 0.5f, bicho.fila - 0.5f, 0, bicho.flip);
-
-        /* HUD */
+        /* interfaz */
         fw_camera_reset();
-        snprintf(hud, sizeof hud, "Atrapado: %d   %s", atrapado, n ? "click: ir" : (fw_grid_inside(mapa, mc, mf) ? "no se puede llegar" : ""));
-        fw_fill_rect(0, 0, 480, 14, fw_rgba(0, 0, 0, 140));
-        fw_draw_debug_text(hud, 4, 3, FW_WHITE);
-        fw_draw_debug_text("R: recargar assets/mapa.txt  Rueda: zoom", 4, 256, fw_rgb(200, 200, 220));
+        dibujar_interfaz(pasos, col_mouse, fila_mouse);
         if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
     }
 

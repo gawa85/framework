@@ -22,14 +22,17 @@ const
   FILAS    = 32;
   CASILLA  = 16;
   PISABLE  = '.T';        { pradera y bosque; agua y montana no }
+  ALTO_VENTANA = FILAS * CASILLA + 32;    { el mapa y una franja arriba para el texto }
 
 var
   mapa: FwGrid = 0;
   niebla: FwFog = 0;
   explorador: FwEntity = 0;   { su x, y son la columna y la fila }
   archivo: String;
-  aviso: String = 'F5 guardar, F9 cargar, N mapa nuevo';
-  col, fila, descubierto: LongInt;
+  aviso: String = '';         { lo ultimo que paso, arriba de todo }
+  col, fila: LongInt;
+  x, y: Single;
+  pasos, descubierto: LongInt;
 
 { Los colores son del dibujo, no de la partida: se ponen cada vez. }
 procedure PrepararMapa;
@@ -67,6 +70,7 @@ begin
   explorador := fw_entity_create(c, f, 1, 1);
   fw_entity_set_name(explorador, 'explorador');
   fw_entity_set(explorador, 'pasos', 0);
+  aviso := 'Mapa nuevo';
 end;
 
 procedure Guardar;
@@ -118,39 +122,43 @@ begin
 end;
 
 begin
-  if not fw_init('31 - Guardar y cargar la partida', COLUMNAS * CASILLA, FILAS * CASILLA + 32, 0) then
+  if not fw_init('31 - Guardar y cargar la partida', COLUMNAS * CASILLA, ALTO_VENTANA, 0) then
     Halt(1);
   archivo := fw_save_path('fw', 'ejemplo31') + 'partida.json';
   fw_random_randomize();
   MapaNuevo;
+  aviso := 'F5 guardar, F9 cargar, N mapa nuevo';
 
   while fw_frame() do
   begin
+    { entrada }
     if fw_was_key_pressed(FW_KEY_LEFT) then Mover(-1, 0);
     if fw_was_key_pressed(FW_KEY_RIGHT) then Mover(1, 0);
     if fw_was_key_pressed(FW_KEY_UP) then Mover(0, -1);
     if fw_was_key_pressed(FW_KEY_DOWN) then Mover(0, 1);
-    if fw_was_key_pressed(FW_KEY_N) then
-    begin
-      MapaNuevo;
-      aviso := 'Mapa nuevo';
-    end;
+    if fw_was_key_pressed(FW_KEY_N) then MapaNuevo;
     if fw_was_key_pressed(FW_KEY_F5) then Guardar;
     if fw_was_key_pressed(FW_KEY_F9) then Cargar;
     if fw_was_key_pressed(FW_KEY_ESCAPE) then fw_quit();
 
+    { niebla: se ve alrededor del explorador }
     col := Trunc(fw_entity_x(explorador));
     fila := Trunc(fw_entity_y(explorador));
     fw_fog_begin(niebla);
     fw_fog_reveal(niebla, col, fila, 5);
 
+    { dibujo }
     fw_clear(fw_rgb(0, 0, 0));
     fw_grid_draw(mapa);
-    fw_fill_circle(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 6, fw_rgb(255, 220, 60));
+    x := fw_grid_cell_x(mapa, col, fila);
+    y := fw_grid_cell_y(mapa, col, fila);
+    fw_fill_circle(x, y, 6, fw_rgb(255, 220, 60));
     fw_fog_draw(niebla);
 
+    { interfaz }
+    pasos := Trunc(fw_entity_get(explorador, 'pasos'));
     descubierto := COLUMNAS * FILAS - fw_fog_count(niebla, FW_FOG_HIDDEN);
-    fw_draw_debug_text(aviso + '  -  pasos: ' + IntToStr(Trunc(fw_entity_get(explorador, 'pasos'))) +
+    fw_draw_debug_text(aviso + '  -  pasos: ' + IntToStr(pasos) +
                        '  -  descubierto: ' + IntToStr(descubierto) + ' casillas', 8, 12, FW_WHITE);
   end;
 
