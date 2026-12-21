@@ -302,6 +302,30 @@ static void test_audio_silencioso(void)
     /* m queda sin liberar a proposito: fw_shutdown la libera */
 }
 
+static void test_texto(void)
+{
+    CHECK(fw_init("X", 320, 200, FW_INIT_HEADLESS));
+    /* Fuente de debug (FW_NONE): 8 px por caracter UTF-8 */
+    CHECK(fw_text_width(FW_NONE, "hola") == 32);
+    CHECK(fw_text_width(FW_NONE, "\xC3\xB1" "and" "\xC3\xBA") == 40);   /* "nandu" con enie y tilde: 5 caracteres */
+    CHECK(fw_text_height(FW_NONE) == 8);
+    /* Fuente del backend null: cada caracter mide size/2 */
+    FwFont f = fw_font_load("cualquiera.ttf", 20);
+    CHECK(f != FW_NONE);
+    CHECK(fw_text_width(f, "abcd") == 40 && fw_text_height(f) == 20);
+    CHECK(fw_frame());
+    int before = stats()->draw_calls;
+    fw_draw_text(f, "hola", 0, 0, FW_WHITE);
+    fw_draw_text(FW_NONE, "hola", 0, 0, FW_WHITE);
+    fw_draw_text_aligned(f, "hola", 160, 0, FW_ALIGN_CENTER, FW_WHITE);
+    CHECK(stats()->draw_calls - before == 3);
+    CHECK(fw_font_load("x.ttf", 0) == FW_NONE);
+    fw_font_free(f);
+    fw_clear_error();
+    CHECK(fw_text_width(f, "x") == 0);
+    CHECK(strstr(fw_last_error(), "fuente invalida") != NULL);
+}
+
 static void test_util(void)
 {
     fw_random_seed(42);
@@ -341,6 +365,7 @@ int main(void)
     RUN(test_texturas);
     RUN(test_util);
     RUN(test_audio_silencioso);
+    RUN(test_texto);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

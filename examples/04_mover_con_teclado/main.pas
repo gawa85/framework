@@ -58,7 +58,7 @@ begin
     fw_draw_debug_text('Flechas/WASD: mover  Shift: correr', 6, 6, FW_WHITE);
     fw_draw_debug_text('Espacio: color  Click: saltar  Esc: salir', 6, 18, FW_WHITE);
     if fw_pad_is_connected(0) then estado := 'conectado' else estado := 'no conectado';
-    fw_draw_debug_text(PAnsiChar('Gamepad: ' + estado), 6, 286, FW_GRAY);
+    fw_draw_debug_text('Gamepad: ' + estado, 6, 286, FW_GRAY);
   end;
 
   fw_shutdown();

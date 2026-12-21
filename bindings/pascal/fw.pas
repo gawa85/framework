@@ -1,4 +1,5 @@
-{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar. }
+{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.
+  Los textos son UTF8String: en programas con acentos usar {$codepage utf8}. }
 unit fw;
 
 {$mode objfpc}{$H+}
@@ -194,19 +195,19 @@ const
   FW_ALIGN_RIGHT = 2;
 
 { fw_core.h }
-function fw_init(title: PAnsiChar; width: LongInt; height: LongInt; flags: LongWord): FwBool; cdecl; external FWLIB;
+function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
 procedure fw_shutdown(); cdecl; external FWLIB;
 function fw_is_initialized(): FwBool; cdecl; external FWLIB;
 function fw_frame(): FwBool; cdecl; external FWLIB;
 procedure fw_quit(); cdecl; external FWLIB;
-function fw_last_error(): PAnsiChar; cdecl; external FWLIB;
+function fw_last_error(): UTF8String;
 procedure fw_clear_error(); cdecl; external FWLIB;
-procedure fw_log(level: LongInt; message: PAnsiChar); cdecl; external FWLIB;
+procedure fw_log(level: LongInt; const message: UTF8String);
 procedure fw_set_log_level(min_level: LongInt); cdecl; external FWLIB;
-function fw_version(): PAnsiChar; cdecl; external FWLIB;
-function fw_backend_name(): PAnsiChar; cdecl; external FWLIB;
+function fw_version(): UTF8String;
+function fw_backend_name(): UTF8String;
 { fw_window.h }
-procedure fw_window_set_title(title: PAnsiChar); cdecl; external FWLIB;
+procedure fw_window_set_title(const title: UTF8String);
 procedure fw_window_set_size(width: LongInt; height: LongInt); cdecl; external FWLIB;
 function fw_window_width(): LongInt; cdecl; external FWLIB;
 function fw_window_height(): LongInt; cdecl; external FWLIB;
@@ -214,7 +215,7 @@ procedure fw_window_set_fullscreen(on: FwBool); cdecl; external FWLIB;
 function fw_window_is_fullscreen(): FwBool; cdecl; external FWLIB;
 function fw_window_has_focus(): FwBool; cdecl; external FWLIB;
 function fw_window_was_resized(): FwBool; cdecl; external FWLIB;
-procedure fw_window_set_icon(image_path: PAnsiChar); cdecl; external FWLIB;
+procedure fw_window_set_icon(const image_path: UTF8String);
 procedure fw_set_logical_size(width: LongInt; height: LongInt; scale_mode: LongInt); cdecl; external FWLIB;
 function fw_screen_width(): LongInt; cdecl; external FWLIB;
 function fw_screen_height(): LongInt; cdecl; external FWLIB;
@@ -227,7 +228,7 @@ function fw_color_lerp(from: FwColor; to_: FwColor; t: Single): FwColor; cdecl; 
 procedure fw_set_clear_color(color: FwColor); cdecl; external FWLIB;
 procedure fw_clear(color: FwColor); cdecl; external FWLIB;
 procedure fw_set_blend_mode(mode: LongInt); cdecl; external FWLIB;
-function fw_save_screenshot(bmp_path: PAnsiChar): FwBool; cdecl; external FWLIB;
+function fw_save_screenshot(const bmp_path: UTF8String): FwBool;
 procedure fw_draw_pixel(x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_draw_line(x1: Single; y1: Single; x2: Single; y2: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_draw_rect(x: Single; y: Single; w: Single; h: Single; color: FwColor); cdecl; external FWLIB;
@@ -242,7 +243,7 @@ function fw_screen_to_world_y(sx: Single; sy: Single): Single; cdecl; external F
 procedure fw_clip_set(x: LongInt; y: LongInt; w: LongInt; h: LongInt); cdecl; external FWLIB;
 procedure fw_clip_reset(); cdecl; external FWLIB;
 { fw_texture.h }
-function fw_texture_load(path: PAnsiChar): FwTexture; cdecl; external FWLIB;
+function fw_texture_load(const path: UTF8String): FwTexture;
 function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
 procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
@@ -263,7 +264,7 @@ function fw_axis_x(): Single; cdecl; external FWLIB;
 function fw_axis_y(): Single; cdecl; external FWLIB;
 procedure fw_text_input_start(); cdecl; external FWLIB;
 procedure fw_text_input_stop(); cdecl; external FWLIB;
-function fw_text_input_get(): PAnsiChar; cdecl; external FWLIB;
+function fw_text_input_get(): UTF8String;
 function fw_mouse_x(): Single; cdecl; external FWLIB;
 function fw_mouse_y(): Single; cdecl; external FWLIB;
 function fw_mouse_dx(): Single; cdecl; external FWLIB;
@@ -281,7 +282,7 @@ procedure fw_pad_rumble(pad: LongInt; strength: Single; duration_ms: LongInt); c
 { fw_audio.h }
 procedure fw_audio_set_master_volume(volume: Single); cdecl; external FWLIB;
 function fw_audio_master_volume(): Single; cdecl; external FWLIB;
-function fw_sound_load(path: PAnsiChar): FwSound; cdecl; external FWLIB;
+function fw_sound_load(const path: UTF8String): FwSound;
 procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
 function fw_sound_play(sound: FwSound): FwVoice; cdecl; external FWLIB;
 function fw_sound_play_ex(sound: FwSound; volume: Single; pan: Single; pitch: Single; loop: FwBool): FwVoice; cdecl; external FWLIB;
@@ -289,7 +290,7 @@ procedure fw_voice_stop(voice: FwVoice); cdecl; external FWLIB;
 procedure fw_voice_set_volume(voice: FwVoice; volume: Single); cdecl; external FWLIB;
 function fw_voice_is_playing(voice: FwVoice): FwBool; cdecl; external FWLIB;
 procedure fw_sound_stop_all(); cdecl; external FWLIB;
-function fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB;
+function fw_music_load(const path: UTF8String): FwMusic;
 procedure fw_music_free(music: FwMusic); cdecl; external FWLIB;
 procedure fw_music_play(music: FwMusic; loop: FwBool; fade_in_seconds: Single); cdecl; external FWLIB;
 procedure fw_music_stop(fade_out_seconds: Single); cdecl; external FWLIB;
@@ -298,7 +299,13 @@ procedure fw_music_resume(); cdecl; external FWLIB;
 procedure fw_music_set_volume(volume: Single); cdecl; external FWLIB;
 function fw_music_is_playing(): FwBool; cdecl; external FWLIB;
 { fw_text.h }
-procedure fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_debug_text(const text: UTF8String; x: Single; y: Single; color: FwColor);
+function fw_font_load(const path: UTF8String; size_px: Single): FwFont;
+procedure fw_font_free(font: FwFont); cdecl; external FWLIB;
+procedure fw_draw_text(font: FwFont; const text: UTF8String; x: Single; y: Single; color: FwColor);
+function fw_text_width(font: FwFont; const text: UTF8String): LongInt;
+function fw_text_height(font: FwFont): LongInt; cdecl; external FWLIB;
+procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
 { fw_time.h }
 function fw_delta(): Single; cdecl; external FWLIB;
 function fw_time(): Double; cdecl; external FWLIB;
@@ -316,5 +323,85 @@ function fw_circles_overlap(x1: Single; y1: Single; r1: Single; x2: Single; y2: 
 function fw_point_in_rect(px: Single; py: Single; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
 
 implementation
+
+{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }
+function _fw_str(p: PAnsiChar): UTF8String;
+var n: SizeInt;
+begin
+  Result := '';
+  if p = nil then Exit;
+  n := 0;
+  while p[n] <> #0 do Inc(n);
+  SetLength(Result, n);
+  if n > 0 then Move(p^, Result[1], n);
+end;
+
+function _fw_init(title: PAnsiChar; width: LongInt; height: LongInt; flags: LongWord): FwBool; cdecl; external FWLIB name 'fw_init';
+function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
+begin Result := _fw_init(PAnsiChar(title), width, height, flags); end;
+
+function _fw_last_error(): PAnsiChar; cdecl; external FWLIB name 'fw_last_error';
+function fw_last_error(): UTF8String;
+begin Result := _fw_str(_fw_last_error()); end;
+
+procedure _fw_log(level: LongInt; message: PAnsiChar); cdecl; external FWLIB name 'fw_log';
+procedure fw_log(level: LongInt; const message: UTF8String);
+begin _fw_log(level, PAnsiChar(message)); end;
+
+function _fw_version(): PAnsiChar; cdecl; external FWLIB name 'fw_version';
+function fw_version(): UTF8String;
+begin Result := _fw_str(_fw_version()); end;
+
+function _fw_backend_name(): PAnsiChar; cdecl; external FWLIB name 'fw_backend_name';
+function fw_backend_name(): UTF8String;
+begin Result := _fw_str(_fw_backend_name()); end;
+
+procedure _fw_window_set_title(title: PAnsiChar); cdecl; external FWLIB name 'fw_window_set_title';
+procedure fw_window_set_title(const title: UTF8String);
+begin _fw_window_set_title(PAnsiChar(title)); end;
+
+procedure _fw_window_set_icon(image_path: PAnsiChar); cdecl; external FWLIB name 'fw_window_set_icon';
+procedure fw_window_set_icon(const image_path: UTF8String);
+begin _fw_window_set_icon(PAnsiChar(image_path)); end;
+
+function _fw_save_screenshot(bmp_path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_save_screenshot';
+function fw_save_screenshot(const bmp_path: UTF8String): FwBool;
+begin Result := _fw_save_screenshot(PAnsiChar(bmp_path)); end;
+
+function _fw_texture_load(path: PAnsiChar): FwTexture; cdecl; external FWLIB name 'fw_texture_load';
+function fw_texture_load(const path: UTF8String): FwTexture;
+begin Result := _fw_texture_load(PAnsiChar(path)); end;
+
+function _fw_text_input_get(): PAnsiChar; cdecl; external FWLIB name 'fw_text_input_get';
+function fw_text_input_get(): UTF8String;
+begin Result := _fw_str(_fw_text_input_get()); end;
+
+function _fw_sound_load(path: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_sound_load';
+function fw_sound_load(const path: UTF8String): FwSound;
+begin Result := _fw_sound_load(PAnsiChar(path)); end;
+
+function _fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB name 'fw_music_load';
+function fw_music_load(const path: UTF8String): FwMusic;
+begin Result := _fw_music_load(PAnsiChar(path)); end;
+
+procedure _fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB name 'fw_draw_debug_text';
+procedure fw_draw_debug_text(const text: UTF8String; x: Single; y: Single; color: FwColor);
+begin _fw_draw_debug_text(PAnsiChar(text), x, y, color); end;
+
+function _fw_font_load(path: PAnsiChar; size_px: Single): FwFont; cdecl; external FWLIB name 'fw_font_load';
+function fw_font_load(const path: UTF8String; size_px: Single): FwFont;
+begin Result := _fw_font_load(PAnsiChar(path), size_px); end;
+
+procedure _fw_draw_text(font: FwFont; text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB name 'fw_draw_text';
+procedure fw_draw_text(font: FwFont; const text: UTF8String; x: Single; y: Single; color: FwColor);
+begin _fw_draw_text(font, PAnsiChar(text), x, y, color); end;
+
+function _fw_text_width(font: FwFont; text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_text_width';
+function fw_text_width(font: FwFont; const text: UTF8String): LongInt;
+begin Result := _fw_text_width(font, PAnsiChar(text)); end;
+
+procedure _fw_draw_text_aligned(font: FwFont; text: PAnsiChar; x: Single; y: Single; align: LongInt; color: FwColor); cdecl; external FWLIB name 'fw_draw_text_aligned';
+procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
+begin _fw_draw_text_aligned(font, PAnsiChar(text), x, y, align, color); end;
 
 end.

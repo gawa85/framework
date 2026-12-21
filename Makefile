@@ -61,7 +61,8 @@ pascal: bindings
 	for ej in $(PAS_EXAMPLES); do \
 	  echo "fpc $$ej"; \
 	  rm -f $(BUILD)/pas_units/*; \
-	  "$(FPC)" $(FPCFLAGS) -Mobjfpc -Fubindings/pascal -FU$(BUILD)/pas_units -o$(BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas >/dev/null || exit 1; \
+	  out=$$("$(FPC)" $(FPCFLAGS) -Mobjfpc -Fubindings/pascal -FU$(BUILD)/pas_units -o$(BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas 2>&1) \
+	    || { echo "$$out" | grep -E "Error|Fatal|\.pas\(" ; exit 1; }; \
 	done
 
 # ---- Tests --------------------------------------------------------------

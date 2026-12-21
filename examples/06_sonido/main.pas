@@ -111,8 +111,8 @@ begin
     fw_draw_frame(slime, 16, 16, Trunc(t * 8), x, y, flip);
 
     if pausada then estado := 'pausa' else estado := 'on';
-    fw_draw_debug_text(PAnsiChar(AnsiString(Format('Monedas: %d   Volumen: %d%%   Musica: %s',
-                       [juntadas, Round(fw_audio_master_volume() * 100), estado]))), 4, 4, FW_WHITE);
+    fw_draw_debug_text(Format('Monedas: %d   Volumen: %d%%   Musica: %s',
+                       [juntadas, Round(fw_audio_master_volume() * 100), estado]), 4, 4, FW_WHITE);
     fw_draw_debug_text('M: musica   +/-: volumen', 4, 170, FW_GRAY);
   end;
 

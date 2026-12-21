@@ -90,7 +90,7 @@ begin
     { Slime: cuadro de animacion segun el tiempo (8 cuadros por segundo) }
     fw_draw_frame(slime, 16, 16, Trunc(t * 8), x, y, flip);
 
-    fw_draw_debug_text(PAnsiChar(AnsiString(Format('Monedas: %d', [juntadas]))), 4, 4, FW_WHITE);
+    fw_draw_debug_text(Format('Monedas: %d', [juntadas]), 4, 4, FW_WHITE);
   end;
 
   fw_shutdown();       { libera tambien las texturas }

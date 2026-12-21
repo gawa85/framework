@@ -111,7 +111,10 @@ def pas_value(v):
 
 
 def gen_pascal(consts, funcs):
-    L = ["{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar. }",
+    """Las funciones con texto se exponen con UTF8String (se pasan strings de
+    Pascal directo, con acentos); por dentro llaman a la version PAnsiChar."""
+    L = ["{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.",
+         "  Los textos son UTF8String: en programas con acentos usar {$codepage utf8}. }",
          "unit fw;", "", "{$mode objfpc}{$H+}", "", "interface", "", "const",
          "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}", "",
          "type", "  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }"]
@@ -127,17 +130,51 @@ def gen_pascal(consts, funcs):
         else:
             L.append(f"  {name} = {pas_value(val)};")
     L.append("")
+    pn = lambda n: n + "_" if n.lower() in PASCAL_RESERVED else n
+    has_text = lambda ret, params: ret == "const char *" or any(t == "const char *" for t, _ in params)
+
+    def header(name, ret, params, utf8):
+        def ptype(t):
+            return "UTF8String" if utf8 and t == "const char *" else TYPES[t][1]
+        ps = "; ".join(("const " if utf8 and t == "const char *" else "") + f"{pn(n)}: {ptype(t)}" for t, n in params)
+        sig = f"({ps})" if ps else "()"
+        if ret == "void":
+            return f"procedure {name}{sig}"
+        return f"function {name}{sig}: {ptype(ret)}"
+
+    impl = []
     last = None
     for name, ret, params, h in funcs:
         if h != last:
             L.append(f"{{ {h} }}"); last = h
-        ps = "; ".join(f"{n + '_' if n.lower() in PASCAL_RESERVED else n}: {TYPES[t][1]}" for t, n in params)
-        sig = f"({ps})" if ps else "()"
+        if not has_text(ret, params):
+            L.append(header(name, ret, params, False) + "; cdecl; external FWLIB;")
+            continue
+        L.append(header(name, ret, params, True) + ";")
+        impl.append(header("_" + name, ret, params, False) + f"; cdecl; external FWLIB name '{name}';")
+        args = ", ".join(f"PAnsiChar({pn(n)})" if t == "const char *" else pn(n) for t, n in params)
+        call = f"_{name}({args})"
         if ret == "void":
-            L.append(f"procedure {name}{sig}; cdecl; external FWLIB;")
+            body = f"{call};"
+        elif ret == "const char *":
+            body = f"Result := _fw_str({call});"
         else:
-            L.append(f"function {name}{sig}: {TYPES[ret][1]}; cdecl; external FWLIB;")
-    L += ["", "implementation", "", "end.", ""]
+            body = f"Result := {call};"
+        impl += [header(name, ret, params, True) + ";", f"begin {body} end;", ""]
+
+    L += ["", "implementation", "",
+          "{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }",
+          "function _fw_str(p: PAnsiChar): UTF8String;",
+          "var n: SizeInt;",
+          "begin",
+          "  Result := '';",
+          "  if p = nil then Exit;",
+          "  n := 0;",
+          "  while p[n] <> #0 do Inc(n);",
+          "  SetLength(Result, n);",
+          "  if n > 0 then Move(p^, Result[1], n);",
+          "end;",
+          ""] + impl + ["end.", ""]
     return "\n".join(L)
 
 

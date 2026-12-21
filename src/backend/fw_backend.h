@@ -111,6 +111,7 @@ typedef struct FwFontApi {
     void    (*free)(void *self, void *font);
     void    (*draw)(void *self, void *font, const char *text, float x, float y, FwColor c);
     void    (*measure)(void *self, void *font, const char *text, int32_t *w, int32_t *h);
+    int32_t (*line_height)(void *self, void *font);
 } FwFontApi;
 
 /* ---- Backend completo: composicion de interfaces ------------------------ */

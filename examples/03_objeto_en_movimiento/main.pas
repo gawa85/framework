@@ -36,7 +36,7 @@ begin
     fw_draw_rect(0, 0, fw_screen_width(), fw_screen_height(), FW_GRAY);
     fw_fill_circle(x, y, radio, fw_hsv(fw_time() * 60, 0.7, 1, 1));
 
-    fw_draw_debug_text(PAnsiChar(Format('FPS %d  x %.0f  y %.0f', [fw_fps(), x, y])), 6, 6, FW_WHITE);
+    fw_draw_debug_text(Format('FPS %d  x %.0f  y %.0f', [fw_fps(), x, y]), 6, 6, FW_WHITE);
   end;
 
   fw_shutdown();

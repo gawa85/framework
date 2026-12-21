@@ -500,6 +500,24 @@ def fw_music_is_playing(): return _lib.fw_music_is_playing()
 _lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
 _lib.fw_draw_debug_text.restype = None
 def fw_draw_debug_text(text, x, y, color): return _lib.fw_draw_debug_text(_s(text), x, y, color)
+_lib.fw_font_load.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_font_load.restype = ctypes.c_uint32
+def fw_font_load(path, size_px): return _lib.fw_font_load(_s(path), size_px)
+_lib.fw_font_free.argtypes = [ctypes.c_uint32]
+_lib.fw_font_free.restype = None
+def fw_font_free(font): return _lib.fw_font_free(font)
+_lib.fw_draw_text.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_text.restype = None
+def fw_draw_text(font, text, x, y, color): return _lib.fw_draw_text(font, _s(text), x, y, color)
+_lib.fw_text_width.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_text_width.restype = ctypes.c_int32
+def fw_text_width(font, text): return _lib.fw_text_width(font, _s(text))
+_lib.fw_text_height.argtypes = [ctypes.c_uint32]
+_lib.fw_text_height.restype = ctypes.c_int32
+def fw_text_height(font): return _lib.fw_text_height(font)
+_lib.fw_draw_text_aligned.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_draw_text_aligned.restype = None
+def fw_draw_text_aligned(font, text, x, y, align, color): return _lib.fw_draw_text_aligned(font, _s(text), x, y, align, color)
 # fw_time.h
 _lib.fw_delta.argtypes = []
 _lib.fw_delta.restype = ctypes.c_float

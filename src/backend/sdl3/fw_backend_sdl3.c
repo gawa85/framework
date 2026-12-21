@@ -7,11 +7,22 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_mixer/SDL_mixer.h>
+#include <SDL3_ttf/SDL_ttf.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MAX_PADS   4
 #define MAX_VOICES 32             /* sonidos simultaneos */
+#define TEXT_CACHE 128            /* textos TTF recordados entre frames */
+
+/* Cache de textos: dibujar el mismo string cada frame no lo re-arma. */
+typedef struct CachedText {
+    TTF_Font *font;
+    char     *str;
+    TTF_Text *text;
+    uint64_t  last_used;
+} CachedText;
 
 typedef struct SdlState {
     SDL_Window    *window;
@@ -23,6 +34,10 @@ typedef struct SdlState {
     uint8_t        voice_gen[MAX_VOICES];
     int            next_voice;
     MIX_Track     *music;
+    /* texto */
+    TTF_TextEngine *engine;
+    CachedText      texts[TEXT_CACHE];
+    uint64_t        frame;
 } SdlState;
 
 /* SDL usa ids de instancia que cambian al reconectar; fw expone slots 0..3. */
@@ -62,11 +77,28 @@ static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32
     }
     SDL_SetRenderVSync(S->renderer, (flags & FW_INIT_NO_VSYNC) ? 0 : 1);
     SDL_SetRenderDrawBlendMode(S->renderer, SDL_BLENDMODE_BLEND);
+    if (TTF_Init()) S->engine = TTF_CreateRendererTextEngine(S->renderer);
+    if (!S->engine) fw__logf(FW_LOG_WARN, "texto TTF no disponible: %s", SDL_GetError());
     return FW_TRUE;
+}
+
+static void text_cache_purge(void *self, TTF_Font *font)   /* font NULL = todo */
+{
+    for (int i = 0; i < TEXT_CACHE; i++) {
+        CachedText *c = &S->texts[i];
+        if (c->text && (!font || c->font == font)) {
+            TTF_DestroyText(c->text);
+            SDL_free(c->str);
+            memset(c, 0, sizeof *c);
+        }
+    }
 }
 
 static void p_close(void *self)
 {
+    text_cache_purge(self, NULL);
+    if (S->engine) { TTF_DestroyRendererTextEngine(S->engine); S->engine = NULL; }
+    if (TTF_WasInit()) TTF_Quit();
     for (int i = 0; i < MAX_PADS; i++)
         if (S->pads[i]) { SDL_CloseGamepad(S->pads[i]); S->pads[i] = NULL; }
     if (S->renderer) SDL_DestroyRenderer(S->renderer);
@@ -203,7 +235,7 @@ static const FwPlatformApi k_platform = {
 
 /* ==== Render ============================================================== */
 static FwBool r_begin(void *self)   { (void)self; return FW_TRUE; }
-static void   r_present(void *self) { SDL_RenderPresent(S->renderer); }
+static void   r_present(void *self) { SDL_RenderPresent(S->renderer); S->frame++; }
 static void   r_clear(void *self, FwColor c) { draw_color(self, c); SDL_RenderClear(S->renderer); }
 
 static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
@@ -453,6 +485,125 @@ static const FwAudioApi k_audio = {
     a_music_volume, a_music_playing, a_master
 };
 
+/* ==== Fuentes (SDL3_ttf) ==================================================
+ * El texto se rasteriza a la resolucion REAL de la ventana (tamano * escala)
+ * y se ubica convirtiendo las coords logicas: queda nitido aunque el juego
+ * use fw_set_logical_size. Para el juego, todas las medidas son logicas.   */
+typedef struct FontWrap {
+    TTF_Font *font;
+    float     base_size;     /* tamano pedido por el juego (pixeles logicos) */
+    float     scale;         /* escala con la que esta rasterizada ahora     */
+} FontWrap;
+
+/* Escala logico->ventana actual; r = rectangulo de la imagen en la ventana. */
+static float text_scale(void *self, SDL_FRect *r)
+{
+    int lw = 0, lh = 0;
+    SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+    if (SDL_GetRenderTarget(S->renderer)) return 1.0f;            /* dibujando en textura */
+    if (!SDL_GetRenderLogicalPresentation(S->renderer, &lw, &lh, &mode) ||
+        mode == SDL_LOGICAL_PRESENTATION_DISABLED || lw <= 0) return 1.0f;
+    if (!SDL_GetRenderLogicalPresentationRect(S->renderer, r) || r->w <= 0) return 1.0f;
+    return r->w / (float)lw;
+}
+
+static void font_fit(void *self, FontWrap *f, float scale)
+{
+    if (fabsf(f->scale - scale) < 0.001f) return;
+    text_cache_purge(self, f->font);                  /* los textos viejos tienen otro tamano */
+    TTF_SetFontSize(f->font, f->base_size * scale);
+    f->scale = scale;
+}
+
+static void *f_load(void *self, const char *path, float size)
+{
+    if (!S->engine) { fw__set_error("fw_font_load: SDL3_ttf no esta disponible"); return NULL; }
+    FontWrap *w = malloc(sizeof *w);
+    if (!w) { fw__set_error("fw_font_load: sin memoria"); return NULL; }
+    w->font = TTF_OpenFont(path, size);
+    if (!w->font) {
+        fw__set_error("No se pudo cargar la fuente '%s': %s", path, SDL_GetError());
+        free(w);
+        return NULL;
+    }
+    w->base_size = size;
+    w->scale = 1.0f;
+    return w;
+}
+
+static void f_free(void *self, void *font)
+{
+    FontWrap *w = font;
+    text_cache_purge(self, w->font);
+    TTF_CloseFont(w->font);
+    free(w);
+}
+
+static TTF_Text *cached_text(void *self, TTF_Font *font, const char *str)
+{
+    CachedText *victim = &S->texts[0];
+    for (int i = 0; i < TEXT_CACHE; i++) {
+        CachedText *c = &S->texts[i];
+        if (c->text && c->font == font && strcmp(c->str, str) == 0) {
+            c->last_used = S->frame;
+            return c->text;
+        }
+        if (!c->text) victim = c;                              /* hueco libre */
+        else if (victim->text && c->last_used < victim->last_used) victim = c;  /* el menos usado */
+    }
+    if (victim->text) { TTF_DestroyText(victim->text); SDL_free(victim->str); }
+    victim->text = TTF_CreateText(S->engine, font, str, 0);
+    victim->str = SDL_strdup(str);
+    victim->font = font;
+    victim->last_used = S->frame;
+    return victim->text;
+}
+
+static void f_draw(void *self, void *font, const char *str, float x, float y, FwColor c)
+{
+    if (!*str) return;
+    FontWrap *w = font;
+    SDL_FRect r = { 0, 0, 0, 0 };
+    float s = text_scale(self, &r);
+    font_fit(self, w, s);
+    TTF_Text *t = cached_text(self, w->font, str);
+    if (!t) return;
+    TTF_SetTextColor(t, (Uint8)(c >> 24), (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c);
+    if (r.w <= 0) { TTF_DrawRendererText(t, x, y); return; }
+
+    /* Dibujar en pixeles de ventana: se apaga un instante la resolucion logica. */
+    int lw, lh;
+    SDL_RendererLogicalPresentation mode;
+    SDL_GetRenderLogicalPresentation(S->renderer, &lw, &lh, &mode);
+    SDL_SetRenderLogicalPresentation(S->renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+    TTF_DrawRendererText(t, floorf(r.x + x * s + 0.5f), floorf(r.y + y * s + 0.5f));
+    SDL_SetRenderLogicalPresentation(S->renderer, lw, lh, mode);
+}
+
+static void f_measure(void *self, void *font, const char *str, int32_t *w, int32_t *h)
+{
+    FontWrap *fw_ = font;
+    SDL_FRect r;
+    float s = text_scale(self, &r);
+    font_fit(self, fw_, s);
+    int iw = 0, ih = 0;
+    TTF_GetStringSize(fw_->font, str, 0, &iw, &ih);
+    if (!ih) ih = TTF_GetFontHeight(fw_->font);
+    *w = (int32_t)ceilf((float)iw / s);
+    *h = (int32_t)ceilf((float)ih / s);
+}
+
+static int32_t f_height(void *self, void *font)
+{
+    FontWrap *w = font;
+    SDL_FRect r;
+    float s = text_scale(self, &r);
+    font_fit(self, w, s);
+    return (int32_t)ceilf((float)TTF_GetFontHeight(w->font) / s);
+}
+
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
+
 /* ==== Fabrica ============================================================= */
 static void sdl3_destroy(FwBackend *b)
 {
@@ -476,6 +627,6 @@ FwBackend *fw_backend_sdl3_create(void)
     b->platform = &k_platform;
     b->render = &k_render;
     b->audio = &k_audio;
-    b->font = NULL;    /* paso de texto (SDL3_ttf)   */
+    b->font = &k_font;
     return b;
 }

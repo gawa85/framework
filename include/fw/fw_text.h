@@ -10,7 +10,9 @@ FW_EXTERN_C_BEGIN
  * Se dibuja en coordenadas de pantalla (la camara no la afecta). */
 FW_API void FW_CALL fw_draw_debug_text(const char *text, float x, float y, FwColor color);
 
-/* Fuentes TTF/OTF --------------------------------------------------------- */
+/* Fuentes TTF/OTF --------------------------------------------------------- *
+ * Coordenadas de pantalla (sin camara): pensado para menus y HUD.
+ * Atajo: font = FW_NONE usa la fuente incorporada 8x8.                    */
 FW_API FwFont  FW_CALL fw_font_load(const char *path, float size_px);
 FW_API void    FW_CALL fw_font_free(FwFont font);
 FW_API void    FW_CALL fw_draw_text(FwFont font, const char *text, float x, float y, FwColor color);

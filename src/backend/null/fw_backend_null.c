@@ -172,7 +172,35 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
 };
 
-/* Sin audio ni fuentes: el nucleo debe tolerar NULL (Liskov + Segregacion). */
+/* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *
+ * Cada caracter mide size/2 de ancho y size de alto.                       */
+typedef struct NullFont { int32_t size; } NullFont;
+
+static void *f_load(void *self, const char *path, float size)
+{
+    (void)self; (void)path;
+    NullFont *f = malloc(sizeof *f);
+    if (f) f->size = (int32_t)size;
+    return f;
+}
+static void f_free(void *self, void *font) { (void)self; free(font); }
+static void f_draw(void *self, void *font, const char *t, float x, float y, FwColor c)
+{
+    (void)font; (void)t; (void)x; (void)y; (void)c;
+    S->stats.draw_calls++;
+}
+static void f_measure(void *self, void *font, const char *t, int32_t *w, int32_t *h)
+{
+    (void)self;
+    const NullFont *f = font;
+    *w = (int32_t)strlen(t) * f->size / 2;
+    *h = f->size;
+}
+static int32_t f_height(void *self, void *font) { (void)self; return ((NullFont *)font)->size; }
+
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
+
+/* Sin audio: el nucleo debe tolerar NULL (Liskov + Segregacion). */
 
 /* ---- Fabrica ------------------------------------------------------------- */
 static void null_destroy(FwBackend *b)
@@ -197,7 +225,7 @@ FwBackend *fw_backend_null_create(void)
     b->platform = &k_platform;
     b->render = &k_render;
     b->audio = NULL;
-    b->font = NULL;
+    b->font = &k_font;
     return b;
 }
 
