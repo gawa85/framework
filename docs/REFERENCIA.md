@@ -598,7 +598,7 @@ Angulos en grados: 0 = derecha, 90 = abajo (como la pantalla).
 Las funciones que darian dos valores vienen en pares _x / _y.
 
 - `float fw_lerp(float a, float b, float t)` — a + (b-a)*t · [ej. 12](../examples/12_tweens)
-- `float fw_clamp(float value, float min, float max)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `float fw_clamp(float value, float min, float max)` · [ej. 09](../examples/09_isometrico)
 - `float fw_distance(float x1, float y1, float x2, float y2)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo · [ej. 24](../examples/24_luces_y_sombras)
