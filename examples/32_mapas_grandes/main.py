@@ -22,6 +22,7 @@ LADO = 1024            # columnas y filas
 CASILLA = 8            # pixeles
 PISABLE = ".T"         # pradera y bosque
 VELOCIDAD = 40         # casillas por segundo
+VELOCIDAD_CAMARA = 600 # pixeles por segundo
 
 camino = []            # [(col, fila), ...] del camino actual
 avance = 0.0           # por que paso va el viajero (con decimales)
@@ -45,9 +46,9 @@ def caminar():
     if not camino:
         return
     avance += VELOCIDAD * fw_delta()
-    i = min(int(avance), len(camino) - 1)
-    col, fila = camino[i]
-    if i == len(camino) - 1:
+    paso = min(int(avance), len(camino) - 1)
+    col, fila = camino[paso]
+    if paso == len(camino) - 1:
         camino = []      # llego
 
 
@@ -73,17 +74,20 @@ fw_camera_set(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 
 while fw_frame():
     # camara
     fw_camera_drag(FW_MOUSE_RIGHT)
-    cam_x, cam_y, vel = fw_camera_x(), fw_camera_y(), 600 * fw_delta()
+    cam_x = fw_camera_x()
+    cam_y = fw_camera_y()
+    paso_camara = VELOCIDAD_CAMARA * fw_delta()
     if fw_is_key_down(FW_KEY_LEFT):
-        cam_x -= vel
+        cam_x -= paso_camara
     if fw_is_key_down(FW_KEY_RIGHT):
-        cam_x += vel
+        cam_x += paso_camara
     if fw_is_key_down(FW_KEY_UP):
-        cam_y -= vel
+        cam_y -= paso_camara
     if fw_is_key_down(FW_KEY_DOWN):
-        cam_y += vel
+        cam_y += paso_camara
     if fw_minimap_is_hovered() and fw_is_mouse_down(FW_MOUSE_LEFT):
-        cam_x, cam_y = fw_minimap_mouse_x(), fw_minimap_mouse_y()
+        cam_x = fw_minimap_mouse_x()
+        cam_y = fw_minimap_mouse_y()
     fw_camera_set(cam_x, cam_y, 1, 0)
 
     # viajero (un click sobre el minimapa es para la camara, no para ir)
@@ -99,14 +103,21 @@ while fw_frame():
     fw_grid_draw(mapa)
     for c, f in camino[int(avance):]:
         fw_grid_draw_cell(mapa, c, f, fw_rgba(255, 255, 255, 120), True)
-    fw_fill_circle(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 6, fw_rgb(255, 220, 60))
+    x = fw_grid_cell_x(mapa, col, fila)
+    y = fw_grid_cell_y(mapa, col, fila)
+    fw_fill_circle(x, y, 6, fw_rgb(255, 220, 60))
 
     # interfaz, en coordenadas de pantalla
     fw_camera_reset()
     fw_minimap_draw(mapa, 0, 960 - 168, 540 - 168, 160, 160)
     fw_profile_end()
-    fw_draw_debug_text(f"Mapa de {LADO}x{LADO}.  Ultimo camino: {largo} pasos, buscado en {busqueda_ms:.2f} ms", 8, 8, FW_WHITE)
-    fw_draw_debug_text(f"Dibujar: {fw_profile_ms('dibujo'):.2f} ms por frame (el peor: {fw_profile_max_ms('dibujo'):.2f} ms)", 8, 22, FW_WHITE)
-    fw_draw_debug_text("Click: ir   Click derecho: arrastrar   F1: tiempos del motor", 8, 36, FW_WHITE)
+    texto = f"Mapa de {LADO}x{LADO}.  Ultimo camino: {largo} pasos, buscado en {busqueda_ms:.2f} ms"
+    fw_draw_debug_text(texto, 8, 8, FW_WHITE)
+    promedio = fw_profile_ms("dibujo")
+    peor = fw_profile_max_ms("dibujo")
+    texto = f"Dibujar: {promedio:.2f} ms por frame (el peor: {peor:.2f} ms)"
+    fw_draw_debug_text(texto, 8, 22, FW_WHITE)
+    ayuda = "Click: ir   Click derecho: arrastrar   F1: tiempos del motor"
+    fw_draw_debug_text(ayuda, 8, 36, FW_WHITE)
 
 fw_shutdown()

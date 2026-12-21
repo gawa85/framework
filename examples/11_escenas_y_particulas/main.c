@@ -1,201 +1,333 @@
 /*
  * Ejemplo 11 - Escenas y particulas
+ *
  * Un mini juego completo: MENU -> JUEGO -> (PAUSA) -> FIN -> MENU.
- * Esquiva los meteoros y junta monedas. P o Escape pausa.
+ * Esquiva los meteoros y junta monedas.
+ *
+ *   Flechas / WASD / stick   mover al slime
+ *   Enter                    jugar / volver al menu
+ *   P o Escape               pausa
+ *   Q (en pausa)             salir al menu
+ *
  * Novedades: fw_scene_go / fw_scene_current / fw_scene_entered (pantallas
  * con fundido), fw_scene_push / fw_scene_pop / fw_scene_below (pausa encima
  * del juego congelado), fw_emitter_* (nieve, fuego, explosiones, brillos,
  * humo) y fw_set_time_scale(0) para congelar todo.
  */
 #include <fw/fw.h>
+#include <stdbool.h>
 #include <stdio.h>
 
-enum { MENU, JUEGO, PAUSA, FIN };      /* las escenas son numeros; MENU = 0 es la inicial */
-#define METEOROS 7
+/* las escenas son numeros; MENU = 0 es la inicial */
+enum { MENU, JUEGO, PAUSA, FIN };
 
-static struct { float x, y, vel, radio; } met[METEOROS];
-static float jx, jy, mon_x, mon_y;     /* jugador y moneda */
-static int   vidas, puntos, record_, flip;
-static float invencible;               /* segundos sin recibir golpes tras un choque */
+#define ANCHO               320     /* pantalla logica */
+#define ALTO                180
+#define CANTIDAD_METEOROS   7
+#define VELOCIDAD           120     /* del jugador, en pixeles por segundo */
+#define VIDAS_INICIALES     3
+#define PUNTOS_MONEDA       5
+#define TIEMPO_INVENCIBLE   1.0f    /* segundos sin recibir golpes tras un choque */
+#define ESPERA_ENTRE_FUEGOS 0.4f    /* segundos entre fuegos artificiales */
 
-static FwTexture slime, moneda;
-static FwFont    titulo, letra;
-static FwEmitter nieve, fuego_izq, fuego_der, boom, brillos, humo, fuegos_art;
+typedef struct {
+    float x, y;
+    float velocidad;            /* pixeles por segundo, hacia abajo */
+    float radio;
+} Meteoro;
 
-static void nuevo_meteoro(int i)
+static Meteoro meteoros[CANTIDAD_METEOROS];
+static float   jugador_x, jugador_y;  /* esquina del slime */
+static int     flip;                  /* hacia donde mira el slime */
+static float   moneda_x, moneda_y;
+static int     vidas;
+static int     puntos;
+static int     mejor_puntaje;
+static float   invencible;            /* segundos que le quedan sin recibir golpes */
+static float   espera_fuegos;         /* segundos hasta el proximo fuego artificial */
+
+static FwTexture slime;
+static FwTexture moneda;
+static FwFont    titulo;
+static FwFont    letra;
+
+static FwEmitter nieve;
+static FwEmitter fuego_izquierdo;
+static FwEmitter fuego_derecho;
+static FwEmitter explosion;
+static FwEmitter brillos;
+static FwEmitter humo;
+static FwEmitter fuegos_artificiales;
+
+/* Arriba de la pantalla, a una altura al azar para que no caigan todos juntos. */
+static void nuevo_meteoro(Meteoro *meteoro)
 {
-    met[i].radio = fw_random_float(5, 11);
-    met[i].x = fw_random_float(10, 310);
-    met[i].y = -met[i].radio - fw_random_float(0, 160);
-    met[i].vel = fw_random_float(40, 90);
+    meteoro->radio = fw_random_float(5, 11);
+    meteoro->x = fw_random_float(10, 310);
+    meteoro->y = -meteoro->radio - fw_random_float(0, 160);
+    meteoro->velocidad = fw_random_float(40, 90);
 }
 
-static void nueva_moneda(void) { mon_x = fw_random_float(16, 296); mon_y = fw_random_float(40, 150); }
+static void nueva_moneda(void)
+{
+    moneda_x = fw_random_float(16, 296);
+    moneda_y = fw_random_float(40, 150);
+}
+
+static bool cargar_archivos(void)
+{
+    slime  = fw_texture_load("assets/slime.png");
+    moneda = fw_texture_load("assets/moneda.png");
+    titulo = fw_font_load("assets/DejaVuSans-Bold.ttf", 26);
+    letra  = fw_font_load("assets/DejaVuSans.ttf", 11);
+    return slime && moneda && titulo && letra;
+}
+
+/* Cada emisor sale de un preset y, si hace falta, se ajusta. */
+static void crear_particulas(void)
+{
+    nieve = fw_emitter_create(FW_PARTICLES_SNOW);
+    fw_emitter_set_position(nieve, 160, -5);
+    fuego_izquierdo = fw_emitter_create(FW_PARTICLES_FIRE);
+    fw_emitter_set_position(fuego_izquierdo, 40, 120);
+    fuego_derecho = fw_emitter_create(FW_PARTICLES_FIRE);
+    fw_emitter_set_position(fuego_derecho, 280, 120);
+    explosion = fw_emitter_create(FW_PARTICLES_EXPLOSION);
+    brillos = fw_emitter_create(FW_PARTICLES_SPARKLE);
+
+    humo = fw_emitter_create(FW_PARTICLES_SMOKE);
+    fw_emitter_set_rate(humo, 0);         /* sin emision propia: lo manejamos a mano */
+    fw_emitter_set_life(humo, 0.4f, 0.8f);
+
+    fuegos_artificiales = fw_emitter_create(FW_PARTICLES_EXPLOSION);
+    fw_emitter_set_gravity(fuegos_artificiales, 0, 40);
+    fw_emitter_set_life(fuegos_artificiales, 0.8f, 1.4f);
+}
 
 static void empezar_partida(void)
 {
-    jx = 152; jy = 150; vidas = 3; puntos = 0; invencible = 0; flip = FW_FLIP_NONE;
-    for (int i = 0; i < METEOROS; i++) nuevo_meteoro(i);
+    jugador_x = 152;
+    jugador_y = 150;
+    vidas = VIDAS_INICIALES;
+    puntos = 0;
+    invencible = 0;
+    flip = FW_FLIP_NONE;
+    for (int i = 0; i < CANTIDAD_METEOROS; i++)
+        nuevo_meteoro(&meteoros[i]);
     nueva_moneda();
-    fw_emitter_clear(boom); fw_emitter_clear(brillos); fw_emitter_clear(humo);
+    fw_emitter_clear(explosion);
+    fw_emitter_clear(brillos);
+    fw_emitter_clear(humo);
 }
 
-static void actualizar_juego(void)
+static void mover_jugador(void)
 {
-    float dt = fw_delta();
-    float ax = fw_axis_x();
-    jx = fw_clamp(jx + ax * 120 * dt, 0, 304);
-    jy = fw_clamp(jy + fw_axis_y() * 120 * dt, 20, 164);
-    if (ax < 0) flip = FW_FLIP_H;
-    if (ax > 0) flip = FW_FLIP_NONE;
-    if (ax != 0 || fw_axis_y() != 0) {                 /* estela de brillos al moverse */
-        fw_emitter_set_position(brillos, jx + 8, jy + 14);
+    float eje_x = fw_axis_x();
+    float eje_y = fw_axis_y();
+    float paso = VELOCIDAD * fw_delta();
+    jugador_x = fw_clamp(jugador_x + eje_x * paso, 0, 304);
+    jugador_y = fw_clamp(jugador_y + eje_y * paso, 20, 164);
+    if (eje_x < 0)
+        flip = FW_FLIP_H;
+    if (eje_x > 0)
+        flip = FW_FLIP_NONE;
+
+    /* estela de brillos al moverse */
+    if (eje_x != 0 || eje_y != 0) {
+        fw_emitter_set_position(brillos, jugador_x + 8, jugador_y + 14);
         fw_emitter_burst(brillos, 1);
     }
-    if (invencible > 0) invencible -= dt;
+    if (invencible > 0)
+        invencible -= fw_delta();
+}
 
-    for (int i = 0; i < METEOROS; i++) {
-        met[i].y += met[i].vel * dt;
-        if (fw_random_int(0, 2) == 0) {                /* un mismo emisor deja humo detras de todos */
-            fw_emitter_set_position(humo, met[i].x, met[i].y - met[i].radio);
+static void mover_meteoros(void)
+{
+    for (int i = 0; i < CANTIDAD_METEOROS; i++) {
+        Meteoro *meteoro = &meteoros[i];
+        meteoro->y += meteoro->velocidad * fw_delta();
+
+        /* un mismo emisor deja humo detras de todos */
+        if (fw_random_int(0, 2) == 0) {
+            fw_emitter_set_position(humo, meteoro->x, meteoro->y - meteoro->radio);
             fw_emitter_burst(humo, 1);
         }
-        if (met[i].y - met[i].radio > 180) { nuevo_meteoro(i); puntos++; }
-        if (invencible <= 0 && fw_circles_overlap(jx + 8, jy + 10, 6, met[i].x, met[i].y, met[i].radio)) {
-            fw_emitter_set_position(boom, met[i].x, met[i].y);
-            fw_emitter_burst(boom, 60);
-            nuevo_meteoro(i);
+
+        /* el que sale por abajo vuelve a caer y da un punto */
+        if (meteoro->y - meteoro->radio > ALTO) {
+            nuevo_meteoro(meteoro);
+            puntos++;
+        }
+
+        bool choca = fw_circles_overlap(jugador_x + 8, jugador_y + 10, 6,
+                                        meteoro->x, meteoro->y, meteoro->radio);
+        if (invencible <= 0 && choca) {
+            fw_emitter_set_position(explosion, meteoro->x, meteoro->y);
+            fw_emitter_burst(explosion, 60);
+            nuevo_meteoro(meteoro);
             vidas--;
-            invencible = 1.0f;
-            if (vidas == 0) fw_scene_go(FIN);
+            invencible = TIEMPO_INVENCIBLE;
+            if (vidas == 0)
+                fw_scene_go(FIN);
         }
     }
-    if (fw_circles_overlap(jx + 8, jy + 10, 8, mon_x + 8, mon_y + 8, 7)) {
-        fw_emitter_set_position(brillos, mon_x + 8, mon_y + 8);
-        fw_emitter_burst(brillos, 30);
-        puntos += 5;
-        nueva_moneda();
-    }
+}
+
+static void juntar_moneda(void)
+{
+    float centro_x = moneda_x + 8;
+    float centro_y = moneda_y + 8;
+    if (!fw_circles_overlap(jugador_x + 8, jugador_y + 10, 8, centro_x, centro_y, 7))
+        return;
+    fw_emitter_set_position(brillos, centro_x, centro_y);
+    fw_emitter_burst(brillos, 30);
+    puntos += PUNTOS_MONEDA;
+    nueva_moneda();
 }
 
 static void dibujar_juego(void)
 {
-    char hud[48];
-    fw_draw_texture(moneda, mon_x, mon_y);
+    fw_draw_texture(moneda, moneda_x, moneda_y);
     fw_emitter_draw(humo);
-    for (int i = 0; i < METEOROS; i++) {
-        fw_fill_circle(met[i].x, met[i].y, met[i].radio, fw_rgb(120, 80, 60));
-        fw_fill_circle(met[i].x - met[i].radio * 0.3f, met[i].y - met[i].radio * 0.3f, met[i].radio * 0.4f, fw_rgb(150, 105, 80));
+    for (int i = 0; i < CANTIDAD_METEOROS; i++) {
+        Meteoro *meteoro = &meteoros[i];
+        float radio = meteoro->radio;
+        fw_fill_circle(meteoro->x, meteoro->y, radio, fw_rgb(120, 80, 60));
+        /* un reflejo mas claro arriba a la izquierda */
+        float reflejo_x = meteoro->x - radio * 0.3f;
+        float reflejo_y = meteoro->y - radio * 0.3f;
+        fw_fill_circle(reflejo_x, reflejo_y, radio * 0.4f, fw_rgb(150, 105, 80));
     }
+
     /* parpadea mientras es invencible */
-    if (invencible <= 0 || (int)(fw_time() * 12) % 2 == 0)
-        fw_draw_frame(slime, 16, 16, (int)(fw_time() * 8) % 4, jx, jy, flip);
+    bool visible = invencible <= 0 || (int)(fw_time() * 12) % 2 == 0;
+    if (visible) {
+        int cuadro = (int)(fw_time() * 8) % 4;
+        fw_draw_frame(slime, 16, 16, cuadro, jugador_x, jugador_y, flip);
+    }
     fw_emitter_draw(brillos);
-    fw_emitter_draw(boom);
-    snprintf(hud, sizeof hud, "Puntos: %d", puntos);
-    fw_draw_text(letra, hud, 6, 4, FW_WHITE);
-    for (int i = 0; i < vidas; i++) fw_fill_circle(306 - i * 12.0f, 11, 4, FW_RED);
+    fw_emitter_draw(explosion);
+
+    char texto[48];
+    snprintf(texto, sizeof texto, "Puntos: %d", puntos);
+    fw_draw_text(letra, texto, 6, 4, FW_WHITE);
+    for (int i = 0; i < vidas; i++)
+        fw_fill_circle(306 - i * 12.0f, 11, 4, FW_RED);
+}
+
+static void escena_menu(void)
+{
+    fw_emitter_draw(nieve);
+    fw_fill_rect(36, 120, 8, 30, fw_rgb(90, 60, 40));      /* antorchas */
+    fw_fill_rect(276, 120, 8, 30, fw_rgb(90, 60, 40));
+    fw_emitter_draw(fuego_izquierdo);
+    fw_emitter_draw(fuego_derecho);
+    fw_draw_text_aligned(titulo, "METEOROS", 160, 40, FW_ALIGN_CENTER, FW_YELLOW);
+
+    /* parpadea: medio segundo si, medio segundo no */
+    if ((int)(fw_scene_time() * 2) % 2 == 0)
+        fw_draw_text_aligned(letra, "Enter para jugar", 160, 100, FW_ALIGN_CENTER, FW_WHITE);
+    if (mejor_puntaje > 0) {
+        char texto[32];
+        snprintf(texto, sizeof texto, "Record: %d", mejor_puntaje);
+        fw_draw_text_aligned(letra, texto, 160, 150, FW_ALIGN_CENTER, FW_GRAY);
+    }
+
+    if (fw_was_key_pressed(FW_KEY_ENTER))  fw_scene_go(JUEGO);
+    if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
+}
+
+static void escena_juego(void)
+{
+    /* solo al llegar desde el menu o el fin, no al volver de la pausa */
+    if (fw_scene_entered())
+        empezar_partida();
+    mover_jugador();
+    mover_meteoros();
+    juntar_moneda();
+    dibujar_juego();
+
+    if (fw_was_key_pressed(FW_KEY_P) || fw_was_key_pressed(FW_KEY_ESCAPE)) {
+        fw_set_time_scale(0);           /* congela movimiento y particulas */
+        fw_scene_push(PAUSA);
+    }
+}
+
+static void escena_pausa(void)
+{
+    dibujar_juego();                    /* el juego de abajo, quieto */
+    fw_fill_rect(0, 0, ANCHO, ALTO, fw_rgba(0, 0, 0, 150));
+    fw_draw_text_aligned(titulo, "PAUSA", 160, 60, FW_ALIGN_CENTER, FW_WHITE);
+    fw_draw_text_aligned(letra, "P: seguir   Q: salir al menu", 160, 105, FW_ALIGN_CENTER, FW_GRAY);
+
+    if (fw_was_key_pressed(FW_KEY_P) || fw_was_key_pressed(FW_KEY_ESCAPE)) {
+        fw_set_time_scale(1);
+        fw_scene_pop();
+    } else if (fw_was_key_pressed(FW_KEY_Q)) {
+        fw_set_time_scale(1);
+        fw_scene_go(MENU);
+    }
+}
+
+/* Un fuego artificial de un color al azar, en un lugar al azar. */
+static void lanzar_fuego_artificial(void)
+{
+    FwColor color = fw_hsv(fw_random_float(0, 360), 0.7f, 1, 1);
+    FwColor apagado = color & 0xFFFFFF00u;          /* el mismo color, transparente */
+    fw_emitter_set_colors(fuegos_artificiales, color, apagado);
+    fw_emitter_set_position(fuegos_artificiales, fw_random_float(40, 280), fw_random_float(30, 90));
+    fw_emitter_burst(fuegos_artificiales, 50);
+}
+
+static void escena_fin(void)
+{
+    if (fw_scene_entered() && puntos > mejor_puntaje)
+        mejor_puntaje = puntos;
+
+    espera_fuegos -= fw_delta();
+    if (espera_fuegos <= 0) {
+        espera_fuegos = ESPERA_ENTRE_FUEGOS;
+        lanzar_fuego_artificial();
+    }
+    fw_emitter_draw(fuegos_artificiales);
+
+    char texto[48];
+    snprintf(texto, sizeof texto, "Puntos: %d   Record: %d", puntos, mejor_puntaje);
+    fw_draw_text_aligned(titulo, "FIN", 160, 50, FW_ALIGN_CENTER, FW_RED);
+    fw_draw_text_aligned(letra, texto, 160, 100, FW_ALIGN_CENTER, FW_WHITE);
+    fw_draw_text_aligned(letra, "Enter: volver al menu", 160, 130, FW_ALIGN_CENTER, FW_GRAY);
+
+    if (fw_was_key_pressed(FW_KEY_ENTER)) fw_scene_go(MENU);
 }
 
 int main(void)
 {
     if (!fw_init("11 - Escenas y particulas", 960, 540, FW_INIT_RESIZABLE))
         return 1;
-    fw_set_logical_size(320, 180, FW_SCALE_LETTERBOX);
+    fw_set_logical_size(ANCHO, ALTO, FW_SCALE_LETTERBOX);
     fw_set_clear_color(fw_rgb(16, 18, 36));
 
-    slime  = fw_texture_load("assets/slime.png");
-    moneda = fw_texture_load("assets/moneda.png");
-    titulo = fw_font_load("assets/DejaVuSans-Bold.ttf", 26);
-    letra  = fw_font_load("assets/DejaVuSans.ttf", 11);
-    if (!slime || !moneda || !titulo || !letra) {
+    if (!cargar_archivos()) {
         printf("Faltan archivos: %s\n", fw_last_error());
         fw_shutdown();
         return 1;
     }
+    crear_particulas();
 
-    /* Particulas: un preset y, si hace falta, ajustes */
-    nieve = fw_emitter_create(FW_PARTICLES_SNOW);
-    fw_emitter_set_position(nieve, 160, -5);
-    fuego_izq = fw_emitter_create(FW_PARTICLES_FIRE);
-    fw_emitter_set_position(fuego_izq, 40, 120);
-    fuego_der = fw_emitter_create(FW_PARTICLES_FIRE);
-    fw_emitter_set_position(fuego_der, 280, 120);
-    boom = fw_emitter_create(FW_PARTICLES_EXPLOSION);
-    brillos = fw_emitter_create(FW_PARTICLES_SPARKLE);
-    humo = fw_emitter_create(FW_PARTICLES_SMOKE);
-    fw_emitter_set_rate(humo, 0);                     /* sin emision propia: lo manejamos a mano */
-    fw_emitter_set_life(humo, 0.4f, 0.8f);
-    fuegos_art = fw_emitter_create(FW_PARTICLES_EXPLOSION);
-    fw_emitter_set_gravity(fuegos_art, 0, 40);
-    fw_emitter_set_life(fuegos_art, 0.8f, 1.4f);
-
-    float proximo_fuego = 0;
-
+    /* cada frame corre solo la escena actual */
     while (fw_frame()) {
         switch (fw_scene_current()) {
-
         case MENU:
-            fw_emitter_draw(nieve);
-            fw_fill_rect(36, 120, 8, 30, fw_rgb(90, 60, 40));      /* antorchas */
-            fw_fill_rect(276, 120, 8, 30, fw_rgb(90, 60, 40));
-            fw_emitter_draw(fuego_izq);
-            fw_emitter_draw(fuego_der);
-            fw_draw_text_aligned(titulo, "METEOROS", 160, 40, FW_ALIGN_CENTER, FW_YELLOW);
-            if ((int)(fw_scene_time() * 2) % 2 == 0)
-                fw_draw_text_aligned(letra, "Enter para jugar", 160, 100, FW_ALIGN_CENTER, FW_WHITE);
-            if (record_ > 0) {
-                char r[32];
-                snprintf(r, sizeof r, "Record: %d", record_);
-                fw_draw_text_aligned(letra, r, 160, 150, FW_ALIGN_CENTER, FW_GRAY);
-            }
-            if (fw_was_key_pressed(FW_KEY_ENTER)) fw_scene_go(JUEGO);
-            if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
+            escena_menu();
             break;
-
         case JUEGO:
-            if (fw_scene_entered()) empezar_partida();       /* solo al llegar desde el menu/fin */
-            actualizar_juego();
-            dibujar_juego();
-            if (fw_was_key_pressed(FW_KEY_P) || fw_was_key_pressed(FW_KEY_ESCAPE)) {
-                fw_set_time_scale(0);                        /* congela movimiento y particulas */
-                fw_scene_push(PAUSA);
-            }
+            escena_juego();
             break;
-
         case PAUSA:
-            dibujar_juego();                                 /* el juego de abajo, quieto */
-            fw_fill_rect(0, 0, 320, 180, fw_rgba(0, 0, 0, 150));
-            fw_draw_text_aligned(titulo, "PAUSA", 160, 60, FW_ALIGN_CENTER, FW_WHITE);
-            fw_draw_text_aligned(letra, "P: seguir   Q: salir al menu", 160, 105, FW_ALIGN_CENTER, FW_GRAY);
-            if (fw_was_key_pressed(FW_KEY_P) || fw_was_key_pressed(FW_KEY_ESCAPE)) {
-                fw_set_time_scale(1);
-                fw_scene_pop();
-            } else if (fw_was_key_pressed(FW_KEY_Q)) {
-                fw_set_time_scale(1);
-                fw_scene_go(MENU);
-            }
+            escena_pausa();
             break;
-
         case FIN:
-            if (fw_scene_entered() && puntos > record_) record_ = puntos;
-            proximo_fuego -= fw_delta();
-            if (proximo_fuego <= 0) {                        /* fuegos artificiales de colores */
-                proximo_fuego = 0.4f;
-                FwColor c = fw_hsv(fw_random_float(0, 360), 0.7f, 1, 1);
-                fw_emitter_set_colors(fuegos_art, c, c & 0xFFFFFF00u);
-                fw_emitter_set_position(fuegos_art, fw_random_float(40, 280), fw_random_float(30, 90));
-                fw_emitter_burst(fuegos_art, 50);
-            }
-            fw_emitter_draw(fuegos_art);
-            {
-                char r[48];
-                fw_draw_text_aligned(titulo, "FIN", 160, 50, FW_ALIGN_CENTER, FW_RED);
-                snprintf(r, sizeof r, "Puntos: %d   Record: %d", puntos, record_);
-                fw_draw_text_aligned(letra, r, 160, 100, FW_ALIGN_CENTER, FW_WHITE);
-                fw_draw_text_aligned(letra, "Enter: volver al menu", 160, 130, FW_ALIGN_CENTER, FW_GRAY);
-            }
-            if (fw_was_key_pressed(FW_KEY_ENTER)) fw_scene_go(MENU);
+            escena_fin();
             break;
         }
     }

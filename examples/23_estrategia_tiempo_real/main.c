@@ -1,77 +1,295 @@
 /*
  * Ejemplo 23 - Estrategia en tiempo real: seleccion, ordenes, flujo y edificios
- *  - 40 unidades. Click o recuadro: elegir. Shift: sumar. Ctrl+1..9 guarda
- *    el grupo y 1..9 lo vuelve a elegir (fw_select_update).
- *  - Click derecho: van todas al lugar con UN campo de flujo por orden
- *    (fw_flow), rodeando agua y montanas; el bosque las frena.
- *  - B: modo construccion. Un cuartel de 3x3 se puede poner (verde) si todo
- *    es pradera y no hay unidades; al ponerlo, las ordenes se recalculan.
- *  - Camara: mouse en el borde, arrastrar con la rueda apretada, flechas o
- *    click en el minimapa. V: ver las flechas del flujo. F1: depuracion.
+ *
+ * 40 unidades en un mapa generado. Se eligen, se les da una orden y van todas
+ * juntas rodeando el agua y las montanas; el bosque las frena.
+ *
+ *   Click o recuadro   elegir unidades (fw_select_update)
+ *   Shift              sumar a las elegidas
+ *   Ctrl+1..9          guardar el grupo elegido
+ *   1..9               volver a elegir ese grupo
+ *   Click derecho      ir ahi
+ *   B                  modo construccion (click: poner un cuartel)
+ *   V                  ver las flechas del flujo
+ *   Flechas            mover la camara (tambien: mouse en el borde, arrastrar
+ *                      con la rueda apretada o click en el minimapa)
+ *   F1                 depuracion
+ *
+ * Cada orden es UN campo de flujo (fw_flow) para todo el grupo, no un camino
+ * por unidad. El cuartel de 3x3 se puede poner (verde) si todo es pradera y
+ * no hay unidades; al ponerlo, las ordenes se recalculan.
+ *
  * Novedades: fw_select_*, fw_formation_x/y, fw_flow_*, fw_camera_edge_scroll,
  * fw_camera_drag, fw_grid_area_is, fw_grid_fill_area.
  */
 #include <fw/fw.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 
-#define CASILLA 16
-#define PISABLE ".T"
-#define UNIDADES 40
-#define ORDENES 8
-#define LADO 7
+#define CASILLA    16       /* pixeles */
+#define PISABLE    ".T"     /* pradera y bosque */
+#define UNIDADES   40
+#define ORDENES    8        /* ordenes distintas en marcha a la vez */
+#define LADO       7        /* de una unidad, en pixeles */
+#define VEL_UNIDAD 55       /* de una unidad en pradera, pixeles por segundo */
+#define CUARTEL    3        /* lado del cuartel, en casillas */
+#define VEL_CAMARA 300      /* pixeles por segundo */
 
 static FwGrid mapa;
 static FwFlow orden[ORDENES];
-static int en_orden[ORDENES];          /* cuantas unidades siguen cada orden */
+static int    en_orden[ORDENES];   /* cuantas unidades siguen cada orden */
+static bool   construir;           /* modo construccion */
+static bool   ver_flechas;         /* dibujar el flujo */
 
-static bool pisable(float x, float y)
+static bool es_pisable(float x, float y)
 {
     return fw_grid_is(mapa, (int)floorf(x / CASILLA), (int)floorf(y / CASILLA), PISABLE);
 }
 
-static void dar_orden(int col, int fila)
+static void crear_mapa(void)
 {
-    int libre = -1;
-    for (int i = 0; i < ORDENES && libre < 0; i++) if (en_orden[i] == 0) libre = i;
-    if (libre < 0 || !fw_flow_build(orden[libre], col, fila, PISABLE, FW_TRUE)) return;
-    for (FwEntity e = fw_entity_next(0, "seleccionada"); e; e = fw_entity_next(e, "seleccionada")) {
-        int vieja = (int)fw_entity_get(e, "orden");
-        if (vieja > 0) en_orden[vieja - 1]--;
-        fw_entity_set(e, "orden", (float)(libre + 1));
-        en_orden[libre]++;
+    mapa = fw_grid_create(80, 50, '.');
+    fw_grid_set_cell_size(mapa, CASILLA, CASILLA);
+    fw_grid_generate(mapa, 3, 0.08f, "~~...........TTT^");
+    fw_grid_set_cost(mapa, "T", 2);                 /* en el bosque van a mitad de velocidad */
+    fw_grid_set_color(mapa, "~", fw_rgb(50, 90, 170));
+    fw_grid_set_color(mapa, ".", fw_rgb(100, 150, 75));
+    fw_grid_set_color(mapa, "T", fw_rgb(55, 110, 55));
+    fw_grid_set_color(mapa, "^", fw_rgb(120, 110, 100));
+    fw_grid_set_color(mapa, "H", fw_rgb(150, 90, 60));   /* cuartel */
+    for (int i = 0; i < ORDENES; i++)
+        orden[i] = fw_flow_create(mapa);
+}
+
+/* Unidades al azar en la pradera, cerca del centro del mapa. */
+static void crear_unidades(void)
+{
+    int creadas = 0;
+    while (creadas < UNIDADES) {
+        float x = fw_random_float(560, 720);
+        float y = fw_random_float(330, 470);
+        bool centro_pisable = es_pisable(x + LADO / 2.0f, y + LADO / 2.0f);
+        bool en_pradera = fw_grid_is(mapa, (int)(x / CASILLA), (int)(y / CASILLA), ".");
+        if (centro_pisable && en_pradera) {
+            FwEntity unidad = fw_entity_create(x, y, LADO, LADO);
+            fw_entity_add_tag(unidad, "unidad");
+            creadas++;
+        }
     }
 }
 
-static void mover(FwEntity e, float dt)
+/* La primera orden que no sigue nadie, o -1 si estan todas en uso. */
+static int orden_libre(void)
 {
-    int o = (int)fw_entity_get(e, "orden") - 1;
-    float x = fw_entity_x(e), y = fw_entity_y(e), cx = x + LADO / 2.0f, cy = y + LADO / 2.0f;
+    for (int i = 0; i < ORDENES; i++) {
+        if (en_orden[i] == 0)
+            return i;
+    }
+    return -1;
+}
+
+/* Cada unidad guarda en "orden" cual sigue: 0 = ninguna, n = orden[n - 1]. */
+static void dar_orden(int col, int fila)
+{
+    int libre = orden_libre();
+    if (libre < 0)
+        return;
+    if (!fw_flow_build(orden[libre], col, fila, PISABLE, FW_TRUE))
+        return;
+    FwEntity unidad = fw_entity_next(0, "seleccionada");
+    while (unidad) {
+        int vieja = (int)fw_entity_get(unidad, "orden");
+        if (vieja > 0)
+            en_orden[vieja - 1]--;
+        fw_entity_set(unidad, "orden", (float)(libre + 1));
+        en_orden[libre]++;
+        unidad = fw_entity_next(unidad, "seleccionada");
+    }
+}
+
+/* Llego si esta cerca del destino; mas lejos cuanto mas grande es el grupo,
+ * porque no entran todas en la misma casilla. */
+static bool llego(int o, float x, float y)
+{
+    float distancia = fw_flow_distance(orden[o], x, y);
+    float radio = 0.5f + sqrtf((float)en_orden[o]) * 0.45f;
+    return distancia >= 0 && distancia <= radio;
+}
+
+/* Empuja (x, y) lejos de las otras unidades que tiene encima. */
+static void separar_de_vecinas(FwEntity unidad, float centro_x, float centro_y,
+                               float *x, float *y)
+{
+    int vecinas = fw_entity_query_radius(centro_x, centro_y, LADO + 1, "unidad");
+    for (int i = 0; i < vecinas; i++) {
+        FwEntity vecina = fw_entity_query_result(i);
+        if (vecina == unidad)
+            continue;
+        float dx = *x - fw_entity_x(vecina);
+        float dy = *y - fw_entity_y(vecina);
+        float distancia = sqrtf(dx * dx + dy * dy);
+        if (distancia < 0.01f) {
+            *x += fw_random_float(-0.5f, 0.5f);   /* justo encima: para cualquier lado */
+            continue;
+        }
+        float empuje = fminf((LADO + 1 - distancia) * 0.3f, 1.5f);
+        if (empuje > 0) {
+            *x += dx / distancia * empuje;
+            *y += dy / distancia * empuje;
+        }
+    }
+}
+
+static void mover(FwEntity unidad, float dt)
+{
+    int o = (int)fw_entity_get(unidad, "orden") - 1;
+    float x = fw_entity_x(unidad);
+    float y = fw_entity_y(unidad);
+    float centro_x = x + LADO / 2.0f;
+    float centro_y = y + LADO / 2.0f;
+    if (o >= 0 && llego(o, centro_x, centro_y)) {
+        fw_entity_set(unidad, "orden", 0);
+        en_orden[o]--;
+        o = -1;
+    }
+
+    float nueva_x = x;
+    float nueva_y = y;
     if (o >= 0) {
-        /* llego: cerca del destino (mas lejos si el grupo es grande) */
-        float d = fw_flow_distance(orden[o], cx, cy), llegada = 0.5f + sqrtf((float)en_orden[o]) * 0.45f;
-        if (d >= 0 && d <= llegada) { fw_entity_set(e, "orden", 0); en_orden[o]--; o = -1; }
+        int costo = fw_grid_cost(mapa, (int)(centro_x / CASILLA), (int)(centro_y / CASILLA));
+        float velocidad = VEL_UNIDAD / (float)costo;
+        nueva_x += fw_flow_dir_x(orden[o], centro_x, centro_y) * velocidad * dt;
+        nueva_y += fw_flow_dir_y(orden[o], centro_x, centro_y) * velocidad * dt;
     }
-    float nx = x, ny = y;
-    if (o >= 0) {
-        float vel = 55.0f / (float)fw_grid_cost(mapa, (int)(cx / CASILLA), (int)(cy / CASILLA));
-        nx += fw_flow_dir_x(orden[o], cx, cy) * vel * dt;
-        ny += fw_flow_dir_y(orden[o], cx, cy) * vel * dt;
+    separar_de_vecinas(unidad, centro_x, centro_y, &nueva_x, &nueva_y);
+
+    /* sin meterse en el agua ni en las montanas: cada eje por separado,
+     * asi se desliza por la orilla en vez de frenarse */
+    if (!es_pisable(nueva_x + LADO / 2.0f, y + LADO / 2.0f))
+        nueva_x = x;
+    if (!es_pisable(nueva_x + LADO / 2.0f, nueva_y + LADO / 2.0f))
+        nueva_y = y;
+    fw_entity_set_position(unidad, nueva_x, nueva_y);
+}
+
+static void mover_unidades(float dt)
+{
+    FwEntity unidad = fw_entity_next(0, "unidad");
+    while (unidad) {
+        mover(unidad, dt);
+        unidad = fw_entity_next(unidad, "unidad");
     }
-    /* separarse de las vecinas */
-    int n = fw_entity_query_radius(cx, cy, LADO + 1, "unidad");
-    for (int i = 0; i < n; i++) {
-        FwEntity v = fw_entity_query_result(i);
-        if (v == e) continue;
-        float dx = nx - fw_entity_x(v), dy = ny - fw_entity_y(v), dd = sqrtf(dx * dx + dy * dy);
-        if (dd < 0.01f) { nx += fw_random_float(-0.5f, 0.5f); continue; }
-        float empuje = fminf((LADO + 1 - dd) * 0.3f, 1.5f);
-        if (empuje > 0) { nx += dx / dd * empuje; ny += dy / dd * empuje; }
+}
+
+/* Camara: mouse en el borde, rueda apretada, flechas o minimapa. */
+static void mover_camara(float dt)
+{
+    fw_camera_edge_scroll(350, 6);
+    fw_camera_drag(FW_MOUSE_MIDDLE);
+    float cam_x = fw_camera_x();
+    float cam_y = fw_camera_y();
+    float velocidad = VEL_CAMARA * dt;
+    if (fw_is_key_down(FW_KEY_LEFT))  cam_x -= velocidad;
+    if (fw_is_key_down(FW_KEY_RIGHT)) cam_x += velocidad;
+    if (fw_is_key_down(FW_KEY_UP))    cam_y -= velocidad;
+    if (fw_is_key_down(FW_KEY_DOWN))  cam_y += velocidad;
+    if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT)) {
+        cam_x = fw_minimap_mouse_x();
+        cam_y = fw_minimap_mouse_y();
     }
-    /* sin meterse en el agua ni en las montanas: probar cada eje */
-    if (!pisable(nx + LADO / 2.0f, y + LADO / 2.0f)) nx = x;
-    if (!pisable(nx + LADO / 2.0f, ny + LADO / 2.0f)) ny = y;
-    fw_entity_set_position(e, nx, ny);
+    fw_camera_set(cam_x, cam_y, 1, 0);
+}
+
+/* Todo pradera y sin unidades encima. */
+static bool se_puede_construir(int col, int fila)
+{
+    float x = (float)col * CASILLA;
+    float y = (float)fila * CASILLA;
+    if (!fw_grid_area_is(mapa, col, fila, CUARTEL, CUARTEL, "."))
+        return false;
+    return fw_entity_query_rect(x, y, CUARTEL * CASILLA, CUARTEL * CASILLA, "unidad") == 0;
+}
+
+/* El cuartel tapa el paso: las ordenes en marcha buscan otra vuelta. */
+static void poner_cuartel(int col, int fila)
+{
+    fw_grid_fill_area(mapa, col, fila, CUARTEL, CUARTEL, 'H');
+    for (int i = 0; i < ORDENES; i++) {
+        if (en_orden[i] > 0)
+            fw_flow_rebuild(orden[i]);
+    }
+}
+
+/* Las flechas del flujo que sigue la primera elegida. */
+static void dibujar_flujo(void)
+{
+    FwEntity primera = fw_entity_next(0, "seleccionada");
+    if (!primera)
+        return;
+    int o = (int)fw_entity_get(primera, "orden") - 1;
+    if (o >= 0)
+        fw_flow_draw(orden[o], fw_rgba(255, 255, 255, 120));
+}
+
+/* Un circulo que late en el destino de cada orden en marcha. */
+static void dibujar_destinos(void)
+{
+    for (int i = 0; i < ORDENES; i++) {
+        if (en_orden[i] == 0)
+            continue;
+        int col = fw_flow_target_col(orden[i]);
+        int fila = fw_flow_target_row(orden[i]);
+        float x = fw_grid_cell_x(mapa, col, fila);
+        float y = fw_grid_cell_y(mapa, col, fila);
+        float radio = 5 + 2 * sinf((float)fw_time() * 6);
+        fw_draw_circle(x, y, radio, fw_rgb(255, 230, 120));
+    }
+}
+
+static void dibujar_unidades(void)
+{
+    FwEntity unidad = fw_entity_next(0, "unidad");
+    while (unidad) {
+        float x = fw_entity_x(unidad);
+        float y = fw_entity_y(unidad);
+        fw_fill_rect(x, y, LADO, LADO, fw_rgb(70, 140, 230));
+        if (fw_entity_has_tag(unidad, "seleccionada"))
+            fw_draw_rect(x - 1, y - 1, LADO + 2, LADO + 2, fw_rgb(140, 255, 140));
+        unidad = fw_entity_next(unidad, "unidad");
+    }
+}
+
+/* Donde quedaria el cuartel: verde si se puede, rojo si no. */
+static void dibujar_cuartel(int col, int fila, bool se_puede)
+{
+    FwColor color = fw_rgba(255, 60, 60, 110);
+    if (se_puede)
+        color = fw_rgba(80, 255, 80, 110);
+    float x = (float)col * CASILLA;
+    float y = (float)fila * CASILLA;
+    fw_fill_rect(x, y, CUARTEL * CASILLA, CUARTEL * CASILLA, color);
+}
+
+static void dibujar_interfaz(void)
+{
+    fw_camera_reset();
+    fw_minimap_draw(mapa, FW_NONE, 374, 194, 100, 62);
+
+    int activas = 0;
+    for (int i = 0; i < ORDENES; i++) {
+        if (en_orden[i] > 0)
+            activas++;
+    }
+    const char *modo = "";
+    if (construir)
+        modo = "   CONSTRUYENDO";
+    char texto[128];
+    snprintf(texto, sizeof texto, "Elegidas %d/%d   Ordenes %d%s",
+             fw_select_count(), UNIDADES, activas, modo);
+    fw_draw_debug_text(texto, 4, 4, FW_WHITE);
+    fw_draw_debug_text("Izq: elegir  Der: ir  B: construir  V: flujo", 4, 260,
+                       fw_rgb(230, 230, 230));
 }
 
 int main(void)
@@ -79,97 +297,52 @@ int main(void)
     if (!fw_init("23 - Estrategia en tiempo real", 960, 540, FW_INIT_RESIZABLE))
         return 1;
     fw_set_logical_size(480, 270, FW_SCALE_LETTERBOX);
-
-    mapa = fw_grid_create(80, 50, '.');
-    fw_grid_set_cell_size(mapa, CASILLA, CASILLA);
-    fw_grid_generate(mapa, 3, 0.08f, "~~...........TTT^");
-    fw_grid_set_cost(mapa, "T", 2);
-    fw_grid_set_color(mapa, "~", fw_rgb(50, 90, 170));
-    fw_grid_set_color(mapa, ".", fw_rgb(100, 150, 75));
-    fw_grid_set_color(mapa, "T", fw_rgb(55, 110, 55));
-    fw_grid_set_color(mapa, "^", fw_rgb(120, 110, 100));
-    fw_grid_set_color(mapa, "H", fw_rgb(150, 90, 60));
-    for (int i = 0; i < ORDENES; i++) orden[i] = fw_flow_create(mapa);
-    float mundo_w = fw_grid_world_width(mapa), mundo_h = fw_grid_world_height(mapa);
-
-    /* unidades en pradera, cerca del centro */
-    for (int i = 0; i < UNIDADES;) {
-        float x = fw_random_float(560, 720), y = fw_random_float(330, 470);
-        if (!pisable(x + LADO / 2.0f, y + LADO / 2.0f) || !fw_grid_is(mapa, (int)(x / CASILLA), (int)(y / CASILLA), ".")) continue;
-        FwEntity u = fw_entity_create(x, y, LADO, LADO);
-        fw_entity_add_tag(u, "unidad");
-        i++;
-    }
+    crear_mapa();
+    crear_unidades();
     fw_entity_set_cell_size(32);
-    fw_camera_set_bounds(0, 0, mundo_w, mundo_h);
+    fw_camera_set_bounds(0, 0, fw_grid_world_width(mapa), fw_grid_world_height(mapa));
     fw_camera_set(640, 400, 1, 0);
-    bool construir = false, flechas = false;
-    char texto[128];
 
     while (fw_frame()) {
-        float dt = fw_delta(), vel = 300 * dt;
-        /* Camara: borde, rueda apretada, flechas, minimapa */
-        fw_camera_edge_scroll(350, 6);
-        fw_camera_drag(FW_MOUSE_MIDDLE);
-        float camx = fw_camera_x(), camy = fw_camera_y();
-        if (fw_is_key_down(FW_KEY_LEFT))  camx -= vel;
-        if (fw_is_key_down(FW_KEY_RIGHT)) camx += vel;
-        if (fw_is_key_down(FW_KEY_UP))    camy -= vel;
-        if (fw_is_key_down(FW_KEY_DOWN))  camy += vel;
-        if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT)) { camx = fw_minimap_mouse_x(); camy = fw_minimap_mouse_y(); }
-        fw_camera_set(camx, camy, 1, 0);
+        float dt = fw_delta();
 
-        if (fw_was_key_pressed(FW_KEY_B)) construir = !construir;
-        if (fw_was_key_pressed(FW_KEY_V)) flechas = !flechas;
-        int mc = fw_grid_mouse_col(mapa), mf = fw_grid_mouse_row(mapa);
+        /* entrada */
+        if (fw_was_key_pressed(FW_KEY_B))      construir = !construir;
+        if (fw_was_key_pressed(FW_KEY_V))      ver_flechas = !ver_flechas;
+        if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
+        mover_camara(dt);
 
-        /* Construir: cuartel de 3x3 centrado en el mouse */
-        int bc = mc - 1, bf = mf - 1;
-        bool se_puede = fw_grid_area_is(mapa, bc, bf, 3, 3, ".") &&
-                        fw_entity_query_rect((float)bc * CASILLA, (float)bf * CASILLA, 3 * CASILLA, 3 * CASILLA, "unidad") == 0;
+        /* logica */
+        int col_mouse = fw_grid_mouse_col(mapa);
+        int fila_mouse = fw_grid_mouse_row(mapa);
+        int col_cuartel = col_mouse - 1;            /* el cuartel, centrado en el mouse */
+        int fila_cuartel = fila_mouse - 1;
+        bool se_puede = se_puede_construir(col_cuartel, fila_cuartel);
         if (construir) {
-            if (se_puede && fw_was_mouse_pressed(FW_MOUSE_LEFT) && !fw_minimap_is_hovered()) {
-                fw_grid_fill_area(mapa, bc, bf, 3, 3, 'H');
-                for (int i = 0; i < ORDENES; i++) if (en_orden[i] > 0) fw_flow_rebuild(orden[i]);
-            }
+            bool click = fw_was_mouse_pressed(FW_MOUSE_LEFT) && !fw_minimap_is_hovered();
+            if (se_puede && click)
+                poner_cuartel(col_cuartel, fila_cuartel);
         } else {
             fw_select_update("unidad");
-            if (fw_was_mouse_pressed(FW_MOUSE_RIGHT) && fw_select_count() > 0 && fw_grid_is(mapa, mc, mf, PISABLE))
-                dar_orden(mc, mf);
+            bool hay_elegidas = fw_select_count() > 0;
+            bool destino_pisable = fw_grid_is(mapa, col_mouse, fila_mouse, PISABLE);
+            if (fw_was_mouse_pressed(FW_MOUSE_RIGHT) && hay_elegidas && destino_pisable)
+                dar_orden(col_mouse, fila_mouse);
         }
+        mover_unidades(dt);
 
-        for (FwEntity e = fw_entity_next(0, "unidad"); e; e = fw_entity_next(e, "unidad")) mover(e, dt);
-
-        /* Dibujo */
+        /* dibujo */
         fw_grid_draw(mapa);
-        FwEntity primera = fw_entity_next(0, "seleccionada");
-        if (flechas && primera && fw_entity_get(primera, "orden") > 0)
-            fw_flow_draw(orden[(int)fw_entity_get(primera, "orden") - 1], fw_rgba(255, 255, 255, 120));
-        for (int i = 0; i < ORDENES; i++) {
-            if (en_orden[i] == 0) continue;
-            float tx = fw_grid_cell_x(mapa, fw_flow_target_col(orden[i]), fw_flow_target_row(orden[i]));
-            float ty = fw_grid_cell_y(mapa, fw_flow_target_col(orden[i]), fw_flow_target_row(orden[i]));
-            fw_draw_circle(tx, ty, 5 + 2 * sinf((float)fw_time() * 6), fw_rgb(255, 230, 120));
-        }
-        for (FwEntity e = fw_entity_next(0, "unidad"); e; e = fw_entity_next(e, "unidad")) {
-            float x = fw_entity_x(e), y = fw_entity_y(e);
-            fw_fill_rect(x, y, LADO, LADO, fw_rgb(70, 140, 230));
-            if (fw_entity_has_tag(e, "seleccionada")) fw_draw_rect(x - 1, y - 1, LADO + 2, LADO + 2, fw_rgb(140, 255, 140));
-        }
-        if (construir && fw_grid_inside(mapa, mc, mf))
-            fw_fill_rect((float)bc * CASILLA, (float)bf * CASILLA, 3 * CASILLA, 3 * CASILLA,
-                         se_puede ? fw_rgba(80, 255, 80, 110) : fw_rgba(255, 60, 60, 110));
+        if (ver_flechas)
+            dibujar_flujo();
+        dibujar_destinos();
+        dibujar_unidades();
+        if (construir && fw_grid_inside(mapa, col_mouse, fila_mouse))
+            dibujar_cuartel(col_cuartel, fila_cuartel, se_puede);
         fw_select_draw(fw_rgb(140, 255, 140));
 
-        fw_camera_reset();
-        fw_minimap_draw(mapa, FW_NONE, 374, 194, 100, 62);
-        int activas = 0;
-        for (int i = 0; i < ORDENES; i++) activas += en_orden[i] > 0;
-        snprintf(texto, sizeof texto, "Elegidas %d/%d   Ordenes %d%s", fw_select_count(), UNIDADES, activas,
-                 construir ? "   CONSTRUYENDO" : "");
-        fw_draw_debug_text(texto, 4, 4, FW_WHITE);
-        fw_draw_debug_text("Izq: elegir  Der: ir  B: construir  V: flujo", 4, 260, fw_rgb(230, 230, 230));
-        if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
+        /* interfaz */
+        dibujar_interfaz();
     }
 
     fw_shutdown();

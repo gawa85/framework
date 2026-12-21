@@ -1,13 +1,21 @@
 { Ejemplo 21 - Mapa hexagonal y niebla de guerra (estilo Civilization)
-   - El mapa es texto (assets/mapa.txt) dibujado con casillas HEXAGONALES:
-     '.' pradera, 'T' bosque, '^' montana, '~' agua, 'E' campamento enemigo.
-   - Click en un explorador para elegirlo (o Tab) y click en un hexagono:
-     va por el camino mas corto (A* en 6 direcciones); se ve el recorrido
-     antes de hacer click.
-   - NIEBLA: lo que nunca se vio esta negro, lo explorado se ve oscuro y
-     los campamentos solo aparecen cuando un explorador los ve. Bosques y
-     montanas tapan la vista.
-   - Flechas: mover la camara. F: ver todo (sin niebla). F1: depuracion.
+
+  Dos exploradores recorren un mapa de hexagonos cubierto por la niebla y
+  buscan los campamentos enemigos.
+
+    Click en explorador   elegirlo
+    Tab                   elegir el otro
+    Click en hexagono     el elegido va por el camino mas corto
+    Flechas               mover la camara
+    F                     ver todo (sin niebla)
+    F1                    panel de depuracion
+
+  El mapa es texto (assets/mapa.txt): '.' pradera, 'T' bosque, '^' montana,
+  '~' agua, 'E' campamento enemigo. El camino es A* en 6 direcciones y se
+  ve antes de hacer click. NIEBLA: lo que nunca se vio esta negro, lo
+  explorado se ve oscuro y los campamentos solo aparecen cuando un
+  explorador los ve. Bosques y montanas tapan la vista.
+
   Novedades: fw_grid_set_shape(FW_GRID_HEX), fw_grid_mouse_col/row,
   fw_grid_cell_x/y, fw_grid_draw_cell, fw_fog_* (niebla de guerra). }
 program HexagonosYNiebla;
@@ -15,72 +23,258 @@ program HexagonosYNiebla;
 uses SysUtils, fw;
 
 const
-  PISABLE = '._T@&E';
-  VISTA = 3;
-  MAX_PASOS = 256;
+  PISABLE               = '._T@&E';     { '@' y '&' marcan donde arranca cada explorador }
+  VISTA                 = 3;            { casillas que ve un explorador }
+  MAX_PASOS             = 256;
+  CANTIDAD_EXPLORADORES = 2;
+  ANCHO_CASILLA         = 28;           { pixeles }
+  ALTO_CASILLA          = 32;
+  VELOCIDAD             = 6;            { casillas por segundo }
+  VELOCIDAD_CAMARA      = 250;          { pixeles por segundo }
+  ANCHO_PANTALLA        = 480;          { tamano logico }
+  ALTO_PANTALLA         = 270;
+  MAX_LADO              = 64;           { columnas y filas que entran en visto[] }
 
 type
   TExplorador = record
-    col, fila, antCol, antFila: LongInt;   { casilla actual y la anterior (para suavizar) }
-    t: Single;                             { 0..1 entre la anterior y la actual }
-    pc, pf: array[0..MAX_PASOS - 1] of LongInt;
-    pasos, actual: LongInt;
+    col, fila: LongInt;                    { casilla actual }
+    colAnterior, filaAnterior: LongInt;    { de donde viene (para suavizar) }
+    avance: Single;                        { 0..1 entre la anterior y la actual }
+    caminoCol: array[0..MAX_PASOS - 1] of LongInt;
+    caminoFila: array[0..MAX_PASOS - 1] of LongInt;
+    pasos: LongInt;                        { largo del camino }
+    pasoActual: LongInt;                   { el proximo paso a dar }
     color: FwColor;
   end;
 
 var
   mapa: FwGrid;
   niebla: FwFog;
-  ex: array[0..1] of TExplorador;
-  visto: array[0..63, 0..63] of Boolean;
-  cols, filas, elegido, totalCampos, vistos, mc, mf, i, n, c, f, v, estado, otro, celdas: LongInt;
-  ancho, alto, camX, camY, dt, vel, x, y: Single;
-  enMapa, verTodo: Boolean;
+  columnas, filas: LongInt;
+  anchoMundo, altoMundo: Single;                    { pixeles }
+  exploradores: array[0..CANTIDAD_EXPLORADORES - 1] of TExplorador;
+  elegido: LongInt = 0;                             { el que recibe las ordenes }
+  verTodo: Boolean = False;                         { F: sin niebla }
+  visto: array[0..MAX_LADO - 1, 0..MAX_LADO - 1] of Boolean;   { campamentos ya vistos [fila, col] }
+  campamentosVistos: LongInt = 0;
+  totalCampamentos: LongInt = 0;
+  camaraX: Single = 240;
+  camaraY: Single = 135;
+  dt: Single;
+  colMouse, filaMouse, i: LongInt;
+  mouseEnMapa: Boolean;
 
-procedure IrA(var e: TExplorador; c, f: LongInt);
-var n, i: LongInt;
+{ Arranca en la casilla marcada con esa letra en el mapa. }
+function CrearExplorador(const marca: String; color: FwColor): TExplorador;
 begin
-  n := fw_grid_find_path(mapa, e.col, e.fila, c, f, PISABLE, False);
-  if n > MAX_PASOS then n := MAX_PASOS;
-  for i := 0 to n - 1 do begin e.pc[i] := fw_path_col(i); e.pf[i] := fw_path_row(i); end;
-  e.pasos := n;
-  e.actual := 0;
+  FillChar(Result, SizeOf(Result), 0);
+  Result.col := fw_grid_find_col(mapa, marca);
+  Result.fila := fw_grid_find_row(mapa, marca);
+  Result.colAnterior := Result.col;
+  Result.filaAnterior := Result.fila;
+  Result.avance := 1;
+  Result.color := color;
 end;
 
-procedure Avanzar(var e: TExplorador; dt: Single);
+procedure IrA(var explorador: TExplorador; col, fila: LongInt);
+var pasos, i: LongInt;
 begin
-  e.t := e.t + dt * 6;                     { 6 casillas por segundo }
-  if e.t < 1 then Exit;
-  e.t := 1;
-  if e.actual >= e.pasos then Exit;
-  e.antCol := e.col; e.antFila := e.fila;
-  e.col := e.pc[e.actual]; e.fila := e.pf[e.actual];
-  Inc(e.actual);
-  e.t := 0;
+  pasos := fw_grid_find_path(mapa, explorador.col, explorador.fila, col, fila, PISABLE, False);
+  if pasos > MAX_PASOS then
+    pasos := MAX_PASOS;
+  for i := 0 to pasos - 1 do
+  begin
+    explorador.caminoCol[i] := fw_path_col(i);
+    explorador.caminoFila[i] := fw_path_row(i);
+  end;
+  explorador.pasos := pasos;
+  explorador.pasoActual := 0;
 end;
 
-procedure Iniciar(var e: TExplorador; const marca: String; color: FwColor);
+{ Cuando termina de llegar a una casilla, pasa a la siguiente del camino. }
+procedure Avanzar(var explorador: TExplorador; dt: Single);
 begin
-  e.col := fw_grid_find_col(mapa, marca); e.fila := fw_grid_find_row(mapa, marca);
-  e.antCol := e.col; e.antFila := e.fila;
-  e.t := 1; e.pasos := 0; e.actual := 0; e.color := color;
+  explorador.avance := explorador.avance + dt * VELOCIDAD;
+  if explorador.avance < 1 then Exit;
+  explorador.avance := 1;
+  if explorador.pasoActual >= explorador.pasos then Exit;     { llego }
+
+  explorador.colAnterior := explorador.col;
+  explorador.filaAnterior := explorador.fila;
+  explorador.col := explorador.caminoCol[explorador.pasoActual];
+  explorador.fila := explorador.caminoFila[explorador.pasoActual];
+  Inc(explorador.pasoActual);
+  explorador.avance := 0;
 end;
 
-function ColorTerreno(v: LongInt): FwColor;
+{ Donde se dibuja: entre el centro de la casilla anterior y el de la actual. }
+function PosicionX(const explorador: TExplorador): Single;
+var desde, hasta: Single;
 begin
-  case Chr(v) of
+  desde := fw_grid_cell_x(mapa, explorador.colAnterior, explorador.filaAnterior);
+  hasta := fw_grid_cell_x(mapa, explorador.col, explorador.fila);
+  Result := fw_lerp(desde, hasta, explorador.avance);
+end;
+
+function PosicionY(const explorador: TExplorador): Single;
+var desde, hasta: Single;
+begin
+  desde := fw_grid_cell_y(mapa, explorador.colAnterior, explorador.filaAnterior);
+  hasta := fw_grid_cell_y(mapa, explorador.col, explorador.fila);
+  Result := fw_lerp(desde, hasta, explorador.avance);
+end;
+
+procedure ContarCampamentos;
+var col, fila: LongInt;
+begin
+  for fila := 0 to filas - 1 do
+    for col := 0 to columnas - 1 do
+      if fw_grid_get(mapa, col, fila) = Ord('E') then
+        Inc(totalCampamentos);
+end;
+
+procedure MoverCamara(dt: Single);
+var avance: Single;
+begin
+  avance := VELOCIDAD_CAMARA * dt;
+  if fw_is_key_down(FW_KEY_LEFT) then camaraX := camaraX - avance;
+  if fw_is_key_down(FW_KEY_RIGHT) then camaraX := camaraX + avance;
+  if fw_is_key_down(FW_KEY_UP) then camaraY := camaraY - avance;
+  if fw_is_key_down(FW_KEY_DOWN) then camaraY := camaraY + avance;
+
+  { que no se vea afuera del mapa }
+  camaraX := fw_clamp(camaraX, ANCHO_PANTALLA / 2, anchoMundo - ANCHO_PANTALLA / 2);
+  camaraY := fw_clamp(camaraY, ALTO_PANTALLA / 2, altoMundo - ALTO_PANTALLA / 2);
+  fw_camera_set(camaraX, camaraY, 1, 0);
+end;
+
+{ Que explorador esta en esa casilla (-1 si ninguno). }
+function ExploradorEn(col, fila: LongInt): LongInt;
+var i: LongInt;
+begin
+  for i := 0 to CANTIDAD_EXPLORADORES - 1 do
+    if (exploradores[i].col = col) and (exploradores[i].fila = fila) then
+      Exit(i);
+  Result := -1;
+end;
+
+{ Click sobre un explorador: elegirlo. Sobre otra casilla: mandar al elegido. }
+procedure HacerClick(col, fila: LongInt);
+var otro: LongInt;
+begin
+  otro := ExploradorEn(col, fila);
+  if otro >= 0 then
+    elegido := otro
+  else
+    IrA(exploradores[elegido], col, fila);
+end;
+
+function ColorTerreno(casilla: LongInt): FwColor;
+begin
+  case Chr(casilla) of
     '~': Result := fw_rgb(50, 90, 170);
     '^': Result := fw_rgb(120, 110, 100);
     'T': Result := fw_rgb(60, 120, 60);
   else
-    Result := fw_rgb(110, 160, 80);
+    Result := fw_rgb(110, 160, 80);              { pradera }
   end;
+end;
+
+procedure DibujarCasilla(col, fila: LongInt);
+var
+  estado, casilla: LongInt;
+  x, y: Single;
+  seVeAhora: Boolean;
+begin
+  estado := fw_fog_state(niebla, col, fila);
+  if (estado = FW_FOG_HIDDEN) and not verTodo then
+    Exit;                                          { lo tapa la niebla }
+
+  casilla := fw_grid_get(mapa, col, fila);
+  x := fw_grid_cell_x(mapa, col, fila);
+  y := fw_grid_cell_y(mapa, col, fila);
+  fw_grid_draw_cell(mapa, col, fila, ColorTerreno(casilla), True);
+  fw_grid_draw_cell(mapa, col, fila, fw_rgba(0, 0, 0, 60), False);   { el borde }
+
+  if casilla = Ord('^') then
+    fw_fill_triangle(x - 9, y + 7, x, y - 9, x + 9, y + 7, fw_rgb(170, 160, 150));
+  if casilla = Ord('T') then
+  begin
+    fw_fill_circle(x - 5, y + 1, 5, fw_rgb(30, 80, 40));
+    fw_fill_circle(x + 4, y - 3, 6, fw_rgb(40, 95, 45));
+  end;
+
+  { los campamentos solo aparecen si alguien los ve ahora, no en lo explorado }
+  seVeAhora := (estado = FW_FOG_VISIBLE) or verTodo;
+  if (casilla = Ord('E')) and seVeAhora then
+  begin
+    fw_fill_triangle(x - 8, y + 7, x, y - 8, x + 8, y + 7, fw_rgb(200, 60, 50));
+    if not visto[fila, col] then
+    begin
+      visto[fila, col] := True;
+      Inc(campamentosVistos);
+    end;
+  end;
+end;
+
+procedure DibujarTerreno;
+var col, fila: LongInt;
+begin
+  for fila := 0 to filas - 1 do
+    for col := 0 to columnas - 1 do
+      DibujarCasilla(col, fila);
+end;
+
+{ El camino que haria el elegido hasta el mouse; rojo si no se puede llegar. }
+procedure DibujarRecorrido(col, fila: LongInt);
+var
+  pasos, i: LongInt;
+  sombra: FwColor;
+begin
+  pasos := fw_grid_find_path(mapa, exploradores[elegido].col, exploradores[elegido].fila,
+                             col, fila, PISABLE, False);
+  sombra := fw_rgba(255, 255, 255, 70);
+  for i := 0 to pasos - 1 do
+    fw_grid_draw_cell(mapa, fw_path_col(i), fw_path_row(i), sombra, True);
+
+  if pasos > 0 then
+    fw_grid_draw_cell(mapa, col, fila, FW_WHITE, False)
+  else
+    fw_grid_draw_cell(mapa, col, fila, FW_RED, False);
+end;
+
+procedure DibujarExploradores;
+var
+  i: LongInt;
+  x, y: Single;
+begin
+  for i := 0 to CANTIDAD_EXPLORADORES - 1 do
+  begin
+    x := PosicionX(exploradores[i]);
+    y := PosicionY(exploradores[i]);
+    if i = elegido then
+      fw_draw_circle(x, y, 9, FW_WHITE);
+    fw_fill_circle(x, y, 6, exploradores[i].color);
+  end;
+end;
+
+procedure DibujarInterfaz;
+var casillas, descubiertas, explorado: LongInt;
+begin
+  casillas := columnas * filas;
+  descubiertas := casillas - fw_fog_count(niebla, FW_FOG_HIDDEN);
+  explorado := descubiertas * 100 div casillas;          { por ciento }
+
+  fw_draw_debug_text(Format('Explorado %d%%   Campamentos %d/%d',
+                     [explorado, campamentosVistos, totalCampamentos]), 4, 4, FW_WHITE);
+  fw_draw_debug_text('Click: elegir/mover  Tab  Flechas  F: ver todo', 4, 260,
+                     fw_rgb(200, 200, 210));
 end;
 
 begin
   if not fw_init('21 - Hexagonos y niebla', 960, 540, FW_INIT_RESIZABLE) then
     Halt(1);
-  fw_set_logical_size(480, 270, FW_SCALE_LETTERBOX);
+  fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_LETTERBOX);
   fw_set_clear_color(fw_rgb(10, 10, 16));
 
   mapa := fw_grid_load('assets/mapa.txt');
@@ -91,97 +285,58 @@ begin
     Halt(1);
   end;
   fw_grid_set_shape(mapa, FW_GRID_HEX);
-  fw_grid_set_cell_size(mapa, 28, 32);
-  cols := fw_grid_cols(mapa); filas := fw_grid_rows(mapa);
-  ancho := (cols + 0.5) * 28; alto := filas * 24 + 8;
+  fw_grid_set_cell_size(mapa, ANCHO_CASILLA, ALTO_CASILLA);
+  columnas := fw_grid_cols(mapa);
+  filas := fw_grid_rows(mapa);
+
+  { Las filas de hexagonos se encastran: cada una baja 3/4 del alto, y
+    las impares se corren media casilla a la derecha. }
+  anchoMundo := (columnas + 0.5) * ANCHO_CASILLA;
+  altoMundo := filas * (ALTO_CASILLA * 3 div 4) + ALTO_CASILLA div 4;
 
   niebla := fw_fog_create(mapa);
   fw_fog_set_blockers(niebla, 'T^');      { bosques y montanas tapan lo que hay detras }
 
-  Iniciar(ex[0], '@', fw_rgb(240, 220, 90));
-  Iniciar(ex[1], '&', fw_rgb(90, 220, 240));
-  elegido := 0; verTodo := False; vistos := 0; totalCampos := 0;
+  exploradores[0] := CrearExplorador('@', fw_rgb(240, 220, 90));
+  exploradores[1] := CrearExplorador('&', fw_rgb(90, 220, 240));
   FillChar(visto, SizeOf(visto), 0);
-  for f := 0 to filas - 1 do
-    for c := 0 to cols - 1 do
-      if fw_grid_get(mapa, c, f) = Ord('E') then Inc(totalCampos);
-  camX := 240; camY := 135;
+  ContarCampamentos;
 
   while fw_frame() do
   begin
-    dt := fw_delta(); vel := 250 * dt;
-    if fw_is_key_down(FW_KEY_LEFT) then camX := camX - vel;
-    if fw_is_key_down(FW_KEY_RIGHT) then camX := camX + vel;
-    if fw_is_key_down(FW_KEY_UP) then camY := camY - vel;
-    if fw_is_key_down(FW_KEY_DOWN) then camY := camY + vel;
-    camX := fw_clamp(camX, 240, ancho - 240);
-    camY := fw_clamp(camY, 135, alto - 135);
-    fw_camera_set(camX, camY, 1, 0);
+    dt := fw_delta();
+
+    { entrada }
+    MoverCamara(dt);
     if fw_was_key_pressed(FW_KEY_TAB) then elegido := 1 - elegido;
     if fw_was_key_pressed(FW_KEY_F) then verTodo := not verTodo;
 
-    mc := fw_grid_mouse_col(mapa); mf := fw_grid_mouse_row(mapa);
-    enMapa := fw_grid_inside(mapa, mc, mf);
-    if enMapa and fw_was_mouse_pressed(FW_MOUSE_LEFT) then
-    begin
-      otro := -1;
-      for i := 0 to 1 do
-        if (ex[i].col = mc) and (ex[i].fila = mf) then otro := i;
-      if otro >= 0 then elegido := otro
-      else IrA(ex[elegido], mc, mf);
-    end;
-    for i := 0 to 1 do Avanzar(ex[i], dt);
+    colMouse := fw_grid_mouse_col(mapa);
+    filaMouse := fw_grid_mouse_row(mapa);
+    mouseEnMapa := fw_grid_inside(mapa, colMouse, filaMouse);
+    if mouseEnMapa and fw_was_mouse_pressed(FW_MOUSE_LEFT) then
+      HacerClick(colMouse, filaMouse);
 
-    { Niebla: lo de antes queda explorado, y cada explorador ve a su alrededor }
+    { logica }
+    for i := 0 to CANTIDAD_EXPLORADORES - 1 do
+      Avanzar(exploradores[i], dt);
+
+    { niebla: lo de antes queda explorado, y cada explorador ve a su alrededor }
     fw_fog_begin(niebla);
-    for i := 0 to 1 do fw_fog_reveal(niebla, ex[i].col, ex[i].fila, VISTA);
+    for i := 0 to CANTIDAD_EXPLORADORES - 1 do
+      fw_fog_reveal(niebla, exploradores[i].col, exploradores[i].fila, VISTA);
 
-    { Terreno }
-    for f := 0 to filas - 1 do
-      for c := 0 to cols - 1 do
-      begin
-        estado := fw_fog_state(niebla, c, f); v := fw_grid_get(mapa, c, f);
-        if (estado = FW_FOG_HIDDEN) and not verTodo then Continue;   { lo tapa la niebla }
-        x := fw_grid_cell_x(mapa, c, f); y := fw_grid_cell_y(mapa, c, f);
-        fw_grid_draw_cell(mapa, c, f, ColorTerreno(v), True);
-        fw_grid_draw_cell(mapa, c, f, fw_rgba(0, 0, 0, 60), False);
-        if v = Ord('^') then fw_fill_triangle(x - 9, y + 7, x, y - 9, x + 9, y + 7, fw_rgb(170, 160, 150));
-        if v = Ord('T') then
-        begin
-          fw_fill_circle(x - 5, y + 1, 5, fw_rgb(30, 80, 40));
-          fw_fill_circle(x + 4, y - 3, 6, fw_rgb(40, 95, 45));
-        end;
-        if (v = Ord('E')) and ((estado = FW_FOG_VISIBLE) or verTodo) then   { solo si se ve ahora }
-        begin
-          fw_fill_triangle(x - 8, y + 7, x, y - 8, x + 8, y + 7, fw_rgb(200, 60, 50));
-          if not visto[f, c] then begin visto[f, c] := True; Inc(vistos); end;
-        end;
-      end;
+    { dibujo }
+    DibujarTerreno;
+    if mouseEnMapa then
+      DibujarRecorrido(colMouse, filaMouse);
+    DibujarExploradores;
+    if not verTodo then
+      fw_fog_draw(niebla);
 
-    { Recorrido posible hasta el mouse }
-    if enMapa then
-    begin
-      n := fw_grid_find_path(mapa, ex[elegido].col, ex[elegido].fila, mc, mf, PISABLE, False);
-      for i := 0 to n - 1 do
-        fw_grid_draw_cell(mapa, fw_path_col(i), fw_path_row(i), fw_rgba(255, 255, 255, 70), True);
-      if n > 0 then fw_grid_draw_cell(mapa, mc, mf, FW_WHITE, False)
-      else fw_grid_draw_cell(mapa, mc, mf, FW_RED, False);
-    end;
-
-    for i := 0 to 1 do
-    begin
-      x := fw_lerp(fw_grid_cell_x(mapa, ex[i].antCol, ex[i].antFila), fw_grid_cell_x(mapa, ex[i].col, ex[i].fila), ex[i].t);
-      y := fw_lerp(fw_grid_cell_y(mapa, ex[i].antCol, ex[i].antFila), fw_grid_cell_y(mapa, ex[i].col, ex[i].fila), ex[i].t);
-      if i = elegido then fw_draw_circle(x, y, 9, FW_WHITE);
-      fw_fill_circle(x, y, 6, ex[i].color);
-    end;
-    if not verTodo then fw_fog_draw(niebla);
-
+    { interfaz, en coordenadas de pantalla }
     fw_camera_reset();
-    celdas := cols * filas;
-    fw_draw_debug_text(Format('Explorado %d%%   Campamentos %d/%d',
-      [(celdas - fw_fog_count(niebla, FW_FOG_HIDDEN)) * 100 div celdas, vistos, totalCampos]), 4, 4, FW_WHITE);
-    fw_draw_debug_text('Click: elegir/mover  Tab  Flechas  F: ver todo', 4, 260, fw_rgb(200, 200, 210));
+    DibujarInterfaz;
     if fw_was_key_pressed(FW_KEY_ESCAPE) then fw_quit();
   end;
 

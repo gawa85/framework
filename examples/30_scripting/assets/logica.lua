@@ -4,29 +4,49 @@
 -- Aca se puede usar cualquier fw_* y FW_*, igual que en C, Python y Pascal.
 
 COLORES = { fw_rgb(255, 120, 90), fw_rgb(90, 200, 255), fw_rgb(250, 220, 90) }
-TAMANO = 18
+CANTIDAD = 12
+TAMANO = 18           -- diametro de cada pelota, en pixeles
+ANCHO = 640           -- de la ventana
+ALTO = 360
+ARRIBA = 30           -- las pelotas no suben hasta el texto del programa
 
-pelotas = pelotas or {}                  -- 'or': al recargar no se pierden
-while #pelotas < 12 do
-    table.insert(pelotas, { x = fw_random_float(20, 600), y = fw_random_float(40, 320),
-                            vx = fw_random_float(-1, 1), vy = fw_random_float(-1, 1) })
+-- 'or': al recargar, la lista vieja sigue y no se pierden las pelotas
+pelotas = pelotas or {}
+while #pelotas < CANTIDAD do
+    local pelota = {
+        x = fw_random_float(20, 600),
+        y = fw_random_float(40, 320),
+        vx = fw_random_float(-1, 1),     -- direccion: se multiplica por la velocidad
+        vy = fw_random_float(-1, 1),
+    }
+    table.insert(pelotas, pelota)
 end
 
 -- 'velocidad' la pone el programa con fw_script_set_number
 function actualizar(dt)
-    for _, p in ipairs(pelotas) do
-        p.x = p.x + p.vx * velocidad * dt
-        p.y = p.y + p.vy * velocidad * dt
-        if p.x < 0 or p.x > 640 - TAMANO then p.vx = -p.vx; fw_emit("rebote") end
-        if p.y < 30 or p.y > 360 - TAMANO then p.vy = -p.vy; fw_emit("rebote") end
-        p.x = fw_clamp(p.x, 0, 640 - TAMANO)
-        p.y = fw_clamp(p.y, 30, 360 - TAMANO)
+    for _, pelota in ipairs(pelotas) do
+        pelota.x = pelota.x + pelota.vx * velocidad * dt
+        pelota.y = pelota.y + pelota.vy * velocidad * dt
+
+        if pelota.x < 0 or pelota.x > ANCHO - TAMANO then
+            pelota.vx = -pelota.vx
+            fw_emit("rebote")
+        end
+        if pelota.y < ARRIBA or pelota.y > ALTO - TAMANO then
+            pelota.vy = -pelota.vy
+            fw_emit("rebote")
+        end
+
+        pelota.x = fw_clamp(pelota.x, 0, ANCHO - TAMANO)
+        pelota.y = fw_clamp(pelota.y, ARRIBA, ALTO - TAMANO)
     end
 end
 
 function dibujar()
-    for i, p in ipairs(pelotas) do
-        fw_fill_circle(p.x + TAMANO / 2, p.y + TAMANO / 2, TAMANO / 2, COLORES[i % #COLORES + 1])
+    local radio = TAMANO / 2
+    for i, pelota in ipairs(pelotas) do
+        local color = COLORES[i % #COLORES + 1]
+        fw_fill_circle(pelota.x + radio, pelota.y + radio, radio, color)
     end
-    return #pelotas                      -- el programa lo lee con fw_script_result_number
+    return #pelotas      -- el programa lo lee con fw_script_result_number
 end

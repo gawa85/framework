@@ -20,9 +20,10 @@ from fw import *
 
 COLUMNAS, FILAS, CASILLA = 60, 32, 16
 PISABLE = ".T"          # pradera y bosque; agua y montana no
+ALTO_VENTANA = FILAS * CASILLA + 32    # el mapa y una franja arriba para el texto
 
 mapa = niebla = explorador = 0      # la x, y del explorador son la columna y la fila
-aviso = "F5 guardar, F9 cargar, N mapa nuevo"
+aviso = ""                          # lo ultimo que paso, arriba de todo
 
 
 def preparar_mapa():
@@ -46,7 +47,7 @@ def borrar_todo():
 
 
 def mapa_nuevo():
-    global mapa, explorador
+    global mapa, explorador, aviso
     borrar_todo()
     mapa = fw_grid_create(COLUMNAS, FILAS, ord("."))
     fw_grid_generate(mapa, fw_random_int(1, 100000), 0.12, "~~...TT^")
@@ -58,6 +59,7 @@ def mapa_nuevo():
     explorador = fw_entity_create(col, fila, 1, 1)
     fw_entity_set_name(explorador, "explorador")
     fw_entity_set(explorador, "pasos", 0)
+    aviso = "Mapa nuevo"
 
 
 def guardar():
@@ -100,13 +102,15 @@ def mover(dc, df):
     fw_entity_add(explorador, "pasos", 1)
 
 
-if not fw_init("31 - Guardar y cargar la partida", COLUMNAS * CASILLA, FILAS * CASILLA + 32, 0):
+if not fw_init("31 - Guardar y cargar la partida", COLUMNAS * CASILLA, ALTO_VENTANA, 0):
     sys.exit(1)
 archivo = fw_save_path("fw", "ejemplo31") + "partida.json"
 fw_random_randomize()
 mapa_nuevo()
+aviso = "F5 guardar, F9 cargar, N mapa nuevo"
 
 while fw_frame():
+    # entrada
     if fw_was_key_pressed(FW_KEY_LEFT):
         mover(-1, 0)
     if fw_was_key_pressed(FW_KEY_RIGHT):
@@ -117,7 +121,6 @@ while fw_frame():
         mover(0, 1)
     if fw_was_key_pressed(FW_KEY_N):
         mapa_nuevo()
-        aviso = "Mapa nuevo"
     if fw_was_key_pressed(FW_KEY_F5):
         guardar()
     if fw_was_key_pressed(FW_KEY_F9):
@@ -125,18 +128,24 @@ while fw_frame():
     if fw_was_key_pressed(FW_KEY_ESCAPE):
         fw_quit()
 
+    # niebla: se ve alrededor del explorador
     col = int(fw_entity_x(explorador))
     fila = int(fw_entity_y(explorador))
     fw_fog_begin(niebla)
     fw_fog_reveal(niebla, col, fila, 5)
 
+    # dibujo
     fw_clear(fw_rgb(0, 0, 0))
     fw_grid_draw(mapa)
-    fw_fill_circle(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 6, fw_rgb(255, 220, 60))
+    x = fw_grid_cell_x(mapa, col, fila)
+    y = fw_grid_cell_y(mapa, col, fila)
+    fw_fill_circle(x, y, 6, fw_rgb(255, 220, 60))
     fw_fog_draw(niebla)
 
-    descubierto = COLUMNAS * FILAS - fw_fog_count(niebla, FW_FOG_HIDDEN)
+    # interfaz
     pasos = int(fw_entity_get(explorador, "pasos"))
-    fw_draw_debug_text(f"{aviso}  -  pasos: {pasos}  -  descubierto: {descubierto} casillas", 8, 12, FW_WHITE)
+    descubierto = COLUMNAS * FILAS - fw_fog_count(niebla, FW_FOG_HIDDEN)
+    texto = f"{aviso}  -  pasos: {pasos}  -  descubierto: {descubierto} casillas"
+    fw_draw_debug_text(texto, 8, 12, FW_WHITE)
 
 fw_shutdown()

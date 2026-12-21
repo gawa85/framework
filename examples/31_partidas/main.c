@@ -22,12 +22,13 @@
 #define FILAS    32
 #define CASILLA  16
 #define PISABLE  ".T"          /* pradera y bosque; agua y montana no */
+#define ALTO_VENTANA (FILAS * CASILLA + 32)    /* el mapa y una franja arriba para el texto */
 
 static FwGrid   mapa;
 static FwFog    niebla;
 static FwEntity explorador;    /* su x, y son la columna y la fila */
 static char     archivo[600];
-static char     aviso[100] = "F5 guardar, F9 cargar, N mapa nuevo";
+static char     aviso[100];     /* lo ultimo que paso, arriba de todo */
 
 /* Los colores son del dibujo, no de la partida: se ponen cada vez. */
 static void preparar_mapa(void)
@@ -63,6 +64,7 @@ static void mapa_nuevo(void)
     explorador = fw_entity_create((float)col, (float)fila, 1, 1);
     fw_entity_set_name(explorador, "explorador");
     fw_entity_set(explorador, "pasos", 0);
+    snprintf(aviso, sizeof aviso, "Mapa nuevo");
 }
 
 static void guardar(void)
@@ -113,35 +115,44 @@ static void mover(int dc, int df)
 
 int main(void)
 {
-    if (!fw_init("31 - Guardar y cargar la partida", COLUMNAS * CASILLA, FILAS * CASILLA + 32, 0))
+    if (!fw_init("31 - Guardar y cargar la partida", COLUMNAS * CASILLA, ALTO_VENTANA, 0))
         return 1;
     snprintf(archivo, sizeof archivo, "%spartida.json", fw_save_path("fw", "ejemplo31"));
     fw_random_randomize();
     mapa_nuevo();
+    snprintf(aviso, sizeof aviso, "F5 guardar, F9 cargar, N mapa nuevo");
 
     while (fw_frame()) {
+        /* entrada */
         if (fw_was_key_pressed(FW_KEY_LEFT))  mover(-1, 0);
         if (fw_was_key_pressed(FW_KEY_RIGHT)) mover(1, 0);
         if (fw_was_key_pressed(FW_KEY_UP))    mover(0, -1);
         if (fw_was_key_pressed(FW_KEY_DOWN))  mover(0, 1);
-        if (fw_was_key_pressed(FW_KEY_N))     { mapa_nuevo(); snprintf(aviso, sizeof aviso, "Mapa nuevo"); }
+        if (fw_was_key_pressed(FW_KEY_N))     mapa_nuevo();
         if (fw_was_key_pressed(FW_KEY_F5))    guardar();
         if (fw_was_key_pressed(FW_KEY_F9))    cargar();
         if (fw_was_key_pressed(FW_KEY_ESCAPE)) fw_quit();
 
+        /* niebla: se ve alrededor del explorador */
         int col = (int)fw_entity_x(explorador);
         int fila = (int)fw_entity_y(explorador);
         fw_fog_begin(niebla);
         fw_fog_reveal(niebla, col, fila, 5);
 
+        /* dibujo */
         fw_clear(fw_rgb(0, 0, 0));
         fw_grid_draw(mapa);
-        fw_fill_circle(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 6, fw_rgb(255, 220, 60));
+        float x = fw_grid_cell_x(mapa, col, fila);
+        float y = fw_grid_cell_y(mapa, col, fila);
+        fw_fill_circle(x, y, 6, fw_rgb(255, 220, 60));
         fw_fog_draw(niebla);
 
+        /* interfaz */
+        int pasos = (int)fw_entity_get(explorador, "pasos");
+        int descubierto = COLUMNAS * FILAS - fw_fog_count(niebla, FW_FOG_HIDDEN);
         char texto[160];
-        snprintf(texto, sizeof texto, "%s  -  pasos: %d  -  descubierto: %d casillas", aviso,
-                 (int)fw_entity_get(explorador, "pasos"), (int)(COLUMNAS * FILAS - fw_fog_count(niebla, FW_FOG_HIDDEN)));
+        snprintf(texto, sizeof texto, "%s  -  pasos: %d  -  descubierto: %d casillas",
+                 aviso, pasos, descubierto);
         fw_draw_debug_text(texto, 8, 12, FW_WHITE);
     }
 

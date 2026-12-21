@@ -1,42 +1,67 @@
 /*
  * Ejemplo 03 - Objeto en movimiento
- * Una pelota rebota contra los bordes. La velocidad se multiplica por
- * fw_delta() (segundos del frame), asi se mueve igual a 30, 60 o 144 FPS.
+ *
+ * Una pelota rebota contra los bordes y cambia de color con el tiempo.
+ *
+ *   Agrandar la ventana   el juego se escala solo
+ *
+ * La velocidad se multiplica por fw_delta() (los segundos que duro el
+ * frame): asi la pelota se mueve igual a 30, 60 o 144 FPS.
+ *
  * Novedades: movimiento con delta, fw_screen_width/height, resolucion logica.
  */
 #include <fw/fw.h>
 #include <stdio.h>
 
+#define RADIO 12     /* de la pelota, en pixeles logicos */
+
 int main(void)
 {
     if (!fw_init("03 - Objeto en movimiento", 800, 600, FW_INIT_RESIZABLE))
         return 1;
-
-    /* El juego "piensa" en 400x300: fw lo escala a la ventana (proba agrandarla). */
+    /* el juego "piensa" en 400x300: fw lo escala al tamano de la ventana */
     fw_set_logical_size(400, 300, FW_SCALE_LETTERBOX);
     fw_set_clear_color(fw_rgb(20, 24, 40));
 
-    float x = 200, y = 150;       /* posicion  (pixeles logicos)   */
-    float vx = 140, vy = 100;     /* velocidad (pixeles / segundo) */
-    float radio = 12;
-    char  info[64];
+    float x = 200, y = 150;      /* posicion, en pixeles logicos */
+    float velocidad_x = 140;     /* pixeles por segundo */
+    float velocidad_y = 100;
 
     while (fw_frame()) {
-        float dt = fw_delta();
-        x += vx * dt;
-        y += vy * dt;
+        int ancho = fw_screen_width();      /* en pixeles logicos: 400 x 300 */
+        int alto = fw_screen_height();
 
-        /* Rebote: invertir la velocidad al tocar un borde */
-        if (x - radio < 0)                 { x = radio;                     vx = -vx; }
-        if (x + radio > fw_screen_width()) { x = fw_screen_width() - radio;  vx = -vx; }
-        if (y - radio < 0)                 { y = radio;                     vy = -vy; }
-        if (y + radio > fw_screen_height()){ y = fw_screen_height() - radio; vy = -vy; }
+        /* mover */
+        float segundos = fw_delta();
+        x += velocidad_x * segundos;
+        y += velocidad_y * segundos;
 
-        fw_draw_rect(0, 0, fw_screen_width(), fw_screen_height(), FW_GRAY);
-        fw_fill_circle(x, y, radio, fw_hsv((float)fw_time() * 60, 0.7f, 1, 1));
+        /* rebotar: volver adentro e invertir la velocidad */
+        if (x - RADIO < 0) {
+            x = RADIO;
+            velocidad_x = -velocidad_x;
+        }
+        if (x + RADIO > ancho) {
+            x = ancho - RADIO;
+            velocidad_x = -velocidad_x;
+        }
+        if (y - RADIO < 0) {
+            y = RADIO;
+            velocidad_y = -velocidad_y;
+        }
+        if (y + RADIO > alto) {
+            y = alto - RADIO;
+            velocidad_y = -velocidad_y;
+        }
 
-        snprintf(info, sizeof info, "FPS %d  x %.0f  y %.0f", fw_fps(), x, y);
-        fw_draw_debug_text(info, 6, 6, FW_WHITE);
+        /* dibujo: el borde de la pantalla logica y la pelota */
+        fw_draw_rect(0, 0, ancho, alto, FW_GRAY);
+        float tono = (float)fw_time() * 60;      /* da la vuelta a los colores cada 6 s */
+        fw_fill_circle(x, y, RADIO, fw_hsv(tono, 0.7f, 1, 1));
+
+        char texto[64];
+        snprintf(texto, sizeof texto, "FPS %d  x %.0f  y %.0f", fw_fps(), x, y);
+        fw_draw_debug_text(texto, 6, 6, FW_WHITE);
     }
 
     fw_shutdown();

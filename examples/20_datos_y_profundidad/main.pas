@@ -1,10 +1,17 @@
 { Ejemplo 20 - Datos (JSON) y orden por profundidad
-   - El mundo (arboles, casas, monedas) sale de assets/mundo.json: se edita
-     a mano y R lo recarga sin cerrar el juego (contenido por datos).
-   - F5 guarda la partida y F9 la carga (posicion, monedas, tiempo) en un
-     .json en la carpeta del usuario.
-   - Caminando entre los arboles, el personaje pasa por delante o por detras
-     segun donde tiene los pies: fw_sort_depth(y de los pies).
+
+  Un personaje camina por un pueblo con arboles y casas y junta monedas.
+
+    Flechas / WASD   caminar
+    F5               guardar la partida (posicion, monedas, tiempo)
+    F9               cargar la partida guardada
+    R                recargar assets/mundo.json sin cerrar el juego
+
+  El mundo (arboles, casas, monedas) sale de assets/mundo.json: se edita a
+  mano y R lo recarga (contenido por datos). La partida es otro .json, en la
+  carpeta del usuario. Entre los arboles, el personaje pasa por delante o
+  por detras segun donde tiene los pies: fw_sort_depth(y de los pies).
+
   Novedades: fw_data_* y fw_sort_begin / fw_sort_depth / fw_sort_end. }
 program DatosYProfundidad;
 
@@ -12,17 +19,173 @@ uses SysUtils, fw;
 
 const
   MAX_MONEDAS = 32;
+  ANCHO_MUNDO = 640;
+  ALTO_MUNDO  = 360;
+  VELOCIDAD   = 80;        { pixeles por segundo }
+  ALCANCE     = 10;        { pixeles: mas cerca, la moneda se junta }
 
 var
-  mundo, p, nuevo: FwData;
-  juntada: array[0..MAX_MONEDAS - 1] of Boolean;
-  partida, mensaje, c, color: String;
-  x, y, tiempo, aviso, dt, mx, my, ax, ay, cx, cy, cw, ch: Single;
-  total, i, k, n: LongInt;
+  mundo: FwData;                           { lo que se leyo de mundo.json }
+  archivoPartida: String;
+  jugadorX, jugadorY: Single;              { los pies del personaje }
+  tiempo: Single = 0;                      { segundos jugados }
+  juntada: array[0..MAX_MONEDAS - 1] of Boolean;   { por numero de moneda }
+  mensaje: String = '';
+  segundosMensaje: Single = 0;             { cuanto mas se ve el mensaje }
+  dt: Single;
+  monedas: LongInt;
 
-function Num(d: FwData; const camino: String): Single;
+{ Un numero de un elemento de una lista: Campo(mundo, 'casas', 2, 'x') lee "casas[2].x". }
+function Campo(datos: FwData; const lista: String; i: LongInt; const nombre: String): Single;
 begin
-  Result := fw_data_get_number(d, camino, 0);
+  Result := fw_data_get_number(datos, Format('%s[%d].%s', [lista, i, nombre]), 0);
+end;
+
+procedure MostrarMensaje(const texto: String; segundos: Single);
+begin
+  mensaje := texto;
+  segundosMensaje := segundos;
+end;
+
+procedure PrepararTeclas;
+begin
+  fw_action_bind_key('izquierda', FW_KEY_LEFT);
+  fw_action_bind_key('izquierda', FW_KEY_A);
+  fw_action_bind_key('derecha', FW_KEY_RIGHT);
+  fw_action_bind_key('derecha', FW_KEY_D);
+  fw_action_bind_key('arriba', FW_KEY_UP);
+  fw_action_bind_key('arriba', FW_KEY_W);
+  fw_action_bind_key('abajo', FW_KEY_DOWN);
+  fw_action_bind_key('abajo', FW_KEY_S);
+end;
+
+{ Cuantas monedas hay en el mundo (las que entran en la lista). }
+function ContarMonedas: LongInt;
+begin
+  Result := fw_data_count(mundo, 'monedas');
+  if Result > MAX_MONEDAS then
+    Result := MAX_MONEDAS;
+end;
+
+procedure MoverJugador(dt: Single);
+var avance, direccionX, direccionY: Single;
+begin
+  avance := VELOCIDAD * dt;
+  direccionX := fw_action_axis('izquierda', 'derecha');    { -1, 0 o 1 }
+  direccionY := fw_action_axis('arriba', 'abajo');
+  jugadorX := fw_clamp(jugadorX + direccionX * avance, 5, ANCHO_MUNDO - 5);
+  jugadorY := fw_clamp(jugadorY + direccionY * avance, 16, ALTO_MUNDO - 5);
+end;
+
+procedure JuntarMonedas(monedas: LongInt);
+var
+  i: LongInt;
+  x, y: Single;
+begin
+  for i := 0 to monedas - 1 do
+  begin
+    x := Campo(mundo, 'monedas', i, 'x');
+    y := Campo(mundo, 'monedas', i, 'y');
+    if (not juntada[i]) and (fw_distance(jugadorX, jugadorY, x, y) < ALCANCE) then
+      juntada[i] := True;
+  end;
+end;
+
+{ La partida es un objeto JSON armado con caminos ("jugador.x", ...). }
+procedure GuardarPartida(monedas: LongInt);
+var
+  partida: FwData;
+  i: LongInt;
+begin
+  partida := fw_data_create();
+  fw_data_set_number(partida, 'jugador.x', jugadorX);
+  fw_data_set_number(partida, 'jugador.y', jugadorY);
+  fw_data_set_number(partida, 'tiempo', tiempo);
+  fw_data_set_list(partida, 'monedas_juntadas');
+  for i := 0 to monedas - 1 do
+    if juntada[i] then
+      fw_data_set_number(partida, 'monedas_juntadas[]', i);   { [] = agregar al final }
+
+  if fw_data_save(partida, archivoPartida) then
+    MostrarMensaje('Partida guardada', 2)
+  else
+    MostrarMensaje('No se pudo guardar', 2);
+  fw_data_free(partida);
+end;
+
+procedure CargarPartida;
+var
+  partida: FwData;
+  i, juntadas, moneda: LongInt;
+begin
+  partida := fw_data_load(archivoPartida);
+  if partida = FW_NONE then
+  begin
+    MostrarMensaje('Todavia no hay partida guardada', 2);
+    Exit;
+  end;
+  jugadorX := fw_data_get_number(partida, 'jugador.x', jugadorX);
+  jugadorY := fw_data_get_number(partida, 'jugador.y', jugadorY);
+  tiempo := fw_data_get_number(partida, 'tiempo', 0);
+
+  for i := 0 to MAX_MONEDAS - 1 do
+    juntada[i] := False;
+  juntadas := fw_data_count(partida, 'monedas_juntadas');
+  for i := 0 to juntadas - 1 do
+  begin
+    moneda := Round(fw_data_get_number(partida, Format('monedas_juntadas[%d]', [i]), -1));
+    if (moneda >= 0) and (moneda < MAX_MONEDAS) then
+      juntada[moneda] := True;
+  end;
+  fw_data_free(partida);
+  MostrarMensaje('Partida cargada', 2);
+end;
+
+{ Si el archivo tiene un error, sigue el mundo de antes. }
+procedure RecargarMundo;
+var nuevo: FwData;
+begin
+  nuevo := fw_data_load('assets/mundo.json');
+  if nuevo <> FW_NONE then
+  begin
+    fw_data_free(mundo);
+    mundo := nuevo;
+    MostrarMensaje('mundo.json recargado', 3);
+  end
+  else
+    MostrarMensaje(Copy(fw_last_error(), 1, 100), 3);   { el error, hasta 100 letras }
+end;
+
+{ Con un nombre que no conoce, la casa queda gris. }
+function ColorDe(const nombre: String): FwColor;
+begin
+  if nombre = 'rojo' then
+    Result := fw_rgb(170, 70, 60)
+  else if nombre = 'azul' then
+    Result := fw_rgb(70, 100, 170)
+  else
+    Result := fw_rgb(150, 150, 150);
+end;
+
+procedure DibujarCasas;
+var
+  i: LongInt;
+  x, y, ancho, alto: Single;
+  color: FwColor;
+begin
+  for i := 0 to fw_data_count(mundo, 'casas') - 1 do
+  begin
+    x := Campo(mundo, 'casas', i, 'x');
+    y := Campo(mundo, 'casas', i, 'y');
+    ancho := Campo(mundo, 'casas', i, 'w');
+    alto := Campo(mundo, 'casas', i, 'h');
+    color := ColorDe(fw_data_get_text(mundo, Format('casas[%d].color', [i]), ''));
+
+    fw_sort_depth(y + alto);                               { la base de la casa }
+    fw_fill_rect(x, y, ancho, alto, color);
+    fw_fill_triangle(x - 4, y, x + ancho / 2, y - 18, x + ancho + 4, y, fw_rgb(90, 50, 40));
+    fw_fill_rect(x + ancho / 2 - 5, y + alto - 14, 10, 14, fw_rgb(60, 40, 30));   { puerta }
+  end;
 end;
 
 procedure DibujarArbol(x, y: Single);
@@ -30,6 +193,55 @@ begin
   fw_fill_rect(x - 2, y - 14, 4, 14, fw_rgb(100, 70, 40));
   fw_fill_circle(x, y - 22, 12, fw_rgb(40, 120, 60));
   fw_fill_circle(x - 4, y - 25, 6, fw_rgb(60, 150, 80));
+end;
+
+procedure DibujarArboles;
+var
+  i: LongInt;
+  x, y: Single;
+begin
+  for i := 0 to fw_data_count(mundo, 'arboles') - 1 do
+  begin
+    x := Campo(mundo, 'arboles', i, 'x');
+    y := Campo(mundo, 'arboles', i, 'y');
+    fw_sort_depth(y);                                      { los pies del arbol }
+    DibujarArbol(x, y);
+  end;
+end;
+
+procedure DibujarMonedas(monedas: LongInt);
+var
+  i: LongInt;
+  x, y: Single;
+begin
+  for i := 0 to monedas - 1 do
+  begin
+    if juntada[i] then Continue;
+    x := Campo(mundo, 'monedas', i, 'x');
+    y := Campo(mundo, 'monedas', i, 'y');
+    fw_sort_depth(y);
+    fw_fill_circle(x, y - 3, 3, fw_rgb(250, 210, 60));
+  end;
+end;
+
+procedure DibujarJugador;
+begin
+  fw_sort_depth(jugadorY);                                 { los pies del personaje }
+  fw_fill_rect(jugadorX - 5, jugadorY - 14, 10, 14, fw_rgb(60, 80, 200));
+  fw_fill_circle(jugadorX, jugadorY - 17, 4, fw_rgb(240, 200, 160));
+end;
+
+procedure DibujarInterfaz(monedas: LongInt);
+var i, juntadas: LongInt;
+begin
+  juntadas := 0;
+  for i := 0 to monedas - 1 do
+    if juntada[i] then
+      Inc(juntadas);
+  fw_draw_debug_text(Format('Monedas %d/%d   %.0f s', [juntadas, monedas, tiempo]), 4, 4, FW_WHITE);
+  fw_draw_debug_text('F5 guardar  F9 cargar  R recargar mundo', 4, 170, fw_rgb(230, 240, 220));
+  if segundosMensaje > 0 then
+    fw_draw_debug_text(mensaje, 4, 16, FW_YELLOW);
 end;
 
 begin
@@ -45,119 +257,42 @@ begin
     fw_shutdown();
     Halt(1);
   end;
-  partida := fw_save_path('fw-ejemplos', '20_datos') + 'partida.json';
-  x := Num(mundo, 'inicio.x'); y := Num(mundo, 'inicio.y');
-  tiempo := 0; aviso := 0; mensaje := '';
-  for i := 0 to MAX_MONEDAS - 1 do juntada[i] := False;
+  archivoPartida := fw_save_path('fw-ejemplos', '20_datos') + 'partida.json';
+  jugadorX := fw_data_get_number(mundo, 'inicio.x', 100);
+  jugadorY := fw_data_get_number(mundo, 'inicio.y', 100);
+  FillChar(juntada, SizeOf(juntada), 0);
 
-  fw_action_bind_key('izq', FW_KEY_LEFT);  fw_action_bind_key('izq', FW_KEY_A);
-  fw_action_bind_key('der', FW_KEY_RIGHT); fw_action_bind_key('der', FW_KEY_D);
-  fw_action_bind_key('arr', FW_KEY_UP);    fw_action_bind_key('arr', FW_KEY_W);
-  fw_action_bind_key('aba', FW_KEY_DOWN);  fw_action_bind_key('aba', FW_KEY_S);
-  fw_camera_set_bounds(0, 0, 640, 360);
+  PrepararTeclas;
+  fw_camera_set_bounds(0, 0, ANCHO_MUNDO, ALTO_MUNDO);
 
   while fw_frame() do
   begin
     dt := fw_delta();
-    tiempo := tiempo + dt; aviso := aviso - dt;
-    x := fw_clamp(x + fw_action_axis('izq', 'der') * 80 * dt, 5, 635);
-    y := fw_clamp(y + fw_action_axis('arr', 'aba') * 80 * dt, 16, 355);
-    total := fw_data_count(mundo, 'monedas');
-    if total > MAX_MONEDAS then total := MAX_MONEDAS;
-    for i := 0 to total - 1 do
-    begin
-      mx := Num(mundo, Format('monedas[%d].x', [i])); my := Num(mundo, Format('monedas[%d].y', [i]));
-      if (not juntada[i]) and (fw_distance(x, y, mx, my) < 10) then juntada[i] := True;
-    end;
+    tiempo := tiempo + dt;
+    segundosMensaje := segundosMensaje - dt;
 
-    { Guardar: un objeto JSON armado con caminos }
-    if fw_was_key_pressed(FW_KEY_F5) then
-    begin
-      p := fw_data_create();
-      fw_data_set_number(p, 'jugador.x', x);
-      fw_data_set_number(p, 'jugador.y', y);
-      fw_data_set_number(p, 'tiempo', tiempo);
-      fw_data_set_list(p, 'monedas_juntadas');
-      for i := 0 to total - 1 do
-        if juntada[i] then fw_data_set_number(p, 'monedas_juntadas[]', i);
-      if fw_data_save(p, partida) then mensaje := 'Partida guardada' else mensaje := 'No se pudo guardar';
-      fw_data_free(p);
-      aviso := 2;
-    end;
-    { Cargar }
-    if fw_was_key_pressed(FW_KEY_F9) then
-    begin
-      p := fw_data_load(partida);
-      if p <> FW_NONE then
-      begin
-        x := fw_data_get_number(p, 'jugador.x', x);
-        y := fw_data_get_number(p, 'jugador.y', y);
-        tiempo := fw_data_get_number(p, 'tiempo', 0);
-        for i := 0 to MAX_MONEDAS - 1 do juntada[i] := False;
-        for i := 0 to fw_data_count(p, 'monedas_juntadas') - 1 do
-        begin
-          k := Round(fw_data_get_number(p, Format('monedas_juntadas[%d]', [i]), -1));
-          if (k >= 0) and (k < MAX_MONEDAS) then juntada[k] := True;
-        end;
-        fw_data_free(p);
-        mensaje := 'Partida cargada';
-      end
-      else
-        mensaje := 'Todavia no hay partida guardada';
-      aviso := 2;
-    end;
-    { Recargar el contenido }
-    if fw_was_key_pressed(FW_KEY_R) then
-    begin
-      nuevo := fw_data_load('assets/mundo.json');
-      if nuevo <> FW_NONE then
-      begin
-        fw_data_free(mundo); mundo := nuevo; mensaje := 'mundo.json recargado';
-      end
-      else
-        mensaje := Copy(fw_last_error(), 1, 100);
-      aviso := 3;
-    end;
+    { logica }
+    MoverJugador(dt);
+    monedas := ContarMonedas;
+    JuntarMonedas(monedas);
 
-    fw_camera_follow(x, y, 6);
-    fw_sort_begin();                            { todo lo de aca se ordena por profundidad }
-    for i := 0 to fw_data_count(mundo, 'casas') - 1 do
-    begin
-      c := Format('casas[%d]', [i]);
-      cx := Num(mundo, c + '.x'); cy := Num(mundo, c + '.y');
-      cw := Num(mundo, c + '.w'); ch := Num(mundo, c + '.h');
-      color := fw_data_get_text(mundo, c + '.color', '');
-      fw_sort_depth(cy + ch);                   { la base de la casa }
-      if color = 'rojo' then fw_fill_rect(cx, cy, cw, ch, fw_rgb(170, 70, 60))
-      else if color = 'azul' then fw_fill_rect(cx, cy, cw, ch, fw_rgb(70, 100, 170))
-      else fw_fill_rect(cx, cy, cw, ch, fw_rgb(150, 150, 150));
-      fw_fill_triangle(cx - 4, cy, cx + cw / 2, cy - 18, cx + cw + 4, cy, fw_rgb(90, 50, 40));
-      fw_fill_rect(cx + cw / 2 - 5, cy + ch - 14, 10, 14, fw_rgb(60, 40, 30));
-    end;
-    for i := 0 to fw_data_count(mundo, 'arboles') - 1 do
-    begin
-      ax := Num(mundo, Format('arboles[%d].x', [i])); ay := Num(mundo, Format('arboles[%d].y', [i]));
-      fw_sort_depth(ay);                        { los pies del arbol }
-      DibujarArbol(ax, ay);
-    end;
-    for i := 0 to total - 1 do
-      if not juntada[i] then
-      begin
-        mx := Num(mundo, Format('monedas[%d].x', [i])); my := Num(mundo, Format('monedas[%d].y', [i]));
-        fw_sort_depth(my);
-        fw_fill_circle(mx, my - 3, 3, fw_rgb(250, 210, 60));
-      end;
-    fw_sort_depth(y);                           { los pies del personaje }
-    fw_fill_rect(x - 5, y - 14, 10, 14, fw_rgb(60, 80, 200));
-    fw_fill_circle(x, y - 17, 4, fw_rgb(240, 200, 160));
+    { entrada }
+    if fw_was_key_pressed(FW_KEY_F5) then GuardarPartida(monedas);
+    if fw_was_key_pressed(FW_KEY_F9) then CargarPartida;
+    if fw_was_key_pressed(FW_KEY_R) then RecargarMundo;
+
+    { dibujo: lo de aca adentro se ordena por profundidad }
+    fw_camera_follow(jugadorX, jugadorY, 6);
+    fw_sort_begin();
+    DibujarCasas;
+    DibujarArboles;
+    DibujarMonedas(monedas);
+    DibujarJugador;
     fw_sort_end();
 
+    { interfaz, en coordenadas de pantalla }
     fw_camera_reset();
-    n := 0;
-    for i := 0 to total - 1 do if juntada[i] then Inc(n);
-    fw_draw_debug_text(Format('Monedas %d/%d   %.0f s', [n, total, tiempo]), 4, 4, FW_WHITE);
-    fw_draw_debug_text('F5 guardar  F9 cargar  R recargar mundo', 4, 170, fw_rgb(230, 240, 220));
-    if aviso > 0 then fw_draw_debug_text(mensaje, 4, 16, FW_YELLOW);
+    DibujarInterfaz(monedas);
     if fw_was_key_pressed(FW_KEY_ESCAPE) then fw_quit();
   end;
 

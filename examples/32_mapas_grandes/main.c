@@ -23,6 +23,8 @@
 #define PISABLE   ".T"          /* pradera y bosque */
 #define MAX_PASOS 20000
 #define VELOCIDAD 40            /* casillas por segundo */
+#define VELOCIDAD_CAMARA 600    /* pixeles por segundo */
+#define COLOR_CAMINO fw_rgba(255, 255, 255, 120)
 
 static FwGrid mapa;
 static int    camino_col[MAX_PASOS], camino_fila[MAX_PASOS];
@@ -39,7 +41,9 @@ static void ir_a(int destino_col, int destino_fila)
     busqueda_ms = (fw_time() - inicio) * 1000;
 
     largo = n;
-    pasos = n < MAX_PASOS ? n : MAX_PASOS;
+    pasos = n;
+    if (pasos > MAX_PASOS)
+        pasos = MAX_PASOS;
     for (int i = 0; i < pasos; i++) {
         camino_col[i] = fw_path_col(i);
         camino_fila[i] = fw_path_row(i);
@@ -51,10 +55,13 @@ static void caminar(void)
 {
     if (pasos == 0) return;
     avance += VELOCIDAD * fw_delta();
-    int i = (int)avance < pasos ? (int)avance : pasos - 1;
-    col = camino_col[i];
-    fila = camino_fila[i];
-    if (i == pasos - 1) pasos = 0;      /* llego */
+    int paso = (int)avance;
+    if (paso > pasos - 1)
+        paso = pasos - 1;
+    col = camino_col[paso];
+    fila = camino_fila[paso];
+    if (paso == pasos - 1)
+        pasos = 0;                      /* llego */
 }
 
 int main(void)
@@ -81,11 +88,13 @@ int main(void)
     while (fw_frame()) {
         /* camara */
         fw_camera_drag(FW_MOUSE_RIGHT);
-        float cam_x = fw_camera_x(), cam_y = fw_camera_y(), vel = 600 * fw_delta();
-        if (fw_is_key_down(FW_KEY_LEFT))  cam_x -= vel;
-        if (fw_is_key_down(FW_KEY_RIGHT)) cam_x += vel;
-        if (fw_is_key_down(FW_KEY_UP))    cam_y -= vel;
-        if (fw_is_key_down(FW_KEY_DOWN))  cam_y += vel;
+        float cam_x = fw_camera_x();
+        float cam_y = fw_camera_y();
+        float paso_camara = VELOCIDAD_CAMARA * fw_delta();
+        if (fw_is_key_down(FW_KEY_LEFT))  cam_x -= paso_camara;
+        if (fw_is_key_down(FW_KEY_RIGHT)) cam_x += paso_camara;
+        if (fw_is_key_down(FW_KEY_UP))    cam_y -= paso_camara;
+        if (fw_is_key_down(FW_KEY_DOWN))  cam_y += paso_camara;
         if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT)) {
             cam_x = fw_minimap_mouse_x();
             cam_y = fw_minimap_mouse_y();
@@ -103,19 +112,24 @@ int main(void)
         fw_clear(fw_rgb(0, 0, 0));
         fw_grid_draw(mapa);
         for (int i = (int)avance; i < pasos; i++)
-            fw_grid_draw_cell(mapa, camino_col[i], camino_fila[i], fw_rgba(255, 255, 255, 120), FW_TRUE);
-        fw_fill_circle(fw_grid_cell_x(mapa, col, fila), fw_grid_cell_y(mapa, col, fila), 6, fw_rgb(255, 220, 60));
+            fw_grid_draw_cell(mapa, camino_col[i], camino_fila[i], COLOR_CAMINO, FW_TRUE);
+        float x = fw_grid_cell_x(mapa, col, fila);
+        float y = fw_grid_cell_y(mapa, col, fila);
+        fw_fill_circle(x, y, 6, fw_rgb(255, 220, 60));
 
         /* interfaz, en coordenadas de pantalla */
         fw_camera_reset();
         fw_minimap_draw(mapa, 0, 960 - 168, 540 - 168, 160, 160);
         fw_profile_end();
         char texto[160];
-        snprintf(texto, sizeof texto, "Mapa de %dx%d.  Ultimo camino: %d pasos, buscado en %.2f ms", LADO, LADO, largo, busqueda_ms);
+        snprintf(texto, sizeof texto, "Mapa de %dx%d.  Ultimo camino: %d pasos, buscado en %.2f ms",
+                 LADO, LADO, largo, busqueda_ms);
         fw_draw_debug_text(texto, 8, 8, FW_WHITE);
-        snprintf(texto, sizeof texto, "Dibujar: %.2f ms por frame (el peor: %.2f ms)", fw_profile_ms("dibujo"), fw_profile_max_ms("dibujo"));
+        snprintf(texto, sizeof texto, "Dibujar: %.2f ms por frame (el peor: %.2f ms)",
+                 fw_profile_ms("dibujo"), fw_profile_max_ms("dibujo"));
         fw_draw_debug_text(texto, 8, 22, FW_WHITE);
-        fw_draw_debug_text("Click: ir   Click derecho: arrastrar   F1: tiempos del motor", 8, 36, FW_WHITE);
+        const char *ayuda = "Click: ir   Click derecho: arrastrar   F1: tiempos del motor";
+        fw_draw_debug_text(ayuda, 8, 36, FW_WHITE);
     }
 
     fw_shutdown();
