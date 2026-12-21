@@ -1,0 +1,198 @@
+"""Genera bindings/python/fw.py y bindings/pascal/fw.pas desde include/fw/*.h.
+
+Solo se enlazan las funciones que la DLL realmente exporta (las que ya estan
+implementadas), asi los bindings nunca prometen algo que no existe. Las
+constantes se generan todas.
+
+Uso:  python tools/gen_bindings.py [ruta/a/fw.dll]   (default: build/fw.dll)
+"""
+import keyword, pathlib, re, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HEADERS = ["fw_types.h", "fw_core.h", "fw_window.h", "fw_graphics.h", "fw_texture.h",
+           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h", "fw_grid.h", "fw_scene.h", "fw_particles.h", "fw_tween.h", "fw_tilemap.h", "fw_physics.h", "fw_collision.h", "fw_action.h", "fw_anim.h", "fw_debug.h", "fw_ui.h"]
+HANDLE_TYPES = ["FwColor", "FwTexture", "FwFont", "FwSound", "FwMusic", "FwVoice", "FwGrid", "FwEmitter", "FwTween", "FwTilemap", "FwBody", "FwAnimator"]
+
+# tipo C -> (ctypes, Pascal)
+TYPES = {
+    "void": (None, None),
+    "int32_t": ("ctypes.c_int32", "LongInt"),
+    "uint32_t": ("ctypes.c_uint32", "LongWord"),
+    "int64_t": ("ctypes.c_int64", "Int64"),
+    "float": ("ctypes.c_float", "Single"),
+    "double": ("ctypes.c_double", "Double"),
+    "FwBool": ("ctypes.c_int32", "FwBool"),
+    "const char *": ("ctypes.c_char_p", "PAnsiChar"),
+    "const void *": ("ctypes.c_void_p", "Pointer"),
+}
+for t in HANDLE_TYPES:
+    TYPES[t] = ("ctypes.c_uint32", t)
+
+PASCAL_RESERVED = {"and", "array", "begin", "case", "const", "div", "do", "downto", "else",
+                   "end", "file", "for", "function", "goto", "if", "in", "label", "mod", "nil",
+                   "not", "of", "or", "packed", "procedure", "program", "record", "repeat",
+                   "set", "then", "to", "type", "until", "var", "while", "with", "string",
+                   "out", "object", "unit", "uses", "result"}
+
+
+def exported(dll):
+    out = subprocess.run(["objdump", "-p", str(dll)], capture_output=True, text=True, check=True).stdout
+    return set(re.findall(r"\b(fw_[a-z0-9_]+)\s*$", out, re.M))
+
+
+def norm_type(t):
+    t = " ".join(t.split())
+    return re.sub(r"\s*\*", " *", t)
+
+
+def parse():
+    consts, funcs = [], []   # consts: (name, value, header) ; funcs: (name, ret, [(type,name)], header)
+    for h in HEADERS:
+        text = (ROOT / "include" / "fw" / h).read_text(encoding="utf-8")
+        for name, val in re.findall(r"^#define\s+(FW_[A-Z0-9_]+)\s+(-?(?:0x[0-9A-Fa-f]+|\d+))u?\b", text, re.M):
+            consts.append((name, val, h))
+        for ret, name, params in re.findall(r"FW_API\s+([\w\s\*]+?)\s*FW_CALL\s+(fw_\w+)\s*\(([^)]*)\)\s*;", text):
+            plist = []
+            params = " ".join(params.split())
+            if params != "void":
+                for p in params.split(","):
+                    m = re.match(r"(.*?)(\w+)$", p.strip())
+                    plist.append((norm_type(m.group(1)), m.group(2)))
+            funcs.append((name, norm_type(ret), plist, h))
+    return consts, funcs
+
+
+def gen_python(consts, funcs):
+    L = ['"""fw - binding Python (ctypes). GENERADO por tools/gen_bindings.py: no editar."""',
+         "import ctypes, os, sys", "",
+         "def _load():",
+         "    here = os.path.dirname(os.path.abspath(__file__))",
+         "    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'",
+         "    candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),",
+         "                  os.path.join(here, '..', '..', 'build', name)]",
+         "    # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.",
+         "    # Desarrollo: las dependencias (SDL3_image -> libpng...) estan en MSYS2;",
+         "    # desde Python 3.8 no se buscan en el PATH, hay que agregarlas.",
+         "    if sys.platform == 'win32' and not os.path.isfile(os.path.join(here, name)):",
+         r"        for d in [os.environ.get('FW_DLL_PATH', ''), r'C:\msys64\ucrt64\bin']:",
+         "            if d and os.path.isdir(d):",
+         "                os.add_dll_directory(d)",
+         "    for c in candidates:",
+         "        if c and os.path.isfile(c):",
+         "            return ctypes.CDLL(os.path.abspath(c))",
+         "    raise OSError('No se encontro %s. Compilar con cmake o definir FW_LIB.' % name)", "",
+         "_lib = _load()", "",
+         "def _s(v):  # str -> bytes UTF-8 para const char*",
+         "    return v.encode('utf-8') if isinstance(v, str) else v", "",
+         "# ---- Constantes ----"]
+    last = None
+    for name, val, h in consts:
+        if h != last:
+            L.append(f"# {h}"); last = h
+        L.append(f"{name} = {val}")
+    L.append("")
+    L.append("# ---- Funciones ----")
+    last = None
+    for name, ret, params, h in funcs:
+        if h != last:
+            L.append(f"# {h}"); last = h
+        pyname = lambda n: n + "_" if keyword.iskeyword(n) else n   # from -> from_
+        args = ", ".join(pyname(n) for _, n in params)
+        call = ", ".join(f"_s({pyname(n)})" if t == "const char *" else pyname(n) for t, n in params)
+        L.append(f"_lib.{name}.argtypes = [{', '.join(TYPES[t][0] for t, _ in params)}]")
+        L.append(f"_lib.{name}.restype = {TYPES[ret][0]}")
+        body = f"_lib.{name}({call})"
+        if ret == "const char *":
+            body = f"({body} or b'').decode('utf-8')"
+        L.append(f"def {name}({args}): return {body}")
+    L.append("")
+    return "\n".join(L)
+
+
+def pas_value(v):
+    return "$" + v[2:].upper() if v.lower().startswith("0x") else v
+
+
+def gen_pascal(consts, funcs):
+    """Las funciones con texto se exponen con UTF8String (se pasan strings de
+    Pascal directo, con acentos); por dentro llaman a la version PAnsiChar."""
+    L = ["{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.",
+         "  Los textos son UTF8String: en programas con acentos usar (*$codepage utf8*) entre llaves. }",
+         "unit fw;", "", "{$mode objfpc}{$H+}", "", "interface", "", "const",
+         "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}", "",
+         "type", "  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }"]
+    for t in HANDLE_TYPES:
+        L.append(f"  {t} = LongWord;")
+    L += ["", "const", "  { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }"]
+    last = None
+    for name, val, h in consts:
+        if h != last:
+            L.append(f"  {{ {h} }}"); last = h
+        if name in ("FW_TRUE", "FW_FALSE"):
+            L.append(f"  {name} = {'True' if name == 'FW_TRUE' else 'False'};")
+        else:
+            L.append(f"  {name} = {pas_value(val)};")
+    L.append("")
+    pn = lambda n: n + "_" if n.lower() in PASCAL_RESERVED else n
+    has_text = lambda ret, params: ret == "const char *" or any(t == "const char *" for t, _ in params)
+
+    def header(name, ret, params, utf8):
+        def ptype(t):
+            return "UTF8String" if utf8 and t == "const char *" else TYPES[t][1]
+        ps = "; ".join(("const " if utf8 and t == "const char *" else "") + f"{pn(n)}: {ptype(t)}" for t, n in params)
+        sig = f"({ps})" if ps else "()"
+        if ret == "void":
+            return f"procedure {name}{sig}"
+        return f"function {name}{sig}: {ptype(ret)}"
+
+    impl = []
+    last = None
+    for name, ret, params, h in funcs:
+        if h != last:
+            L.append(f"{{ {h} }}"); last = h
+        if not has_text(ret, params):
+            L.append(header(name, ret, params, False) + "; cdecl; external FWLIB;")
+            continue
+        L.append(header(name, ret, params, True) + ";")
+        impl.append(header("_" + name, ret, params, False) + f"; cdecl; external FWLIB name '{name}';")
+        args = ", ".join(f"PAnsiChar({pn(n)})" if t == "const char *" else pn(n) for t, n in params)
+        call = f"_{name}({args})"
+        if ret == "void":
+            body = f"{call};"
+        elif ret == "const char *":
+            body = f"Result := _fw_str({call});"
+        else:
+            body = f"Result := {call};"
+        impl += [header(name, ret, params, True) + ";", f"begin {body} end;", ""]
+
+    L += ["", "implementation", "",
+          "{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }",
+          "function _fw_str(p: PAnsiChar): UTF8String;",
+          "var n: SizeInt;",
+          "begin",
+          "  Result := '';",
+          "  if p = nil then Exit;",
+          "  n := 0;",
+          "  while p[n] <> #0 do Inc(n);",
+          "  SetLength(Result, n);",
+          "  if n > 0 then Move(p^, Result[1], n);",
+          "end;",
+          ""] + impl + ["end.", ""]
+    return "\n".join(L)
+
+
+def main():
+    dll = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "fw.dll"
+    have = exported(dll)
+    consts, funcs = parse()
+    pending = [n for n, *_ in funcs if n not in have]
+    funcs = [f for f in funcs if f[0] in have]
+    (ROOT / "bindings" / "python").mkdir(parents=True, exist_ok=True)
+    (ROOT / "bindings" / "pascal").mkdir(parents=True, exist_ok=True)
+    (ROOT / "bindings" / "python" / "fw.py").write_text(gen_python(consts, funcs), encoding="utf-8", newline="\n")
+    (ROOT / "bindings" / "pascal" / "fw.pas").write_text(gen_pascal(consts, funcs), encoding="utf-8", newline="\n")
+    print(f"{len(consts)} constantes, {len(funcs)} funciones enlazadas, {len(pending)} aun sin implementar")
+
+
+if __name__ == "__main__":
+    main()

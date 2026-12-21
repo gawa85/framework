@@ -1,0 +1,1227 @@
+"""fw - binding Python (ctypes). GENERADO por tools/gen_bindings.py: no editar."""
+import ctypes, os, sys
+
+def _load():
+    here = os.path.dirname(os.path.abspath(__file__))
+    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'
+    candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),
+                  os.path.join(here, '..', '..', 'build', name)]
+    # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.
+    # Desarrollo: las dependencias (SDL3_image -> libpng...) estan en MSYS2;
+    # desde Python 3.8 no se buscan en el PATH, hay que agregarlas.
+    if sys.platform == 'win32' and not os.path.isfile(os.path.join(here, name)):
+        for d in [os.environ.get('FW_DLL_PATH', ''), r'C:\msys64\ucrt64\bin']:
+            if d and os.path.isdir(d):
+                os.add_dll_directory(d)
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return ctypes.CDLL(os.path.abspath(c))
+    raise OSError('No se encontro %s. Compilar con cmake o definir FW_LIB.' % name)
+
+_lib = _load()
+
+def _s(v):  # str -> bytes UTF-8 para const char*
+    return v.encode('utf-8') if isinstance(v, str) else v
+
+# ---- Constantes ----
+# fw_types.h
+FW_FALSE = 0
+FW_TRUE = 1
+FW_NONE = 0
+# fw_core.h
+FW_VERSION_MAJOR = 0
+FW_VERSION_MINOR = 1
+FW_VERSION_PATCH = 0
+FW_INIT_DEFAULT = 0x0000
+FW_INIT_RESIZABLE = 0x0001
+FW_INIT_FULLSCREEN = 0x0002
+FW_INIT_BORDERLESS = 0x0004
+FW_INIT_NO_VSYNC = 0x0008
+FW_INIT_NO_AUDIO = 0x0010
+FW_INIT_HIGH_DPI = 0x0020
+FW_INIT_HEADLESS = 0x0040
+FW_LOG_DEBUG = 0
+FW_LOG_INFO = 1
+FW_LOG_WARN = 2
+FW_LOG_ERROR = 3
+# fw_window.h
+FW_SCALE_STRETCH = 0
+FW_SCALE_LETTERBOX = 1
+FW_SCALE_INTEGER = 2
+FW_SCALE_OVERSCAN = 3
+# fw_graphics.h
+FW_BLACK = 0x000000FF
+FW_WHITE = 0xFFFFFFFF
+FW_GRAY = 0x808080FF
+FW_RED = 0xE63946FF
+FW_GREEN = 0x2A9D8FFF
+FW_BLUE = 0x457B9DFF
+FW_YELLOW = 0xF4D35EFF
+FW_ORANGE = 0xF4A261FF
+FW_PURPLE = 0x7B2CBFFF
+FW_TRANSPARENT = 0x00000000
+FW_BLEND_NONE = 0
+FW_BLEND_ALPHA = 1
+FW_BLEND_ADD = 2
+FW_BLEND_MUL = 3
+# fw_texture.h
+FW_FLIP_NONE = 0
+FW_FLIP_H = 1
+FW_FLIP_V = 2
+FW_FILTER_NEAREST = 0
+FW_FILTER_LINEAR = 1
+# fw_input.h
+FW_KEY_UNKNOWN = 0
+FW_KEY_A = 4
+FW_KEY_B = 5
+FW_KEY_C = 6
+FW_KEY_D = 7
+FW_KEY_E = 8
+FW_KEY_F = 9
+FW_KEY_G = 10
+FW_KEY_H = 11
+FW_KEY_I = 12
+FW_KEY_J = 13
+FW_KEY_K = 14
+FW_KEY_L = 15
+FW_KEY_M = 16
+FW_KEY_N = 17
+FW_KEY_O = 18
+FW_KEY_P = 19
+FW_KEY_Q = 20
+FW_KEY_R = 21
+FW_KEY_S = 22
+FW_KEY_T = 23
+FW_KEY_U = 24
+FW_KEY_V = 25
+FW_KEY_W = 26
+FW_KEY_X = 27
+FW_KEY_Y = 28
+FW_KEY_Z = 29
+FW_KEY_1 = 30
+FW_KEY_2 = 31
+FW_KEY_3 = 32
+FW_KEY_4 = 33
+FW_KEY_5 = 34
+FW_KEY_6 = 35
+FW_KEY_7 = 36
+FW_KEY_8 = 37
+FW_KEY_9 = 38
+FW_KEY_0 = 39
+FW_KEY_ENTER = 40
+FW_KEY_ESCAPE = 41
+FW_KEY_BACKSPACE = 42
+FW_KEY_TAB = 43
+FW_KEY_SPACE = 44
+FW_KEY_MINUS = 45
+FW_KEY_EQUALS = 46
+FW_KEY_LEFTBRACKET = 47
+FW_KEY_RIGHTBRACKET = 48
+FW_KEY_BACKSLASH = 49
+FW_KEY_SEMICOLON = 51
+FW_KEY_APOSTROPHE = 52
+FW_KEY_GRAVE = 53
+FW_KEY_COMMA = 54
+FW_KEY_PERIOD = 55
+FW_KEY_SLASH = 56
+FW_KEY_CAPSLOCK = 57
+FW_KEY_F1 = 58
+FW_KEY_F2 = 59
+FW_KEY_F3 = 60
+FW_KEY_F4 = 61
+FW_KEY_F5 = 62
+FW_KEY_F6 = 63
+FW_KEY_F7 = 64
+FW_KEY_F8 = 65
+FW_KEY_F9 = 66
+FW_KEY_F10 = 67
+FW_KEY_F11 = 68
+FW_KEY_F12 = 69
+FW_KEY_INSERT = 73
+FW_KEY_HOME = 74
+FW_KEY_PAGEUP = 75
+FW_KEY_DELETE = 76
+FW_KEY_END = 77
+FW_KEY_PAGEDOWN = 78
+FW_KEY_RIGHT = 79
+FW_KEY_LEFT = 80
+FW_KEY_DOWN = 81
+FW_KEY_UP = 82
+FW_KEY_KP_DIVIDE = 84
+FW_KEY_KP_MULTIPLY = 85
+FW_KEY_KP_MINUS = 86
+FW_KEY_KP_PLUS = 87
+FW_KEY_KP_ENTER = 88
+FW_KEY_KP_1 = 89
+FW_KEY_KP_2 = 90
+FW_KEY_KP_3 = 91
+FW_KEY_KP_4 = 92
+FW_KEY_KP_5 = 93
+FW_KEY_KP_6 = 94
+FW_KEY_KP_7 = 95
+FW_KEY_KP_8 = 96
+FW_KEY_KP_9 = 97
+FW_KEY_KP_0 = 98
+FW_KEY_LCTRL = 224
+FW_KEY_LSHIFT = 225
+FW_KEY_LALT = 226
+FW_KEY_RCTRL = 228
+FW_KEY_RSHIFT = 229
+FW_KEY_RALT = 230
+FW_KEY_COUNT = 512
+FW_MOUSE_LEFT = 1
+FW_MOUSE_MIDDLE = 2
+FW_MOUSE_RIGHT = 3
+FW_PAD_A = 0
+FW_PAD_B = 1
+FW_PAD_X = 2
+FW_PAD_Y = 3
+FW_PAD_BACK = 4
+FW_PAD_GUIDE = 5
+FW_PAD_START = 6
+FW_PAD_LSTICK = 7
+FW_PAD_RSTICK = 8
+FW_PAD_LSHOULDER = 9
+FW_PAD_RSHOULDER = 10
+FW_PAD_DPAD_UP = 11
+FW_PAD_DPAD_DOWN = 12
+FW_PAD_DPAD_LEFT = 13
+FW_PAD_DPAD_RIGHT = 14
+FW_AXIS_LEFT_X = 0
+FW_AXIS_LEFT_Y = 1
+FW_AXIS_RIGHT_X = 2
+FW_AXIS_RIGHT_Y = 3
+FW_AXIS_TRIGGER_L = 4
+FW_AXIS_TRIGGER_R = 5
+# fw_audio.h
+FW_AUDIO_SFX = 0
+FW_AUDIO_MUSIC = 1
+FW_AUDIO_UI = 2
+FW_AUDIO_VOICE = 3
+FW_AUDIO_GROUPS = 8
+# fw_text.h
+FW_ALIGN_LEFT = 0
+FW_ALIGN_CENTER = 1
+FW_ALIGN_RIGHT = 2
+# fw_particles.h
+FW_PARTICLES_BASIC = 0
+FW_PARTICLES_EXPLOSION = 1
+FW_PARTICLES_SMOKE = 2
+FW_PARTICLES_FIRE = 3
+FW_PARTICLES_SPARKLE = 4
+FW_PARTICLES_SNOW = 5
+# fw_tween.h
+FW_EASE_LINEAR = 0
+FW_EASE_IN_QUAD = 1
+FW_EASE_OUT_QUAD = 2
+FW_EASE_IN_OUT_QUAD = 3
+FW_EASE_IN_CUBIC = 4
+FW_EASE_OUT_CUBIC = 5
+FW_EASE_IN_OUT_CUBIC = 6
+FW_EASE_IN_OUT_SINE = 7
+FW_EASE_OUT_BACK = 8
+FW_EASE_OUT_ELASTIC = 9
+FW_EASE_OUT_BOUNCE = 10
+FW_EASE_COUNT = 11
+FW_TWEEN_ONCE = 0
+FW_TWEEN_LOOP = 1
+FW_TWEEN_PINGPONG = 2
+# fw_collision.h
+FW_SOLID_NONE = 0
+FW_SOLID_FULL = 1
+FW_SOLID_TOP = 2
+# fw_ui.h
+FW_UI_COLOR_PANEL = 0
+FW_UI_COLOR_TEXT = 1
+FW_UI_COLOR_WIDGET = 2
+FW_UI_COLOR_HOVER = 3
+FW_UI_COLOR_ACCENT = 4
+FW_UI_COLOR_FOCUS = 5
+FW_UI_COLOR_COUNT = 6
+
+# ---- Funciones ----
+# fw_core.h
+_lib.fw_init.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_init.restype = ctypes.c_int32
+def fw_init(title, width, height, flags): return _lib.fw_init(_s(title), width, height, flags)
+_lib.fw_shutdown.argtypes = []
+_lib.fw_shutdown.restype = None
+def fw_shutdown(): return _lib.fw_shutdown()
+_lib.fw_is_initialized.argtypes = []
+_lib.fw_is_initialized.restype = ctypes.c_int32
+def fw_is_initialized(): return _lib.fw_is_initialized()
+_lib.fw_frame.argtypes = []
+_lib.fw_frame.restype = ctypes.c_int32
+def fw_frame(): return _lib.fw_frame()
+_lib.fw_quit.argtypes = []
+_lib.fw_quit.restype = None
+def fw_quit(): return _lib.fw_quit()
+_lib.fw_last_error.argtypes = []
+_lib.fw_last_error.restype = ctypes.c_char_p
+def fw_last_error(): return (_lib.fw_last_error() or b'').decode('utf-8')
+_lib.fw_clear_error.argtypes = []
+_lib.fw_clear_error.restype = None
+def fw_clear_error(): return _lib.fw_clear_error()
+_lib.fw_log.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_log.restype = None
+def fw_log(level, message): return _lib.fw_log(level, _s(message))
+_lib.fw_set_log_level.argtypes = [ctypes.c_int32]
+_lib.fw_set_log_level.restype = None
+def fw_set_log_level(min_level): return _lib.fw_set_log_level(min_level)
+_lib.fw_version.argtypes = []
+_lib.fw_version.restype = ctypes.c_char_p
+def fw_version(): return (_lib.fw_version() or b'').decode('utf-8')
+_lib.fw_backend_name.argtypes = []
+_lib.fw_backend_name.restype = ctypes.c_char_p
+def fw_backend_name(): return (_lib.fw_backend_name() or b'').decode('utf-8')
+# fw_window.h
+_lib.fw_window_set_title.argtypes = [ctypes.c_char_p]
+_lib.fw_window_set_title.restype = None
+def fw_window_set_title(title): return _lib.fw_window_set_title(_s(title))
+_lib.fw_window_set_size.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_window_set_size.restype = None
+def fw_window_set_size(width, height): return _lib.fw_window_set_size(width, height)
+_lib.fw_window_width.argtypes = []
+_lib.fw_window_width.restype = ctypes.c_int32
+def fw_window_width(): return _lib.fw_window_width()
+_lib.fw_window_height.argtypes = []
+_lib.fw_window_height.restype = ctypes.c_int32
+def fw_window_height(): return _lib.fw_window_height()
+_lib.fw_window_set_fullscreen.argtypes = [ctypes.c_int32]
+_lib.fw_window_set_fullscreen.restype = None
+def fw_window_set_fullscreen(on): return _lib.fw_window_set_fullscreen(on)
+_lib.fw_window_is_fullscreen.argtypes = []
+_lib.fw_window_is_fullscreen.restype = ctypes.c_int32
+def fw_window_is_fullscreen(): return _lib.fw_window_is_fullscreen()
+_lib.fw_window_has_focus.argtypes = []
+_lib.fw_window_has_focus.restype = ctypes.c_int32
+def fw_window_has_focus(): return _lib.fw_window_has_focus()
+_lib.fw_window_was_resized.argtypes = []
+_lib.fw_window_was_resized.restype = ctypes.c_int32
+def fw_window_was_resized(): return _lib.fw_window_was_resized()
+_lib.fw_window_set_icon.argtypes = [ctypes.c_char_p]
+_lib.fw_window_set_icon.restype = None
+def fw_window_set_icon(image_path): return _lib.fw_window_set_icon(_s(image_path))
+_lib.fw_set_logical_size.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_set_logical_size.restype = None
+def fw_set_logical_size(width, height, scale_mode): return _lib.fw_set_logical_size(width, height, scale_mode)
+_lib.fw_screen_width.argtypes = []
+_lib.fw_screen_width.restype = ctypes.c_int32
+def fw_screen_width(): return _lib.fw_screen_width()
+_lib.fw_screen_height.argtypes = []
+_lib.fw_screen_height.restype = ctypes.c_int32
+def fw_screen_height(): return _lib.fw_screen_height()
+_lib.fw_cursor_show.argtypes = [ctypes.c_int32]
+_lib.fw_cursor_show.restype = None
+def fw_cursor_show(visible): return _lib.fw_cursor_show(visible)
+# fw_graphics.h
+_lib.fw_rgba.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rgba.restype = ctypes.c_uint32
+def fw_rgba(r, g, b, a): return _lib.fw_rgba(r, g, b, a)
+_lib.fw_rgb.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rgb.restype = ctypes.c_uint32
+def fw_rgb(r, g, b): return _lib.fw_rgb(r, g, b)
+_lib.fw_hsv.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_hsv.restype = ctypes.c_uint32
+def fw_hsv(h, s, v, a): return _lib.fw_hsv(h, s, v, a)
+_lib.fw_color_lerp.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float]
+_lib.fw_color_lerp.restype = ctypes.c_uint32
+def fw_color_lerp(from_, to, t): return _lib.fw_color_lerp(from_, to, t)
+_lib.fw_set_clear_color.argtypes = [ctypes.c_uint32]
+_lib.fw_set_clear_color.restype = None
+def fw_set_clear_color(color): return _lib.fw_set_clear_color(color)
+_lib.fw_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_clear.restype = None
+def fw_clear(color): return _lib.fw_clear(color)
+_lib.fw_set_blend_mode.argtypes = [ctypes.c_int32]
+_lib.fw_set_blend_mode.restype = None
+def fw_set_blend_mode(mode): return _lib.fw_set_blend_mode(mode)
+_lib.fw_save_screenshot.argtypes = [ctypes.c_char_p]
+_lib.fw_save_screenshot.restype = ctypes.c_int32
+def fw_save_screenshot(bmp_path): return _lib.fw_save_screenshot(_s(bmp_path))
+_lib.fw_draw_pixel.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_pixel.restype = None
+def fw_draw_pixel(x, y, color): return _lib.fw_draw_pixel(x, y, color)
+_lib.fw_draw_line.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_line.restype = None
+def fw_draw_line(x1, y1, x2, y2, color): return _lib.fw_draw_line(x1, y1, x2, y2, color)
+_lib.fw_draw_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_rect.restype = None
+def fw_draw_rect(x, y, w, h, color): return _lib.fw_draw_rect(x, y, w, h, color)
+_lib.fw_fill_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_rect.restype = None
+def fw_fill_rect(x, y, w, h, color): return _lib.fw_fill_rect(x, y, w, h, color)
+_lib.fw_draw_circle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_circle.restype = None
+def fw_draw_circle(cx, cy, radius, color): return _lib.fw_draw_circle(cx, cy, radius, color)
+_lib.fw_fill_circle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_circle.restype = None
+def fw_fill_circle(cx, cy, radius, color): return _lib.fw_fill_circle(cx, cy, radius, color)
+_lib.fw_fill_triangle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_fill_triangle.restype = None
+def fw_fill_triangle(x1, y1, x2, y2, x3, y3, color): return _lib.fw_fill_triangle(x1, y1, x2, y2, x3, y3, color)
+_lib.fw_camera_set.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_set.restype = None
+def fw_camera_set(x, y, zoom, rotation_deg): return _lib.fw_camera_set(x, y, zoom, rotation_deg)
+_lib.fw_camera_reset.argtypes = []
+_lib.fw_camera_reset.restype = None
+def fw_camera_reset(): return _lib.fw_camera_reset()
+_lib.fw_screen_to_world_x.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_screen_to_world_x.restype = ctypes.c_float
+def fw_screen_to_world_x(sx, sy): return _lib.fw_screen_to_world_x(sx, sy)
+_lib.fw_screen_to_world_y.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_screen_to_world_y.restype = ctypes.c_float
+def fw_screen_to_world_y(sx, sy): return _lib.fw_screen_to_world_y(sx, sy)
+_lib.fw_clip_set.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_clip_set.restype = None
+def fw_clip_set(x, y, w, h): return _lib.fw_clip_set(x, y, w, h)
+_lib.fw_clip_reset.argtypes = []
+_lib.fw_clip_reset.restype = None
+def fw_clip_reset(): return _lib.fw_clip_reset()
+# fw_texture.h
+_lib.fw_texture_load.argtypes = [ctypes.c_char_p]
+_lib.fw_texture_load.restype = ctypes.c_uint32
+def fw_texture_load(path): return _lib.fw_texture_load(_s(path))
+_lib.fw_texture_load_memory.argtypes = [ctypes.c_void_p, ctypes.c_int32]
+_lib.fw_texture_load_memory.restype = ctypes.c_uint32
+def fw_texture_load_memory(data, size): return _lib.fw_texture_load_memory(data, size)
+_lib.fw_texture_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_texture_create.restype = ctypes.c_uint32
+def fw_texture_create(width, height): return _lib.fw_texture_create(width, height)
+_lib.fw_texture_free.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_free.restype = None
+def fw_texture_free(tex): return _lib.fw_texture_free(tex)
+_lib.fw_texture_is_valid.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_is_valid.restype = ctypes.c_int32
+def fw_texture_is_valid(tex): return _lib.fw_texture_is_valid(tex)
+_lib.fw_texture_width.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_width.restype = ctypes.c_int32
+def fw_texture_width(tex): return _lib.fw_texture_width(tex)
+_lib.fw_texture_height.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_height.restype = ctypes.c_int32
+def fw_texture_height(tex): return _lib.fw_texture_height(tex)
+_lib.fw_texture_set_filter.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_texture_set_filter.restype = None
+def fw_texture_set_filter(tex, filter): return _lib.fw_texture_set_filter(tex, filter)
+_lib.fw_draw_texture.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_draw_texture.restype = None
+def fw_draw_texture(tex, x, y): return _lib.fw_draw_texture(tex, x, y)
+_lib.fw_draw_texture_ex.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_draw_texture_ex.restype = None
+def fw_draw_texture_ex(tex, src_x, src_y, src_w, src_h, dst_x, dst_y, dst_w, dst_h, origin_x, origin_y, rotation_deg, flip, tint): return _lib.fw_draw_texture_ex(tex, src_x, src_y, src_w, src_h, dst_x, dst_y, dst_w, dst_h, origin_x, origin_y, rotation_deg, flip, tint)
+_lib.fw_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_draw_frame.restype = None
+def fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip): return _lib.fw_draw_frame(sheet, frame_w, frame_h, frame, x, y, flip)
+_lib.fw_target_set.argtypes = [ctypes.c_uint32]
+_lib.fw_target_set.restype = None
+def fw_target_set(tex): return _lib.fw_target_set(tex)
+# fw_input.h
+_lib.fw_is_key_down.argtypes = [ctypes.c_int32]
+_lib.fw_is_key_down.restype = ctypes.c_int32
+def fw_is_key_down(key): return _lib.fw_is_key_down(key)
+_lib.fw_was_key_pressed.argtypes = [ctypes.c_int32]
+_lib.fw_was_key_pressed.restype = ctypes.c_int32
+def fw_was_key_pressed(key): return _lib.fw_was_key_pressed(key)
+_lib.fw_was_key_released.argtypes = [ctypes.c_int32]
+_lib.fw_was_key_released.restype = ctypes.c_int32
+def fw_was_key_released(key): return _lib.fw_was_key_released(key)
+_lib.fw_last_key_pressed.argtypes = []
+_lib.fw_last_key_pressed.restype = ctypes.c_int32
+def fw_last_key_pressed(): return _lib.fw_last_key_pressed()
+_lib.fw_axis_x.argtypes = []
+_lib.fw_axis_x.restype = ctypes.c_float
+def fw_axis_x(): return _lib.fw_axis_x()
+_lib.fw_axis_y.argtypes = []
+_lib.fw_axis_y.restype = ctypes.c_float
+def fw_axis_y(): return _lib.fw_axis_y()
+_lib.fw_text_input_start.argtypes = []
+_lib.fw_text_input_start.restype = None
+def fw_text_input_start(): return _lib.fw_text_input_start()
+_lib.fw_text_input_stop.argtypes = []
+_lib.fw_text_input_stop.restype = None
+def fw_text_input_stop(): return _lib.fw_text_input_stop()
+_lib.fw_text_input_get.argtypes = []
+_lib.fw_text_input_get.restype = ctypes.c_char_p
+def fw_text_input_get(): return (_lib.fw_text_input_get() or b'').decode('utf-8')
+_lib.fw_mouse_x.argtypes = []
+_lib.fw_mouse_x.restype = ctypes.c_float
+def fw_mouse_x(): return _lib.fw_mouse_x()
+_lib.fw_mouse_y.argtypes = []
+_lib.fw_mouse_y.restype = ctypes.c_float
+def fw_mouse_y(): return _lib.fw_mouse_y()
+_lib.fw_mouse_dx.argtypes = []
+_lib.fw_mouse_dx.restype = ctypes.c_float
+def fw_mouse_dx(): return _lib.fw_mouse_dx()
+_lib.fw_mouse_dy.argtypes = []
+_lib.fw_mouse_dy.restype = ctypes.c_float
+def fw_mouse_dy(): return _lib.fw_mouse_dy()
+_lib.fw_mouse_wheel.argtypes = []
+_lib.fw_mouse_wheel.restype = ctypes.c_float
+def fw_mouse_wheel(): return _lib.fw_mouse_wheel()
+_lib.fw_is_mouse_down.argtypes = [ctypes.c_int32]
+_lib.fw_is_mouse_down.restype = ctypes.c_int32
+def fw_is_mouse_down(button): return _lib.fw_is_mouse_down(button)
+_lib.fw_was_mouse_pressed.argtypes = [ctypes.c_int32]
+_lib.fw_was_mouse_pressed.restype = ctypes.c_int32
+def fw_was_mouse_pressed(button): return _lib.fw_was_mouse_pressed(button)
+_lib.fw_was_mouse_released.argtypes = [ctypes.c_int32]
+_lib.fw_was_mouse_released.restype = ctypes.c_int32
+def fw_was_mouse_released(button): return _lib.fw_was_mouse_released(button)
+_lib.fw_pad_is_connected.argtypes = [ctypes.c_int32]
+_lib.fw_pad_is_connected.restype = ctypes.c_int32
+def fw_pad_is_connected(pad): return _lib.fw_pad_is_connected(pad)
+_lib.fw_is_pad_down.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_is_pad_down.restype = ctypes.c_int32
+def fw_is_pad_down(pad, button): return _lib.fw_is_pad_down(pad, button)
+_lib.fw_was_pad_pressed.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_was_pad_pressed.restype = ctypes.c_int32
+def fw_was_pad_pressed(pad, button): return _lib.fw_was_pad_pressed(pad, button)
+_lib.fw_was_pad_released.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_was_pad_released.restype = ctypes.c_int32
+def fw_was_pad_released(pad, button): return _lib.fw_was_pad_released(pad, button)
+_lib.fw_pad_axis.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_pad_axis.restype = ctypes.c_float
+def fw_pad_axis(pad, axis): return _lib.fw_pad_axis(pad, axis)
+_lib.fw_pad_rumble.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_pad_rumble.restype = None
+def fw_pad_rumble(pad, strength, duration_ms): return _lib.fw_pad_rumble(pad, strength, duration_ms)
+# fw_audio.h
+_lib.fw_audio_set_master_volume.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_master_volume.restype = None
+def fw_audio_set_master_volume(volume): return _lib.fw_audio_set_master_volume(volume)
+_lib.fw_audio_master_volume.argtypes = []
+_lib.fw_audio_master_volume.restype = ctypes.c_float
+def fw_audio_master_volume(): return _lib.fw_audio_master_volume()
+_lib.fw_audio_set_group_volume.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_audio_set_group_volume.restype = None
+def fw_audio_set_group_volume(group, volume): return _lib.fw_audio_set_group_volume(group, volume)
+_lib.fw_audio_group_volume.argtypes = [ctypes.c_int32]
+_lib.fw_audio_group_volume.restype = ctypes.c_float
+def fw_audio_group_volume(group): return _lib.fw_audio_group_volume(group)
+_lib.fw_audio_set_listener.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_audio_set_listener.restype = None
+def fw_audio_set_listener(x, y): return _lib.fw_audio_set_listener(x, y)
+_lib.fw_audio_listener_auto.argtypes = []
+_lib.fw_audio_listener_auto.restype = None
+def fw_audio_listener_auto(): return _lib.fw_audio_listener_auto()
+_lib.fw_audio_set_hearing_range.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_hearing_range.restype = None
+def fw_audio_set_hearing_range(pixels): return _lib.fw_audio_set_hearing_range(pixels)
+_lib.fw_sound_load.argtypes = [ctypes.c_char_p]
+_lib.fw_sound_load.restype = ctypes.c_uint32
+def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
+_lib.fw_sound_free.argtypes = [ctypes.c_uint32]
+_lib.fw_sound_free.restype = None
+def fw_sound_free(sound): return _lib.fw_sound_free(sound)
+_lib.fw_sound_set_group.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_sound_set_group.restype = None
+def fw_sound_set_group(sound, group): return _lib.fw_sound_set_group(sound, group)
+_lib.fw_sound_set_variation.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_sound_set_variation.restype = None
+def fw_sound_set_variation(sound, pitch_range, volume_range): return _lib.fw_sound_set_variation(sound, pitch_range, volume_range)
+_lib.fw_sound_set_max_voices.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_sound_set_max_voices.restype = None
+def fw_sound_set_max_voices(sound, count): return _lib.fw_sound_set_max_voices(sound, count)
+_lib.fw_sound_play.argtypes = [ctypes.c_uint32]
+_lib.fw_sound_play.restype = ctypes.c_uint32
+def fw_sound_play(sound): return _lib.fw_sound_play(sound)
+_lib.fw_sound_play_ex.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_sound_play_ex.restype = ctypes.c_uint32
+def fw_sound_play_ex(sound, volume, pan, pitch, loop): return _lib.fw_sound_play_ex(sound, volume, pan, pitch, loop)
+_lib.fw_sound_play_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_sound_play_at.restype = ctypes.c_uint32
+def fw_sound_play_at(sound, x, y): return _lib.fw_sound_play_at(sound, x, y)
+_lib.fw_voice_stop.argtypes = [ctypes.c_uint32]
+_lib.fw_voice_stop.restype = None
+def fw_voice_stop(voice): return _lib.fw_voice_stop(voice)
+_lib.fw_voice_set_volume.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_voice_set_volume.restype = None
+def fw_voice_set_volume(voice, volume): return _lib.fw_voice_set_volume(voice, volume)
+_lib.fw_voice_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_voice_set_position.restype = None
+def fw_voice_set_position(voice, x, y): return _lib.fw_voice_set_position(voice, x, y)
+_lib.fw_voice_is_playing.argtypes = [ctypes.c_uint32]
+_lib.fw_voice_is_playing.restype = ctypes.c_int32
+def fw_voice_is_playing(voice): return _lib.fw_voice_is_playing(voice)
+_lib.fw_sound_stop_all.argtypes = []
+_lib.fw_sound_stop_all.restype = None
+def fw_sound_stop_all(): return _lib.fw_sound_stop_all()
+_lib.fw_music_load.argtypes = [ctypes.c_char_p]
+_lib.fw_music_load.restype = ctypes.c_uint32
+def fw_music_load(path): return _lib.fw_music_load(_s(path))
+_lib.fw_music_free.argtypes = [ctypes.c_uint32]
+_lib.fw_music_free.restype = None
+def fw_music_free(music): return _lib.fw_music_free(music)
+_lib.fw_music_play.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_music_play.restype = None
+def fw_music_play(music, loop, fade_in_seconds): return _lib.fw_music_play(music, loop, fade_in_seconds)
+_lib.fw_music_crossfade.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_music_crossfade.restype = None
+def fw_music_crossfade(music, loop, seconds): return _lib.fw_music_crossfade(music, loop, seconds)
+_lib.fw_music_stop.argtypes = [ctypes.c_float]
+_lib.fw_music_stop.restype = None
+def fw_music_stop(fade_out_seconds): return _lib.fw_music_stop(fade_out_seconds)
+_lib.fw_music_pause.argtypes = []
+_lib.fw_music_pause.restype = None
+def fw_music_pause(): return _lib.fw_music_pause()
+_lib.fw_music_resume.argtypes = []
+_lib.fw_music_resume.restype = None
+def fw_music_resume(): return _lib.fw_music_resume()
+_lib.fw_music_set_volume.argtypes = [ctypes.c_float]
+_lib.fw_music_set_volume.restype = None
+def fw_music_set_volume(volume): return _lib.fw_music_set_volume(volume)
+_lib.fw_music_is_playing.argtypes = []
+_lib.fw_music_is_playing.restype = ctypes.c_int32
+def fw_music_is_playing(): return _lib.fw_music_is_playing()
+_lib.fw_music_current.argtypes = []
+_lib.fw_music_current.restype = ctypes.c_uint32
+def fw_music_current(): return _lib.fw_music_current()
+# fw_text.h
+_lib.fw_draw_debug_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_debug_text.restype = None
+def fw_draw_debug_text(text, x, y, color): return _lib.fw_draw_debug_text(_s(text), x, y, color)
+_lib.fw_font_load.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_font_load.restype = ctypes.c_uint32
+def fw_font_load(path, size_px): return _lib.fw_font_load(_s(path), size_px)
+_lib.fw_font_free.argtypes = [ctypes.c_uint32]
+_lib.fw_font_free.restype = None
+def fw_font_free(font): return _lib.fw_font_free(font)
+_lib.fw_draw_text.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_draw_text.restype = None
+def fw_draw_text(font, text, x, y, color): return _lib.fw_draw_text(font, _s(text), x, y, color)
+_lib.fw_text_width.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_text_width.restype = ctypes.c_int32
+def fw_text_width(font, text): return _lib.fw_text_width(font, _s(text))
+_lib.fw_text_height.argtypes = [ctypes.c_uint32]
+_lib.fw_text_height.restype = ctypes.c_int32
+def fw_text_height(font): return _lib.fw_text_height(font)
+_lib.fw_draw_text_aligned.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_draw_text_aligned.restype = None
+def fw_draw_text_aligned(font, text, x, y, align, color): return _lib.fw_draw_text_aligned(font, _s(text), x, y, align, color)
+# fw_time.h
+_lib.fw_delta.argtypes = []
+_lib.fw_delta.restype = ctypes.c_float
+def fw_delta(): return _lib.fw_delta()
+_lib.fw_delta_unscaled.argtypes = []
+_lib.fw_delta_unscaled.restype = ctypes.c_float
+def fw_delta_unscaled(): return _lib.fw_delta_unscaled()
+_lib.fw_time.argtypes = []
+_lib.fw_time.restype = ctypes.c_double
+def fw_time(): return _lib.fw_time()
+_lib.fw_fps.argtypes = []
+_lib.fw_fps.restype = ctypes.c_int32
+def fw_fps(): return _lib.fw_fps()
+_lib.fw_frame_count.argtypes = []
+_lib.fw_frame_count.restype = ctypes.c_int64
+def fw_frame_count(): return _lib.fw_frame_count()
+_lib.fw_set_target_fps.argtypes = [ctypes.c_int32]
+_lib.fw_set_target_fps.restype = None
+def fw_set_target_fps(fps): return _lib.fw_set_target_fps(fps)
+_lib.fw_set_time_scale.argtypes = [ctypes.c_float]
+_lib.fw_set_time_scale.restype = None
+def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
+_lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
+_lib.fw_sleep_ms.restype = None
+def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)
+# fw_util.h
+_lib.fw_random_seed.argtypes = [ctypes.c_uint32]
+_lib.fw_random_seed.restype = None
+def fw_random_seed(seed): return _lib.fw_random_seed(seed)
+_lib.fw_random_int.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_random_int.restype = ctypes.c_int32
+def fw_random_int(min, max): return _lib.fw_random_int(min, max)
+_lib.fw_random_float.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_random_float.restype = ctypes.c_float
+def fw_random_float(min, max): return _lib.fw_random_float(min, max)
+_lib.fw_rects_overlap.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rects_overlap.restype = ctypes.c_int32
+def fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2): return _lib.fw_rects_overlap(x1, y1, w1, h1, x2, y2, w2, h2)
+_lib.fw_circles_overlap.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_circles_overlap.restype = ctypes.c_int32
+def fw_circles_overlap(x1, y1, r1, x2, y2, r2): return _lib.fw_circles_overlap(x1, y1, r1, x2, y2, r2)
+_lib.fw_point_in_rect.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_point_in_rect.restype = ctypes.c_int32
+def fw_point_in_rect(px, py, x, y, w, h): return _lib.fw_point_in_rect(px, py, x, y, w, h)
+_lib.fw_base_path.argtypes = []
+_lib.fw_base_path.restype = ctypes.c_char_p
+def fw_base_path(): return (_lib.fw_base_path() or b'').decode('utf-8')
+_lib.fw_save_path.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_save_path.restype = ctypes.c_char_p
+def fw_save_path(org, app): return (_lib.fw_save_path(_s(org), _s(app)) or b'').decode('utf-8')
+_lib.fw_file_exists.argtypes = [ctypes.c_char_p]
+_lib.fw_file_exists.restype = ctypes.c_int32
+def fw_file_exists(path): return _lib.fw_file_exists(_s(path))
+_lib.fw_file_read_text.argtypes = [ctypes.c_char_p]
+_lib.fw_file_read_text.restype = ctypes.c_char_p
+def fw_file_read_text(path): return (_lib.fw_file_read_text(_s(path)) or b'').decode('utf-8')
+_lib.fw_file_write_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_file_write_text.restype = ctypes.c_int32
+def fw_file_write_text(path, text): return _lib.fw_file_write_text(_s(path), _s(text))
+# fw_math.h
+_lib.fw_lerp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_lerp.restype = ctypes.c_float
+def fw_lerp(a, b, t): return _lib.fw_lerp(a, b, t)
+_lib.fw_clamp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_clamp.restype = ctypes.c_float
+def fw_clamp(value, min, max): return _lib.fw_clamp(value, min, max)
+_lib.fw_distance.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_distance.restype = ctypes.c_float
+def fw_distance(x1, y1, x2, y2): return _lib.fw_distance(x1, y1, x2, y2)
+_lib.fw_angle_to.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_angle_to.restype = ctypes.c_float
+def fw_angle_to(x1, y1, x2, y2): return _lib.fw_angle_to(x1, y1, x2, y2)
+_lib.fw_dir_x.argtypes = [ctypes.c_float]
+_lib.fw_dir_x.restype = ctypes.c_float
+def fw_dir_x(angle_deg): return _lib.fw_dir_x(angle_deg)
+_lib.fw_dir_y.argtypes = [ctypes.c_float]
+_lib.fw_dir_y.restype = ctypes.c_float
+def fw_dir_y(angle_deg): return _lib.fw_dir_y(angle_deg)
+_lib.fw_move_towards.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards.restype = ctypes.c_float
+def fw_move_towards(current, target, max_step): return _lib.fw_move_towards(current, target, max_step)
+_lib.fw_move_towards_x.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards_x.restype = ctypes.c_float
+def fw_move_towards_x(x, y, target_x, target_y, max_step): return _lib.fw_move_towards_x(x, y, target_x, target_y, max_step)
+_lib.fw_move_towards_y.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_towards_y.restype = ctypes.c_float
+def fw_move_towards_y(x, y, target_x, target_y, max_step): return _lib.fw_move_towards_y(x, y, target_x, target_y, max_step)
+_lib.fw_camera_follow.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_follow.restype = None
+def fw_camera_follow(x, y, speed): return _lib.fw_camera_follow(x, y, speed)
+_lib.fw_camera_set_bounds.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_set_bounds.restype = None
+def fw_camera_set_bounds(x, y, w, h): return _lib.fw_camera_set_bounds(x, y, w, h)
+_lib.fw_camera_x.argtypes = []
+_lib.fw_camera_x.restype = ctypes.c_float
+def fw_camera_x(): return _lib.fw_camera_x()
+_lib.fw_camera_y.argtypes = []
+_lib.fw_camera_y.restype = ctypes.c_float
+def fw_camera_y(): return _lib.fw_camera_y()
+_lib.fw_camera_zoom.argtypes = []
+_lib.fw_camera_zoom.restype = ctypes.c_float
+def fw_camera_zoom(): return _lib.fw_camera_zoom()
+# fw_iso.h
+_lib.fw_iso_setup.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_iso_setup.restype = None
+def fw_iso_setup(tile_w, tile_h): return _lib.fw_iso_setup(tile_w, tile_h)
+_lib.fw_iso_set_origin.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_set_origin.restype = None
+def fw_iso_set_origin(x, y): return _lib.fw_iso_set_origin(x, y)
+_lib.fw_iso_to_world_x.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_to_world_x.restype = ctypes.c_float
+def fw_iso_to_world_x(col, row, z): return _lib.fw_iso_to_world_x(col, row, z)
+_lib.fw_iso_to_world_y.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_to_world_y.restype = ctypes.c_float
+def fw_iso_to_world_y(col, row, z): return _lib.fw_iso_to_world_y(col, row, z)
+_lib.fw_iso_col_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_col_at.restype = ctypes.c_float
+def fw_iso_col_at(world_x, world_y): return _lib.fw_iso_col_at(world_x, world_y)
+_lib.fw_iso_row_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_row_at.restype = ctypes.c_float
+def fw_iso_row_at(world_x, world_y): return _lib.fw_iso_row_at(world_x, world_y)
+_lib.fw_iso_mouse_col.argtypes = []
+_lib.fw_iso_mouse_col.restype = ctypes.c_int32
+def fw_iso_mouse_col(): return _lib.fw_iso_mouse_col()
+_lib.fw_iso_mouse_row.argtypes = []
+_lib.fw_iso_mouse_row.restype = ctypes.c_int32
+def fw_iso_mouse_row(): return _lib.fw_iso_mouse_row()
+_lib.fw_iso_draw_floor.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_draw_floor.restype = None
+def fw_iso_draw_floor(tex, col, row): return _lib.fw_iso_draw_floor(tex, col, row)
+_lib.fw_iso_draw_block.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_draw_block.restype = None
+def fw_iso_draw_block(tex, col, row, z): return _lib.fw_iso_draw_block(tex, col, row, z)
+_lib.fw_iso_draw_sprite.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_iso_draw_sprite.restype = None
+def fw_iso_draw_sprite(tex, col, row, z, flip): return _lib.fw_iso_draw_sprite(tex, col, row, z, flip)
+_lib.fw_iso_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_iso_draw_frame.restype = None
+def fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip): return _lib.fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip)
+_lib.fw_iso_draw_diamond.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_iso_draw_diamond.restype = None
+def fw_iso_draw_diamond(col, row, z, color, filled): return _lib.fw_iso_draw_diamond(col, row, z, color, filled)
+_lib.fw_iso_flush.argtypes = []
+_lib.fw_iso_flush.restype = None
+def fw_iso_flush(): return _lib.fw_iso_flush()
+# fw_grid.h
+_lib.fw_grid_create.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_create.restype = ctypes.c_uint32
+def fw_grid_create(cols, rows, fill): return _lib.fw_grid_create(cols, rows, fill)
+_lib.fw_grid_load.argtypes = [ctypes.c_char_p]
+_lib.fw_grid_load.restype = ctypes.c_uint32
+def fw_grid_load(path): return _lib.fw_grid_load(_s(path))
+_lib.fw_grid_from_text.argtypes = [ctypes.c_char_p]
+_lib.fw_grid_from_text.restype = ctypes.c_uint32
+def fw_grid_from_text(text): return _lib.fw_grid_from_text(_s(text))
+_lib.fw_grid_free.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_free.restype = None
+def fw_grid_free(grid): return _lib.fw_grid_free(grid)
+_lib.fw_grid_cols.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_cols.restype = ctypes.c_int32
+def fw_grid_cols(grid): return _lib.fw_grid_cols(grid)
+_lib.fw_grid_rows.argtypes = [ctypes.c_uint32]
+_lib.fw_grid_rows.restype = ctypes.c_int32
+def fw_grid_rows(grid): return _lib.fw_grid_rows(grid)
+_lib.fw_grid_get.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_get.restype = ctypes.c_int32
+def fw_grid_get(grid, col, row): return _lib.fw_grid_get(grid, col, row)
+_lib.fw_grid_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_set.restype = None
+def fw_grid_set(grid, col, row, value): return _lib.fw_grid_set(grid, col, row, value)
+_lib.fw_grid_is.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_grid_is.restype = ctypes.c_int32
+def fw_grid_is(grid, col, row, chars): return _lib.fw_grid_is(grid, col, row, _s(chars))
+_lib.fw_grid_inside.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_grid_inside.restype = ctypes.c_int32
+def fw_grid_inside(grid, col, row): return _lib.fw_grid_inside(grid, col, row)
+_lib.fw_grid_find_col.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_find_col.restype = ctypes.c_int32
+def fw_grid_find_col(grid, chars): return _lib.fw_grid_find_col(grid, _s(chars))
+_lib.fw_grid_find_row.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_find_row.restype = ctypes.c_int32
+def fw_grid_find_row(grid, chars): return _lib.fw_grid_find_row(grid, _s(chars))
+_lib.fw_grid_find_path.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_grid_find_path.restype = ctypes.c_int32
+def fw_grid_find_path(grid, from_col, from_row, to_col, to_row, walkable, diagonal): return _lib.fw_grid_find_path(grid, from_col, from_row, to_col, to_row, _s(walkable), diagonal)
+_lib.fw_path_col.argtypes = [ctypes.c_int32]
+_lib.fw_path_col.restype = ctypes.c_int32
+def fw_path_col(step): return _lib.fw_path_col(step)
+_lib.fw_path_row.argtypes = [ctypes.c_int32]
+_lib.fw_path_row.restype = ctypes.c_int32
+def fw_path_row(step): return _lib.fw_path_row(step)
+# fw_scene.h
+_lib.fw_scene_go.argtypes = [ctypes.c_int32]
+_lib.fw_scene_go.restype = None
+def fw_scene_go(scene): return _lib.fw_scene_go(scene)
+_lib.fw_scene_current.argtypes = []
+_lib.fw_scene_current.restype = ctypes.c_int32
+def fw_scene_current(): return _lib.fw_scene_current()
+_lib.fw_scene_previous.argtypes = []
+_lib.fw_scene_previous.restype = ctypes.c_int32
+def fw_scene_previous(): return _lib.fw_scene_previous()
+_lib.fw_scene_entered.argtypes = []
+_lib.fw_scene_entered.restype = ctypes.c_int32
+def fw_scene_entered(): return _lib.fw_scene_entered()
+_lib.fw_scene_time.argtypes = []
+_lib.fw_scene_time.restype = ctypes.c_float
+def fw_scene_time(): return _lib.fw_scene_time()
+_lib.fw_scene_changing.argtypes = []
+_lib.fw_scene_changing.restype = ctypes.c_int32
+def fw_scene_changing(): return _lib.fw_scene_changing()
+_lib.fw_scene_set_fade.argtypes = [ctypes.c_float, ctypes.c_uint32]
+_lib.fw_scene_set_fade.restype = None
+def fw_scene_set_fade(seconds, color): return _lib.fw_scene_set_fade(seconds, color)
+_lib.fw_scene_push.argtypes = [ctypes.c_int32]
+_lib.fw_scene_push.restype = None
+def fw_scene_push(scene): return _lib.fw_scene_push(scene)
+_lib.fw_scene_pop.argtypes = []
+_lib.fw_scene_pop.restype = None
+def fw_scene_pop(): return _lib.fw_scene_pop()
+_lib.fw_scene_below.argtypes = []
+_lib.fw_scene_below.restype = ctypes.c_int32
+def fw_scene_below(): return _lib.fw_scene_below()
+# fw_particles.h
+_lib.fw_emitter_create.argtypes = [ctypes.c_int32]
+_lib.fw_emitter_create.restype = ctypes.c_uint32
+def fw_emitter_create(preset): return _lib.fw_emitter_create(preset)
+_lib.fw_emitter_free.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_free.restype = None
+def fw_emitter_free(e): return _lib.fw_emitter_free(e)
+_lib.fw_emitter_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_position.restype = None
+def fw_emitter_set_position(e, x, y): return _lib.fw_emitter_set_position(e, x, y)
+_lib.fw_emitter_set_area.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_area.restype = None
+def fw_emitter_set_area(e, w, h): return _lib.fw_emitter_set_area(e, w, h)
+_lib.fw_emitter_set_rate.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_emitter_set_rate.restype = None
+def fw_emitter_set_rate(e, per_second): return _lib.fw_emitter_set_rate(e, per_second)
+_lib.fw_emitter_set_direction.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_direction.restype = None
+def fw_emitter_set_direction(e, angle_deg, spread_deg): return _lib.fw_emitter_set_direction(e, angle_deg, spread_deg)
+_lib.fw_emitter_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_speed.restype = None
+def fw_emitter_set_speed(e, min, max): return _lib.fw_emitter_set_speed(e, min, max)
+_lib.fw_emitter_set_life.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_life.restype = None
+def fw_emitter_set_life(e, min, max): return _lib.fw_emitter_set_life(e, min, max)
+_lib.fw_emitter_set_size.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_size.restype = None
+def fw_emitter_set_size(e, start, end): return _lib.fw_emitter_set_size(e, start, end)
+_lib.fw_emitter_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_emitter_set_colors.restype = None
+def fw_emitter_set_colors(e, start, end): return _lib.fw_emitter_set_colors(e, start, end)
+_lib.fw_emitter_set_gravity.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_emitter_set_gravity.restype = None
+def fw_emitter_set_gravity(e, gx, gy): return _lib.fw_emitter_set_gravity(e, gx, gy)
+_lib.fw_emitter_set_texture.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_emitter_set_texture.restype = None
+def fw_emitter_set_texture(e, tex): return _lib.fw_emitter_set_texture(e, tex)
+_lib.fw_emitter_set_additive.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_emitter_set_additive.restype = None
+def fw_emitter_set_additive(e, additive): return _lib.fw_emitter_set_additive(e, additive)
+_lib.fw_emitter_burst.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_emitter_burst.restype = None
+def fw_emitter_burst(e, count): return _lib.fw_emitter_burst(e, count)
+_lib.fw_emitter_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_clear.restype = None
+def fw_emitter_clear(e): return _lib.fw_emitter_clear(e)
+_lib.fw_emitter_count.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_count.restype = ctypes.c_int32
+def fw_emitter_count(e): return _lib.fw_emitter_count(e)
+_lib.fw_emitter_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_emitter_draw.restype = None
+def fw_emitter_draw(e): return _lib.fw_emitter_draw(e)
+# fw_tween.h
+_lib.fw_ease.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_ease.restype = ctypes.c_float
+def fw_ease(ease, t): return _lib.fw_ease(ease, t)
+_lib.fw_tween_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tween_create.restype = ctypes.c_uint32
+def fw_tween_create(from_, to, seconds, ease, repeat): return _lib.fw_tween_create(from_, to, seconds, ease, repeat)
+_lib.fw_tween_free.argtypes = [ctypes.c_uint32]
+_lib.fw_tween_free.restype = None
+def fw_tween_free(tween): return _lib.fw_tween_free(tween)
+_lib.fw_tween_value.argtypes = [ctypes.c_uint32]
+_lib.fw_tween_value.restype = ctypes.c_float
+def fw_tween_value(tween): return _lib.fw_tween_value(tween)
+_lib.fw_tween_progress.argtypes = [ctypes.c_uint32]
+_lib.fw_tween_progress.restype = ctypes.c_float
+def fw_tween_progress(tween): return _lib.fw_tween_progress(tween)
+_lib.fw_tween_done.argtypes = [ctypes.c_uint32]
+_lib.fw_tween_done.restype = ctypes.c_int32
+def fw_tween_done(tween): return _lib.fw_tween_done(tween)
+_lib.fw_tween_restart.argtypes = [ctypes.c_uint32]
+_lib.fw_tween_restart.restype = None
+def fw_tween_restart(tween): return _lib.fw_tween_restart(tween)
+_lib.fw_tween_set_delay.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_tween_set_delay.restype = None
+def fw_tween_set_delay(tween, seconds): return _lib.fw_tween_set_delay(tween, seconds)
+_lib.fw_tween_set_range.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_tween_set_range.restype = None
+def fw_tween_set_range(tween, from_, to): return _lib.fw_tween_set_range(tween, from_, to)
+# fw_tilemap.h
+_lib.fw_tilemap_load.argtypes = [ctypes.c_char_p]
+_lib.fw_tilemap_load.restype = ctypes.c_uint32
+def fw_tilemap_load(tmx_path): return _lib.fw_tilemap_load(_s(tmx_path))
+_lib.fw_tilemap_free.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_free.restype = None
+def fw_tilemap_free(map): return _lib.fw_tilemap_free(map)
+_lib.fw_tilemap_width.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_width.restype = ctypes.c_int32
+def fw_tilemap_width(map): return _lib.fw_tilemap_width(map)
+_lib.fw_tilemap_height.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_height.restype = ctypes.c_int32
+def fw_tilemap_height(map): return _lib.fw_tilemap_height(map)
+_lib.fw_tilemap_cols.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_cols.restype = ctypes.c_int32
+def fw_tilemap_cols(map): return _lib.fw_tilemap_cols(map)
+_lib.fw_tilemap_rows.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_rows.restype = ctypes.c_int32
+def fw_tilemap_rows(map): return _lib.fw_tilemap_rows(map)
+_lib.fw_tilemap_tile_width.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_tile_width.restype = ctypes.c_int32
+def fw_tilemap_tile_width(map): return _lib.fw_tilemap_tile_width(map)
+_lib.fw_tilemap_tile_height.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_tile_height.restype = ctypes.c_int32
+def fw_tilemap_tile_height(map): return _lib.fw_tilemap_tile_height(map)
+_lib.fw_tilemap_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_draw.restype = None
+def fw_tilemap_draw(map): return _lib.fw_tilemap_draw(map)
+_lib.fw_tilemap_draw_layer.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_draw_layer.restype = None
+def fw_tilemap_draw_layer(map, layer): return _lib.fw_tilemap_draw_layer(map, layer)
+_lib.fw_tilemap_draw_layer_sorted.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_draw_layer_sorted.restype = None
+def fw_tilemap_draw_layer_sorted(map, layer): return _lib.fw_tilemap_draw_layer_sorted(map, layer)
+_lib.fw_tilemap_is_isometric.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_is_isometric.restype = ctypes.c_int32
+def fw_tilemap_is_isometric(map): return _lib.fw_tilemap_is_isometric(map)
+_lib.fw_tilemap_layer_count.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_layer_count.restype = ctypes.c_int32
+def fw_tilemap_layer_count(map): return _lib.fw_tilemap_layer_count(map)
+_lib.fw_tilemap_layer_find.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_tilemap_layer_find.restype = ctypes.c_int32
+def fw_tilemap_layer_find(map, name): return _lib.fw_tilemap_layer_find(map, _s(name))
+_lib.fw_tilemap_layer_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_layer_name.restype = ctypes.c_char_p
+def fw_tilemap_layer_name(map, layer): return (_lib.fw_tilemap_layer_name(map, layer) or b'').decode('utf-8')
+_lib.fw_tilemap_layer_set_visible.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tilemap_layer_set_visible.restype = None
+def fw_tilemap_layer_set_visible(map, layer, visible): return _lib.fw_tilemap_layer_set_visible(map, layer, visible)
+_lib.fw_tilemap_get.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tilemap_get.restype = ctypes.c_int32
+def fw_tilemap_get(map, layer, col, row): return _lib.fw_tilemap_get(map, layer, col, row)
+_lib.fw_tilemap_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tilemap_set.restype = None
+def fw_tilemap_set(map, layer, col, row, gid): return _lib.fw_tilemap_set(map, layer, col, row, gid)
+_lib.fw_tilemap_get_at.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_tilemap_get_at.restype = ctypes.c_int32
+def fw_tilemap_get_at(map, layer, world_x, world_y): return _lib.fw_tilemap_get_at(map, layer, world_x, world_y)
+_lib.fw_tilemap_layer_to_grid.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_layer_to_grid.restype = ctypes.c_uint32
+def fw_tilemap_layer_to_grid(map, layer): return _lib.fw_tilemap_layer_to_grid(map, layer)
+_lib.fw_tilemap_object_count.argtypes = [ctypes.c_uint32]
+_lib.fw_tilemap_object_count.restype = ctypes.c_int32
+def fw_tilemap_object_count(map): return _lib.fw_tilemap_object_count(map)
+_lib.fw_tilemap_object_find.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_tilemap_object_find.restype = ctypes.c_int32
+def fw_tilemap_object_find(map, name): return _lib.fw_tilemap_object_find(map, _s(name))
+_lib.fw_tilemap_object_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_name.restype = ctypes.c_char_p
+def fw_tilemap_object_name(map, index): return (_lib.fw_tilemap_object_name(map, index) or b'').decode('utf-8')
+_lib.fw_tilemap_object_type.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_type.restype = ctypes.c_char_p
+def fw_tilemap_object_type(map, index): return (_lib.fw_tilemap_object_type(map, index) or b'').decode('utf-8')
+_lib.fw_tilemap_object_x.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_x.restype = ctypes.c_float
+def fw_tilemap_object_x(map, index): return _lib.fw_tilemap_object_x(map, index)
+_lib.fw_tilemap_object_y.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_y.restype = ctypes.c_float
+def fw_tilemap_object_y(map, index): return _lib.fw_tilemap_object_y(map, index)
+_lib.fw_tilemap_object_w.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_w.restype = ctypes.c_float
+def fw_tilemap_object_w(map, index): return _lib.fw_tilemap_object_w(map, index)
+_lib.fw_tilemap_object_h.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_h.restype = ctypes.c_float
+def fw_tilemap_object_h(map, index): return _lib.fw_tilemap_object_h(map, index)
+_lib.fw_tilemap_object_col.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_col.restype = ctypes.c_float
+def fw_tilemap_object_col(map, index): return _lib.fw_tilemap_object_col(map, index)
+_lib.fw_tilemap_object_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_object_row.restype = ctypes.c_float
+def fw_tilemap_object_row(map, index): return _lib.fw_tilemap_object_row(map, index)
+# fw_physics.h
+_lib.fw_body_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_create.restype = ctypes.c_uint32
+def fw_body_create(x, y, w, h): return _lib.fw_body_create(x, y, w, h)
+_lib.fw_body_free.argtypes = [ctypes.c_uint32]
+_lib.fw_body_free.restype = None
+def fw_body_free(body): return _lib.fw_body_free(body)
+_lib.fw_body_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_set_position.restype = None
+def fw_body_set_position(body, x, y): return _lib.fw_body_set_position(body, x, y)
+_lib.fw_body_x.argtypes = [ctypes.c_uint32]
+_lib.fw_body_x.restype = ctypes.c_float
+def fw_body_x(body): return _lib.fw_body_x(body)
+_lib.fw_body_y.argtypes = [ctypes.c_uint32]
+_lib.fw_body_y.restype = ctypes.c_float
+def fw_body_y(body): return _lib.fw_body_y(body)
+_lib.fw_body_w.argtypes = [ctypes.c_uint32]
+_lib.fw_body_w.restype = ctypes.c_float
+def fw_body_w(body): return _lib.fw_body_w(body)
+_lib.fw_body_h.argtypes = [ctypes.c_uint32]
+_lib.fw_body_h.restype = ctypes.c_float
+def fw_body_h(body): return _lib.fw_body_h(body)
+_lib.fw_body_set_velocity.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_set_velocity.restype = None
+def fw_body_set_velocity(body, vx, vy): return _lib.fw_body_set_velocity(body, vx, vy)
+_lib.fw_body_set_velocity_x.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_body_set_velocity_x.restype = None
+def fw_body_set_velocity_x(body, vx): return _lib.fw_body_set_velocity_x(body, vx)
+_lib.fw_body_set_velocity_y.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_body_set_velocity_y.restype = None
+def fw_body_set_velocity_y(body, vy): return _lib.fw_body_set_velocity_y(body, vy)
+_lib.fw_body_vx.argtypes = [ctypes.c_uint32]
+_lib.fw_body_vx.restype = ctypes.c_float
+def fw_body_vx(body): return _lib.fw_body_vx(body)
+_lib.fw_body_vy.argtypes = [ctypes.c_uint32]
+_lib.fw_body_vy.restype = ctypes.c_float
+def fw_body_vy(body): return _lib.fw_body_vy(body)
+_lib.fw_body_set_gravity.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_set_gravity.restype = None
+def fw_body_set_gravity(body, gravity, max_fall_speed): return _lib.fw_body_set_gravity(body, gravity, max_fall_speed)
+_lib.fw_body_set_tilemap.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_body_set_tilemap.restype = None
+def fw_body_set_tilemap(body, map, solid_layer, oneway_layer): return _lib.fw_body_set_tilemap(body, map, solid_layer, oneway_layer)
+_lib.fw_body_drop_through.argtypes = [ctypes.c_uint32]
+_lib.fw_body_drop_through.restype = None
+def fw_body_drop_through(body): return _lib.fw_body_drop_through(body)
+_lib.fw_body_set_jump_assist.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_set_jump_assist.restype = None
+def fw_body_set_jump_assist(body, coyote_seconds, buffer_seconds): return _lib.fw_body_set_jump_assist(body, coyote_seconds, buffer_seconds)
+_lib.fw_body_jump.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_body_jump.restype = None
+def fw_body_jump(body, speed): return _lib.fw_body_jump(body, speed)
+_lib.fw_body_cut_jump.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_body_cut_jump.restype = None
+def fw_body_cut_jump(body, factor): return _lib.fw_body_cut_jump(body, factor)
+_lib.fw_body_jumped.argtypes = [ctypes.c_uint32]
+_lib.fw_body_jumped.restype = ctypes.c_int32
+def fw_body_jumped(body): return _lib.fw_body_jumped(body)
+_lib.fw_body_on_floor.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_floor.restype = ctypes.c_int32
+def fw_body_on_floor(body): return _lib.fw_body_on_floor(body)
+_lib.fw_body_on_ceiling.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_ceiling.restype = ctypes.c_int32
+def fw_body_on_ceiling(body): return _lib.fw_body_on_ceiling(body)
+_lib.fw_body_on_wall.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_wall.restype = ctypes.c_int32
+def fw_body_on_wall(body): return _lib.fw_body_on_wall(body)
+_lib.fw_body_overlaps.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_body_overlaps.restype = ctypes.c_int32
+def fw_body_overlaps(a, b): return _lib.fw_body_overlaps(a, b)
+# fw_collision.h
+_lib.fw_body_set_solid.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_solid.restype = None
+def fw_body_set_solid(body, mode): return _lib.fw_body_set_solid(body, mode)
+_lib.fw_body_set_layers.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_body_set_layers.restype = None
+def fw_body_set_layers(body, layer, mask): return _lib.fw_body_set_layers(body, layer, mask)
+_lib.fw_body_set_tag.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_tag.restype = None
+def fw_body_set_tag(body, tag): return _lib.fw_body_set_tag(body, tag)
+_lib.fw_body_tag.argtypes = [ctypes.c_uint32]
+_lib.fw_body_tag.restype = ctypes.c_int32
+def fw_body_tag(body): return _lib.fw_body_tag(body)
+_lib.fw_body_ground.argtypes = [ctypes.c_uint32]
+_lib.fw_body_ground.restype = ctypes.c_uint32
+def fw_body_ground(body): return _lib.fw_body_ground(body)
+_lib.fw_body_contact_count.argtypes = [ctypes.c_uint32]
+_lib.fw_body_contact_count.restype = ctypes.c_int32
+def fw_body_contact_count(body): return _lib.fw_body_contact_count(body)
+_lib.fw_body_contact.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_contact.restype = ctypes.c_uint32
+def fw_body_contact(body, index): return _lib.fw_body_contact(body, index)
+_lib.fw_body_contact_began.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_contact_began.restype = ctypes.c_int32
+def fw_body_contact_began(body, index): return _lib.fw_body_contact_began(body, index)
+_lib.fw_body_find_contact.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_find_contact.restype = ctypes.c_uint32
+def fw_body_find_contact(body, tag): return _lib.fw_body_find_contact(body, tag)
+_lib.fw_body_touching.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_body_touching.restype = ctypes.c_int32
+def fw_body_touching(a, b): return _lib.fw_body_touching(a, b)
+# fw_action.h
+_lib.fw_action_bind_key.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_action_bind_key.restype = None
+def fw_action_bind_key(action, key): return _lib.fw_action_bind_key(_s(action), key)
+_lib.fw_action_bind_mouse.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_action_bind_mouse.restype = None
+def fw_action_bind_mouse(action, button): return _lib.fw_action_bind_mouse(_s(action), button)
+_lib.fw_action_bind_pad.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_action_bind_pad.restype = None
+def fw_action_bind_pad(action, button): return _lib.fw_action_bind_pad(_s(action), button)
+_lib.fw_action_bind_axis.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_float]
+_lib.fw_action_bind_axis.restype = None
+def fw_action_bind_axis(action, axis, direction): return _lib.fw_action_bind_axis(_s(action), axis, direction)
+_lib.fw_action_clear.argtypes = [ctypes.c_char_p]
+_lib.fw_action_clear.restype = None
+def fw_action_clear(action): return _lib.fw_action_clear(_s(action))
+_lib.fw_action_binding_count.argtypes = [ctypes.c_char_p]
+_lib.fw_action_binding_count.restype = ctypes.c_int32
+def fw_action_binding_count(action): return _lib.fw_action_binding_count(_s(action))
+_lib.fw_action_down.argtypes = [ctypes.c_char_p]
+_lib.fw_action_down.restype = ctypes.c_int32
+def fw_action_down(action): return _lib.fw_action_down(_s(action))
+_lib.fw_action_pressed.argtypes = [ctypes.c_char_p]
+_lib.fw_action_pressed.restype = ctypes.c_int32
+def fw_action_pressed(action): return _lib.fw_action_pressed(_s(action))
+_lib.fw_action_released.argtypes = [ctypes.c_char_p]
+_lib.fw_action_released.restype = ctypes.c_int32
+def fw_action_released(action): return _lib.fw_action_released(_s(action))
+_lib.fw_action_value.argtypes = [ctypes.c_char_p]
+_lib.fw_action_value.restype = ctypes.c_float
+def fw_action_value(action): return _lib.fw_action_value(_s(action))
+_lib.fw_action_axis.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_action_axis.restype = ctypes.c_float
+def fw_action_axis(negative, positive): return _lib.fw_action_axis(_s(negative), _s(positive))
+# fw_anim.h
+_lib.fw_anim_create.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_anim_create.restype = ctypes.c_uint32
+def fw_anim_create(sheet, frame_w, frame_h): return _lib.fw_anim_create(sheet, frame_w, frame_h)
+_lib.fw_anim_free.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_free.restype = None
+def fw_anim_free(anim): return _lib.fw_anim_free(anim)
+_lib.fw_anim_add.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_anim_add.restype = None
+def fw_anim_add(anim, name, first_frame, frame_count, fps, loop): return _lib.fw_anim_add(anim, _s(name), first_frame, frame_count, fps, loop)
+_lib.fw_anim_add_frames.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_int32]
+_lib.fw_anim_add_frames.restype = None
+def fw_anim_add_frames(anim, name, frames, fps, loop): return _lib.fw_anim_add_frames(anim, _s(name), _s(frames), fps, loop)
+_lib.fw_anim_play.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_play.restype = None
+def fw_anim_play(anim, name): return _lib.fw_anim_play(anim, _s(name))
+_lib.fw_anim_restart.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_restart.restype = None
+def fw_anim_restart(anim): return _lib.fw_anim_restart(anim)
+_lib.fw_anim_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_anim_set_speed.restype = None
+def fw_anim_set_speed(anim, multiplier): return _lib.fw_anim_set_speed(anim, multiplier)
+_lib.fw_anim_current.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_current.restype = ctypes.c_char_p
+def fw_anim_current(anim): return (_lib.fw_anim_current(anim) or b'').decode('utf-8')
+_lib.fw_anim_finished.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_finished.restype = ctypes.c_int32
+def fw_anim_finished(anim): return _lib.fw_anim_finished(anim)
+_lib.fw_anim_frame.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_frame.restype = ctypes.c_int32
+def fw_anim_frame(anim): return _lib.fw_anim_frame(anim)
+_lib.fw_anim_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_anim_draw.restype = None
+def fw_anim_draw(anim, x, y, flip): return _lib.fw_anim_draw(anim, x, y, flip)
+# fw_debug.h
+_lib.fw_debug_set_enabled.argtypes = [ctypes.c_int32]
+_lib.fw_debug_set_enabled.restype = None
+def fw_debug_set_enabled(enabled): return _lib.fw_debug_set_enabled(enabled)
+_lib.fw_debug_is_enabled.argtypes = []
+_lib.fw_debug_is_enabled.restype = ctypes.c_int32
+def fw_debug_is_enabled(): return _lib.fw_debug_is_enabled()
+_lib.fw_debug_set_key.argtypes = [ctypes.c_int32]
+_lib.fw_debug_set_key.restype = None
+def fw_debug_set_key(key): return _lib.fw_debug_set_key(key)
+# fw_ui.h
+_lib.fw_ui_set_font.argtypes = [ctypes.c_uint32]
+_lib.fw_ui_set_font.restype = None
+def fw_ui_set_font(font): return _lib.fw_ui_set_font(font)
+_lib.fw_ui_set_color.argtypes = [ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_ui_set_color.restype = None
+def fw_ui_set_color(slot, color): return _lib.fw_ui_set_color(slot, color)
+_lib.fw_ui_begin.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_begin.restype = None
+def fw_ui_begin(title, x, y, width): return _lib.fw_ui_begin(_s(title), x, y, width)
+_lib.fw_ui_end.argtypes = []
+_lib.fw_ui_end.restype = None
+def fw_ui_end(): return _lib.fw_ui_end()
+_lib.fw_ui_columns.argtypes = [ctypes.c_int32]
+_lib.fw_ui_columns.restype = None
+def fw_ui_columns(count): return _lib.fw_ui_columns(count)
+_lib.fw_ui_space.argtypes = [ctypes.c_float]
+_lib.fw_ui_space.restype = None
+def fw_ui_space(pixels): return _lib.fw_ui_space(pixels)
+_lib.fw_ui_label.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_label.restype = None
+def fw_ui_label(text): return _lib.fw_ui_label(_s(text))
+_lib.fw_ui_separator.argtypes = []
+_lib.fw_ui_separator.restype = None
+def fw_ui_separator(): return _lib.fw_ui_separator()
+_lib.fw_ui_progress.argtypes = [ctypes.c_float]
+_lib.fw_ui_progress.restype = None
+def fw_ui_progress(value): return _lib.fw_ui_progress(value)
+_lib.fw_ui_button.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_button.restype = ctypes.c_int32
+def fw_ui_button(text): return _lib.fw_ui_button(_s(text))
+_lib.fw_ui_checkbox.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_ui_checkbox.restype = ctypes.c_int32
+def fw_ui_checkbox(text, value): return _lib.fw_ui_checkbox(_s(text), value)
+_lib.fw_ui_slider.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_slider.restype = ctypes.c_float
+def fw_ui_slider(text, value, min, max): return _lib.fw_ui_slider(_s(text), value, min, max)
+_lib.fw_ui_choice.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_ui_choice.restype = ctypes.c_int32
+def fw_ui_choice(text, index, options): return _lib.fw_ui_choice(_s(text), index, _s(options))
+_lib.fw_ui_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_ui_text.restype = ctypes.c_char_p
+def fw_ui_text(label, value, max_chars): return (_lib.fw_ui_text(_s(label), _s(value), max_chars) or b'').decode('utf-8')
+_lib.fw_ui_is_hovered.argtypes = []
+_lib.fw_ui_is_hovered.restype = ctypes.c_int32
+def fw_ui_is_hovered(): return _lib.fw_ui_is_hovered()
+_lib.fw_ui_is_editing.argtypes = []
+_lib.fw_ui_is_editing.restype = ctypes.c_int32
+def fw_ui_is_editing(): return _lib.fw_ui_is_editing()
+_lib.fw_ui_focus.argtypes = []
+_lib.fw_ui_focus.restype = ctypes.c_int32
+def fw_ui_focus(): return _lib.fw_ui_focus()
+_lib.fw_ui_set_focus.argtypes = [ctypes.c_int32]
+_lib.fw_ui_set_focus.restype = None
+def fw_ui_set_focus(index): return _lib.fw_ui_set_focus(index)

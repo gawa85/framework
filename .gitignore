@@ -1,0 +1,8 @@
+build/
+build-dist/
+dist/
+__pycache__/
+*.o
+*.ppu
+# archivo local con datos sensibles: no versionar
+error

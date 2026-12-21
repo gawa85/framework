@@ -1,0 +1,75 @@
+/*
+ * fw_internal.h - INTERNO. Estado global del nucleo y herramientas comunes.
+ * Nada aqui incluye SDL: el nucleo solo habla con FwBackend.
+ */
+#ifndef FW_INTERNAL_H
+#define FW_INTERNAL_H
+
+#include "fw/fw.h"
+#include "backend/fw_backend.h"
+#include <stdbool.h>
+
+/* Subsistema del nucleo (tiempo, input, graficos...).
+ * fw_core los recorre en orden: agregar uno = agregar una linea a la tabla. */
+typedef struct FwSubsystem {
+    const char *name;
+    bool (*init)(void);                      /* puede ser NULL */
+    void (*shutdown)(void);                  /* puede ser NULL */
+    void (*begin_frame)(void);               /* antes de procesar eventos */
+    void (*on_event)(const FwEvent *ev);     /* cada evento del frame      */
+    void (*end_frame)(void);                 /* antes de presentar (opcional) */
+    void (*after_events)(void);              /* ya leidos los eventos del frame */
+    /* Depuracion (F1): cada subsistema aporta lo suyo, el nucleo no sabe que hay. */
+    void (*debug_draw)(void);                /* en coordenadas de mundo        */
+    void (*debug_text)(char *out, size_t size);  /* una linea de estado        */
+} FwSubsystem;
+
+/* La tabla de subsistemas (para fw_debug, que los recorre sin conocerlos). */
+const FwSubsystem *const *fw__subsystems(int *count);
+/* Camara del mundo para dibujar depuracion encima: la reactiva y devuelve si estaba activa. */
+bool fw__cam_resume(void);
+void fw__cam_set_active(bool on);
+uint32_t fw__pool_live_count(const void *pool);
+
+typedef struct FwContext {
+    bool              initialized;
+    bool              quit_requested;
+    bool              frame_open;     /* hay un frame dibujandose sin presentar */
+    uint32_t          flags;
+    FwBackend        *backend;
+    const FwAudioApi *audio;          /* NULL si no hay audio disponible        */
+    FwColor           clear_color;
+    int64_t           max_frames;       /* FW_MAX_FRAMES: salir solo (pruebas)   */
+    char              screenshot[260];  /* FW_SCREENSHOT: captura al salir       */
+} FwContext;
+
+extern FwContext fw__ctx;
+
+/* Camara (fw_graphics.c): transforma coords del mundo a pantalla */
+bool  fw__cam_active(void);
+void  fw__cam_apply(float *x, float *y);
+float fw__cam_zoom(void);
+float fw__cam_rotation(void);   /* grados */
+
+/* Isometrico (fw_iso.c): toda funcion que dibuja llama a FW_BEFORE_DRAW()
+ * para que lo isometrico acumulado quede DEBAJO de lo que se dibuja despues. */
+void fw__cam_clear(void);
+int32_t fw__blend_mode(void);
+extern int32_t fw__iso_pending;
+void fw__iso_flush(void);
+void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
+                          float x, float y, int32_t flip, float depth, bool floor);
+/* Rectangulo del mundo que se ve en pantalla (con camara, zoom y rotacion). */
+void fw__view_rect(float *x0, float *y0, float *x1, float *y1);
+#define FW_BEFORE_DRAW() do { if (fw__iso_pending) fw__iso_flush(); } while (0)
+
+/* Errores y log (fw_error.c) */
+void fw__set_error(const char *fmt, ...);
+void fw__logf(int32_t level, const char *fmt, ...);
+
+#define FW_CHECK_INIT(ret) \
+    do { if (!fw__ctx.initialized) { fw__set_error("%s: fw no esta inicializado (llamar fw_init primero)", __func__); return ret; } } while (0)
+#define FW_CHECK_INIT_VOID() \
+    do { if (!fw__ctx.initialized) { fw__set_error("%s: fw no esta inicializado (llamar fw_init primero)", __func__); return; } } while (0)
+
+#endif /* FW_INTERNAL_H */

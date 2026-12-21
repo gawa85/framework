@@ -1,0 +1,117 @@
+cmake_minimum_required(VERSION 3.20)
+project(fw VERSION 0.1.0 LANGUAGES C CXX)
+
+option(FW_BUILD_TESTS    "Compilar tests"            ON)
+option(FW_BUILD_EXAMPLES "Compilar ejemplos en C"    ON)
+option(FW_WITH_SDL3      "Incluir backend SDL3"      ON)
+
+set(FW_SOURCES
+    src/core/fw_core.c
+    src/core/fw_error.c
+    src/core/fw_handles.c
+    src/core/fw_time.c
+    src/core/fw_window.c
+    src/core/fw_graphics.c
+    src/core/fw_input.c
+    src/core/fw_texture.c
+    src/core/fw_util.c
+    src/core/fw_audio.c
+    src/core/fw_music.c
+    src/core/fw_text.c
+    src/core/fw_files.c
+    src/core/fw_iso.c
+    src/core/fw_math.c
+    src/core/fw_grid.c
+    src/core/fw_scene.c
+    src/core/fw_particles.c
+    src/core/fw_tween.c
+    src/core/fw_tilemap.c
+    src/core/fw_physics.c
+    src/core/fw_collide_tiles.c
+    src/core/fw_collide_bodies.c
+    src/core/fw_action.c
+    src/core/fw_anim.c
+    src/core/fw_debug.c
+    src/core/fw_ui.c
+    src/core/fw_ui_skin.c
+    src/backend/fw_backend.c
+    src/backend/null/fw_backend_null.c
+)
+
+if(FW_WITH_SDL3)
+    find_package(SDL3 CONFIG REQUIRED)
+    find_package(SDL3_image CONFIG REQUIRED)
+    find_package(SDL3_mixer CONFIG REQUIRED)
+    find_package(SDL3_ttf CONFIG REQUIRED)
+    list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
+endif()
+
+function(fw_setup target)
+    target_include_directories(${target} PUBLIC include PRIVATE src)
+    set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
+                                               C_VISIBILITY_PRESET hidden)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    if(FW_WITH_SDL3)
+        target_compile_definitions(${target} PRIVATE FW_HAS_SDL3)
+        target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer SDL3_ttf::SDL3_ttf)
+    endif()
+    if(NOT WIN32)
+        target_link_libraries(${target} PRIVATE m)
+    endif()
+endfunction()
+
+# Libreria compartida: la que usan Python, Pascal y C.
+add_library(fw SHARED ${FW_SOURCES})
+fw_setup(fw)
+target_compile_definitions(fw PRIVATE FW_BUILD_DLL)
+set_target_properties(fw PROPERTIES PREFIX "")          # fw.dll, no libfw.dll
+if(MINGW)
+    target_link_options(fw PRIVATE -static-libgcc)      # una DLL menos que distribuir
+endif()
+if(FW_WITH_SDL3 AND WIN32)
+    # SDL3.dll junto a fw.dll: los .exe y Python la encuentran sin tocar el PATH
+    # (las dependencias de SDL3_image -png, jpeg...- se empaquetan en el paso de distribucion)
+    add_custom_command(TARGET fw POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                       $<TARGET_FILE:SDL3::SDL3-shared> $<TARGET_FILE:SDL3_image::SDL3_image>
+                       $<TARGET_FILE:SDL3_mixer::SDL3_mixer> $<TARGET_FILE:SDL3_ttf::SDL3_ttf>
+                       $<TARGET_FILE_DIR:fw>)
+endif()
+
+# Libreria estatica: para tests que espian el backend null.
+add_library(fw_static STATIC ${FW_SOURCES})
+fw_setup(fw_static)
+target_compile_definitions(fw_static PUBLIC FW_STATIC)
+
+if(FW_BUILD_TESTS)
+    enable_testing()
+    add_executable(test_core tests/test_core.c)
+    target_link_libraries(test_core PRIVATE fw_static)
+    target_include_directories(test_core PRIVATE src)
+    add_test(NAME core COMMAND test_core WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+    file(COPY tests/datos DESTINATION ${CMAKE_BINARY_DIR})   # mapas de prueba (Tiled)
+
+    # Los headers publicos deben compilar limpios en C y C++.
+    add_executable(test_headers_c tests/test_headers.c)
+    add_executable(test_headers_cpp tests/test_headers.cpp)
+    foreach(t test_headers_c test_headers_cpp)
+        target_include_directories(${t} PRIVATE include)
+        target_compile_definitions(${t} PRIVATE FW_STATIC)
+        target_compile_options(${t} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endforeach()
+endif()
+
+if(FW_BUILD_EXAMPLES)
+    # Cada examples/NN_nombre/main.c genera build/NN_nombre.exe
+    file(GLOB FW_EXAMPLE_MAINS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/examples/*/main.c)
+    foreach(main ${FW_EXAMPLE_MAINS})
+        get_filename_component(dir ${main} DIRECTORY)
+        get_filename_component(name ${dir} NAME)
+        if(TRUE)
+            add_executable(ej_${name} ${dir}/main.c)
+            target_link_libraries(ej_${name} PRIVATE fw)
+            set_target_properties(ej_${name} PROPERTIES OUTPUT_NAME ${name})
+        endif()
+    endforeach()
+endif()

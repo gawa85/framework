@@ -1,0 +1,826 @@
+{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.
+  Los textos son UTF8String: en programas con acentos usar (*$codepage utf8*) entre llaves. }
+unit fw;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}
+
+type
+  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }
+  FwColor = LongWord;
+  FwTexture = LongWord;
+  FwFont = LongWord;
+  FwSound = LongWord;
+  FwMusic = LongWord;
+  FwVoice = LongWord;
+  FwGrid = LongWord;
+  FwEmitter = LongWord;
+  FwTween = LongWord;
+  FwTilemap = LongWord;
+  FwBody = LongWord;
+  FwAnimator = LongWord;
+
+const
+  { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
+  { fw_types.h }
+  FW_FALSE = False;
+  FW_TRUE = True;
+  FW_NONE = 0;
+  { fw_core.h }
+  FW_VERSION_MAJOR = 0;
+  FW_VERSION_MINOR = 1;
+  FW_VERSION_PATCH = 0;
+  FW_INIT_DEFAULT = $0000;
+  FW_INIT_RESIZABLE = $0001;
+  FW_INIT_FULLSCREEN = $0002;
+  FW_INIT_BORDERLESS = $0004;
+  FW_INIT_NO_VSYNC = $0008;
+  FW_INIT_NO_AUDIO = $0010;
+  FW_INIT_HIGH_DPI = $0020;
+  FW_INIT_HEADLESS = $0040;
+  FW_LOG_DEBUG = 0;
+  FW_LOG_INFO = 1;
+  FW_LOG_WARN = 2;
+  FW_LOG_ERROR = 3;
+  { fw_window.h }
+  FW_SCALE_STRETCH = 0;
+  FW_SCALE_LETTERBOX = 1;
+  FW_SCALE_INTEGER = 2;
+  FW_SCALE_OVERSCAN = 3;
+  { fw_graphics.h }
+  FW_BLACK = $000000FF;
+  FW_WHITE = $FFFFFFFF;
+  FW_GRAY = $808080FF;
+  FW_RED = $E63946FF;
+  FW_GREEN = $2A9D8FFF;
+  FW_BLUE = $457B9DFF;
+  FW_YELLOW = $F4D35EFF;
+  FW_ORANGE = $F4A261FF;
+  FW_PURPLE = $7B2CBFFF;
+  FW_TRANSPARENT = $00000000;
+  FW_BLEND_NONE = 0;
+  FW_BLEND_ALPHA = 1;
+  FW_BLEND_ADD = 2;
+  FW_BLEND_MUL = 3;
+  { fw_texture.h }
+  FW_FLIP_NONE = 0;
+  FW_FLIP_H = 1;
+  FW_FLIP_V = 2;
+  FW_FILTER_NEAREST = 0;
+  FW_FILTER_LINEAR = 1;
+  { fw_input.h }
+  FW_KEY_UNKNOWN = 0;
+  FW_KEY_A = 4;
+  FW_KEY_B = 5;
+  FW_KEY_C = 6;
+  FW_KEY_D = 7;
+  FW_KEY_E = 8;
+  FW_KEY_F = 9;
+  FW_KEY_G = 10;
+  FW_KEY_H = 11;
+  FW_KEY_I = 12;
+  FW_KEY_J = 13;
+  FW_KEY_K = 14;
+  FW_KEY_L = 15;
+  FW_KEY_M = 16;
+  FW_KEY_N = 17;
+  FW_KEY_O = 18;
+  FW_KEY_P = 19;
+  FW_KEY_Q = 20;
+  FW_KEY_R = 21;
+  FW_KEY_S = 22;
+  FW_KEY_T = 23;
+  FW_KEY_U = 24;
+  FW_KEY_V = 25;
+  FW_KEY_W = 26;
+  FW_KEY_X = 27;
+  FW_KEY_Y = 28;
+  FW_KEY_Z = 29;
+  FW_KEY_1 = 30;
+  FW_KEY_2 = 31;
+  FW_KEY_3 = 32;
+  FW_KEY_4 = 33;
+  FW_KEY_5 = 34;
+  FW_KEY_6 = 35;
+  FW_KEY_7 = 36;
+  FW_KEY_8 = 37;
+  FW_KEY_9 = 38;
+  FW_KEY_0 = 39;
+  FW_KEY_ENTER = 40;
+  FW_KEY_ESCAPE = 41;
+  FW_KEY_BACKSPACE = 42;
+  FW_KEY_TAB = 43;
+  FW_KEY_SPACE = 44;
+  FW_KEY_MINUS = 45;
+  FW_KEY_EQUALS = 46;
+  FW_KEY_LEFTBRACKET = 47;
+  FW_KEY_RIGHTBRACKET = 48;
+  FW_KEY_BACKSLASH = 49;
+  FW_KEY_SEMICOLON = 51;
+  FW_KEY_APOSTROPHE = 52;
+  FW_KEY_GRAVE = 53;
+  FW_KEY_COMMA = 54;
+  FW_KEY_PERIOD = 55;
+  FW_KEY_SLASH = 56;
+  FW_KEY_CAPSLOCK = 57;
+  FW_KEY_F1 = 58;
+  FW_KEY_F2 = 59;
+  FW_KEY_F3 = 60;
+  FW_KEY_F4 = 61;
+  FW_KEY_F5 = 62;
+  FW_KEY_F6 = 63;
+  FW_KEY_F7 = 64;
+  FW_KEY_F8 = 65;
+  FW_KEY_F9 = 66;
+  FW_KEY_F10 = 67;
+  FW_KEY_F11 = 68;
+  FW_KEY_F12 = 69;
+  FW_KEY_INSERT = 73;
+  FW_KEY_HOME = 74;
+  FW_KEY_PAGEUP = 75;
+  FW_KEY_DELETE = 76;
+  FW_KEY_END = 77;
+  FW_KEY_PAGEDOWN = 78;
+  FW_KEY_RIGHT = 79;
+  FW_KEY_LEFT = 80;
+  FW_KEY_DOWN = 81;
+  FW_KEY_UP = 82;
+  FW_KEY_KP_DIVIDE = 84;
+  FW_KEY_KP_MULTIPLY = 85;
+  FW_KEY_KP_MINUS = 86;
+  FW_KEY_KP_PLUS = 87;
+  FW_KEY_KP_ENTER = 88;
+  FW_KEY_KP_1 = 89;
+  FW_KEY_KP_2 = 90;
+  FW_KEY_KP_3 = 91;
+  FW_KEY_KP_4 = 92;
+  FW_KEY_KP_5 = 93;
+  FW_KEY_KP_6 = 94;
+  FW_KEY_KP_7 = 95;
+  FW_KEY_KP_8 = 96;
+  FW_KEY_KP_9 = 97;
+  FW_KEY_KP_0 = 98;
+  FW_KEY_LCTRL = 224;
+  FW_KEY_LSHIFT = 225;
+  FW_KEY_LALT = 226;
+  FW_KEY_RCTRL = 228;
+  FW_KEY_RSHIFT = 229;
+  FW_KEY_RALT = 230;
+  FW_KEY_COUNT = 512;
+  FW_MOUSE_LEFT = 1;
+  FW_MOUSE_MIDDLE = 2;
+  FW_MOUSE_RIGHT = 3;
+  FW_PAD_A = 0;
+  FW_PAD_B = 1;
+  FW_PAD_X = 2;
+  FW_PAD_Y = 3;
+  FW_PAD_BACK = 4;
+  FW_PAD_GUIDE = 5;
+  FW_PAD_START = 6;
+  FW_PAD_LSTICK = 7;
+  FW_PAD_RSTICK = 8;
+  FW_PAD_LSHOULDER = 9;
+  FW_PAD_RSHOULDER = 10;
+  FW_PAD_DPAD_UP = 11;
+  FW_PAD_DPAD_DOWN = 12;
+  FW_PAD_DPAD_LEFT = 13;
+  FW_PAD_DPAD_RIGHT = 14;
+  FW_AXIS_LEFT_X = 0;
+  FW_AXIS_LEFT_Y = 1;
+  FW_AXIS_RIGHT_X = 2;
+  FW_AXIS_RIGHT_Y = 3;
+  FW_AXIS_TRIGGER_L = 4;
+  FW_AXIS_TRIGGER_R = 5;
+  { fw_audio.h }
+  FW_AUDIO_SFX = 0;
+  FW_AUDIO_MUSIC = 1;
+  FW_AUDIO_UI = 2;
+  FW_AUDIO_VOICE = 3;
+  FW_AUDIO_GROUPS = 8;
+  { fw_text.h }
+  FW_ALIGN_LEFT = 0;
+  FW_ALIGN_CENTER = 1;
+  FW_ALIGN_RIGHT = 2;
+  { fw_particles.h }
+  FW_PARTICLES_BASIC = 0;
+  FW_PARTICLES_EXPLOSION = 1;
+  FW_PARTICLES_SMOKE = 2;
+  FW_PARTICLES_FIRE = 3;
+  FW_PARTICLES_SPARKLE = 4;
+  FW_PARTICLES_SNOW = 5;
+  { fw_tween.h }
+  FW_EASE_LINEAR = 0;
+  FW_EASE_IN_QUAD = 1;
+  FW_EASE_OUT_QUAD = 2;
+  FW_EASE_IN_OUT_QUAD = 3;
+  FW_EASE_IN_CUBIC = 4;
+  FW_EASE_OUT_CUBIC = 5;
+  FW_EASE_IN_OUT_CUBIC = 6;
+  FW_EASE_IN_OUT_SINE = 7;
+  FW_EASE_OUT_BACK = 8;
+  FW_EASE_OUT_ELASTIC = 9;
+  FW_EASE_OUT_BOUNCE = 10;
+  FW_EASE_COUNT = 11;
+  FW_TWEEN_ONCE = 0;
+  FW_TWEEN_LOOP = 1;
+  FW_TWEEN_PINGPONG = 2;
+  { fw_collision.h }
+  FW_SOLID_NONE = 0;
+  FW_SOLID_FULL = 1;
+  FW_SOLID_TOP = 2;
+  { fw_ui.h }
+  FW_UI_COLOR_PANEL = 0;
+  FW_UI_COLOR_TEXT = 1;
+  FW_UI_COLOR_WIDGET = 2;
+  FW_UI_COLOR_HOVER = 3;
+  FW_UI_COLOR_ACCENT = 4;
+  FW_UI_COLOR_FOCUS = 5;
+  FW_UI_COLOR_COUNT = 6;
+
+{ fw_core.h }
+function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
+procedure fw_shutdown(); cdecl; external FWLIB;
+function fw_is_initialized(): FwBool; cdecl; external FWLIB;
+function fw_frame(): FwBool; cdecl; external FWLIB;
+procedure fw_quit(); cdecl; external FWLIB;
+function fw_last_error(): UTF8String;
+procedure fw_clear_error(); cdecl; external FWLIB;
+procedure fw_log(level: LongInt; const message: UTF8String);
+procedure fw_set_log_level(min_level: LongInt); cdecl; external FWLIB;
+function fw_version(): UTF8String;
+function fw_backend_name(): UTF8String;
+{ fw_window.h }
+procedure fw_window_set_title(const title: UTF8String);
+procedure fw_window_set_size(width: LongInt; height: LongInt); cdecl; external FWLIB;
+function fw_window_width(): LongInt; cdecl; external FWLIB;
+function fw_window_height(): LongInt; cdecl; external FWLIB;
+procedure fw_window_set_fullscreen(on: FwBool); cdecl; external FWLIB;
+function fw_window_is_fullscreen(): FwBool; cdecl; external FWLIB;
+function fw_window_has_focus(): FwBool; cdecl; external FWLIB;
+function fw_window_was_resized(): FwBool; cdecl; external FWLIB;
+procedure fw_window_set_icon(const image_path: UTF8String);
+procedure fw_set_logical_size(width: LongInt; height: LongInt; scale_mode: LongInt); cdecl; external FWLIB;
+function fw_screen_width(): LongInt; cdecl; external FWLIB;
+function fw_screen_height(): LongInt; cdecl; external FWLIB;
+procedure fw_cursor_show(visible: FwBool); cdecl; external FWLIB;
+{ fw_graphics.h }
+function fw_rgba(r: LongInt; g: LongInt; b: LongInt; a: LongInt): FwColor; cdecl; external FWLIB;
+function fw_rgb(r: LongInt; g: LongInt; b: LongInt): FwColor; cdecl; external FWLIB;
+function fw_hsv(h: Single; s: Single; v: Single; a: Single): FwColor; cdecl; external FWLIB;
+function fw_color_lerp(from: FwColor; to_: FwColor; t: Single): FwColor; cdecl; external FWLIB;
+procedure fw_set_clear_color(color: FwColor); cdecl; external FWLIB;
+procedure fw_clear(color: FwColor); cdecl; external FWLIB;
+procedure fw_set_blend_mode(mode: LongInt); cdecl; external FWLIB;
+function fw_save_screenshot(const bmp_path: UTF8String): FwBool;
+procedure fw_draw_pixel(x: Single; y: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_line(x1: Single; y1: Single; x2: Single; y2: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_rect(x: Single; y: Single; w: Single; h: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_rect(x: Single; y: Single; w: Single; h: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_draw_circle(cx: Single; cy: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_circle(cx: Single; cy: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_fill_triangle(x1: Single; y1: Single; x2: Single; y2: Single; x3: Single; y3: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_camera_set(x: Single; y: Single; zoom: Single; rotation_deg: Single); cdecl; external FWLIB;
+procedure fw_camera_reset(); cdecl; external FWLIB;
+function fw_screen_to_world_x(sx: Single; sy: Single): Single; cdecl; external FWLIB;
+function fw_screen_to_world_y(sx: Single; sy: Single): Single; cdecl; external FWLIB;
+procedure fw_clip_set(x: LongInt; y: LongInt; w: LongInt; h: LongInt); cdecl; external FWLIB;
+procedure fw_clip_reset(); cdecl; external FWLIB;
+{ fw_texture.h }
+function fw_texture_load(const path: UTF8String): FwTexture;
+function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
+function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
+procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
+function fw_texture_is_valid(tex: FwTexture): FwBool; cdecl; external FWLIB;
+function fw_texture_width(tex: FwTexture): LongInt; cdecl; external FWLIB;
+function fw_texture_height(tex: FwTexture): LongInt; cdecl; external FWLIB;
+procedure fw_texture_set_filter(tex: FwTexture; filter: LongInt); cdecl; external FWLIB;
+procedure fw_draw_texture(tex: FwTexture; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_draw_texture_ex(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; dst_x: Single; dst_y: Single; dst_w: Single; dst_h: Single; origin_x: Single; origin_y: Single; rotation_deg: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
+procedure fw_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_target_set(tex: FwTexture); cdecl; external FWLIB;
+{ fw_input.h }
+function fw_is_key_down(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_key_pressed(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_key_released(key: LongInt): FwBool; cdecl; external FWLIB;
+function fw_last_key_pressed(): LongInt; cdecl; external FWLIB;
+function fw_axis_x(): Single; cdecl; external FWLIB;
+function fw_axis_y(): Single; cdecl; external FWLIB;
+procedure fw_text_input_start(); cdecl; external FWLIB;
+procedure fw_text_input_stop(); cdecl; external FWLIB;
+function fw_text_input_get(): UTF8String;
+function fw_mouse_x(): Single; cdecl; external FWLIB;
+function fw_mouse_y(): Single; cdecl; external FWLIB;
+function fw_mouse_dx(): Single; cdecl; external FWLIB;
+function fw_mouse_dy(): Single; cdecl; external FWLIB;
+function fw_mouse_wheel(): Single; cdecl; external FWLIB;
+function fw_is_mouse_down(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_mouse_pressed(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_mouse_released(button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_pad_is_connected(pad: LongInt): FwBool; cdecl; external FWLIB;
+function fw_is_pad_down(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_pad_pressed(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_was_pad_released(pad: LongInt; button: LongInt): FwBool; cdecl; external FWLIB;
+function fw_pad_axis(pad: LongInt; axis: LongInt): Single; cdecl; external FWLIB;
+procedure fw_pad_rumble(pad: LongInt; strength: Single; duration_ms: LongInt); cdecl; external FWLIB;
+{ fw_audio.h }
+procedure fw_audio_set_master_volume(volume: Single); cdecl; external FWLIB;
+function fw_audio_master_volume(): Single; cdecl; external FWLIB;
+procedure fw_audio_set_group_volume(group: LongInt; volume: Single); cdecl; external FWLIB;
+function fw_audio_group_volume(group: LongInt): Single; cdecl; external FWLIB;
+procedure fw_audio_set_listener(x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_audio_listener_auto(); cdecl; external FWLIB;
+procedure fw_audio_set_hearing_range(pixels: Single); cdecl; external FWLIB;
+function fw_sound_load(const path: UTF8String): FwSound;
+procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
+procedure fw_sound_set_group(sound: FwSound; group: LongInt); cdecl; external FWLIB;
+procedure fw_sound_set_variation(sound: FwSound; pitch_range: Single; volume_range: Single); cdecl; external FWLIB;
+procedure fw_sound_set_max_voices(sound: FwSound; count: LongInt); cdecl; external FWLIB;
+function fw_sound_play(sound: FwSound): FwVoice; cdecl; external FWLIB;
+function fw_sound_play_ex(sound: FwSound; volume: Single; pan: Single; pitch: Single; loop: FwBool): FwVoice; cdecl; external FWLIB;
+function fw_sound_play_at(sound: FwSound; x: Single; y: Single): FwVoice; cdecl; external FWLIB;
+procedure fw_voice_stop(voice: FwVoice); cdecl; external FWLIB;
+procedure fw_voice_set_volume(voice: FwVoice; volume: Single); cdecl; external FWLIB;
+procedure fw_voice_set_position(voice: FwVoice; x: Single; y: Single); cdecl; external FWLIB;
+function fw_voice_is_playing(voice: FwVoice): FwBool; cdecl; external FWLIB;
+procedure fw_sound_stop_all(); cdecl; external FWLIB;
+function fw_music_load(const path: UTF8String): FwMusic;
+procedure fw_music_free(music: FwMusic); cdecl; external FWLIB;
+procedure fw_music_play(music: FwMusic; loop: FwBool; fade_in_seconds: Single); cdecl; external FWLIB;
+procedure fw_music_crossfade(music: FwMusic; loop: FwBool; seconds: Single); cdecl; external FWLIB;
+procedure fw_music_stop(fade_out_seconds: Single); cdecl; external FWLIB;
+procedure fw_music_pause(); cdecl; external FWLIB;
+procedure fw_music_resume(); cdecl; external FWLIB;
+procedure fw_music_set_volume(volume: Single); cdecl; external FWLIB;
+function fw_music_is_playing(): FwBool; cdecl; external FWLIB;
+function fw_music_current(): FwMusic; cdecl; external FWLIB;
+{ fw_text.h }
+procedure fw_draw_debug_text(const text: UTF8String; x: Single; y: Single; color: FwColor);
+function fw_font_load(const path: UTF8String; size_px: Single): FwFont;
+procedure fw_font_free(font: FwFont); cdecl; external FWLIB;
+procedure fw_draw_text(font: FwFont; const text: UTF8String; x: Single; y: Single; color: FwColor);
+function fw_text_width(font: FwFont; const text: UTF8String): LongInt;
+function fw_text_height(font: FwFont): LongInt; cdecl; external FWLIB;
+procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
+{ fw_time.h }
+function fw_delta(): Single; cdecl; external FWLIB;
+function fw_delta_unscaled(): Single; cdecl; external FWLIB;
+function fw_time(): Double; cdecl; external FWLIB;
+function fw_fps(): LongInt; cdecl; external FWLIB;
+function fw_frame_count(): Int64; cdecl; external FWLIB;
+procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
+procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
+procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
+{ fw_util.h }
+procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
+function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
+function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_rects_overlap(x1: Single; y1: Single; w1: Single; h1: Single; x2: Single; y2: Single; w2: Single; h2: Single): FwBool; cdecl; external FWLIB;
+function fw_circles_overlap(x1: Single; y1: Single; r1: Single; x2: Single; y2: Single; r2: Single): FwBool; cdecl; external FWLIB;
+function fw_point_in_rect(px: Single; py: Single; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
+function fw_base_path(): UTF8String;
+function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
+function fw_file_exists(const path: UTF8String): FwBool;
+function fw_file_read_text(const path: UTF8String): UTF8String;
+function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+{ fw_math.h }
+function fw_lerp(a: Single; b: Single; t: Single): Single; cdecl; external FWLIB;
+function fw_clamp(value: Single; min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_distance(x1: Single; y1: Single; x2: Single; y2: Single): Single; cdecl; external FWLIB;
+function fw_angle_to(x1: Single; y1: Single; x2: Single; y2: Single): Single; cdecl; external FWLIB;
+function fw_dir_x(angle_deg: Single): Single; cdecl; external FWLIB;
+function fw_dir_y(angle_deg: Single): Single; cdecl; external FWLIB;
+function fw_move_towards(current: Single; target: Single; max_step: Single): Single; cdecl; external FWLIB;
+function fw_move_towards_x(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
+function fw_move_towards_y(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
+procedure fw_camera_follow(x: Single; y: Single; speed: Single); cdecl; external FWLIB;
+procedure fw_camera_set_bounds(x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+function fw_camera_x(): Single; cdecl; external FWLIB;
+function fw_camera_y(): Single; cdecl; external FWLIB;
+function fw_camera_zoom(): Single; cdecl; external FWLIB;
+{ fw_iso.h }
+procedure fw_iso_setup(tile_w: LongInt; tile_h: LongInt); cdecl; external FWLIB;
+procedure fw_iso_set_origin(x: Single; y: Single); cdecl; external FWLIB;
+function fw_iso_to_world_x(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
+function fw_iso_to_world_y(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
+function fw_iso_col_at(world_x: Single; world_y: Single): Single; cdecl; external FWLIB;
+function fw_iso_row_at(world_x: Single; world_y: Single): Single; cdecl; external FWLIB;
+function fw_iso_mouse_col(): LongInt; cdecl; external FWLIB;
+function fw_iso_mouse_row(): LongInt; cdecl; external FWLIB;
+procedure fw_iso_draw_floor(tex: FwTexture; col: Single; row: Single); cdecl; external FWLIB;
+procedure fw_iso_draw_block(tex: FwTexture; col: Single; row: Single; z: Single); cdecl; external FWLIB;
+procedure fw_iso_draw_sprite(tex: FwTexture; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_iso_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_iso_draw_diamond(col: Single; row: Single; z: Single; color: FwColor; filled: FwBool); cdecl; external FWLIB;
+procedure fw_iso_flush(); cdecl; external FWLIB;
+{ fw_grid.h }
+function fw_grid_create(cols: LongInt; rows: LongInt; fill: LongInt): FwGrid; cdecl; external FWLIB;
+function fw_grid_load(const path: UTF8String): FwGrid;
+function fw_grid_from_text(const text: UTF8String): FwGrid;
+procedure fw_grid_free(grid: FwGrid); cdecl; external FWLIB;
+function fw_grid_cols(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_rows(grid: FwGrid): LongInt; cdecl; external FWLIB;
+function fw_grid_get(grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_grid_set(grid: FwGrid; col: LongInt; row: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; const chars: UTF8String): FwBool;
+function fw_grid_inside(grid: FwGrid; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_grid_find_col(grid: FwGrid; const chars: UTF8String): LongInt;
+function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
+function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+function fw_path_col(step: LongInt): LongInt; cdecl; external FWLIB;
+function fw_path_row(step: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_scene.h }
+procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
+function fw_scene_current(): LongInt; cdecl; external FWLIB;
+function fw_scene_previous(): LongInt; cdecl; external FWLIB;
+function fw_scene_entered(): FwBool; cdecl; external FWLIB;
+function fw_scene_time(): Single; cdecl; external FWLIB;
+function fw_scene_changing(): FwBool; cdecl; external FWLIB;
+procedure fw_scene_set_fade(seconds: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_scene_push(scene: LongInt); cdecl; external FWLIB;
+procedure fw_scene_pop(); cdecl; external FWLIB;
+function fw_scene_below(): LongInt; cdecl; external FWLIB;
+{ fw_particles.h }
+function fw_emitter_create(preset: LongInt): FwEmitter; cdecl; external FWLIB;
+procedure fw_emitter_free(e: FwEmitter); cdecl; external FWLIB;
+procedure fw_emitter_set_position(e: FwEmitter; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_area(e: FwEmitter; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_rate(e: FwEmitter; per_second: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_direction(e: FwEmitter; angle_deg: Single; spread_deg: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_speed(e: FwEmitter; min: Single; max: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_life(e: FwEmitter; min: Single; max: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_size(e: FwEmitter; start: Single; end_: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_colors(e: FwEmitter; start: FwColor; end_: FwColor); cdecl; external FWLIB;
+procedure fw_emitter_set_gravity(e: FwEmitter; gx: Single; gy: Single); cdecl; external FWLIB;
+procedure fw_emitter_set_texture(e: FwEmitter; tex: FwTexture); cdecl; external FWLIB;
+procedure fw_emitter_set_additive(e: FwEmitter; additive: FwBool); cdecl; external FWLIB;
+procedure fw_emitter_burst(e: FwEmitter; count: LongInt); cdecl; external FWLIB;
+procedure fw_emitter_clear(e: FwEmitter); cdecl; external FWLIB;
+function fw_emitter_count(e: FwEmitter): LongInt; cdecl; external FWLIB;
+procedure fw_emitter_draw(e: FwEmitter); cdecl; external FWLIB;
+{ fw_tween.h }
+function fw_ease(ease: LongInt; t: Single): Single; cdecl; external FWLIB;
+function fw_tween_create(from: Single; to_: Single; seconds: Single; ease: LongInt; repeat_: LongInt): FwTween; cdecl; external FWLIB;
+procedure fw_tween_free(tween: FwTween); cdecl; external FWLIB;
+function fw_tween_value(tween: FwTween): Single; cdecl; external FWLIB;
+function fw_tween_progress(tween: FwTween): Single; cdecl; external FWLIB;
+function fw_tween_done(tween: FwTween): FwBool; cdecl; external FWLIB;
+procedure fw_tween_restart(tween: FwTween); cdecl; external FWLIB;
+procedure fw_tween_set_delay(tween: FwTween; seconds: Single); cdecl; external FWLIB;
+procedure fw_tween_set_range(tween: FwTween; from: Single; to_: Single); cdecl; external FWLIB;
+{ fw_tilemap.h }
+function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
+procedure fw_tilemap_free(map: FwTilemap); cdecl; external FWLIB;
+function fw_tilemap_width(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_height(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_cols(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_rows(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_tile_width(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_tile_height(map: FwTilemap): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_draw(map: FwTilemap); cdecl; external FWLIB;
+procedure fw_tilemap_draw_layer(map: FwTilemap; layer: LongInt); cdecl; external FWLIB;
+procedure fw_tilemap_draw_layer_sorted(map: FwTilemap; layer: LongInt); cdecl; external FWLIB;
+function fw_tilemap_is_isometric(map: FwTilemap): FwBool; cdecl; external FWLIB;
+function fw_tilemap_layer_count(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_layer_find(map: FwTilemap; const name: UTF8String): LongInt;
+function fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): UTF8String;
+procedure fw_tilemap_layer_set_visible(map: FwTilemap; layer: LongInt; visible: FwBool); cdecl; external FWLIB;
+function fw_tilemap_get(map: FwTilemap; layer: LongInt; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_set(map: FwTilemap; layer: LongInt; col: LongInt; row: LongInt; gid: LongInt); cdecl; external FWLIB;
+function fw_tilemap_get_at(map: FwTilemap; layer: LongInt; world_x: Single; world_y: Single): LongInt; cdecl; external FWLIB;
+function fw_tilemap_layer_to_grid(map: FwTilemap; layer: LongInt): FwGrid; cdecl; external FWLIB;
+function fw_tilemap_object_count(map: FwTilemap): LongInt; cdecl; external FWLIB;
+function fw_tilemap_object_find(map: FwTilemap; const name: UTF8String): LongInt;
+function fw_tilemap_object_name(map: FwTilemap; index: LongInt): UTF8String;
+function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
+function fw_tilemap_object_x(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_y(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_w(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_h(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_col(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_object_row(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+{ fw_physics.h }
+function fw_body_create(x: Single; y: Single; w: Single; h: Single): FwBody; cdecl; external FWLIB;
+procedure fw_body_free(body: FwBody); cdecl; external FWLIB;
+procedure fw_body_set_position(body: FwBody; x: Single; y: Single); cdecl; external FWLIB;
+function fw_body_x(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_y(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_w(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_h(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_velocity(body: FwBody; vx: Single; vy: Single); cdecl; external FWLIB;
+procedure fw_body_set_velocity_x(body: FwBody; vx: Single); cdecl; external FWLIB;
+procedure fw_body_set_velocity_y(body: FwBody; vy: Single); cdecl; external FWLIB;
+function fw_body_vx(body: FwBody): Single; cdecl; external FWLIB;
+function fw_body_vy(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_gravity(body: FwBody; gravity: Single; max_fall_speed: Single); cdecl; external FWLIB;
+procedure fw_body_set_tilemap(body: FwBody; map: FwTilemap; solid_layer: LongInt; oneway_layer: LongInt); cdecl; external FWLIB;
+procedure fw_body_drop_through(body: FwBody); cdecl; external FWLIB;
+procedure fw_body_set_jump_assist(body: FwBody; coyote_seconds: Single; buffer_seconds: Single); cdecl; external FWLIB;
+procedure fw_body_jump(body: FwBody; speed: Single); cdecl; external FWLIB;
+procedure fw_body_cut_jump(body: FwBody; factor: Single); cdecl; external FWLIB;
+function fw_body_jumped(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_overlaps(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
+{ fw_collision.h }
+procedure fw_body_set_solid(body: FwBody; mode: LongInt); cdecl; external FWLIB;
+procedure fw_body_set_layers(body: FwBody; layer: LongWord; mask: LongWord); cdecl; external FWLIB;
+procedure fw_body_set_tag(body: FwBody; tag: LongInt); cdecl; external FWLIB;
+function fw_body_tag(body: FwBody): LongInt; cdecl; external FWLIB;
+function fw_body_ground(body: FwBody): FwBody; cdecl; external FWLIB;
+function fw_body_contact_count(body: FwBody): LongInt; cdecl; external FWLIB;
+function fw_body_contact(body: FwBody; index: LongInt): FwBody; cdecl; external FWLIB;
+function fw_body_contact_began(body: FwBody; index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_body_find_contact(body: FwBody; tag: LongInt): FwBody; cdecl; external FWLIB;
+function fw_body_touching(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
+{ fw_action.h }
+procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
+procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);
+procedure fw_action_bind_pad(const action: UTF8String; button: LongInt);
+procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
+procedure fw_action_clear(const action: UTF8String);
+function fw_action_binding_count(const action: UTF8String): LongInt;
+function fw_action_down(const action: UTF8String): FwBool;
+function fw_action_pressed(const action: UTF8String): FwBool;
+function fw_action_released(const action: UTF8String): FwBool;
+function fw_action_value(const action: UTF8String): Single;
+function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
+{ fw_anim.h }
+function fw_anim_create(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt): FwAnimator; cdecl; external FWLIB;
+procedure fw_anim_free(anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+procedure fw_anim_add_frames(anim: FwAnimator; const name: UTF8String; const frames: UTF8String; fps: Single; loop: FwBool);
+procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
+procedure fw_anim_restart(anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_anim_set_speed(anim: FwAnimator; multiplier: Single); cdecl; external FWLIB;
+function fw_anim_current(anim: FwAnimator): UTF8String;
+function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
+function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+{ fw_debug.h }
+procedure fw_debug_set_enabled(enabled: FwBool); cdecl; external FWLIB;
+function fw_debug_is_enabled(): FwBool; cdecl; external FWLIB;
+procedure fw_debug_set_key(key: LongInt); cdecl; external FWLIB;
+{ fw_ui.h }
+procedure fw_ui_set_font(font: FwFont); cdecl; external FWLIB;
+procedure fw_ui_set_color(slot: LongInt; color: FwColor); cdecl; external FWLIB;
+procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
+procedure fw_ui_end(); cdecl; external FWLIB;
+procedure fw_ui_columns(count: LongInt); cdecl; external FWLIB;
+procedure fw_ui_space(pixels: Single); cdecl; external FWLIB;
+procedure fw_ui_label(const text: UTF8String);
+procedure fw_ui_separator(); cdecl; external FWLIB;
+procedure fw_ui_progress(value: Single); cdecl; external FWLIB;
+function fw_ui_button(const text: UTF8String): FwBool;
+function fw_ui_checkbox(const text: UTF8String; value: FwBool): FwBool;
+function fw_ui_slider(const text: UTF8String; value: Single; min: Single; max: Single): Single;
+function fw_ui_choice(const text: UTF8String; index: LongInt; const options: UTF8String): LongInt;
+function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
+function fw_ui_is_hovered(): FwBool; cdecl; external FWLIB;
+function fw_ui_is_editing(): FwBool; cdecl; external FWLIB;
+function fw_ui_focus(): LongInt; cdecl; external FWLIB;
+procedure fw_ui_set_focus(index: LongInt); cdecl; external FWLIB;
+
+implementation
+
+{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }
+function _fw_str(p: PAnsiChar): UTF8String;
+var n: SizeInt;
+begin
+  Result := '';
+  if p = nil then Exit;
+  n := 0;
+  while p[n] <> #0 do Inc(n);
+  SetLength(Result, n);
+  if n > 0 then Move(p^, Result[1], n);
+end;
+
+function _fw_init(title: PAnsiChar; width: LongInt; height: LongInt; flags: LongWord): FwBool; cdecl; external FWLIB name 'fw_init';
+function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
+begin Result := _fw_init(PAnsiChar(title), width, height, flags); end;
+
+function _fw_last_error(): PAnsiChar; cdecl; external FWLIB name 'fw_last_error';
+function fw_last_error(): UTF8String;
+begin Result := _fw_str(_fw_last_error()); end;
+
+procedure _fw_log(level: LongInt; message: PAnsiChar); cdecl; external FWLIB name 'fw_log';
+procedure fw_log(level: LongInt; const message: UTF8String);
+begin _fw_log(level, PAnsiChar(message)); end;
+
+function _fw_version(): PAnsiChar; cdecl; external FWLIB name 'fw_version';
+function fw_version(): UTF8String;
+begin Result := _fw_str(_fw_version()); end;
+
+function _fw_backend_name(): PAnsiChar; cdecl; external FWLIB name 'fw_backend_name';
+function fw_backend_name(): UTF8String;
+begin Result := _fw_str(_fw_backend_name()); end;
+
+procedure _fw_window_set_title(title: PAnsiChar); cdecl; external FWLIB name 'fw_window_set_title';
+procedure fw_window_set_title(const title: UTF8String);
+begin _fw_window_set_title(PAnsiChar(title)); end;
+
+procedure _fw_window_set_icon(image_path: PAnsiChar); cdecl; external FWLIB name 'fw_window_set_icon';
+procedure fw_window_set_icon(const image_path: UTF8String);
+begin _fw_window_set_icon(PAnsiChar(image_path)); end;
+
+function _fw_save_screenshot(bmp_path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_save_screenshot';
+function fw_save_screenshot(const bmp_path: UTF8String): FwBool;
+begin Result := _fw_save_screenshot(PAnsiChar(bmp_path)); end;
+
+function _fw_texture_load(path: PAnsiChar): FwTexture; cdecl; external FWLIB name 'fw_texture_load';
+function fw_texture_load(const path: UTF8String): FwTexture;
+begin Result := _fw_texture_load(PAnsiChar(path)); end;
+
+function _fw_text_input_get(): PAnsiChar; cdecl; external FWLIB name 'fw_text_input_get';
+function fw_text_input_get(): UTF8String;
+begin Result := _fw_str(_fw_text_input_get()); end;
+
+function _fw_sound_load(path: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_sound_load';
+function fw_sound_load(const path: UTF8String): FwSound;
+begin Result := _fw_sound_load(PAnsiChar(path)); end;
+
+function _fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB name 'fw_music_load';
+function fw_music_load(const path: UTF8String): FwMusic;
+begin Result := _fw_music_load(PAnsiChar(path)); end;
+
+procedure _fw_draw_debug_text(text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB name 'fw_draw_debug_text';
+procedure fw_draw_debug_text(const text: UTF8String; x: Single; y: Single; color: FwColor);
+begin _fw_draw_debug_text(PAnsiChar(text), x, y, color); end;
+
+function _fw_font_load(path: PAnsiChar; size_px: Single): FwFont; cdecl; external FWLIB name 'fw_font_load';
+function fw_font_load(const path: UTF8String; size_px: Single): FwFont;
+begin Result := _fw_font_load(PAnsiChar(path), size_px); end;
+
+procedure _fw_draw_text(font: FwFont; text: PAnsiChar; x: Single; y: Single; color: FwColor); cdecl; external FWLIB name 'fw_draw_text';
+procedure fw_draw_text(font: FwFont; const text: UTF8String; x: Single; y: Single; color: FwColor);
+begin _fw_draw_text(font, PAnsiChar(text), x, y, color); end;
+
+function _fw_text_width(font: FwFont; text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_text_width';
+function fw_text_width(font: FwFont; const text: UTF8String): LongInt;
+begin Result := _fw_text_width(font, PAnsiChar(text)); end;
+
+procedure _fw_draw_text_aligned(font: FwFont; text: PAnsiChar; x: Single; y: Single; align: LongInt; color: FwColor); cdecl; external FWLIB name 'fw_draw_text_aligned';
+procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; y: Single; align: LongInt; color: FwColor);
+begin _fw_draw_text_aligned(font, PAnsiChar(text), x, y, align, color); end;
+
+function _fw_base_path(): PAnsiChar; cdecl; external FWLIB name 'fw_base_path';
+function fw_base_path(): UTF8String;
+begin Result := _fw_str(_fw_base_path()); end;
+
+function _fw_save_path(org: PAnsiChar; app: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_save_path';
+function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_save_path(PAnsiChar(org), PAnsiChar(app))); end;
+
+function _fw_file_exists(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_file_exists';
+function fw_file_exists(const path: UTF8String): FwBool;
+begin Result := _fw_file_exists(PAnsiChar(path)); end;
+
+function _fw_file_read_text(path: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_file_read_text';
+function fw_file_read_text(const path: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_file_read_text(PAnsiChar(path))); end;
+
+function _fw_file_write_text(path: PAnsiChar; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_file_write_text';
+function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+begin Result := _fw_file_write_text(PAnsiChar(path), PAnsiChar(text)); end;
+
+function _fw_grid_load(path: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_load';
+function fw_grid_load(const path: UTF8String): FwGrid;
+begin Result := _fw_grid_load(PAnsiChar(path)); end;
+
+function _fw_grid_from_text(text: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_from_text';
+function fw_grid_from_text(const text: UTF8String): FwGrid;
+begin Result := _fw_grid_from_text(PAnsiChar(text)); end;
+
+function _fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_is';
+function fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; const chars: UTF8String): FwBool;
+begin Result := _fw_grid_is(grid, col, row, PAnsiChar(chars)); end;
+
+function _fw_grid_find_col(grid: FwGrid; chars: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_find_col';
+function fw_grid_find_col(grid: FwGrid; const chars: UTF8String): LongInt;
+begin Result := _fw_grid_find_col(grid, PAnsiChar(chars)); end;
+
+function _fw_grid_find_row(grid: FwGrid; chars: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_find_row';
+function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
+begin Result := _fw_grid_find_row(grid, PAnsiChar(chars)); end;
+
+function _fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path';
+function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+begin Result := _fw_grid_find_path(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
+
+function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
+function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
+begin Result := _fw_tilemap_load(PAnsiChar(tmx_path)); end;
+
+function _fw_tilemap_layer_find(map: FwTilemap; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_tilemap_layer_find';
+function fw_tilemap_layer_find(map: FwTilemap; const name: UTF8String): LongInt;
+begin Result := _fw_tilemap_layer_find(map, PAnsiChar(name)); end;
+
+function _fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_layer_name';
+function fw_tilemap_layer_name(map: FwTilemap; layer: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_layer_name(map, layer)); end;
+
+function _fw_tilemap_object_find(map: FwTilemap; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_tilemap_object_find';
+function fw_tilemap_object_find(map: FwTilemap; const name: UTF8String): LongInt;
+begin Result := _fw_tilemap_object_find(map, PAnsiChar(name)); end;
+
+function _fw_tilemap_object_name(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_name';
+function fw_tilemap_object_name(map: FwTilemap; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_name(map, index)); end;
+
+function _fw_tilemap_object_type(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_type';
+function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_type(map, index)); end;
+
+procedure _fw_action_bind_key(action: PAnsiChar; key: LongInt); cdecl; external FWLIB name 'fw_action_bind_key';
+procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
+begin _fw_action_bind_key(PAnsiChar(action), key); end;
+
+procedure _fw_action_bind_mouse(action: PAnsiChar; button: LongInt); cdecl; external FWLIB name 'fw_action_bind_mouse';
+procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);
+begin _fw_action_bind_mouse(PAnsiChar(action), button); end;
+
+procedure _fw_action_bind_pad(action: PAnsiChar; button: LongInt); cdecl; external FWLIB name 'fw_action_bind_pad';
+procedure fw_action_bind_pad(const action: UTF8String; button: LongInt);
+begin _fw_action_bind_pad(PAnsiChar(action), button); end;
+
+procedure _fw_action_bind_axis(action: PAnsiChar; axis: LongInt; direction: Single); cdecl; external FWLIB name 'fw_action_bind_axis';
+procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
+begin _fw_action_bind_axis(PAnsiChar(action), axis, direction); end;
+
+procedure _fw_action_clear(action: PAnsiChar); cdecl; external FWLIB name 'fw_action_clear';
+procedure fw_action_clear(const action: UTF8String);
+begin _fw_action_clear(PAnsiChar(action)); end;
+
+function _fw_action_binding_count(action: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_action_binding_count';
+function fw_action_binding_count(const action: UTF8String): LongInt;
+begin Result := _fw_action_binding_count(PAnsiChar(action)); end;
+
+function _fw_action_down(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_down';
+function fw_action_down(const action: UTF8String): FwBool;
+begin Result := _fw_action_down(PAnsiChar(action)); end;
+
+function _fw_action_pressed(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_pressed';
+function fw_action_pressed(const action: UTF8String): FwBool;
+begin Result := _fw_action_pressed(PAnsiChar(action)); end;
+
+function _fw_action_released(action: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_released';
+function fw_action_released(const action: UTF8String): FwBool;
+begin Result := _fw_action_released(PAnsiChar(action)); end;
+
+function _fw_action_value(action: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_value';
+function fw_action_value(const action: UTF8String): Single;
+begin Result := _fw_action_value(PAnsiChar(action)); end;
+
+function _fw_action_axis(negative: PAnsiChar; positive: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_axis';
+function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
+begin Result := _fw_action_axis(PAnsiChar(negative), PAnsiChar(positive)); end;
+
+procedure _fw_anim_add(anim: FwAnimator; name: PAnsiChar; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add';
+procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+begin _fw_anim_add(anim, PAnsiChar(name), first_frame, frame_count, fps, loop); end;
+
+procedure _fw_anim_add_frames(anim: FwAnimator; name: PAnsiChar; frames: PAnsiChar; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add_frames';
+procedure fw_anim_add_frames(anim: FwAnimator; const name: UTF8String; const frames: UTF8String; fps: Single; loop: FwBool);
+begin _fw_anim_add_frames(anim, PAnsiChar(name), PAnsiChar(frames), fps, loop); end;
+
+procedure _fw_anim_play(anim: FwAnimator; name: PAnsiChar); cdecl; external FWLIB name 'fw_anim_play';
+procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
+begin _fw_anim_play(anim, PAnsiChar(name)); end;
+
+function _fw_anim_current(anim: FwAnimator): PAnsiChar; cdecl; external FWLIB name 'fw_anim_current';
+function fw_anim_current(anim: FwAnimator): UTF8String;
+begin Result := _fw_str(_fw_anim_current(anim)); end;
+
+procedure _fw_ui_begin(title: PAnsiChar; x: Single; y: Single; width: Single); cdecl; external FWLIB name 'fw_ui_begin';
+procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
+begin _fw_ui_begin(PAnsiChar(title), x, y, width); end;
+
+procedure _fw_ui_label(text: PAnsiChar); cdecl; external FWLIB name 'fw_ui_label';
+procedure fw_ui_label(const text: UTF8String);
+begin _fw_ui_label(PAnsiChar(text)); end;
+
+function _fw_ui_button(text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_ui_button';
+function fw_ui_button(const text: UTF8String): FwBool;
+begin Result := _fw_ui_button(PAnsiChar(text)); end;
+
+function _fw_ui_checkbox(text: PAnsiChar; value: FwBool): FwBool; cdecl; external FWLIB name 'fw_ui_checkbox';
+function fw_ui_checkbox(const text: UTF8String; value: FwBool): FwBool;
+begin Result := _fw_ui_checkbox(PAnsiChar(text), value); end;
+
+function _fw_ui_slider(text: PAnsiChar; value: Single; min: Single; max: Single): Single; cdecl; external FWLIB name 'fw_ui_slider';
+function fw_ui_slider(const text: UTF8String; value: Single; min: Single; max: Single): Single;
+begin Result := _fw_ui_slider(PAnsiChar(text), value, min, max); end;
+
+function _fw_ui_choice(text: PAnsiChar; index: LongInt; options: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_ui_choice';
+function fw_ui_choice(const text: UTF8String; index: LongInt; const options: UTF8String): LongInt;
+begin Result := _fw_ui_choice(PAnsiChar(text), index, PAnsiChar(options)); end;
+
+function _fw_ui_text(label_: PAnsiChar; value: PAnsiChar; max_chars: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_ui_text';
+function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
+begin Result := _fw_str(_fw_ui_text(PAnsiChar(label_), PAnsiChar(value), max_chars)); end;
+
+end.

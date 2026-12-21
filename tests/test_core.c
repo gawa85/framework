@@ -1,0 +1,1126 @@
+/* test_core.c - Tests del nucleo usando el backend null (sin ventana). */
+#include <fw/fw.h>
+#include "core/fw_internal.h"
+#include "core/fw_handles.h"
+#include "backend/null/fw_backend_null.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+static int g_failed, g_checks;
+#define CHECK(cond) do { g_checks++; if (!(cond)) { g_failed++; \
+    fprintf(stderr, "  FALLO %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+#define RUN(fn) do { printf("- %s\n", #fn); fn(); if (fw_is_initialized()) fw_shutdown(); } while (0)
+
+static const FwNullStats *stats(void) { return fw_backend_null_stats(fw__ctx.backend); }
+
+static void test_sin_init_falla_con_error(void)
+{
+    fw_clear_error();
+    CHECK(!fw_frame());
+    CHECK(strstr(fw_last_error(), "no esta inicializado") != NULL);
+    CHECK(fw_delta() == 0.0f);
+    fw_quit();                        /* no debe romper */
+    fw_shutdown();                    /* idem */
+}
+
+static void test_init_valida_argumentos(void)
+{
+    CHECK(!fw_init("x", 0, 600, FW_INIT_HEADLESS));
+    CHECK(!fw_init("x", 800, -1, FW_INIT_HEADLESS));
+    CHECK(!fw_is_initialized());
+}
+
+static void test_init_y_doble_init(void)
+{
+    CHECK(fw_init("Test", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_is_initialized());
+    CHECK(strcmp(fw_backend_name(), "null") == 0);
+    CHECK(!fw_init("Otra", 320, 200, FW_INIT_HEADLESS));
+    CHECK(strstr(fw_last_error(), "ya esta inicializado") != NULL);
+    CHECK(fw__ctx.audio == NULL);     /* null no tiene audio: se tolera */
+}
+
+static void test_bucle_presenta_y_limpia(void)
+{
+    CHECK(fw_init("Test", 320, 200, FW_INIT_HEADLESS));
+    for (int i = 0; i < 3; i++) CHECK(fw_frame());
+    CHECK(stats()->frames_begun == 3);
+    CHECK(stats()->frames_presented == 2);   /* el 3ro sigue abierto */
+    CHECK(stats()->clears == 3);
+    CHECK(stats()->last_clear == FW_BLACK);
+    CHECK(fw_frame_count() == 3);
+}
+
+static void test_fw_quit_termina_el_bucle(void)
+{
+    CHECK(fw_init("Test", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    fw_quit();
+    CHECK(!fw_frame());
+    CHECK(stats()->frames_presented == 1);   /* el ultimo frame se mostro */
+    CHECK(!fw_frame());                      /* sigue en falso */
+}
+
+static void test_evento_quit_termina_el_bucle(void)
+{
+    CHECK(fw_init("Test", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    FwEvent ev = { .type = FW_EV_QUIT };
+    fw_backend_null_push_event(fw__ctx.backend, &ev);
+    CHECK(!fw_frame());
+}
+
+static void test_reinicio_despues_de_shutdown(void)
+{
+    CHECK(fw_init("A", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    fw_shutdown();
+    CHECK(!fw_is_initialized());
+    CHECK(fw_init("B", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame_count() == 0);
+    CHECK(fw_frame());
+}
+
+static void test_tiempo(void)
+{
+    CHECK(fw_init("T", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    CHECK(fw_delta() == 0.0f);               /* primer frame: delta 0 */
+    fw_set_target_fps(50);                   /* 20 ms por frame */
+    double t0 = fw_time();
+    for (int i = 0; i < 5; i++) CHECK(fw_frame());
+    double dt = fw_time() - t0;
+    CHECK(dt >= 0.080);                      /* ~100 ms, margen para Sleep */
+    CHECK(fw_delta() > 0.0f && fw_delta() <= 0.25f);
+    fw_set_time_scale(0.0f);                 /* pausa */
+    CHECK(fw_frame());
+    CHECK(fw_delta() == 0.0f);
+    fw_sleep_ms(300);                        /* delta se acota a 0.25 s */
+    fw_set_time_scale(1.0f);
+    CHECK(fw_frame());
+    CHECK(fw_delta() <= 0.25f);
+}
+
+static int g_destroyed;
+static void count_destroy(void *p) { (void)p; g_destroyed++; }
+
+static void test_handles(void)
+{
+    FwPool pool;
+    int a, b, c;
+    fw__pool_init(&pool);
+    uint32_t ha = fw__pool_add(&pool, &a);
+    uint32_t hb = fw__pool_add(&pool, &b);
+    CHECK(ha != 0 && hb != 0 && ha != hb);
+    CHECK(fw__pool_get(&pool, ha) == &a);
+    CHECK(fw__pool_get(&pool, 0) == NULL);
+    CHECK(fw__pool_get(&pool, 0x00FFFFFFu) == NULL);
+    CHECK(fw__pool_remove(&pool, ha) == &a);
+    CHECK(fw__pool_get(&pool, ha) == NULL);      /* handle viejo invalido */
+    CHECK(fw__pool_remove(&pool, ha) == NULL);   /* doble free = no-op */
+    uint32_t hc = fw__pool_add(&pool, &c);       /* reusa el slot de a */
+    CHECK(hc != ha);
+    CHECK(fw__pool_get(&pool, hc) == &c);
+    CHECK(fw__pool_get(&pool, ha) == NULL);
+    for (int i = 0; i < 1000; i++) CHECK(fw__pool_add(&pool, &a) != 0);  /* crece */
+    CHECK(pool.live == 1002);
+    g_destroyed = 0;
+    fw__pool_clear(&pool, count_destroy);
+    CHECK(g_destroyed == 1002);
+}
+
+static int near(float a, float b) { return fabsf(a - b) < 0.01f; }
+
+static void test_colores(void)
+{
+    CHECK(fw_rgb(255, 0, 0) == 0xFF0000FFu);
+    CHECK(fw_rgba(300, -5, 16, 128) == 0xFF001080u);   /* se acota a 0..255 */
+    CHECK(fw_hsv(0, 1, 1, 1) == 0xFF0000FFu);
+    CHECK(fw_hsv(120, 1, 1, 1) == 0x00FF00FFu);
+    CHECK(fw_hsv(240, 1, 1, 1) == 0x0000FFFFu);
+    CHECK(fw_color_lerp(FW_BLACK, FW_WHITE, 0.5f) == 0x808080FFu);
+    CHECK(fw_color_lerp(FW_BLACK, FW_WHITE, 2.0f) == FW_WHITE);
+}
+
+static void test_dibujo_y_camara(void)
+{
+    CHECK(fw_init("G", 800, 600, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    CHECK(fw_screen_width() == 800 && fw_screen_height() == 600);
+    int before = stats()->draw_calls;
+    fw_fill_rect(0, 0, 10, 10, FW_RED);
+    fw_draw_rect(0, 0, 10, 10, FW_RED);
+    fw_fill_circle(50, 50, 20, FW_RED);
+    fw_draw_circle(50, 50, 20, FW_RED);
+    fw_draw_line(0, 0, 5, 5, FW_RED);
+    fw_draw_pixel(1, 1, FW_RED);
+    fw_fill_triangle(0, 0, 1, 0, 0, 1, FW_RED);
+    fw_draw_debug_text("hola", 0, 0, FW_WHITE);
+    CHECK(stats()->draw_calls - before == 8);
+
+    fw_set_logical_size(320, 180, FW_SCALE_LETTERBOX);
+    CHECK(fw_screen_width() == 320 && fw_screen_height() == 180);
+
+    /* camara: el punto (100,50) del mundo queda en el centro de la pantalla */
+    fw_camera_set(100, 50, 2.0f, 0.0f);
+    CHECK(near(fw_screen_to_world_x(160, 90), 100) && near(fw_screen_to_world_y(160, 90), 50));
+    CHECK(near(fw_screen_to_world_x(170, 90), 105));        /* zoom 2: 10 px = 5 unidades */
+    fw_camera_set(0, 0, 1.0f, 90.0f);
+    CHECK(near(fw_screen_to_world_x(160, 100), 10) && near(fw_screen_to_world_y(160, 100), 0));
+    fw_camera_reset();
+    CHECK(near(fw_screen_to_world_x(7, 9), 7) && near(fw_screen_to_world_y(7, 9), 9));
+
+    fw_set_clear_color(FW_BLUE);
+    CHECK(fw_frame());
+    CHECK(stats()->last_clear == FW_BLUE);
+}
+
+static void push(FwEvent ev) { fw_backend_null_push_event(fw__ctx.backend, &ev); }
+static FwEvent key(int32_t k, int down) { FwEvent e = { .type = FW_EV_KEY, .a = k, .b = down }; return e; }
+
+static void test_teclado(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    push(key(FW_KEY_SPACE, 1));
+    CHECK(fw_frame());
+    CHECK(fw_is_key_down(FW_KEY_SPACE) && fw_was_key_pressed(FW_KEY_SPACE));
+    CHECK(fw_last_key_pressed() == FW_KEY_SPACE);
+    CHECK(fw_frame());                                   /* sigue apretada */
+    CHECK(fw_is_key_down(FW_KEY_SPACE) && !fw_was_key_pressed(FW_KEY_SPACE));
+    CHECK(fw_last_key_pressed() == FW_KEY_UNKNOWN);
+    push(key(FW_KEY_SPACE, 0));
+    CHECK(fw_frame());
+    CHECK(!fw_is_key_down(FW_KEY_SPACE) && fw_was_key_released(FW_KEY_SPACE));
+    CHECK(fw_frame());
+    CHECK(!fw_was_key_released(FW_KEY_SPACE));
+    /* apretar y soltar en el mismo frame: se detectan ambos */
+    push(key(FW_KEY_Z, 1)); push(key(FW_KEY_Z, 0));
+    CHECK(fw_frame());
+    CHECK(fw_was_key_pressed(FW_KEY_Z) && fw_was_key_released(FW_KEY_Z) && !fw_is_key_down(FW_KEY_Z));
+    CHECK(!fw_is_key_down(-1) && !fw_is_key_down(99999));   /* fuera de rango: falso */
+}
+
+static void test_ejes_virtuales(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    push(key(FW_KEY_RIGHT, 1)); push(key(FW_KEY_W, 1));
+    CHECK(fw_frame());
+    CHECK(fw_axis_x() == 1.0f && fw_axis_y() == -1.0f);
+    push(key(FW_KEY_A, 1));                               /* izquierda + derecha = 0 */
+    CHECK(fw_frame());
+    CHECK(fw_axis_x() == 0.0f);
+    push(key(FW_KEY_RIGHT, 0)); push(key(FW_KEY_A, 0)); push(key(FW_KEY_W, 0));
+    FwEvent add = { .type = FW_EV_PAD_ADDED, .a = 0 };
+    FwEvent ax  = { .type = FW_EV_PAD_AXIS, .a = 0, .b = FW_AXIS_LEFT_X, .fx = 0.6f };
+    FwEvent dz  = { .type = FW_EV_PAD_AXIS, .a = 0, .b = FW_AXIS_LEFT_Y, .fx = 0.1f };
+    push(add); push(ax); push(dz);
+    CHECK(fw_frame());
+    CHECK(fw_pad_is_connected(0) && !fw_pad_is_connected(1));
+    CHECK(near(fw_axis_x(), 0.5f));                       /* (0.6-0.2)/0.8 */
+    CHECK(fw_axis_y() == 0.0f);                           /* zona muerta */
+    FwEvent btn = { .type = FW_EV_PAD_BUTTON, .a = 0, .b = FW_PAD_A, .c = 1 };
+    push(btn);
+    CHECK(fw_frame());
+    CHECK(fw_is_pad_down(0, FW_PAD_A) && fw_was_pad_pressed(0, FW_PAD_A));
+    FwEvent rem = { .type = FW_EV_PAD_REMOVED, .a = 0 };
+    push(rem);
+    CHECK(fw_frame());
+    CHECK(!fw_pad_is_connected(0) && !fw_is_pad_down(0, FW_PAD_A) && fw_axis_x() == 0.0f);
+}
+
+static void test_mouse_y_texto(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    FwEvent mv1 = { .type = FW_EV_MOUSE_MOVE, .fx = 10, .fy = 20 };
+    FwEvent mv2 = { .type = FW_EV_MOUSE_MOVE, .fx = 15, .fy = 18 };
+    FwEvent bt  = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    FwEvent wh  = { .type = FW_EV_MOUSE_WHEEL, .fy = -1 };
+    FwEvent t1  = { .type = FW_EV_TEXT, .text = "ho" };
+    FwEvent t2  = { .type = FW_EV_TEXT, .text = "la" };
+    push(mv1); push(mv2); push(bt); push(wh); push(t1); push(t2);
+    CHECK(fw_frame());
+    CHECK(fw_mouse_x() == 15 && fw_mouse_y() == 18);
+    CHECK(fw_mouse_dx() == 15 && fw_mouse_dy() == 18);
+    CHECK(fw_is_mouse_down(FW_MOUSE_LEFT) && fw_was_mouse_pressed(FW_MOUSE_LEFT));
+    CHECK(fw_mouse_wheel() == -1);
+    CHECK(strcmp(fw_text_input_get(), "hola") == 0);
+    CHECK(fw_frame());
+    CHECK(fw_mouse_dx() == 0 && fw_mouse_wheel() == 0 && fw_text_input_get()[0] == '\0');
+    CHECK(fw_is_mouse_down(FW_MOUSE_LEFT) && !fw_was_mouse_pressed(FW_MOUSE_LEFT));
+}
+
+static void test_texturas(void)
+{
+    CHECK(fw_init("T", 320, 200, FW_INIT_HEADLESS));
+    /* PNG minimo: firma + IHDR de 64x16 (el backend null solo lee el tamano) */
+    static const unsigned char png[24] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13,
+                                           'I', 'H', 'D', 'R', 0, 0, 0, 64, 0, 0, 0, 16 };
+    FwTexture t = fw_texture_load_memory(png, sizeof png);
+    CHECK(t != FW_NONE && fw_texture_is_valid(t));
+    CHECK(fw_texture_width(t) == 64 && fw_texture_height(t) == 16);
+    CHECK(fw_frame());
+    int before = stats()->draw_calls;
+    fw_draw_texture(t, 0, 0);
+    fw_draw_frame(t, 16, 16, 7, 0, 0, FW_FLIP_H);        /* 7 % 4 = cuadro 3 */
+    fw_draw_frame(t, 16, 16, -1, 0, 0, FW_FLIP_NONE);    /* negativo: ultimo */
+    CHECK(stats()->draw_calls - before == 3);
+    fw_clear_error();
+    fw_draw_frame(t, 128, 16, 0, 0, 0, 0);               /* cuadro mas grande que la imagen */
+    CHECK(strstr(fw_last_error(), "mas grande") != NULL);
+    FwTexture rt = fw_texture_create(32, 32);
+    CHECK(rt != FW_NONE && fw_texture_width(rt) == 32);
+    fw_target_set(rt);
+    fw_target_set(FW_NONE);
+    fw_texture_free(t);
+    CHECK(!fw_texture_is_valid(t));
+    before = stats()->draw_calls;
+    fw_draw_texture(t, 0, 0);                            /* handle viejo: no dibuja ni rompe */
+    CHECK(stats()->draw_calls == before);
+    CHECK(fw_texture_load("no/existe.png") == FW_NONE);
+    CHECK(strstr(fw_last_error(), "no/existe.png") != NULL);
+    /* rt queda sin liberar a proposito: fw_shutdown la libera */
+}
+
+static void test_audio_silencioso(void)
+{
+    /* El backend null no tiene audio: todo debe funcionar en silencio. */
+    CHECK(fw_init("A", 320, 200, FW_INIT_HEADLESS));
+    FwSound s = fw_sound_load("no/importa.wav");
+    FwMusic m = fw_music_load("no/importa.ogg");
+    CHECK(s != FW_NONE && m != FW_NONE);
+    CHECK(fw_sound_play(s) == FW_NONE);                  /* no suena, no falla */
+    fw_music_play(m, FW_TRUE, 1.0f);
+    CHECK(!fw_music_is_playing());
+    fw_audio_set_master_volume(2.0f);
+    CHECK(fw_audio_master_volume() == 1.0f);             /* se acota a 0..1 */
+    fw_sound_stop_all();
+    fw_sound_free(s);
+    fw_clear_error();
+    fw_sound_play(s);                                    /* handle liberado */
+    CHECK(strstr(fw_last_error(), "invalido") != NULL);
+    /* m queda sin liberar a proposito: fw_shutdown la libera */
+}
+
+static void test_texto(void)
+{
+    CHECK(fw_init("X", 320, 200, FW_INIT_HEADLESS));
+    /* Fuente de debug (FW_NONE): 8 px por caracter UTF-8 */
+    CHECK(fw_text_width(FW_NONE, "hola") == 32);
+    CHECK(fw_text_width(FW_NONE, "\xC3\xB1" "and" "\xC3\xBA") == 40);   /* "nandu" con enie y tilde: 5 caracteres */
+    CHECK(fw_text_height(FW_NONE) == 8);
+    /* Fuente del backend null: cada caracter mide size/2 */
+    FwFont f = fw_font_load("cualquiera.ttf", 20);
+    CHECK(f != FW_NONE);
+    CHECK(fw_text_width(f, "abcd") == 40 && fw_text_height(f) == 20);
+    CHECK(fw_frame());
+    int before = stats()->draw_calls;
+    fw_draw_text(f, "hola", 0, 0, FW_WHITE);
+    fw_draw_text(FW_NONE, "hola", 0, 0, FW_WHITE);
+    fw_draw_text_aligned(f, "hola", 160, 0, FW_ALIGN_CENTER, FW_WHITE);
+    CHECK(stats()->draw_calls - before == 3);
+    CHECK(fw_font_load("x.ttf", 0) == FW_NONE);
+    fw_font_free(f);
+    fw_clear_error();
+    CHECK(fw_text_width(f, "x") == 0);
+    CHECK(strstr(fw_last_error(), "fuente invalida") != NULL);
+}
+
+static void test_archivos(void)
+{
+    CHECK(fw_init("F", 320, 200, FW_INIT_HEADLESS));
+    const char *ruta = "fw_test_record.txt";
+    CHECK(fw_file_write_text(ruta, "42\nhola \xC3\xB1"));
+    CHECK(fw_file_exists(ruta));
+    CHECK(strcmp(fw_file_read_text(ruta), "42\nhola \xC3\xB1") == 0);
+    CHECK(fw_file_write_text(ruta, "7"));                 /* reemplaza */
+    CHECK(strcmp(fw_file_read_text(ruta), "7") == 0);
+    remove(ruta);
+    CHECK(!fw_file_exists(ruta));
+    CHECK(strcmp(fw_file_read_text(ruta), "") == 0);      /* no existe: "" + error */
+    CHECK(strstr(fw_last_error(), ruta) != NULL);
+    CHECK(fw_base_path()[0] != '\0');
+    CHECK(fw_save_path("", "x")[0] == '\0');               /* org vacio: error */
+    CHECK(fw_save_path("fw", "test")[0] != '\0');
+}
+
+static void test_iso(void)
+{
+    CHECK(fw_init("I", 320, 200, FW_INIT_HEADLESS));
+    fw_iso_setup(32, 16);
+    fw_iso_set_origin(100, 10);
+    CHECK(near(fw_iso_to_world_x(0, 0, 0), 100) && near(fw_iso_to_world_y(0, 0, 0), 10));
+    CHECK(near(fw_iso_to_world_x(1, 0, 0), 116) && near(fw_iso_to_world_y(1, 0, 0), 18));
+    CHECK(near(fw_iso_to_world_x(0, 1, 0), 84)  && near(fw_iso_to_world_y(0, 1, 0), 18));
+    CHECK(near(fw_iso_to_world_y(2, 3, 8), 10 + 5 * 8 - 8));       /* z sube */
+    /* ida y vuelta: casilla -> mundo -> casilla */
+    float wx = fw_iso_to_world_x(3.25f, 5.5f, 0), wy = fw_iso_to_world_y(3.25f, 5.5f, 0);
+    CHECK(near(fw_iso_col_at(wx, wy), 3.25f) && near(fw_iso_row_at(wx, wy), 5.5f));
+    /* mouse sobre el centro de la casilla (4,2), con camara y zoom */
+    fw_set_logical_size(320, 200, FW_SCALE_LETTERBOX);
+    fw_camera_set(150, 60, 2.0f, 0.0f);
+    float cx = fw_iso_to_world_x(4.5f, 2.5f, 0), cy = fw_iso_to_world_y(4.5f, 2.5f, 0);
+    FwEvent mv = { .type = FW_EV_MOUSE_MOVE, .fx = 160 + (cx - 150) * 2, .fy = 100 + (cy - 60) * 2 };
+    push(mv);
+    CHECK(fw_frame());
+    CHECK(fw_iso_mouse_col() == 4 && fw_iso_mouse_row() == 2);
+    fw_camera_reset();
+
+    /* Orden automatico: se pide en desorden, se dibuja de atras hacia adelante.
+       Cada textura tiene otro ancho para reconocerla en el log del backend. */
+    FwTexture piso = fw_texture_create(10, 4), lejos = fw_texture_create(11, 4),
+              cerca = fw_texture_create(12, 4), heroe = fw_texture_create(13, 4), hud = fw_texture_create(14, 4);
+    FwNullStats *st = (FwNullStats *)stats();
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(heroe, 2, 2, 0, 0);    /* profundidad 5 */
+    fw_iso_draw_block(cerca, 3, 3, 0);        /* 7: delante del heroe */
+    fw_iso_draw_block(lejos, 1, 1, 0);        /* 3: detras */
+    fw_iso_draw_floor(piso, 5, 5);            /* piso: siempre primero */
+    CHECK(st->tex_log_n == 0);                /* todavia acumulado */
+    fw_draw_texture(hud, 0, 0);               /* dibujar otra cosa vacia la cola antes */
+    CHECK(st->tex_log_n == 5);
+    CHECK(st->tex_log[0] == 10 && st->tex_log[1] == 11 && st->tex_log[2] == 13 &&
+          st->tex_log[3] == 12 && st->tex_log[4] == 14);
+    /* misma casilla: el bloque antes que el sprite; y al final del frame se vacia solo */
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(heroe, 2, 2, 0, 0);
+    fw_iso_draw_block(cerca, 2, 2, 0);
+    CHECK(fw_frame());
+    CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
+}
+
+static void test_grid(void)
+{
+    CHECK(fw_init("G", 320, 200, FW_INIT_HEADLESS));
+    FwGrid m = fw_grid_from_text("#####\r\n#@..#\n#.#.#\n#..X#\n###\n\n");
+    CHECK(m != FW_NONE);
+    CHECK(fw_grid_cols(m) == 5 && fw_grid_rows(m) == 5);           /* ancho = linea mas larga */
+    CHECK(fw_grid_get(m, 1, 1) == '@' && fw_grid_get(m, 4, 4) == ' ' && fw_grid_get(m, 9, 9) == 0);
+    CHECK(fw_grid_is(m, 0, 0, "#T") && !fw_grid_is(m, 1, 1, "#T") && !fw_grid_is(m, -1, 0, "#"));
+    CHECK(fw_grid_find_col(m, "X") == 3 && fw_grid_find_row(m, "X") == 3);
+    CHECK(fw_grid_find_col(m, "Z") == -1);
+    /* camino mas corto @(1,1) -> X(3,3) sin diagonales: 4 pasos */
+    int n = fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_FALSE);
+    CHECK(n == 4);
+    CHECK(fw_path_col(n - 1) == 3 && fw_path_row(n - 1) == 3);
+    for (int i = 0; i < n; i++) {
+        int pc = i ? fw_path_col(i - 1) : 1, pr = i ? fw_path_row(i - 1) : 1;
+        CHECK(abs(fw_path_col(i) - pc) + abs(fw_path_row(i) - pr) == 1);     /* pasos de a uno */
+        CHECK(fw_grid_is(m, fw_path_col(i), fw_path_row(i), ".X"));
+    }
+    CHECK(fw_path_col(n) == -1);
+    /* diagonal: no corta la esquina del '#' en (2,2) -> sigue siendo 4 */
+    CHECK(fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_TRUE) == 4);
+    /* destino no pisable / encerrado / mismo lugar */
+    CHECK(fw_grid_find_path(m, 1, 1, 0, 0, ".@X", FW_FALSE) == 0);
+    fw_grid_set(m, 2, 1, '#'); fw_grid_set(m, 1, 2, '#');
+    CHECK(fw_grid_find_path(m, 1, 1, 3, 3, ".@X", FW_FALSE) == 0);
+    CHECK(fw_grid_find_path(m, 3, 3, 3, 3, ".@X", FW_FALSE) == 0);
+    /* mapa grande abierto: diagonal recta */
+    FwGrid big = fw_grid_create(200, 200, '.');
+    CHECK(fw_grid_find_path(big, 0, 0, 199, 199, ".", FW_TRUE) == 199);
+    CHECK(fw_grid_find_path(big, 0, 0, 199, 199, ".", FW_FALSE) == 398);
+    fw_grid_free(big);
+    CHECK(fw_grid_cols(big) == 0);                                   /* handle liberado */
+    CHECK(fw_grid_create(0, 5, 0) == FW_NONE && fw_grid_from_text("\n\n") == FW_NONE);
+}
+
+static void test_scene(void)
+{
+    CHECK(fw_init("S", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    CHECK(fw_frame());
+    CHECK(fw_scene_current() == 0 && fw_scene_entered() && fw_scene_previous() == -1);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered());
+    /* en seco */
+    fw_scene_set_fade(0, FW_BLACK);
+    fw_scene_go(2);
+    CHECK(fw_scene_changing() && fw_scene_current() == 0);
+    CHECK(fw_frame());
+    CHECK(fw_scene_current() == 2 && fw_scene_entered() && fw_scene_previous() == 0);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered() && !fw_scene_changing());
+    /* con fundido: cambia a la mitad, dibuja un rectangulo encima */
+    fw_scene_set_fade(0.1f, FW_BLACK);
+    fw_scene_go(3);
+    fw_scene_go(4);                          /* ya se esta yendo: se ignora */
+    int frames = 0, cambio = -1;
+    while (fw_scene_changing() && frames < 1000) {
+        fw_sleep_ms(2);
+        CHECK(fw_frame());
+        if (fw_scene_entered()) cambio = frames;
+        frames++;
+    }
+    CHECK(fw_scene_current() == 3 && cambio > 0 && frames > cambio);
+    /* pila: pausa */
+    fw_scene_push(9);
+    CHECK(fw_scene_current() == 9 && fw_scene_below() == 3);
+    CHECK(fw_frame());
+    CHECK(fw_scene_entered());
+    fw_scene_pop();
+    CHECK(fw_scene_current() == 3 && fw_scene_below() == -1);
+    CHECK(fw_frame());
+    CHECK(!fw_scene_entered());              /* volver no re-prepara */
+    fw_scene_pop();                          /* nada apilado: error, no crash */
+    CHECK(fw_last_error()[0] != 0);
+}
+
+static void test_particles(void)
+{
+    CHECK(fw_init("P", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwEmitter e = fw_emitter_create(FW_PARTICLES_EXPLOSION);
+    CHECK(e != FW_NONE);
+    fw_emitter_set_position(e, 100, 100);
+    fw_emitter_burst(e, 50);
+    CHECK(fw_emitter_count(e) == 50);
+    fw_emitter_set_life(e, 10, 10);
+    fw_emitter_burst(e, 10);
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(fw_frame());
+    int antes = st->draw_calls;
+    fw_emitter_draw(e);
+    CHECK(st->draw_calls > antes);
+    /* las de vida corta (<=0.8 s) se mueren; quedan las 10 de vida 10 */
+    for (int i = 0; i < 200 && fw_emitter_count(e) > 10; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(e) == 10);
+    fw_emitter_clear(e);
+    CHECK(fw_emitter_count(e) == 0);
+    /* continuo: rate */
+    FwEmitter f = fw_emitter_create(FW_PARTICLES_FIRE);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(f) > 0);
+    fw_set_time_scale(0);                    /* pausa: no se mueven ni nacen */
+    CHECK(fw_frame());
+    int n = fw_emitter_count(f);
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(fw_emitter_count(f) == n);
+    fw_set_time_scale(1);
+    fw_emitter_free(f);
+    CHECK(fw_emitter_count(f) == 0);
+    CHECK(fw_emitter_create(99) != FW_NONE);  /* preset desconocido: basico + error */
+}
+
+static void test_tween(void)
+{
+    for (int e = 0; e < FW_EASE_COUNT; e++) {               /* toda curva va de 0 a 1 */
+        CHECK(near(fw_ease(e, 0), 0) && near(fw_ease(e, 1), 1));
+    }
+    CHECK(near(fw_ease(FW_EASE_LINEAR, 0.25f), 0.25f) && near(fw_ease(FW_EASE_IN_QUAD, 0.5f), 0.25f));
+    CHECK(fw_ease(FW_EASE_OUT_BACK, 0.7f) > 1.0f);          /* se pasa */
+    CHECK(fw_init("T", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTween a = fw_tween_create(10, 20, 0.05f, FW_EASE_LINEAR, FW_TWEEN_ONCE);
+    FwTween p = fw_tween_create(0, 1, 0.05f, FW_EASE_LINEAR, FW_TWEEN_PINGPONG);
+    FwTween d = fw_tween_create(0, 1, 0.01f, FW_EASE_LINEAR, FW_TWEEN_ONCE);
+    fw_tween_set_delay(d, 10);
+    CHECK(near(fw_tween_value(a), 10) && !fw_tween_done(a));
+    float maxp = 0;
+    for (int i = 0; i < 60; i++) { fw_sleep_ms(2); CHECK(fw_frame()); if (fw_tween_value(p) > maxp) maxp = fw_tween_value(p); }
+    CHECK(near(fw_tween_value(a), 20) && fw_tween_done(a));
+    CHECK(maxp > 0.5f && maxp <= 1.0f);
+    CHECK(near(fw_tween_value(d), 0) && !fw_tween_done(d)); /* todavia esperando */
+    fw_tween_restart(a);
+    CHECK(near(fw_tween_value(a), 10));
+    fw_tween_set_range(a, 5, 6);
+    CHECK(near(fw_tween_value(a), 5));
+    fw_tween_free(a);
+    CHECK(fw_tween_value(a) == 0);
+    /* limites de camara: vista 320x200 */
+    fw_camera_set_bounds(0, 0, 1000, 400);
+    fw_camera_set(0, 0, 1, 0);
+    CHECK(near(fw_camera_x(), 160) && near(fw_camera_y(), 100));
+    fw_camera_set(5000, 5000, 1, 0);
+    CHECK(near(fw_camera_x(), 840) && near(fw_camera_y(), 300));
+    fw_camera_set(500, 200, 2, 0);                           /* con zoom la vista es 160x100 */
+    fw_camera_follow(0, 0, 0);
+    CHECK(near(fw_camera_x(), 80) && near(fw_camera_y(), 50));
+    fw_camera_set_bounds(0, 0, 100, 50);                     /* mundo chico: centrado */
+    CHECK(near(fw_camera_x(), 50) && near(fw_camera_y(), 25));
+    fw_camera_set_bounds(0, 0, 0, 0);
+    fw_camera_set(-7, -7, 1, 0);
+    CHECK(near(fw_camera_x(), -7));
+}
+
+static void test_tilemap_physics(void)
+{
+    CHECK(fw_init("TM", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTilemap m = fw_tilemap_load("datos/tiled/m.tmx");
+    CHECK(m != FW_NONE);
+    if (!m) { printf("  (%s)\n", fw_last_error()); return; }
+    CHECK(fw_tilemap_cols(m) == 6 && fw_tilemap_rows(m) == 5 && fw_tilemap_width(m) == 96 && fw_tilemap_height(m) == 80);
+    CHECK(fw_tilemap_layer_count(m) == 2 && fw_tilemap_layer_find(m, "plataformas") == 1 && fw_tilemap_layer_find(m, "x") == -1);
+    CHECK(strcmp(fw_tilemap_layer_name(m, 0), "suelo") == 0);
+    CHECK(fw_tilemap_get(m, 0, 0, 0) == 1 && fw_tilemap_get(m, 0, 1, 0) == 0 && fw_tilemap_get(m, 0, 5, 4) == 1);  /* sin flags */
+    CHECK(fw_tilemap_get_at(m, 1, 40, 40) == 1 && fw_tilemap_get(m, 0, 99, 0) == 0);
+    CHECK(fw_tilemap_object_count(m) == 3 && fw_tilemap_object_find(m, "moneda") == 1);
+    CHECK(strcmp(fw_tilemap_object_type(m, 1), "item") == 0 && strcmp(fw_tilemap_object_name(m, 2), "a & b") == 0);
+    CHECK(near(fw_tilemap_object_x(m, 1), 40.5f) && near(fw_tilemap_object_w(m, 0), 10));
+    /* dibujo: solo capas visibles y solo lo que entra en pantalla */
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(fw_frame());
+    int antes = st->draw_calls;
+    fw_tilemap_draw(m);
+    CHECK(st->draw_calls - antes == 14);          /* 14 tiles en "suelo"; "plataformas" oculta */
+    fw_tilemap_set(m, 0, 2, 2, 1);
+    CHECK(fw_tilemap_get(m, 0, 2, 2) == 1);
+    fw_tilemap_set(m, 0, 2, 2, 0);
+    /* mapa enorme: dibuja solo lo visible */
+    /* fisica: cae y se apoya en el piso (fila 4 => y = 64) */
+    FwBody b = fw_body_create(20, 0, 10, 12);
+    fw_body_set_gravity(b, 900, 300);
+    fw_body_set_tilemap(b, m, 0, -1);
+    for (int i = 0; i < 300 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b), 64 - 12));
+    /* camina contra la pared derecha (columna 5 => x = 80) */
+    fw_body_set_velocity_x(b, 300);
+    for (int i = 0; i < 300 && !fw_body_on_wall(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_wall(b) && near(fw_body_x(b), 80 - 10));
+    CHECK(fw_body_on_floor(b));
+    /* plataforma one-way (fila 2, cols 2-3): se atraviesa desde abajo y se para encima */
+    fw_body_set_tilemap(b, m, 0, 1);
+    fw_body_set_position(b, 36, 50);
+    fw_body_set_velocity(b, 0, -400);              /* salta atravesandola */
+    float min_y = 99;
+    for (int i = 0; i < 400; i++) {
+        fw_sleep_ms(6); CHECK(fw_frame());
+        if (fw_body_y(b) < min_y) min_y = fw_body_y(b);        if (fw_body_on_floor(b) && fw_body_vy(b) == 0 && fw_body_y(b) < 40) break;
+    }
+    CHECK(min_y < 20);                             /* paso por arriba de la plataforma */
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b), 32 - 12));   /* quedo parado encima */
+    fw_body_drop_through(b);                       /* bajar */
+    for (int i = 0; i < 300 && !(fw_body_on_floor(b) && fw_body_y(b) > 50); i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    CHECK(near(fw_body_y(b), 64 - 12));
+    /* rapido no atraviesa: 3000 px/s contra la pared izquierda */
+    fw_body_set_velocity_x(b, -3000);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(5); CHECK(fw_frame()); }
+    CHECK(near(fw_body_x(b), 16));
+    FwBody o = fw_body_create(10, 50, 8, 8);
+    CHECK(fw_body_overlaps(b, o));
+    fw_tilemap_free(m);                            /* cuerpo con mapa liberado: no crashea */
+    CHECK(fw_frame());
+    CHECK(fw_tilemap_load("datos/tiled/no.tmx") == FW_NONE && fw_last_error()[0]);
+}
+
+static void test_tilemap_iso(void)
+{
+    CHECK(fw_init("TI", 320, 200, FW_INIT_HEADLESS));
+    FwTilemap m = fw_tilemap_load("datos/tiled/iso.tmx");
+    CHECK(m != FW_NONE);
+    if (!m) { printf("  (%s)\n", fw_last_error()); return; }
+    CHECK(fw_tilemap_is_isometric(m));
+    CHECK(fw_tilemap_width(m) == 112 && fw_tilemap_height(m) == 56);      /* rombo en su rectangulo */
+    CHECK(near(fw_iso_to_world_x(0, 0, 0), 48) && near(fw_iso_to_world_y(0, 0, 0), 0));  /* fw_iso alineado */
+    CHECK(near(fw_tilemap_object_col(m, 0), 1.5f) && near(fw_tilemap_object_row(m, 0), 0.5f));
+    int obj = fw_tilemap_layer_find(m, "objetos");
+    CHECK(fw_tilemap_get_at(m, obj, fw_iso_to_world_x(2.5f, 1.5f, 0), fw_iso_to_world_y(2.5f, 1.5f, 0)) == 1);
+    CHECK(fw_tilemap_get_at(m, obj, fw_iso_to_world_x(0.5f, 0.5f, 0), fw_iso_to_world_y(0.5f, 0.5f, 0)) == 0);
+    FwGrid g = fw_tilemap_layer_to_grid(m, obj);
+    CHECK(fw_grid_is(g, 2, 1, "#") && fw_grid_is(g, 0, 0, ".") && fw_grid_cols(g) == 4);
+    /* dibujo: piso + objetos ordenados con un sprite */
+    FwNullStats *st = (FwNullStats *)stats();
+    FwTexture atras = fw_texture_create(13, 8), adelante = fw_texture_create(15, 8);
+    CHECK(fw_frame());
+    st->tex_log_n = 0;
+    fw_iso_draw_sprite(adelante, 3, 2, 0, 0);       /* delante del bloque (2,1) */
+    fw_tilemap_draw(m);
+    fw_iso_draw_sprite(atras, 0, 0, 0, 0);          /* detras */
+    fw_iso_flush();
+    CHECK(st->tex_log_n == 15);                     /* 12 piso + 1 bloque + 2 sprites */
+    CHECK(st->tex_log[12] == 13 && st->tex_log[13] == 32 && st->tex_log[14] == 15);
+    /* lejos de la camara: no se dibuja nada */
+    fw_camera_set(5000, 5000, 1, 0);
+    int antes = st->draw_calls;
+    fw_tilemap_draw(m);
+    fw_iso_draw_sprite(atras, 1, 1, 0, 0);
+    fw_iso_flush();
+    CHECK(st->draw_calls == antes);
+    fw_camera_reset();
+}
+
+static void test_action(void)
+{
+    CHECK(fw_init("A", 320, 200, FW_INIT_HEADLESS));
+    CHECK(!fw_action_down("saltar") && fw_action_binding_count("saltar") == 0);  /* sin asignar: nunca */
+    fw_action_bind_key("saltar", FW_KEY_SPACE);
+    fw_action_bind_key("saltar", FW_KEY_UP);
+    fw_action_bind_key("saltar", FW_KEY_UP);              /* repetida: no se duplica */
+    fw_action_bind_pad("saltar", FW_PAD_A);
+    fw_action_bind_key("izq", FW_KEY_LEFT);
+    fw_action_bind_axis("der", FW_AXIS_LEFT_X, +1);
+    fw_action_bind_mouse("tiro", FW_MOUSE_LEFT);
+    CHECK(fw_action_binding_count("saltar") == 3);
+    push(key(FW_KEY_UP, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_down("saltar") && fw_action_pressed("saltar") && !fw_action_released("saltar"));
+    CHECK(fw_frame());
+    CHECK(fw_action_down("saltar") && !fw_action_pressed("saltar"));   /* sigue apretada */
+    push(key(FW_KEY_UP, 0));
+    CHECK(fw_frame());
+    CHECK(!fw_action_down("saltar") && fw_action_released("saltar"));
+    /* joystick: boton y stick analogico */
+    FwEvent add = { .type = FW_EV_PAD_ADDED, .a = 1 };
+    FwEvent btn = { .type = FW_EV_PAD_BUTTON, .a = 1, .b = FW_PAD_A, .c = 1 };
+    FwEvent ax  = { .type = FW_EV_PAD_AXIS, .a = 1, .b = FW_AXIS_LEFT_X, .fx = 0.8f };
+    push(add); push(btn); push(ax); push(key(FW_KEY_LEFT, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("saltar"));
+    CHECK(fw_action_value("der") > 0.5f && fw_action_down("der"));
+    CHECK(fw_action_axis("izq", "der") < 0.0f + fw_action_value("der") && fw_action_axis("izq", "der") > -0.3f);
+    FwEvent bt = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    push(bt);
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("tiro"));
+    /* reasignar: limpiar y asignar otra tecla */
+    fw_action_clear("saltar");
+    CHECK(fw_action_binding_count("saltar") == 0 && !fw_action_down("saltar"));
+    fw_action_bind_key("saltar", FW_KEY_W);
+    push(key(FW_KEY_W, 1));
+    CHECK(fw_frame());
+    CHECK(fw_action_pressed("saltar"));
+}
+
+static void test_anim(void)
+{
+    CHECK(fw_init("AN", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTexture hoja = fw_texture_create(64, 24);
+    FwAnimator a = fw_anim_create(hoja, 16, 24);
+    fw_anim_add(a, "caminar", 0, 4, 100, FW_TRUE);         /* 100 fps: cambia rapido */
+    fw_anim_add_frames(a, "saludo", "3, 1,2", 100, FW_FALSE);
+    CHECK(fw_anim_frame(a) == 0 && strcmp(fw_anim_current(a), "") == 0);
+    fw_anim_play(a, "saludo");
+    CHECK(strcmp(fw_anim_current(a), "saludo") == 0 && fw_anim_frame(a) == 3 && !fw_anim_finished(a));
+    for (int i = 0; i < 40; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_anim_finished(a) && fw_anim_frame(a) == 2);   /* sin loop: queda en el ultimo */
+    fw_anim_play(a, "caminar");
+    int vistos = 0, prev = -1;
+    for (int i = 0; i < 60; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        int f = fw_anim_frame(a);
+        CHECK(f >= 0 && f <= 3);
+        if (f != prev) vistos++;
+        prev = f;
+    }
+    CHECK(vistos > 4 && !fw_anim_finished(a));            /* loop: da vueltas */
+    fw_anim_set_speed(a, 0);
+    int quieto = fw_anim_frame(a);
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(3); CHECK(fw_frame()); }
+    CHECK(fw_anim_frame(a) == quieto);
+    FwNullStats *st = (FwNullStats *)stats();
+    int antes = st->draw_calls;
+    fw_anim_draw(a, 10, 10, FW_FLIP_NONE);
+    CHECK(st->draw_calls == antes + 1);
+    fw_anim_play(a, "no_existe");
+    CHECK(fw_last_error()[0] && strcmp(fw_anim_current(a), "caminar") == 0);
+}
+
+static void test_jump_and_debug(void)
+{
+    CHECK(fw_init("J", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwTilemap m = fw_tilemap_load("datos/tiled/m.tmx");    /* piso en y = 64, de x 0 a 96 */
+    FwBody b = fw_body_create(30, 52, 10, 12);
+    fw_body_set_gravity(b, 900, 400);
+    fw_body_set_tilemap(b, m, 0, -1);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_on_floor(b));
+    /* sin ayudas: pedir salto en el aire no hace nada */
+    fw_body_set_position(b, 30, 10);
+    fw_body_set_velocity(b, 0, 0);
+    fw_sleep_ms(5); CHECK(fw_frame());
+    fw_body_jump(b, 300);
+    fw_sleep_ms(5); CHECK(fw_frame());
+    CHECK(!fw_body_jumped(b) && fw_body_vy(b) >= 0);
+    /* buffer: pedido en el aire, se ejecuta al tocar el piso */
+    fw_body_set_jump_assist(b, 0.1f, 0.5f);
+    for (int i = 0; i < 200 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw_body_set_position(b, 30, 40);                       /* justo arriba del piso */
+    fw_body_set_velocity(b, 0, 50);
+    fw_body_jump(b, 300);
+    int salto = 0;
+    for (int i = 0; i < 100 && !salto; i++) { fw_sleep_ms(2); CHECK(fw_frame()); salto = fw_body_jumped(b); }
+    CHECK(salto && fw_body_vy(b) < -200);
+    /* corte: soltar mientras sube reduce la velocidad */
+    float vy = fw_body_vy(b);
+    fw_body_cut_jump(b, 0.5f);
+    CHECK(near(fw_body_vy(b), vy * 0.5f));
+    /* depuracion: prendida dibuja cajas y panel; F1 la apaga */
+    for (int i = 0; i < 200 && !fw_body_on_floor(b); i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    FwNullStats *st = (FwNullStats *)stats();
+    CHECK(!fw_debug_is_enabled());
+    CHECK(fw_frame());
+    int sin = st->draw_calls;
+    CHECK(fw_frame());
+    sin = st->draw_calls - sin;
+    fw_debug_set_enabled(FW_TRUE);
+    CHECK(fw_frame());
+    int con = st->draw_calls;
+    CHECK(fw_frame());
+    con = st->draw_calls - con;
+    CHECK(con > sin + 5);
+    push(key(FW_KEY_F1, 1));
+    CHECK(fw_frame());
+    CHECK(!fw_debug_is_enabled());
+    fw_debug_set_key(0);
+    push(key(FW_KEY_F1, 0)); push(key(FW_KEY_F1, 1));
+    CHECK(fw_frame());
+    CHECK(!fw_debug_is_enabled());                         /* sin tecla */
+}
+
+static void frames(int n) { for (int i = 0; i < n; i++) { fw_sleep_ms(2); CHECK(fw_frame()); } }
+
+static void test_bodies(void)
+{
+    CHECK(fw_init("BB", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* piso y pared hechos de cuerpos solidos, sin mapa */
+    FwBody piso = fw_body_create(0, 100, 300, 10), pared = fw_body_create(200, 0, 10, 100);
+    fw_body_set_solid(piso, FW_SOLID_FULL);
+    fw_body_set_solid(pared, FW_SOLID_FULL);
+    FwBody caja = fw_body_create(50, 20, 10, 10);
+    fw_body_set_gravity(caja, 900, 600);
+    for (int i = 0; i < 300 && !fw_body_on_floor(caja); i++) frames(1);
+    CHECK(fw_body_on_floor(caja) && near(fw_body_y(caja), 90) && fw_body_ground(caja) == piso);
+    /* pared */
+    fw_body_set_velocity_x(caja, 400);
+    for (int i = 0; i < 300 && !fw_body_on_wall(caja); i++) frames(1);
+    CHECK(fw_body_on_wall(caja) && near(fw_body_x(caja), 190));
+    /* rapido contra algo finito: no lo atraviesa */
+    FwBody fino = fw_body_create(0, 60, 100, 1);
+    fw_body_set_solid(fino, FW_SOLID_FULL);
+    FwBody bala = fw_body_create(20, 0, 4, 4);
+    fw_body_set_velocity(bala, 0, 5000);
+    frames(10);
+    CHECK(near(fw_body_y(bala), 56));                /* sin gravedad on_floor no aplica: solo frena */
+    fw_body_free(bala);
+    fw_body_free(fino);
+    /* plataforma solo desde arriba: se atraviesa subiendo, se pisa bajando, se baja con drop */
+    FwBody plat = fw_body_create(0, 60, 100, 4);
+    fw_body_set_solid(plat, FW_SOLID_TOP);
+    FwBody yo = fw_body_create(30, 80, 10, 10);
+    fw_body_set_gravity(yo, 900, 600);
+    for (int i = 0; i < 300 && !fw_body_on_floor(yo); i++) frames(1);
+    CHECK(fw_body_ground(yo) == piso);
+    fw_body_set_velocity_y(yo, -400);
+    for (int i = 0; i < 1500 && !(fw_body_on_floor(yo) && fw_body_y(yo) < 60); i++) frames(1);
+    CHECK(fw_body_ground(yo) == plat && near(fw_body_y(yo), 50));
+    fw_body_drop_through(yo);
+    for (int i = 0; i < 300 && fw_body_ground(yo) != piso; i++) frames(1);
+    CHECK(fw_body_ground(yo) == piso && near(fw_body_y(yo), 90));
+    /* plataforma movil por posicion (tween) y por velocidad: el de arriba viaja */
+    fw_body_set_position(yo, 35, 50);
+    frames(5);
+    CHECK(fw_body_ground(yo) == plat);
+    float x0 = fw_body_x(yo);
+    fw_body_set_position(plat, 20, 60);              /* se corre 20 a la derecha */
+    frames(2);
+    CHECK(near(fw_body_x(yo), x0 + 20) && fw_body_ground(yo) == plat);
+    fw_body_set_velocity(plat, 0, 50);              /* baja */
+    float y0 = fw_body_y(yo);
+    for (int i = 0; i < 1500 && fw_body_y(plat) < 70; i++) frames(1);
+    fw_body_set_velocity(plat, 0, 0);
+    frames(2);
+    CHECK(fw_body_y(yo) > y0 + 3 && fw_body_ground(yo) == plat && near(fw_body_y(yo) + 10, fw_body_y(plat)));
+    /* una plataforma que se mete en el cuerpo lo empuja afuera */
+    FwBody bloque = fw_body_create(0, 0, 10, 10);
+    fw_body_set_solid(bloque, FW_SOLID_FULL);
+    fw_body_set_position(bloque, fw_body_x(yo) - 7, fw_body_y(yo));    /* solapa 3 px por izquierda */
+    frames(1);
+    CHECK(fw_body_x(yo) >= fw_body_x(bloque) + 10 - 0.01f);
+    fw_body_free(bloque);
+    /* capas: si mi mascara no incluye la capa del piso, lo atravieso */
+    fw_body_set_layers(piso, 2, 0xFFFFFFFFu);
+    fw_body_set_layers(caja, 1, 1);
+    fw_body_set_velocity(caja, 0, 0);
+    for (int i = 0; i < 300 && fw_body_y(caja) < 120; i++) frames(1);
+    CHECK(fw_body_y(caja) >= 120 && !fw_body_touching(caja, piso));
+    /* contactos: no solidos, con etiqueta; began solo el primer frame */
+    FwBody moneda = fw_body_create(0, 0, 6, 6);
+    fw_body_set_tag(moneda, 7);
+    CHECK(fw_body_tag(moneda) == 7 && fw_body_find_contact(yo, 7) == FW_NONE);
+    fw_body_set_position(moneda, fw_body_x(yo) + 2, fw_body_y(yo) + 2);
+    frames(1);
+    CHECK(fw_body_find_contact(yo, 7) == moneda && fw_body_touching(yo, moneda));
+    int idx = -1;
+    for (int i = 0; i < fw_body_contact_count(yo); i++) if (fw_body_contact(yo, i) == moneda) idx = i;
+    CHECK(idx >= 0 && fw_body_contact_began(yo, idx));
+    frames(1);
+    idx = -1;
+    for (int i = 0; i < fw_body_contact_count(yo); i++) if (fw_body_contact(yo, i) == moneda) idx = i;
+    CHECK(idx >= 0 && !fw_body_contact_began(yo, idx));
+    CHECK(fw_body_contact(yo, 99) == FW_NONE);
+    fw_body_free(moneda);
+    frames(1);
+    CHECK(fw_body_find_contact(yo, 7) == FW_NONE);
+    fw_body_free(plat);
+    frames(1);
+    CHECK(fw_body_ground(yo) != plat);              /* handle viejo: nunca se devuelve */
+    fw_body_set_solid(yo, 9);
+    CHECK(fw_last_error()[0]);
+}
+
+static struct { FwBool b, chk; float sl; int32_t ch; char txt[64]; } M;
+static void ui_menu(void)
+{
+    fw_ui_begin("", 10, 10, 100);
+    M.b = fw_ui_button("A");                         /* foco 0, y 14 */
+    M.chk = fw_ui_checkbox("C", M.chk);              /* foco 1, y 34 */
+    M.sl = fw_ui_slider("S", M.sl, 0, 1);            /* foco 2, y 54 */
+    M.ch = fw_ui_choice("O", M.ch, "x|y|z");         /* foco 3, y 74 */
+    snprintf(M.txt, sizeof M.txt, "%s", fw_ui_text("T", M.txt, 10));   /* foco 4, y 94 */
+    fw_ui_end();
+}
+static void ui_frame(void) { CHECK(fw_frame()); ui_menu(); }
+static void ui_tap(int32_t k) { push(key(k, 1)); ui_frame(); push(key(k, 0)); ui_frame(); }
+
+static void test_ui(void)
+{
+    CHECK(fw_init("UI", 320, 200, FW_INIT_HEADLESS));
+    memset(&M, 0, sizeof M);
+    CHECK(fw_frame());
+    CHECK(!fw_ui_button("x") && fw_last_error()[0]);        /* sin fw_ui_begin */
+    ui_menu();
+    /* mouse: apretar y soltar sobre el boton */
+    FwEvent mv = { .type = FW_EV_MOUSE_MOVE, .fx = 20, .fy = 20 };
+    FwEvent dn = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    FwEvent up = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 0 };
+    push(mv); push(dn); ui_frame();
+    CHECK(!M.b && fw_ui_is_hovered() && fw_ui_focus() == 0);
+    push(up); ui_frame();
+    CHECK(M.b);
+    ui_frame();
+    CHECK(!M.b);
+    /* clic en el deslizador: valor segun la posicion */
+    FwEvent mv2 = { .type = FW_EV_MOUSE_MOVE, .fx = 14 + 92 * 0.25f, .fy = 60 };
+    push(mv2); push(dn); ui_frame();
+    CHECK(near(M.sl, 0.25f));
+    push(up); ui_frame();
+    /* teclado: la primera flecha muestra el foco, las siguientes lo mueven */
+    fw_ui_set_focus(-1);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 1);
+    ui_tap(FW_KEY_ENTER);
+    CHECK(M.chk);
+    ui_tap(FW_KEY_SPACE);
+    CHECK(!M.chk);
+    ui_tap(FW_KEY_DOWN);
+    ui_tap(FW_KEY_RIGHT);
+    CHECK(near(M.sl, 0.30f));
+    ui_tap(FW_KEY_DOWN);
+    ui_tap(FW_KEY_RIGHT);
+    CHECK(M.ch == 1);
+    ui_tap(FW_KEY_LEFT); ui_tap(FW_KEY_LEFT);
+    CHECK(M.ch == 2);                                  /* da la vuelta */
+    /* texto: Enter empieza, se escribe, borrar, Enter termina */
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 4);
+    ui_tap(FW_KEY_ENTER);
+    CHECK(fw_ui_is_editing());
+    FwEvent tx = { .type = FW_EV_TEXT, .text = "hola" };
+    push(tx); ui_frame();
+    CHECK(strcmp(M.txt, "hola") == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 4);                         /* escribiendo no navega */
+    ui_tap(FW_KEY_BACKSPACE);
+    CHECK(strcmp(M.txt, "hol") == 0);
+    FwEvent largo = { .type = FW_EV_TEXT, .text = "abcdefghijk" };
+    push(largo); ui_frame();
+    CHECK(strlen(M.txt) == 10);                        /* max_chars */
+    ui_tap(FW_KEY_ENTER);
+    CHECK(!fw_ui_is_editing() && strcmp(M.txt, "holabcdefg") == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 0);                         /* da la vuelta */
+    /* fuera del panel */
+    FwEvent lejos = { .type = FW_EV_MOUSE_MOVE, .fx = 300, .fy = 190 };
+    push(lejos); ui_frame(); ui_frame();
+    CHECK(!fw_ui_is_hovered());
+    /* columnas: dos botones lado a lado */
+    CHECK(fw_frame());
+    fw_ui_begin("Panel", -1, -1, 120);
+    fw_ui_columns(2);
+    fw_ui_button("1"); fw_ui_button("2");
+    fw_ui_end();
+    fw_ui_set_color(99, 0);
+    CHECK(fw_last_error()[0]);
+}
+
+static int voice_slot(FwVoice v) { return (int)(v & 0xFF) - 1; }
+static void wait_s(float s) { double t0 = fw_time(); while (fw_time() - t0 < s) { fw_sleep_ms(4); CHECK(fw_frame()); } }
+
+static void test_audio(void)
+{
+    fw_backend_null_set_audio(FW_TRUE);
+    CHECK(fw_init("AU", 320, 200, FW_INIT_HEADLESS));
+    fw_backend_null_set_audio(FW_FALSE);
+    CHECK(fw__ctx.audio != NULL);
+    const FwNullStats *st = stats();
+    FwSound s = fw_sound_load("x.wav");
+    FwVoice v = fw_sound_play(s);
+    CHECK(v && st->sound_plays == 1 && near(st->last_volume, 1) && near(st->last_pitch, 1));
+    /* grupos: cambia tambien lo que ya suena */
+    fw_audio_set_group_volume(FW_AUDIO_SFX, 0.5f);
+    CHECK(near(st->voice_volume[voice_slot(v)], 0.5f) && near(fw_audio_group_volume(FW_AUDIO_SFX), 0.5f));
+    fw_sound_play_ex(s, 0.8f, -0.3f, 1, FW_FALSE);
+    CHECK(near(st->last_volume, 0.4f) && near(st->last_pan, -0.3f));
+    FwSound ui = fw_sound_load("click.wav");
+    fw_sound_set_group(ui, FW_AUDIO_UI);
+    fw_sound_play(ui);
+    CHECK(near(st->last_volume, 1));
+    fw_audio_set_group_volume(99, 1);
+    CHECK(fw_last_error()[0]);
+    fw_sound_stop_all();
+    fw_audio_set_group_volume(FW_AUDIO_SFX, 1);
+    /* variacion */
+    fw_sound_set_variation(s, 0.1f, 0);
+    float lo = 9, hi = 0;
+    for (int i = 0; i < 30; i++) {
+        fw_sound_play(s);
+        if (st->last_pitch < lo) lo = st->last_pitch;
+        if (st->last_pitch > hi) hi = st->last_pitch;
+    }
+    CHECK(lo >= 0.9f - 0.001f && hi <= 1.1f + 0.001f && hi - lo > 0.02f);
+    fw_sound_stop_all();
+    fw_sound_set_variation(s, 0, 0);
+    /* limite de voces: la mas vieja se corta */
+    fw_sound_set_max_voices(s, 2);
+    FwVoice a = fw_sound_play(s), b = fw_sound_play(s), c = fw_sound_play(s);
+    CHECK(!fw_voice_is_playing(a) && fw_voice_is_playing(b) && fw_voice_is_playing(c));
+    fw_sound_stop_all();
+    fw_sound_set_max_voices(s, 0);
+    /* espacio: oyente fijo, alcance 400 */
+    fw_audio_set_listener(0, 0);
+    fw_audio_set_hearing_range(400);
+    FwVoice p = fw_sound_play_at(s, 200, 0);
+    CHECK(near(st->last_volume, 0.25f) && near(st->last_pan, 0.8f));
+    FwVoice lejos = fw_sound_play_at(s, -500, 0);
+    CHECK(near(st->last_volume, 0) && near(st->last_pan, -0.8f));
+    fw_audio_set_listener(200, 0);
+    CHECK(fw_frame());                                  /* se recalcula solo */
+    CHECK(near(st->voice_volume[voice_slot(p)], 1) && near(st->voice_pan[voice_slot(p)], 0));
+    fw_voice_set_position(p, 300, 0);
+    CHECK(near(st->voice_volume[voice_slot(p)], 0.5625f) && st->voice_pan[voice_slot(p)] > 0.3f);
+    fw_audio_listener_auto();                           /* sigue a la camara */
+    fw_camera_set(300, 0, 1, 0);
+    CHECK(fw_frame());
+    CHECK(near(st->voice_volume[voice_slot(p)], 1));
+    (void)lejos;
+    fw_sound_free(s);
+    CHECK(fw_frame());
+    /* musica: cruce entre dos */
+    FwMusic m1 = fw_music_load("a.ogg"), m2 = fw_music_load("b.ogg");
+    fw_music_play(m1, FW_TRUE, 0);
+    CHECK(st->music_on[0] && near(st->music_volume[0], 1) && fw_music_current() == m1 && fw_music_is_playing());
+    fw_music_crossfade(m2, FW_TRUE, 0.2f);
+    CHECK(st->music_on[1] && near(st->music_volume[1], 0) && fw_music_current() == m2);
+    wait_s(0.08f);
+    CHECK(st->music_volume[1] > 0.1f && st->music_volume[1] < 0.9f && st->music_volume[0] < 0.9f && st->music_on[0]);
+    wait_s(0.2f);
+    CHECK(!st->music_on[0] && near(st->music_volume[1], 1));
+    fw_music_crossfade(m2, FW_TRUE, 0.2f);              /* ya suena: no hace nada */
+    CHECK(st->music_on[1] && !st->music_on[0]);
+    fw_music_set_volume(0.5f);
+    CHECK(near(st->music_volume[1], 0.5f));
+    fw_music_pause();
+    CHECK(st->music_paused[1] && !fw_music_is_playing());
+    fw_music_resume();
+    CHECK(!st->music_paused[1] && fw_music_is_playing());
+    fw_music_stop(0.1f);
+    wait_s(0.15f);
+    CHECK(!st->music_on[1] && fw_music_current() == FW_NONE && !fw_music_is_playing());
+    /* una musica sin loop que termina sola */
+    fw_music_play(m1, FW_FALSE, 0);
+    fw_backend_null_end_music(fw__ctx.backend, 1);
+    CHECK(fw_frame());
+    CHECK(!fw_music_is_playing());
+    fw_music_play(m1, FW_FALSE, 0.5f);
+    fw_music_free(m1);
+    CHECK(!st->music_on[0] && !st->music_on[1]);
+}
+
+static void test_math(void)
+{
+    CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
+    CHECK(near(fw_distance(0, 0, 3, 4), 5));
+    CHECK(near(fw_angle_to(0, 0, 0, 10), 90) && near(fw_angle_to(0, 0, -1, 0), 180) && near(fw_angle_to(0, 0, 0, -1), 270));
+    CHECK(near(fw_dir_x(0), 1) && near(fw_dir_y(90), 1));
+    CHECK(near(fw_move_towards(0, 10, 3), 3) && near(fw_move_towards(9, 10, 3), 10) && near(fw_move_towards(5, 0, 2), 3));
+    CHECK(near(fw_move_towards_x(0, 0, 3, 4, 2.5f), 1.5f) && near(fw_move_towards_y(0, 0, 3, 4, 2.5f), 2));
+    CHECK(near(fw_move_towards_x(0, 0, 3, 4, 10), 3) && near(fw_move_towards_y(0, 0, 3, 4, 10), 4));
+    CHECK(fw_init("M", 320, 200, FW_INIT_HEADLESS));
+    fw_camera_follow(50, 60, 0);              /* sin camara: arranca ahi */
+    CHECK(near(fw_camera_x(), 50) && near(fw_camera_y(), 60) && near(fw_camera_zoom(), 1));
+    CHECK(fw_frame()); CHECK(fw_frame());
+    fw_camera_follow(150, 60, 0);             /* speed 0: instantaneo */
+    CHECK(near(fw_camera_x(), 150));
+    fw_camera_set(150, 60, 3.0f, 0);
+    fw_camera_reset();                        /* HUD: apagada pero recuerda */
+    CHECK(near(fw_camera_zoom(), 3) && near(fw_camera_x(), 150));
+    fw_camera_follow(150, 60, 5);             /* retoma, mismo zoom */
+    CHECK(near(fw_camera_zoom(), 3));
+    /* (150,60) cae en el centro: camara activa */
+    CHECK(near(fw_screen_to_world_x(160, 100), 150) && near(fw_screen_to_world_y(160, 100), 60));}
+
+static void test_util(void)
+{
+    fw_random_seed(42);
+    int32_t a = fw_random_int(1, 6);
+    fw_random_seed(42);
+    CHECK(fw_random_int(1, 6) == a);                     /* reproducible */
+    for (int i = 0; i < 1000; i++) {
+        int32_t v = fw_random_int(-3, 3);
+        float f = fw_random_float(2.0f, 4.0f);
+        CHECK(v >= -3 && v <= 3);
+        CHECK(f >= 2.0f && f < 4.0f);
+    }
+    CHECK(fw_rects_overlap(0, 0, 10, 10, 5, 5, 10, 10));
+    CHECK(!fw_rects_overlap(0, 0, 10, 10, 10, 0, 5, 5));  /* bordes que se tocan: no */
+    CHECK(fw_circles_overlap(0, 0, 5, 8, 0, 4));
+    CHECK(!fw_circles_overlap(0, 0, 5, 10, 0, 4));
+    CHECK(fw_point_in_rect(0, 0, 0, 0, 1, 1) && !fw_point_in_rect(1, 0, 0, 0, 1, 1));
+}
+
+int main(void)
+{
+    fw_set_log_level(FW_LOG_WARN + 10);         /* silencio: los errores son esperados */
+    RUN(test_sin_init_falla_con_error);
+    RUN(test_init_valida_argumentos);
+    RUN(test_init_y_doble_init);
+    RUN(test_bucle_presenta_y_limpia);
+    RUN(test_fw_quit_termina_el_bucle);
+    RUN(test_evento_quit_termina_el_bucle);
+    RUN(test_reinicio_despues_de_shutdown);
+    RUN(test_tiempo);
+    RUN(test_handles);
+    RUN(test_colores);
+    RUN(test_dibujo_y_camara);
+    RUN(test_teclado);
+    RUN(test_ejes_virtuales);
+    RUN(test_mouse_y_texto);
+    RUN(test_texturas);
+    RUN(test_util);
+    RUN(test_audio_silencioso);
+    RUN(test_texto);
+    RUN(test_archivos);
+    RUN(test_iso);
+    RUN(test_math);
+    RUN(test_grid);
+    RUN(test_scene);
+    RUN(test_particles);
+    RUN(test_tween);
+    RUN(test_tilemap_physics);
+    RUN(test_tilemap_iso);
+    RUN(test_action);
+    RUN(test_anim);
+    RUN(test_jump_and_debug);
+    RUN(test_bodies);
+    RUN(test_ui);
+    RUN(test_audio);
+    printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}

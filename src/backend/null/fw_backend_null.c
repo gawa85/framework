@@ -1,0 +1,327 @@
+/* fw_backend_null.c - Implementacion vacia de todos los contratos. */
+#include "fw_backend_null.h"
+#include "core/fw_internal.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#  define WIN32_LEAN_AND_MEAN
+#  include <windows.h>
+#else
+#  include <time.h>
+#endif
+
+#define QUEUE_SIZE 256
+
+typedef struct NullState {
+    FwNullStats stats;
+    uint8_t     voice_gen[16];
+    FwEvent     queue[QUEUE_SIZE];
+    int32_t     head, count;
+} NullState;
+
+typedef struct NullTexture { int32_t w, h; } NullTexture;
+
+#define S ((NullState *)self)
+
+/* ---- Plataforma ---------------------------------------------------------- */
+static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32_t flags)
+{
+    (void)title; (void)flags;
+    S->stats.width = w; S->stats.height = h;
+    return FW_TRUE;
+}
+static void   p_close(void *self) { (void)self; }
+static FwBool p_poll(void *self, FwEvent *out)
+{
+    if (S->count == 0) return FW_FALSE;
+    *out = S->queue[S->head];
+    S->head = (S->head + 1) % QUEUE_SIZE;
+    S->count--;
+    return FW_TRUE;
+}
+static void p_set_title(void *self, const char *t) { (void)self; (void)t; }
+static void p_set_size(void *self, int32_t w, int32_t h) { S->stats.width = w; S->stats.height = h; }
+static void p_get_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }
+static void p_fullscreen(void *self, FwBool on) { (void)self; (void)on; }
+static void p_cursor(void *self, FwBool on) { (void)self; (void)on; }
+static void p_text_input(void *self, FwBool on) { (void)self; (void)on; }
+static void p_rumble(void *self, int32_t pad, float s, int32_t ms) { (void)self; (void)pad; (void)s; (void)ms; }
+
+static uint64_t p_ticks_ns(void *self)
+{
+    (void)self;
+#ifdef _WIN32
+    static LARGE_INTEGER freq;
+    LARGE_INTEGER c;
+    if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&c);
+    return (uint64_t)((double)c.QuadPart * 1e9 / (double)freq.QuadPart);
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+#endif
+}
+
+static void p_delay_ns(void *self, uint64_t ns)
+{
+#ifdef _WIN32
+    /* Sleep() de Windows tiene saltos de ~15 ms: se usa un timer de alta
+     * resolucion para casi todo el tramo y se espera activamente el resto. */
+    const uint64_t spin_ns = 1000000ull;
+    uint64_t end = p_ticks_ns(self) + ns;
+    if (ns > spin_ns) {
+        HANDLE t = CreateWaitableTimerExW(NULL, NULL, 0x00000002 /* HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
+        if (t) {
+            LARGE_INTEGER due;
+            due.QuadPart = -(LONGLONG)((ns - spin_ns) / 100ull);   /* relativo, en 100 ns */
+            if (SetWaitableTimer(t, &due, 0, NULL, NULL, FALSE))
+                WaitForSingleObject(t, INFINITE);
+            CloseHandle(t);
+        }
+    }
+    while (p_ticks_ns(self) < end)
+        YieldProcessor();
+#else
+    (void)self;
+    struct timespec ts = { (time_t)(ns / 1000000000ull), (long)(ns % 1000000000ull) };
+    nanosleep(&ts, NULL);
+#endif
+}
+
+static void *p_load_file(void *self, const char *path, size_t *size)
+{
+    (void)self;
+    FILE *f = fopen(path, "rb");
+    if (!f) { fw__set_error("No se pudo abrir '%s'", path); return NULL; }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    void *data = n > 0 ? malloc((size_t)n) : NULL;
+    if (!data || fread(data, 1, (size_t)n, f) != (size_t)n) {
+        free(data);
+        fclose(f);
+        fw__set_error("No se pudo leer '%s'", path);
+        return NULL;
+    }
+    fclose(f);
+    *size = (size_t)n;
+    return data;
+}
+static void   p_free_file(void *self, void *data) { (void)self; free(data); }
+static FwBool p_set_icon(void *self, const void *img, int32_t size) { (void)self; (void)img; (void)size; return FW_TRUE; }
+
+static FwBool p_save_file(void *self, const char *path, const void *data, size_t size)
+{
+    (void)self;
+    FILE *f = fopen(path, "wb");
+    if (!f) { fw__set_error("No se pudo escribir '%s'", path); return FW_FALSE; }
+    bool ok = fwrite(data, 1, size, f) == size;
+    ok = (fclose(f) == 0) && ok;
+    if (!ok) fw__set_error("No se pudo escribir '%s'", path);
+    return ok;
+}
+
+static FwBool p_file_exists(void *self, const char *path)
+{
+    (void)self;
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    return f != NULL;
+}
+
+/* El backend null usa la carpeta actual para todo (tests reproducibles). */
+static FwBool p_base_path(void *self, char *out, size_t cap) { (void)self; snprintf(out, cap, "./"); return FW_TRUE; }
+static FwBool p_pref_path(void *self, const char *org, const char *app, char *out, size_t cap)
+{
+    (void)self; (void)org; (void)app;
+    snprintf(out, cap, "./");
+    return FW_TRUE;
+}
+
+static const FwPlatformApi k_platform = {
+    p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
+    p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
+    p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path
+};
+
+/* ---- Render -------------------------------------------------------------- */
+static FwBool r_begin(void *self)   { S->stats.frames_begun++; return FW_TRUE; }
+static void   r_present(void *self) { S->stats.frames_presented++; }
+static void   r_clear(void *self, FwColor c) { S->stats.clears++; S->stats.last_clear = c; }
+static void   r_logical(void *self, int32_t w, int32_t h, int32_t m) { (void)self; (void)w; (void)h; (void)m; }
+static void   r_blend(void *self, int32_t m) { (void)self; (void)m; }
+static void   r_clip(void *self, int32_t x, int32_t y, int32_t w, int32_t h, FwBool on) { (void)self; (void)x; (void)y; (void)w; (void)h; (void)on; }
+static void   r_lines(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+static void   r_points(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+static void   r_fill_rect(void *self, float x, float y, float w, float h, FwColor c) { (void)x; (void)y; (void)w; (void)h; (void)c; S->stats.draw_calls++; }
+static void   r_triangles(void *self, const float *xy, int32_t n, FwColor c) { (void)xy; (void)n; (void)c; S->stats.draw_calls++; }
+
+/* Sin decodificar: si es PNG lee el tamano real del encabezado (util en tests). */
+static void *r_tex_load(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
+{
+    (void)self;
+    const unsigned char *p = data;
+    NullTexture *t = malloc(sizeof *t);
+    if (!t) return NULL;
+    t->w = t->h = 1;
+    if (size >= 24 && memcmp(p, "\x89PNG", 4) == 0) {
+        t->w = (p[16] << 24) | (p[17] << 16) | (p[18] << 8) | p[19];
+        t->h = (p[20] << 24) | (p[21] << 16) | (p[22] << 8) | p[23];
+    }
+    *w = t->w; *h = t->h;
+    return t;
+}
+static void *r_tex_create(void *self, int32_t w, int32_t h)
+{
+    (void)self;
+    NullTexture *t = malloc(sizeof *t);
+    if (t) { t->w = w; t->h = h; }
+    return t;
+}
+static void r_tex_free(void *self, void *tex) { (void)self; free(tex); }
+static void r_tex_filter(void *self, void *tex, int32_t f) { (void)self; (void)tex; (void)f; }
+static void r_tex_draw(void *self, void *tex, const float src[4], const float dst[4],
+                       float ox, float oy, float a, int32_t flip, FwColor tint)
+{
+    (void)src; (void)dst; (void)ox; (void)oy; (void)a; (void)flip; (void)tint;
+    S->stats.draw_calls++;
+    if (S->stats.tex_log_n < 64) S->stats.tex_log[S->stats.tex_log_n++] = ((NullTexture *)tex)->w;
+}
+static void r_target(void *self, void *tex) { (void)self; (void)tex; }
+static void r_debug_text(void *self, const char *t, float x, float y, FwColor c) { (void)t; (void)x; (void)y; (void)c; S->stats.draw_calls++; }
+
+static void   r_output_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }
+static FwBool r_screenshot(void *self, const char *path) { (void)self; (void)path; return FW_FALSE; }
+
+static const FwRenderApi k_render = {
+    r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
+    r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
+    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
+};
+
+/* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *
+ * Cada caracter mide size/2 de ancho y size de alto.                       */
+typedef struct NullFont { int32_t size; } NullFont;
+
+static void *f_load(void *self, const char *path, float size)
+{
+    (void)self; (void)path;
+    NullFont *f = malloc(sizeof *f);
+    if (f) f->size = (int32_t)size;
+    return f;
+}
+static void f_free(void *self, void *font) { (void)self; free(font); }
+static void f_draw(void *self, void *font, const char *t, float x, float y, FwColor c)
+{
+    (void)font; (void)t; (void)x; (void)y; (void)c;
+    S->stats.draw_calls++;
+}
+static void f_measure(void *self, void *font, const char *t, int32_t *w, int32_t *h)
+{
+    (void)self;
+    const NullFont *f = font;
+    *w = (int32_t)strlen(t) * f->size / 2;
+    *h = f->size;
+}
+static int32_t f_height(void *self, void *font) { (void)self; return ((NullFont *)font)->size; }
+
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
+
+/* ---- Audio de mentira ------------------------------------------------------
+ * Por defecto el backend null NO tiene audio (el nucleo debe tolerar NULL:
+ * Liskov + Segregacion). Los tests pueden pedir este, que solo anota. */
+static bool g_fake_audio;
+void fw_backend_null_set_audio(FwBool enabled) { g_fake_audio = enabled != 0; }
+
+static char k_fake_data;
+static FwBool a_open(void *self) { S->stats.master = 1; return FW_TRUE; }
+static void   a_close(void *self) { (void)self; }
+static void  *a_load(void *self, const char *path) { (void)self; (void)path; return &k_fake_data; }
+static void   a_free(void *self, void *p) { (void)self; (void)p; }
+static int    v_slot(void *self, int32_t v)
+{
+    int s = (v & 0xFF) - 1;
+    return s >= 0 && s < 16 && S->voice_gen[s] == (uint8_t)(v >> 8) ? s : -1;
+}
+static int32_t a_play(void *self, void *snd, float vol, float pan, float pitch, FwBool loop)
+{
+    (void)snd; (void)loop;
+    int s = 0;
+    while (s < 16 && S->stats.voice_on[s]) s++;
+    if (s == 16) s = 0;
+    S->stats.sound_plays++;
+    S->stats.last_volume = vol; S->stats.last_pan = pan; S->stats.last_pitch = pitch;
+    S->stats.voice_on[s] = true; S->stats.voice_volume[s] = vol; S->stats.voice_pan[s] = pan;
+    S->voice_gen[s]++;
+    return ((int32_t)S->voice_gen[s] << 8) | (s + 1);
+}
+static void   a_vstop(void *self, int32_t v)         { int s = v_slot(self, v); if (s >= 0) S->stats.voice_on[s] = false; }
+static void   a_vvol(void *self, int32_t v, float g) { int s = v_slot(self, v); if (s >= 0) S->stats.voice_volume[s] = g; }
+static void   a_vpan(void *self, int32_t v, float p) { int s = v_slot(self, v); if (s >= 0) S->stats.voice_pan[s] = p; }
+static FwBool a_vplaying(void *self, int32_t v)      { int s = v_slot(self, v); return s >= 0 && S->stats.voice_on[s]; }
+static void   a_stop_all(void *self) { for (int i = 0; i < 16; i++) S->stats.voice_on[i] = false; }
+static bool   ch_ok(int32_t c) { return c >= 0 && c < 2; }
+static void   a_mplay(void *self, int32_t c, void *m, FwBool loop) { (void)loop; if (ch_ok(c)) { S->stats.music_on[c] = true; S->stats.music_paused[c] = false; S->stats.music_track[c] = m; } }
+static void   a_mstop(void *self, int32_t c) { if (ch_ok(c)) { S->stats.music_on[c] = false; S->stats.music_track[c] = NULL; } }
+static void   a_mpause(void *self, int32_t c, FwBool p) { if (ch_ok(c)) S->stats.music_paused[c] = p != 0; }
+static void   a_mvol(void *self, int32_t c, float g) { if (ch_ok(c)) S->stats.music_volume[c] = g; }
+static FwBool a_mplaying(void *self, int32_t c) { return ch_ok(c) && S->stats.music_on[c]; }
+static void   a_master(void *self, float g) { S->stats.master = g; }
+
+static const FwAudioApi k_audio = {
+    .open = a_open, .close = a_close, .sound_load = a_load, .sound_free = a_free, .sound_play = a_play,
+    .voice_stop = a_vstop, .voice_volume = a_vvol, .voice_pan = a_vpan, .voice_playing = a_vplaying,
+    .stop_all_sounds = a_stop_all, .music_load = a_load, .music_free = a_free, .music_play = a_mplay,
+    .music_stop = a_mstop, .music_pause = a_mpause, .music_volume = a_mvol, .music_playing = a_mplaying,
+    .master_volume = a_master,
+};
+
+void fw_backend_null_end_music(FwBackend *backend, int32_t c)
+{
+    NullState *s = backend->self;
+    if (ch_ok(c)) s->stats.music_on[c] = false;
+}
+
+/* ---- Fabrica ------------------------------------------------------------- */
+static void null_destroy(FwBackend *b)
+{
+    if (!b) return;
+    free(b->self);
+    free(b);
+}
+
+FwBackend *fw_backend_null_create(void)
+{
+    FwBackend *b = calloc(1, sizeof *b);
+    NullState *s = calloc(1, sizeof *s);
+    if (!b || !s) {
+        free(b); free(s);
+        fw__set_error("backend null: sin memoria");
+        return NULL;
+    }
+    b->name = "null";
+    b->destroy = null_destroy;
+    b->self = s;
+    b->platform = &k_platform;
+    b->render = &k_render;
+    b->audio = g_fake_audio ? &k_audio : NULL;
+    b->font = &k_font;
+    return b;
+}
+
+FwBool fw_backend_null_push_event(FwBackend *backend, const FwEvent *ev)
+{
+    NullState *s = backend->self;
+    if (s->count == QUEUE_SIZE) return FW_FALSE;
+    s->queue[(s->head + s->count) % QUEUE_SIZE] = *ev;
+    s->count++;
+    return FW_TRUE;
+}
+
+const FwNullStats *fw_backend_null_stats(const FwBackend *backend)
+{
+    return &((const NullState *)backend->self)->stats;
+}

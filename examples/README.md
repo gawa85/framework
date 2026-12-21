@@ -1,0 +1,77 @@
+# Ejemplos
+
+> Todas las funciones, con el ejemplo donde aparece cada una: [docs/REFERENCIA.md](../docs/REFERENCIA.md).
+
+Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguajes
+(`main.c`, `main.py`, `main.pas`) para comparar. Los ejemplos viejos no se borran.
+
+| # | Ejemplo | Qué muestra |
+|---|---|---|
+| 01 | [bucle_basico](01_bucle_basico) | `fw_init` / `fw_frame` / `fw_shutdown`, tiempo y FPS (sin ventana) |
+| 02 | [ventana_y_figuras](02_ventana_y_figuras) | Ventana SDL3, rectángulos, círculos, líneas, triángulos, píxeles, colores, texto debug |
+| 03 | [objeto_en_movimiento](03_objeto_en_movimiento) | Pelota que rebota: movimiento con `fw_delta`, resolución lógica 400x300 escalada |
+| 04 | [mover_con_teclado](04_mover_con_teclado) | Teclado (flechas/WASD, Shift, Espacio, Esc), mouse (click) y gamepad con `fw_axis_x/y` |
+| 08 | [guardar_record](08_guardar_record) | Mini juego de reflejos con el récord guardado en la carpeta del usuario (`fw_save_path`, leer/escribir texto) |
+| 09 | [isometrico](09_isometrico) | Mapa isométrico: el juego usa casillas y fw calcula posiciones, orden de dibujo y casilla bajo el mouse (`fw_iso_*`, `fw_move_towards_x/y`, `fw_camera_follow`) |
+| 10 | [caminos_y_mapas](10_caminos_y_mapas) | Nivel en `assets/mapa.txt` (editable, R recarga); click = ir esquivando obstáculos (A*) y un slime que te persigue (`fw_grid_*`, `fw_grid_find_path`) |
+| 11 | [escenas_y_particulas](11_escenas_y_particulas) | Mini juego completo: menú → juego → pausa → fin con fundidos (`fw_scene_*`) y partículas: nieve, fuego, humo, explosiones, brillos (`fw_emitter_*`) |
+| 12 | [tweens](12_tweens) | Menú que entra animado (cae, rebota, se desliza) y todas las curvas lado a lado (`fw_tween_*`, `fw_ease`) |
+| 13 | [plataformas](13_plataformas) | Plataformas con un nivel de **Tiled** más grande que la pantalla: scroll con límites, paralaje, gravedad, saltos y plataformas que se atraviesan (`fw_tilemap_*`, `fw_body_*`, `fw_camera_set_bounds`) |
+| 14 | [isometrico_tiled](14_isometrico_tiled) | Mapa **isométrico de Tiled** de 40×40 con scroll: árboles ordenados con el héroe, click = caminar esquivando agua y árboles (`fw_tilemap_layer_to_grid`) |
+| 15 | [acciones_y_animaciones](15_acciones_y_animaciones) | Acciones con nombre (teclado + joystick, cambiar la tecla en vivo), animaciones con nombre, ayudas de salto (coyote, buffer, salto corto) y panel de depuración F1 (`fw_action_*`, `fw_anim_*`, `fw_body_jump`, `fw_debug_*`) |
+| 16 | [choques_entre_cuerpos](16_choques_entre_cuerpos) | Nivel hecho solo con cuerpos: sólidos, cajas que se apilan, plataformas móviles que te llevan, ascensor de un solo lado, monedas y enemigo por contacto, capas (`fw_body_set_solid`, `fw_body_set_layers`, `fw_body_contact_*`, `fw_body_ground`) |
+| 17 | [interfaz](17_interfaz) | Menú, opciones y pausa con botones, casillas, deslizadores, opciones, texto, barra y columnas; mouse, teclado o joystick (`fw_ui_*`) |
+| 18 | [sonido_avanzado](18_sonido_avanzado) | Grupos de volumen en vivo, pasos con variación y límite de voces, abeja que suena donde está, campanas donde hacés clic y música que cruza entre dos zonas (`fw_audio_set_group_volume`, `fw_sound_play_at`, `fw_voice_set_position`, `fw_music_crossfade`) |
+| 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
+| 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
+| 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |
+
+## Cómo correrlos
+
+Desde la raíz del repo, en cualquier terminal (PowerShell, cmd, Git Bash o MSYS2): si no estás en **MSYS2 UCRT64**, el Makefile se vuelve a llamar solo ahí, donde están gcc, cmake y SDL3 (MSYS2 en otra carpeta: `make ... MSYS2_ROOT=D:/msys64`):
+
+```sh
+make                # compila todo: libreria + ejemplos C + bindings Python/Pascal
+make c              # solo C
+make python         # solo Python
+make pascal         # solo Pascal (si fpc esta instalado; si no, se omite con un aviso)
+make test           # tests del nucleo
+make run EJ=01      # corre el ejemplo 01 en los 3 lenguajes, uno tras otro
+make run-c EJ=01    # idem, solo C   (tambien run-py y run-pas)
+```
+
+Si `make` no encuentra Python: `export MSYS2_PATH_TYPE=inherit` antes de abrir la terminal,
+o `make PYTHON=/c/ruta/a/python.exe`.
+
+Los ejemplos se ejecutan **desde su propia carpeta** (así encuentran `assets/`); `make run` lo hace solo.
+
+Sin make:
+- **C:** `build/01_bucle_basico.exe`
+- **Python:** `python examples/01_bucle_basico/main.py` (encuentra `build/fw.dll` solo)
+- **Pascal:** `fpc -Px86_64 -Fubindings/pascal -FUbuild/pas_units -obuild/01_bucle_basico_pas.exe examples/01_bucle_basico/main.pas`
+  (`-Px86_64` porque `fw.dll` es de 64 bits; el .exe va a `build/` para tener `fw.dll` y `SDL3.dll` al lado).
+  El Makefile encuentra solo el FPC instalado en `C:\FPC\<version>`.
+
+## Llevar un juego a otra PC
+
+```sh
+make dist EJ=05     # arma dist/05_sprites/{c,pascal,python}
+make dist-all       # todos los ejemplos
+```
+
+Cada carpeta se copia tal cual a cualquier Windows de 64 bits:
+- **c/** y **pascal/**: doble click en el `.exe`. No hace falta instalar nada.
+- **python/**: doble click en `jugar.bat` (necesita Python 3.8+ de 64 bits).
+
+Incluye el programa, `fw.dll` con todas sus DLL (detectadas con `objdump`; los códecs como OGG o JPG
+se suman solos si hay archivos así en `assets/`), los assets y las licencias de cada biblioteca.
+Para tu propio juego: armalo como un ejemplo más en `examples/NN_mi_juego/` y usá `make dist EJ=NN`.
+
+## Pruebas automáticas
+
+Cualquier ejemplo se puede correr sin intervención:
+
+```sh
+FW_MAX_FRAMES=120 FW_SCREENSHOT=captura.bmp make run EJ=03   # sale solo a los 120 frames y guarda una captura
+FW_BACKEND=null make run EJ=02                               # sin ventana (backend null)
+```

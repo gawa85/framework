@@ -1,0 +1,203 @@
+/* fw_core.c - Ciclo de vida y bucle principal. */
+#include "fw_internal.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+FwContext fw__ctx;
+
+/* Subsistemas en orden de inicializacion (se apagan en orden inverso).
+ * El tiempo va primero: su begin_frame hace el ritmo de FPS antes de
+ * leer eventos, asi el input del frame es lo mas fresco posible.     */
+extern const FwSubsystem fw__time_subsystem;
+extern const FwSubsystem fw__window_subsystem;
+extern const FwSubsystem fw__input_subsystem;
+extern const FwSubsystem fw__texture_subsystem;
+extern const FwSubsystem fw__audio_subsystem;
+extern const FwSubsystem fw__music_subsystem;
+extern const FwSubsystem fw__text_subsystem;
+extern const FwSubsystem fw__files_subsystem;
+extern const FwSubsystem fw__iso_subsystem;
+extern const FwSubsystem fw__grid_subsystem;
+extern const FwSubsystem fw__particles_subsystem;
+extern const FwSubsystem fw__tween_subsystem;
+extern const FwSubsystem fw__tilemap_subsystem;
+extern const FwSubsystem fw__physics_subsystem;
+extern const FwSubsystem fw__action_subsystem;
+extern const FwSubsystem fw__anim_subsystem;
+extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
+extern const FwSubsystem fw__scene_subsystem;   /* su fundido va encima de todo... */
+extern const FwSubsystem fw__debug_subsystem;   /* ...salvo el panel de depuracion */
+
+static const FwSubsystem *const k_subsystems[] = {
+    &fw__time_subsystem,
+    &fw__window_subsystem,
+    &fw__input_subsystem,
+    &fw__texture_subsystem,
+    &fw__audio_subsystem,
+    &fw__music_subsystem,
+    &fw__text_subsystem,
+    &fw__files_subsystem,
+    &fw__iso_subsystem,
+    &fw__grid_subsystem,
+    &fw__particles_subsystem,
+    &fw__tween_subsystem,
+    &fw__physics_subsystem,
+    &fw__tilemap_subsystem,   /* despues de physics: al cerrar, los cuerpos ya no lo usan */
+    &fw__action_subsystem,
+    &fw__anim_subsystem,
+    &fw__ui_subsystem,
+    &fw__scene_subsystem,
+    &fw__debug_subsystem,
+};
+#define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
+
+const FwSubsystem *const *fw__subsystems(int *count) { *count = SUBSYSTEM_COUNT; return k_subsystems; }
+
+#define STR2(x) #x
+#define STR(x)  STR2(x)
+
+/* ---- Eleccion de backend (Inversion de Dependencias) --------------------- */
+static FwBackend *create_backend(uint32_t flags)
+{
+    const char *forced = getenv("FW_BACKEND");
+    if ((flags & FW_INIT_HEADLESS) || (forced && strcmp(forced, "null") == 0))
+        return fw_backend_null_create();
+#ifdef FW_HAS_SDL3
+    return fw_backend_sdl3_create();
+#else
+    fw__set_error("fw_init: compilado sin backend SDL3 (solo disponible FW_INIT_HEADLESS)");
+    return NULL;
+#endif
+}
+
+static void shutdown_subsystems(int count)
+{
+    for (int i = count - 1; i >= 0; i--)
+        if (k_subsystems[i]->shutdown) k_subsystems[i]->shutdown();
+}
+
+FW_API FwBool FW_CALL fw_init(const char *title, int32_t width, int32_t height, uint32_t flags)
+{
+    if (fw__ctx.initialized) {
+        fw__set_error("fw_init: fw ya esta inicializado");
+        return FW_FALSE;
+    }
+    if (width <= 0 || height <= 0) {
+        fw__set_error("fw_init: tamano de ventana invalido (%d x %d)", (int)width, (int)height);
+        return FW_FALSE;
+    }
+    if (!title) title = "fw";
+
+    memset(&fw__ctx, 0, sizeof fw__ctx);
+    fw__ctx.flags = flags;
+    fw__ctx.clear_color = FW_BLACK;
+    fw_camera_reset();
+
+    /* Opciones para pruebas automaticas (sin tocar el codigo del juego) */
+    const char *mf = getenv("FW_MAX_FRAMES");
+    if (mf) fw__ctx.max_frames = atoll(mf);
+    const char *ss = getenv("FW_SCREENSHOT");
+    if (ss) snprintf(fw__ctx.screenshot, sizeof fw__ctx.screenshot, "%s", ss);
+
+    FwBackend *b = create_backend(flags);
+    if (!b) return FW_FALSE;
+    fw__ctx.backend = b;
+
+    if (!b->platform->open(b->self, title, width, height, flags)) {
+        /* el backend ya dejo el detalle en fw_last_error */
+        fw_backend_destroy(b);
+        fw__ctx.backend = NULL;
+        return FW_FALSE;
+    }
+
+    /* El audio es opcional: si falla, el juego sigue sin sonido. */
+    if (b->audio && !(flags & FW_INIT_NO_AUDIO)) {
+        if (b->audio->open(b->self)) fw__ctx.audio = b->audio;
+        else fw__logf(FW_LOG_WARN, "audio no disponible, se continua sin sonido");
+    }
+
+    fw__ctx.initialized = true;   /* los subsistemas pueden usar la API */
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++) {
+        if (k_subsystems[i]->init && !k_subsystems[i]->init()) {
+            fw__ctx.initialized = false;
+            shutdown_subsystems(i);
+            if (fw__ctx.audio) fw__ctx.audio->close(b->self);
+            b->platform->close(b->self);
+            fw_backend_destroy(b);
+            memset(&fw__ctx, 0, sizeof fw__ctx);
+            return FW_FALSE;
+        }
+    }
+
+    fw__logf(FW_LOG_INFO, "fw %s iniciado (backend %s, %dx%d)", fw_version(), b->name, (int)width, (int)height);
+    return FW_TRUE;
+}
+
+FW_API void FW_CALL fw_shutdown(void)
+{
+    if (!fw__ctx.initialized) return;
+    FwBackend *b = fw__ctx.backend;
+    shutdown_subsystems(SUBSYSTEM_COUNT);
+    if (fw__ctx.audio) fw__ctx.audio->close(b->self);
+    b->platform->close(b->self);
+    fw_backend_destroy(b);
+    memset(&fw__ctx, 0, sizeof fw__ctx);
+}
+
+FW_API FwBool FW_CALL fw_is_initialized(void) { return fw__ctx.initialized ? FW_TRUE : FW_FALSE; }
+
+FW_API FwBool FW_CALL fw_frame(void)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    FwBackend *b = fw__ctx.backend;
+
+    if (fw__ctx.frame_open) {
+        for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+            if (k_subsystems[i]->end_frame) k_subsystems[i]->end_frame();
+        if (fw__ctx.max_frames > 0 && fw_frame_count() >= fw__ctx.max_frames) {
+            if (fw__ctx.screenshot[0]) fw_save_screenshot(fw__ctx.screenshot);
+            fw__ctx.quit_requested = true;
+        }
+        b->render->present(b->self);
+        fw__ctx.frame_open = false;
+    }
+    if (fw__ctx.quit_requested) return FW_FALSE;
+
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+        if (k_subsystems[i]->begin_frame) k_subsystems[i]->begin_frame();
+
+    FwEvent ev;
+    while (b->platform->poll_event(b->self, &ev)) {
+        if (ev.type == FW_EV_QUIT) fw__ctx.quit_requested = true;
+        for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+            if (k_subsystems[i]->on_event) k_subsystems[i]->on_event(&ev);
+    }
+    if (fw__ctx.quit_requested) return FW_FALSE;
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+        if (k_subsystems[i]->after_events) k_subsystems[i]->after_events();
+
+    if (!b->render->begin(b->self)) {
+        fw__set_error("fw_frame: el backend no pudo comenzar el frame");
+        return FW_FALSE;
+    }
+    b->render->clear(b->self, fw__ctx.clear_color);
+    fw__ctx.frame_open = true;
+    return FW_TRUE;
+}
+
+FW_API void FW_CALL fw_quit(void)
+{
+    FW_CHECK_INIT_VOID();
+    fw__ctx.quit_requested = true;
+}
+
+FW_API const char *FW_CALL fw_version(void)
+{
+    return STR(FW_VERSION_MAJOR) "." STR(FW_VERSION_MINOR) "." STR(FW_VERSION_PATCH);
+}
+
+FW_API const char *FW_CALL fw_backend_name(void)
+{
+    return fw__ctx.backend ? fw__ctx.backend->name : "";
+}

@@ -1,0 +1,6 @@
+mapa.txt: el nivel. Editalo con cualquier editor de texto y apreta R en el juego.
+  #  bloque de piedra      T  arbol
+  .  pasto                 -  camino
+  @  donde arranca el heroe
+  S  donde arranca el slime
+Las imagenes son las de los ejemplos 09 (generar_assets.py) y 05 (slime).

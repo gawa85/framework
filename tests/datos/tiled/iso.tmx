@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="isometric" renderorder="right-down" width="4" height="3" tilewidth="32" tileheight="16" infinite="0">
+ <tileset firstgid="1" name="b" tilewidth="32" tileheight="32" tilecount="1" columns="1">
+  <image source="bloque.png" width="32" height="32"/>
+ </tileset>
+ <layer id="1" name="suelo" width="4" height="3">
+  <data encoding="csv">
+1,1,1,1,
+1,1,1,1,
+1,1,1,1
+</data>
+ </layer>
+ <layer id="2" name="objetos" width="4" height="3">
+  <data encoding="csv">
+0,0,0,0,
+0,0,1,0,
+0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="o">
+  <object id="1" name="inicio" x="24" y="8"/>
+ </objectgroup>
+</map>
