@@ -1,6 +1,7 @@
 /* fw_tilemap.c - Carga de mapas .tmx de Tiled (CSV) y dibujo con recorte. */
 #include "fw_internal.h"
 #include "fw_handles.h"
+#include "fw_tile_shape.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +17,13 @@ typedef struct { uint32_t firstgid; int32_t tw, th, columns, spacing, margin; Fw
 typedef struct { char name[64]; uint32_t *gids; bool visible; } Layer;
 typedef struct { char name[64], type[64]; float x, y, w, h; } Object;
 
+/* Propiedades propias: de quien son (mapa, capa, objeto o tile) */
+enum { OWN_NONE = -1, OWN_MAP, OWN_LAYER, OWN_OBJECT, OWN_TILE };
+typedef struct { int32_t kind, owner; char name[48], value[192]; } Prop;
+
+#define MAX_FRAMES 32
+typedef struct { uint32_t gid; int32_t n, total; uint32_t frame[MAX_FRAMES]; int32_t ms[MAX_FRAMES]; } Anim;
+
 typedef struct Map {
     int32_t cols, rows, tw, th;
     bool    iso;                     /* orientation="isometric" */
@@ -23,9 +31,13 @@ typedef struct Map {
     int32_t nts;
     Layer  *layers;  int32_t nlayers;
     Object *objects; int32_t nobjects;
+    Prop   *props;   int32_t nprops;
+    Anim   *anims;   int32_t nanims;
+    uint8_t *shapes; uint32_t nshapes;   /* forma por gid (0 = segun la capa) */
 } Map;
 
 static FwPool g_pool;
+static double g_clock_ms;            /* reloj de las animaciones (respeta la escala de tiempo) */
 static void iso_apply(const struct Map *m);
 
 static void destroy_map(void *item)
@@ -35,10 +47,14 @@ static void destroy_map(void *item)
     for (int32_t i = 0; i < m->nlayers; i++) free(m->layers[i].gids);
     free(m->layers);
     free(m->objects);
+    free(m->props);
+    free(m->anims);
+    free(m->shapes);
     free(m);
 }
 
-static bool tm_init(void) { fw__pool_init(&g_pool); return true; }
+static bool tm_init(void) { fw__pool_init(&g_pool); g_clock_ms = 0; return true; }
+static void tm_begin_frame(void) { g_clock_ms += (double)fw_delta() * 1000.0; }
 static void tm_shutdown(void) { fw__pool_clear(&g_pool, destroy_map); }
 
 static void tm_debug_text(char *out, size_t size) { snprintf(out, size, "mapas de Tiled: %u", (unsigned)fw__pool_live_count(&g_pool)); }
@@ -47,6 +63,7 @@ const FwSubsystem fw__tilemap_subsystem = {
     .name = "tilemap",
     .init = tm_init,
     .shutdown = tm_shutdown,
+    .begin_frame = tm_begin_frame,
     .debug_text = tm_debug_text,
 };
 
@@ -116,7 +133,15 @@ static char *read_text(const char *path)
     void *data = fw__ctx.backend->platform->load_file(fw__ctx.backend->self, path, &size);
     if (!data) return NULL;
     char *s = malloc(size + 1);
-    if (s) { memcpy(s, data, size); s[size] = '\0'; }
+    if (s) {                     /* XML 1.0 (2.11): CRLF y CR sueltos se leen como LF */
+        const char *in = data;
+        size_t n = 0;
+        for (size_t i = 0; i < size; i++) {
+            if (in[i] == '\r') { s[n++] = '\n'; if (i + 1 < size && in[i + 1] == '\n') i++; }
+            else s[n++] = in[i];
+        }
+        s[n] = '\0';
+    }
     fw__ctx.backend->platform->free_file(fw__ctx.backend->self, data);
     return s;
 }
@@ -129,8 +154,92 @@ static void dir_of(const char *path, char *out, size_t size)   /* out >= 512 */
     if (s) s[1] = '\0'; else out[0] = '\0';
 }
 
-/* Lee los atributos de <tileset> y su <image> desde *p (tsx o embebido). */
-static bool parse_tileset(const char **p, const Tag *ts_tag, const char *dir, Tileset *ts, const char *file)
+static bool set_shape(Map *m, uint32_t gid, int32_t shape)
+{
+    if (gid == 0 || gid > 0x00FFFFFFu || !fw__tile_shape(shape)) return false;
+    if (gid >= m->nshapes) {
+        uint32_t n = gid + 64;
+        uint8_t *s = realloc(m->shapes, n);
+        if (!s) return false;
+        memset(s + m->nshapes, 0, n - m->nshapes);
+        m->shapes = s; m->nshapes = n;
+    }
+    m->shapes[gid] = (uint8_t)shape;
+    return true;
+}
+
+/* <property name=".." value=".."/> (o con el texto adentro, para varios renglones) */
+static void add_prop(Map *m, const char **p, const Tag *t, int32_t kind, int32_t owner)
+{
+    if (kind == OWN_NONE) return;
+    Prop *np = realloc(m->props, (size_t)(m->nprops + 1) * sizeof *np);
+    if (!np) return;
+    m->props = np;
+    Prop *pr = &m->props[m->nprops];
+    memset(pr, 0, sizeof *pr);
+    pr->kind = kind; pr->owner = owner;
+    if (!attr(t, "name", pr->name, sizeof pr->name)) return;
+    if (!attr(t, "value", pr->value, sizeof pr->value) && !t->self_closing) {
+        const char *e = strchr(*p, '<');
+        size_t n = e ? (size_t)(e - *p) : 0;
+        if (n >= sizeof pr->value) n = sizeof pr->value - 1;
+        memcpy(pr->value, *p, n);
+        pr->value[n] = '\0';
+    }
+    m->nprops++;
+    if (kind == OWN_TILE && (!strcmp(pr->name, "shape") || !strcmp(pr->name, "forma"))) {
+        int32_t s = fw__tile_shape_parse(pr->value);
+        if (s < 0) {
+            char msg[256];
+            snprintf(msg, sizeof msg, "tilemap: forma de tile desconocida '%s' (gid %d)", pr->value, (int)owner);
+            fw_log(FW_LOG_WARN, msg);
+        }
+        else set_shape(m, (uint32_t)owner, s);
+    }
+}
+
+static const char *find_prop(const Map *m, int32_t kind, int32_t owner, const char *name)
+{
+    if (!name) return "";
+    for (int32_t i = 0; i < m->nprops; i++)
+        if (m->props[i].kind == kind && m->props[i].owner == owner && !strcmp(m->props[i].name, name)) return m->props[i].value;
+    return "";
+}
+
+static void add_frame(Map *m, uint32_t gid, uint32_t frame_gid, int32_t ms)
+{
+    Anim *a = NULL;
+    for (int32_t i = 0; i < m->nanims; i++) if (m->anims[i].gid == gid) a = &m->anims[i];
+    if (!a) {
+        Anim *na = realloc(m->anims, (size_t)(m->nanims + 1) * sizeof *na);
+        if (!na) return;
+        m->anims = na;
+        a = &m->anims[m->nanims++];
+        memset(a, 0, sizeof *a);
+        a->gid = gid;
+    }
+    if (a->n == MAX_FRAMES) return;
+    if (ms < 1) ms = 1;
+    a->frame[a->n] = frame_gid; a->ms[a->n] = ms;
+    a->n++; a->total += ms;
+}
+
+/* gid animado -> el cuadro que toca ahora */
+static uint32_t anim_frame(const Map *m, uint32_t gid)
+{
+    for (int32_t i = 0; i < m->nanims; i++) {
+        const Anim *a = &m->anims[i];
+        if (a->gid != gid || a->total <= 0) continue;
+        int32_t t = (int32_t)fmod(g_clock_ms, (double)a->total);
+        for (int32_t k = 0; k < a->n; k++) { if (t < a->ms[k]) return a->frame[k]; t -= a->ms[k]; }
+        return a->frame[a->n - 1];
+    }
+    return gid;
+}
+
+/* Lee los atributos de <tileset>, su <image> y sus <tile> (propiedades,
+ * animaciones) desde *p (tsx o embebido), hasta </tileset>. */
+static bool parse_tileset(Map *m, const char **p, const Tag *ts_tag, const char *dir, Tileset *ts, const char *file)
 {
     ts->tw = attr_int(ts_tag, "tilewidth", 0);
     ts->th = attr_int(ts_tag, "tileheight", 0);
@@ -138,9 +247,12 @@ static bool parse_tileset(const char **p, const Tag *ts_tag, const char *dir, Ti
     ts->spacing = attr_int(ts_tag, "spacing", 0);
     ts->margin = attr_int(ts_tag, "margin", 0);
     Tag t;
+    int32_t tile = -1;                                  /* <tile id> abierto */
     while (next_tag(p, &t)) {
         if (tag_is(&t, "tileset") && t.closing) break;
-        if (tag_is(&t, "image") && !t.closing) {
+        if (tag_is(&t, "tile")) { tile = t.closing || t.self_closing ? -1 : attr_int(&t, "id", -1); continue; }
+        if (t.closing) continue;
+        if (tag_is(&t, "image") && tile < 0 && !ts->tex) {
             char src[256], full[800];
             if (!attr(&t, "source", src, sizeof src)) break;
             snprintf(full, sizeof full, "%s%s", dir, src);
@@ -148,9 +260,13 @@ static bool parse_tileset(const char **p, const Tag *ts_tag, const char *dir, Ti
             if (!ts->tex) { fw__set_error("tilemap %s: no se pudo cargar la imagen '%s'", file, full); return false; }
             if (ts->columns <= 0 && ts->tw > 0)
                 ts->columns = (fw_texture_width(ts->tex) - 2 * ts->margin + ts->spacing) / (ts->tw + ts->spacing);
-            return true;
+        } else if (tag_is(&t, "property") && tile >= 0) {
+            add_prop(m, p, &t, OWN_TILE, (int32_t)ts->firstgid + tile);
+        } else if (tag_is(&t, "frame") && tile >= 0) {
+            add_frame(m, ts->firstgid + (uint32_t)tile, ts->firstgid + (uint32_t)attr_int(&t, "tileid", 0), attr_int(&t, "duration", 100));
         }
     }
+    if (ts->tex) return true;
     fw__set_error("tilemap %s: tileset sin imagen (se necesita un tileset de UNA imagen)", file);
     return false;
 }
@@ -175,14 +291,18 @@ static bool load_into(Map *m, const char *path, char *xml)
     Tag t;
     bool in_objects = false;
     Layer *cur = NULL;
+    int32_t own = OWN_NONE, owner = 0;                   /* de quien son las <property> */
 
     while (next_tag(&p, &t)) {
         if (t.closing) {
             if (tag_is(&t, "objectgroup")) in_objects = false;
             if (tag_is(&t, "layer")) cur = NULL;
+            if (tag_is(&t, "layer") || tag_is(&t, "object") || tag_is(&t, "objectgroup")) own = OWN_NONE;
             continue;
         }
+        if (tag_is(&t, "property")) { add_prop(m, &p, &t, own, owner); continue; }
         if (tag_is(&t, "map")) {
+            own = OWN_MAP; owner = 0;
             if (attr(&t, "orientation", buf, sizeof buf) && strcmp(buf, "orthogonal")) {
                 if (!strcmp(buf, "isometric")) m->iso = true;
                 else { fw__set_error("tilemap %s: solo mapas ortogonales o isometricos (este es '%s')", path, buf); return false; }
@@ -205,13 +325,14 @@ static bool load_into(Map *m, const char *path, char *xml)
                 const char *q = tsx;
                 Tag tt;
                 bool ok = false;
-                while (next_tag(&q, &tt)) if (tag_is(&tt, "tileset") && !tt.closing) { ok = parse_tileset(&q, &tt, tdir, ts, full); break; }
+                while (next_tag(&q, &tt)) if (tag_is(&tt, "tileset") && !tt.closing) { ok = parse_tileset(m, &q, &tt, tdir, ts, full); break; }
                 free(tsx);
                 if (!ok) { if (!fw_last_error()[0]) fw__set_error("tilemap %s: tileset invalido", full); return false; }
             } else if (!t.self_closing) {
-                if (!parse_tileset(&p, &t, dir, ts, path)) return false;
+                if (!parse_tileset(m, &p, &t, dir, ts, path)) return false;
             }
             m->nts++;
+            own = OWN_NONE;
         } else if (tag_is(&t, "layer")) {
             Layer *l = realloc(m->layers, (size_t)(m->nlayers + 1) * sizeof *l);
             if (!l) { fw__set_error("tilemap: sin memoria"); return false; }
@@ -220,6 +341,7 @@ static bool load_into(Map *m, const char *path, char *xml)
             memset(cur, 0, sizeof *cur);
             attr(&t, "name", cur->name, sizeof cur->name);
             cur->visible = attr_int(&t, "visible", 1) != 0;
+            own = OWN_LAYER; owner = m->nlayers - 1;
             cur->gids = calloc((size_t)m->cols * (size_t)m->rows, sizeof *cur->gids);
             if (!cur->gids) { fw__set_error("tilemap: sin memoria"); return false; }
         } else if (tag_is(&t, "data") && cur) {
@@ -231,6 +353,7 @@ static bool load_into(Map *m, const char *path, char *xml)
             if (!parse_csv(&p, cur->gids, m->cols * m->rows, path)) return false;
         } else if (tag_is(&t, "objectgroup")) {
             in_objects = !t.self_closing;
+            own = OWN_NONE;
         } else if (tag_is(&t, "object") && in_objects) {
             Object *o = realloc(m->objects, (size_t)(m->nobjects + 1) * sizeof *o);
             if (!o) { fw__set_error("tilemap: sin memoria"); return false; }
@@ -242,6 +365,7 @@ static bool load_into(Map *m, const char *path, char *xml)
             ob->x = attr_float(&t, "x", 0); ob->y = attr_float(&t, "y", 0);
             ob->w = attr_float(&t, "width", 0); ob->h = attr_float(&t, "height", 0);
             if (attr_int(&t, "gid", 0)) ob->y -= ob->h;   /* objetos-tile: Tiled guarda la y de abajo */
+            own = t.self_closing ? OWN_NONE : OWN_OBJECT; owner = m->nobjects - 1;
         }
     }
     if (m->cols <= 0) { fw__set_error("tilemap %s: no es un archivo .tmx", path); return false; }
@@ -295,6 +419,15 @@ uint32_t fw__tilemap_gid(FwTilemap h, int32_t layer, int32_t col, int32_t row)
     Map *m = fw__pool_get(&g_pool, h);
     if (!m || layer < 0 || layer >= m->nlayers || col < 0 || row < 0 || col >= m->cols || row >= m->rows) return 0;
     return m->layers[layer].gids[row * m->cols + col] & GID_MASK;
+}
+
+int32_t fw__tilemap_shape_at(FwTilemap h, int32_t layer, int32_t col, int32_t row, int32_t def)
+{
+    Map *m = fw__pool_get(&g_pool, h);
+    uint32_t gid = m ? fw__tilemap_gid(h, layer, col, row) : 0;
+    if (!gid) return -1;
+    int32_t s = gid < m->nshapes ? m->shapes[gid] : FW_TILE_NORMAL;
+    return s == FW_TILE_NORMAL ? def : s;
 }
 
 /* Isometrico: el rombo del mapa entra en un rectangulo que empieza en (0,0);
@@ -406,6 +539,7 @@ static void draw_layer_iso(Map *m, int32_t li, bool floor)
         for (int32_t c = c0; c <= c1; c++) {
             uint32_t raw = l->gids[r * m->cols + c], gid = raw & GID_MASK;
             if (!gid) continue;
+            if (m->nanims) gid = anim_frame(m, gid);
             const Tileset *ts = tileset_of(m, gid);
             if (!ts) continue;
             int32_t local = (int32_t)(gid - ts->firstgid);
@@ -436,6 +570,7 @@ static void draw_layer(Map *m, int32_t li)
         for (int32_t c = c0; c <= c1; c++) {
             uint32_t raw = l->gids[r * m->cols + c], gid = raw & GID_MASK;
             if (!gid) continue;
+            if (m->nanims) gid = anim_frame(m, gid);
             const Tileset *ts = NULL;
             for (int32_t i = 0; i < m->nts; i++)
                 if (m->ts[i].firstgid <= gid && (!ts || m->ts[i].firstgid > ts->firstgid)) ts = &m->ts[i];
@@ -530,4 +665,47 @@ FW_API float FW_CALL fw_tilemap_object_row(FwTilemap h, int32_t i)
     Map *m = get(h, "fw_tilemap_object_row");
     Object *o = obj(h, i, "fw_tilemap_object_row");
     return o ? o->y / (float)m->th : 0;
+}
+
+/* ==== Propiedades, animaciones y formas =================================== */
+FW_API const char *FW_CALL fw_tilemap_property(FwTilemap h, const char *name)
+{
+    Map *m = get(h, "fw_tilemap_property");
+    return m ? find_prop(m, OWN_MAP, 0, name) : "";
+}
+
+FW_API const char *FW_CALL fw_tilemap_layer_property(FwTilemap h, int32_t layer, const char *name)
+{
+    Map *m = get(h, "fw_tilemap_layer_property");
+    return m ? find_prop(m, OWN_LAYER, layer, name) : "";
+}
+
+FW_API const char *FW_CALL fw_tilemap_object_property(FwTilemap h, int32_t index, const char *name)
+{
+    Map *m = get(h, "fw_tilemap_object_property");
+    return m ? find_prop(m, OWN_OBJECT, index, name) : "";
+}
+
+FW_API const char *FW_CALL fw_tilemap_tile_property(FwTilemap h, int32_t gid, const char *name)
+{
+    Map *m = get(h, "fw_tilemap_tile_property");
+    return m ? find_prop(m, OWN_TILE, gid & (int32_t)GID_MASK, name) : "";
+}
+
+FW_API int32_t FW_CALL fw_tilemap_tile_frame(FwTilemap h, int32_t gid)
+{
+    Map *m = get(h, "fw_tilemap_tile_frame");
+    return m && gid > 0 ? (int32_t)anim_frame(m, (uint32_t)gid & GID_MASK) : gid;
+}
+
+FW_API void FW_CALL fw_tilemap_set_tile_shape(FwTilemap h, int32_t gid, int32_t shape)
+{
+    Map *m = get(h, "fw_tilemap_set_tile_shape");
+    if (m && !set_shape(m, (uint32_t)gid, shape)) fw__set_error("fw_tilemap_set_tile_shape: gid %d o forma %d invalidos", (int)gid, (int)shape);
+}
+
+FW_API int32_t FW_CALL fw_tilemap_tile_shape(FwTilemap h, int32_t gid)
+{
+    Map *m = get(h, "fw_tilemap_tile_shape");
+    return m && gid > 0 && (uint32_t)gid < m->nshapes ? m->shapes[gid] : FW_TILE_NORMAL;
 }

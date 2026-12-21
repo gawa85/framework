@@ -3,7 +3,7 @@ import ctypes, os, sys
 
 def _load():
     here = os.path.dirname(os.path.abspath(__file__))
-    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'
+    name = {'win32': 'fw.dll', 'darwin': 'libfw.dylib'}.get(sys.platform, 'libfw.so')
     candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),
                   os.path.join(here, '..', '..', 'build', name)]
     # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.
@@ -229,6 +229,18 @@ FW_EASE_COUNT = 11
 FW_TWEEN_ONCE = 0
 FW_TWEEN_LOOP = 1
 FW_TWEEN_PINGPONG = 2
+# fw_tilemap.h
+FW_TILE_NORMAL = 0
+FW_TILE_SOLID = 1
+FW_TILE_ONEWAY = 2
+FW_TILE_SLOPE_UP = 3
+FW_TILE_SLOPE_DOWN = 4
+FW_TILE_SLOPE_UP_LOW = 5
+FW_TILE_SLOPE_UP_HIGH = 6
+FW_TILE_SLOPE_DOWN_HIGH = 7
+FW_TILE_SLOPE_DOWN_LOW = 8
+FW_TILE_LADDER = 9
+FW_TILE_EMPTY = 10
 # fw_collision.h
 FW_SOLID_NONE = 0
 FW_SOLID_FULL = 1
@@ -272,6 +284,13 @@ FW_INV_PICKED = 1
 FW_INV_PLACED = 2
 FW_INV_SWAPPED = 3
 FW_INV_REJECTED = 4
+# fw_net.h
+FW_NET_NONE = 0
+FW_NET_CONNECTED = 1
+FW_NET_DISCONNECTED = 2
+FW_NET_MESSAGE = 3
+FW_NET_SERVER = 1
+FW_NET_MAX_MESSAGE = 65536
 
 # ---- Funciones ----
 # fw_core.h
@@ -691,6 +710,9 @@ def fw_fixed_tick(): return _lib.fw_fixed_tick()
 _lib.fw_random_seed.argtypes = [ctypes.c_uint32]
 _lib.fw_random_seed.restype = None
 def fw_random_seed(seed): return _lib.fw_random_seed(seed)
+_lib.fw_random_randomize.argtypes = []
+_lib.fw_random_randomize.restype = ctypes.c_uint32
+def fw_random_randomize(): return _lib.fw_random_randomize()
 _lib.fw_random_int.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_random_int.restype = ctypes.c_int32
 def fw_random_int(min, max): return _lib.fw_random_int(min, max)
@@ -730,6 +752,9 @@ def fw_file_read_text(path): return (_lib.fw_file_read_text(_s(path)) or b'').de
 _lib.fw_file_write_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_file_write_text.restype = ctypes.c_int32
 def fw_file_write_text(path, text): return _lib.fw_file_write_text(_s(path), _s(text))
+_lib.fw_parse_number.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_parse_number.restype = ctypes.c_float
+def fw_parse_number(text, fallback): return _lib.fw_parse_number(_s(text), fallback)
 # fw_math.h
 _lib.fw_lerp.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_lerp.restype = ctypes.c_float
@@ -776,6 +801,15 @@ def fw_camera_zoom(): return _lib.fw_camera_zoom()
 _lib.fw_camera_edge_scroll.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_camera_edge_scroll.restype = None
 def fw_camera_edge_scroll(speed, margin): return _lib.fw_camera_edge_scroll(speed, margin)
+_lib.fw_camera_set_deadzone.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_set_deadzone.restype = None
+def fw_camera_set_deadzone(w, h): return _lib.fw_camera_set_deadzone(w, h)
+_lib.fw_camera_shake.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_camera_shake.restype = None
+def fw_camera_shake(strength, seconds): return _lib.fw_camera_shake(strength, seconds)
+_lib.fw_camera_is_shaking.argtypes = []
+_lib.fw_camera_is_shaking.restype = ctypes.c_int32
+def fw_camera_is_shaking(): return _lib.fw_camera_is_shaking()
 _lib.fw_camera_drag.argtypes = [ctypes.c_int32]
 _lib.fw_camera_drag.restype = None
 def fw_camera_drag(button): return _lib.fw_camera_drag(button)
@@ -1163,6 +1197,27 @@ def fw_tilemap_object_col(map, index): return _lib.fw_tilemap_object_col(map, in
 _lib.fw_tilemap_object_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_tilemap_object_row.restype = ctypes.c_float
 def fw_tilemap_object_row(map, index): return _lib.fw_tilemap_object_row(map, index)
+_lib.fw_tilemap_property.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_tilemap_property.restype = ctypes.c_char_p
+def fw_tilemap_property(map, name): return (_lib.fw_tilemap_property(map, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_layer_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_layer_property.restype = ctypes.c_char_p
+def fw_tilemap_layer_property(map, layer, name): return (_lib.fw_tilemap_layer_property(map, layer, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_object_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_object_property.restype = ctypes.c_char_p
+def fw_tilemap_object_property(map, index, name): return (_lib.fw_tilemap_object_property(map, index, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_tile_property.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tilemap_tile_property.restype = ctypes.c_char_p
+def fw_tilemap_tile_property(map, gid, name): return (_lib.fw_tilemap_tile_property(map, gid, _s(name)) or b'').decode('utf-8')
+_lib.fw_tilemap_tile_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_tile_frame.restype = ctypes.c_int32
+def fw_tilemap_tile_frame(map, gid): return _lib.fw_tilemap_tile_frame(map, gid)
+_lib.fw_tilemap_set_tile_shape.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tilemap_set_tile_shape.restype = None
+def fw_tilemap_set_tile_shape(map, gid, shape): return _lib.fw_tilemap_set_tile_shape(map, gid, shape)
+_lib.fw_tilemap_tile_shape.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tilemap_tile_shape.restype = ctypes.c_int32
+def fw_tilemap_tile_shape(map, gid): return _lib.fw_tilemap_tile_shape(map, gid)
 # fw_physics.h
 _lib.fw_body_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_body_create.restype = ctypes.c_uint32
@@ -1227,6 +1282,30 @@ def fw_body_cut_jump(body, factor): return _lib.fw_body_cut_jump(body, factor)
 _lib.fw_body_jumped.argtypes = [ctypes.c_uint32]
 _lib.fw_body_jumped.restype = ctypes.c_int32
 def fw_body_jumped(body): return _lib.fw_body_jumped(body)
+_lib.fw_body_set_ladder_layer.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_ladder_layer.restype = None
+def fw_body_set_ladder_layer(body, layer): return _lib.fw_body_set_ladder_layer(body, layer)
+_lib.fw_body_on_ladder.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_ladder.restype = ctypes.c_int32
+def fw_body_on_ladder(body): return _lib.fw_body_on_ladder(body)
+_lib.fw_body_ladder_x.argtypes = [ctypes.c_uint32]
+_lib.fw_body_ladder_x.restype = ctypes.c_float
+def fw_body_ladder_x(body): return _lib.fw_body_ladder_x(body)
+_lib.fw_body_set_climbing.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_climbing.restype = None
+def fw_body_set_climbing(body, climbing): return _lib.fw_body_set_climbing(body, climbing)
+_lib.fw_body_is_climbing.argtypes = [ctypes.c_uint32]
+_lib.fw_body_is_climbing.restype = ctypes.c_int32
+def fw_body_is_climbing(body): return _lib.fw_body_is_climbing(body)
+_lib.fw_body_dash.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_body_dash.restype = None
+def fw_body_dash(body, vx, vy, seconds): return _lib.fw_body_dash(body, vx, vy, seconds)
+_lib.fw_body_is_dashing.argtypes = [ctypes.c_uint32]
+_lib.fw_body_is_dashing.restype = ctypes.c_int32
+def fw_body_is_dashing(body): return _lib.fw_body_is_dashing(body)
+_lib.fw_body_on_slope.argtypes = [ctypes.c_uint32]
+_lib.fw_body_on_slope.restype = ctypes.c_int32
+def fw_body_on_slope(body): return _lib.fw_body_on_slope(body)
 _lib.fw_body_on_floor.argtypes = [ctypes.c_uint32]
 _lib.fw_body_on_floor.restype = ctypes.c_int32
 def fw_body_on_floor(body): return _lib.fw_body_on_floor(body)
@@ -1917,3 +1996,98 @@ def fw_inv_draw(inv): return _lib.fw_inv_draw(inv)
 _lib.fw_inv_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_inv_set_colors.restype = None
 def fw_inv_set_colors(slot, item, ok, bad): return _lib.fw_inv_set_colors(slot, item, ok, bad)
+# fw_net.h
+_lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_net_host.restype = ctypes.c_int32
+def fw_net_host(port, max_peers): return _lib.fw_net_host(port, max_peers)
+_lib.fw_net_connect.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_net_connect.restype = ctypes.c_int32
+def fw_net_connect(host, port): return _lib.fw_net_connect(_s(host), port)
+_lib.fw_net_close.argtypes = []
+_lib.fw_net_close.restype = None
+def fw_net_close(): return _lib.fw_net_close()
+_lib.fw_net_is_host.argtypes = []
+_lib.fw_net_is_host.restype = ctypes.c_int32
+def fw_net_is_host(): return _lib.fw_net_is_host()
+_lib.fw_net_is_connected.argtypes = []
+_lib.fw_net_is_connected.restype = ctypes.c_int32
+def fw_net_is_connected(): return _lib.fw_net_is_connected()
+_lib.fw_net_poll.argtypes = []
+_lib.fw_net_poll.restype = ctypes.c_int32
+def fw_net_poll(): return _lib.fw_net_poll()
+_lib.fw_net_event_peer.argtypes = []
+_lib.fw_net_event_peer.restype = ctypes.c_int32
+def fw_net_event_peer(): return _lib.fw_net_event_peer()
+_lib.fw_net_event_text.argtypes = []
+_lib.fw_net_event_text.restype = ctypes.c_char_p
+def fw_net_event_text(): return (_lib.fw_net_event_text() or b'').decode('utf-8')
+_lib.fw_net_send.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_net_send.restype = ctypes.c_int32
+def fw_net_send(peer, text): return _lib.fw_net_send(peer, _s(text))
+_lib.fw_net_broadcast.argtypes = [ctypes.c_char_p]
+_lib.fw_net_broadcast.restype = None
+def fw_net_broadcast(text): return _lib.fw_net_broadcast(_s(text))
+_lib.fw_net_kick.argtypes = [ctypes.c_int32]
+_lib.fw_net_kick.restype = None
+def fw_net_kick(peer): return _lib.fw_net_kick(peer)
+_lib.fw_net_peer_count.argtypes = []
+_lib.fw_net_peer_count.restype = ctypes.c_int32
+def fw_net_peer_count(): return _lib.fw_net_peer_count()
+_lib.fw_net_peer.argtypes = [ctypes.c_int32]
+_lib.fw_net_peer.restype = ctypes.c_int32
+def fw_net_peer(index): return _lib.fw_net_peer(index)
+# fw_script.h
+_lib.fw_script_load.argtypes = [ctypes.c_char_p]
+_lib.fw_script_load.restype = ctypes.c_int32
+def fw_script_load(path): return _lib.fw_script_load(_s(path))
+_lib.fw_script_run.argtypes = [ctypes.c_char_p]
+_lib.fw_script_run.restype = ctypes.c_int32
+def fw_script_run(code): return _lib.fw_script_run(_s(code))
+_lib.fw_script_watch.argtypes = [ctypes.c_int32]
+_lib.fw_script_watch.restype = None
+def fw_script_watch(enabled): return _lib.fw_script_watch(enabled)
+_lib.fw_script_reloaded.argtypes = []
+_lib.fw_script_reloaded.restype = ctypes.c_int32
+def fw_script_reloaded(): return _lib.fw_script_reloaded()
+_lib.fw_script_reset.argtypes = []
+_lib.fw_script_reset.restype = None
+def fw_script_reset(): return _lib.fw_script_reset()
+_lib.fw_script_push_number.argtypes = [ctypes.c_double]
+_lib.fw_script_push_number.restype = None
+def fw_script_push_number(value): return _lib.fw_script_push_number(value)
+_lib.fw_script_push_text.argtypes = [ctypes.c_char_p]
+_lib.fw_script_push_text.restype = None
+def fw_script_push_text(text): return _lib.fw_script_push_text(_s(text))
+_lib.fw_script_push_bool.argtypes = [ctypes.c_int32]
+_lib.fw_script_push_bool.restype = None
+def fw_script_push_bool(value): return _lib.fw_script_push_bool(value)
+_lib.fw_script_call.argtypes = [ctypes.c_char_p]
+_lib.fw_script_call.restype = ctypes.c_int32
+def fw_script_call(function): return _lib.fw_script_call(_s(function))
+_lib.fw_script_result_number.argtypes = []
+_lib.fw_script_result_number.restype = ctypes.c_double
+def fw_script_result_number(): return _lib.fw_script_result_number()
+_lib.fw_script_result_text.argtypes = []
+_lib.fw_script_result_text.restype = ctypes.c_char_p
+def fw_script_result_text(): return (_lib.fw_script_result_text() or b'').decode('utf-8')
+_lib.fw_script_has.argtypes = [ctypes.c_char_p]
+_lib.fw_script_has.restype = ctypes.c_int32
+def fw_script_has(name): return _lib.fw_script_has(_s(name))
+_lib.fw_script_set_number.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_script_set_number.restype = None
+def fw_script_set_number(name, value): return _lib.fw_script_set_number(_s(name), value)
+_lib.fw_script_set_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_script_set_text.restype = None
+def fw_script_set_text(name, text): return _lib.fw_script_set_text(_s(name), _s(text))
+_lib.fw_script_get_number.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_script_get_number.restype = ctypes.c_double
+def fw_script_get_number(name, fallback): return _lib.fw_script_get_number(_s(name), fallback)
+_lib.fw_script_get_text.argtypes = [ctypes.c_char_p]
+_lib.fw_script_get_text.restype = ctypes.c_char_p
+def fw_script_get_text(name): return (_lib.fw_script_get_text(_s(name)) or b'').decode('utf-8')
+_lib.fw_script_poll.argtypes = []
+_lib.fw_script_poll.restype = ctypes.c_int32
+def fw_script_poll(): return _lib.fw_script_poll()
+_lib.fw_script_message.argtypes = []
+_lib.fw_script_message.restype = ctypes.c_char_p
+def fw_script_message(): return (_lib.fw_script_message() or b'').decode('utf-8')

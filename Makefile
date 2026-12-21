@@ -9,6 +9,7 @@
 #   make run-c EJ=01     ...solo en C   (tambien run-py, run-pas)
 #   make dist EJ=05      carpeta lista para otra PC en dist/05_.../{c,pascal,python}
 #   make dist-all        lo mismo para todos los ejemplos
+#   make linux           todo lo anterior en Linux (Arch, con Docker)
 #   make clean
 #
 # En Windows funciona desde cualquier terminal (PowerShell, cmd, Git Bash):
@@ -50,21 +51,31 @@ PYTHON     ?= $(firstword $(foreach p,python3 python py,$(if $(shell $(p) -c "pr
 ifeq ($(PYTHON),)
   $(error No se encontro Python. Instalarlo o usar: make PYTHON=/ruta/a/python)
 endif
-# Free Pascal: el del PATH o el instalador oficial en C:\FPC. -Px86_64 porque fw.dll es de 64 bits.
+# Free Pascal: el del PATH o el instalador oficial en C:\FPC. -Px86_64 porque fw.dll es de 64 bits
+# (en Linux/macOS ademas se le dice donde esta libfw para enlazar, y que la busque al lado del programa).
 FPC        ?= $(firstword $(shell command -v fpc 2>/dev/null) $(wildcard /c/FPC/*/bin/i386-win32/fpc.exe))
-FPCFLAGS   ?= -Px86_64 -O2
+FPCFLAGS   ?= $(if $(EXE),-Px86_64 )-O2
 
 UNAME := $(shell uname -s 2>/dev/null)
 ifneq ($(filter Windows_NT,$(OS))$(findstring MINGW,$(UNAME))$(findstring MSYS,$(UNAME)),)
-  EXE := .exe
+  EXE   := .exe
+  LIBFW := fw.dll
+  PAS_LINK :=
 else
-  EXE :=
+  EXE   :=
+  ifeq ($(UNAME),Darwin)
+    LIBFW := libfw.dylib
+    PAS_LINK = -Fl$(1) -k-rpath -k@loader_path
+  else
+    LIBFW := libfw.so
+    PAS_LINK = -Fl$(1) '-k-rpath=$$ORIGIN'
+  endif
 endif
 
 PAS_EXAMPLES := $(sort $(patsubst examples/%/,%,$(dir $(wildcard examples/[0-9]*/main.pas))))
 EJ_DIR       = $(firstword $(patsubst examples/%/,%,$(dir $(wildcard examples/$(EJ)_*/main.*))))
 
-.PHONY: all lib bindings docs c python pascal test run run-c run-py run-pas dist dist-all clean
+.PHONY: all lib bindings docs c python pascal test run run-c run-py run-pas dist dist-all clean linux
 
 all: c python pascal
 
@@ -73,10 +84,11 @@ $(BUILD)/build.ninja:
 	cmake -S . -B $(BUILD) -G Ninja -DCMAKE_BUILD_TYPE=$(BUILD_TYPE)
 
 lib: $(BUILD)/build.ninja
+	$(PYTHON) tools/gen_bindings.py --lua
 	cmake --build $(BUILD) --target fw
 
 bindings: lib
-	$(PYTHON) tools/gen_bindings.py $(BUILD)/fw.dll
+	$(PYTHON) tools/gen_bindings.py $(BUILD)/$(LIBFW)
 	$(PYTHON) tools/gen_docs.py
 
 # Referencia de todas las funciones (docs/REFERENCIA.md), sale de los headers
@@ -97,7 +109,7 @@ pascal: bindings
 	for ej in $(PAS_EXAMPLES); do \
 	  echo "fpc $$ej"; \
 	  rm -f $(BUILD)/pas_units/*; \
-	  out=$$("$(FPC)" $(FPCFLAGS) -Mobjfpc -Fubindings/pascal -FU$(BUILD)/pas_units -o$(BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas 2>&1) \
+	  out=$$("$(FPC)" $(FPCFLAGS) $(call PAS_LINK,$(BUILD)) -Mobjfpc -Fubindings/pascal -FU$(BUILD)/pas_units -o$(BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas 2>&1) \
 	    || { echo "$$out" | grep -E "Error|Fatal|\.pas\(" ; exit 1; }; \
 	done
 
@@ -138,7 +150,7 @@ dist-build: $(DIST_BUILD)/build.ninja bindings
 	cmake --build $(DIST_BUILD)
 	@if [ -n "$(FPC)" ]; then mkdir -p $(DIST_BUILD)/pas_units; \
 	  for ej in $(PAS_EXAMPLES); do rm -f $(DIST_BUILD)/pas_units/*; \
-	    "$(FPC)" $(FPCFLAGS) -Xs -Mobjfpc -Fubindings/pascal -FU$(DIST_BUILD)/pas_units \
+	    "$(FPC)" $(FPCFLAGS) $(call PAS_LINK,$(DIST_BUILD)) -Xs -Mobjfpc -Fubindings/pascal -FU$(DIST_BUILD)/pas_units \
 	      -o$(DIST_BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas >/dev/null || exit 1; done; fi
 
 dist: dist-build
@@ -149,5 +161,11 @@ dist-all: dist-build
 
 clean:
 	rm -rf $(BUILD) $(DIST_BUILD) dist
+
+# ---- Linux con Docker -----------------------------------------------------
+# Compila, testea y corre todos los ejemplos en Arch Linux (lo que este en git add).
+linux:
+	docker build -q -t fw-linux -f tools/docker/linux.Dockerfile tools/docker
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/src:ro" fw-linux sh /src/tools/docker/probar_linux.sh
 
 endif  # FW_DELEGAR

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 /* Abierto/cerrado: una fuente de choque nueva es una fila mas. */
-static const FwCollider *const k_colliders[] = { &fw__tile_collider, &fw__body_collider };
+static const FwCollider *const k_colliders[] = { &fw__tile_collider, &fw__slope_collider, &fw__body_collider };
 #define NCOLLIDERS ((int)(sizeof k_colliders / sizeof k_colliders[0]))
 
 static FwPool  g_pool;
@@ -74,20 +74,30 @@ static void step(Body *b, float dt)
     carry(b);
     for (int i = 0; i < NCOLLIDERS; i++) if (k_colliders[i]->depenetrate) k_colliders[i]->depenetrate(b);
     b->jumped = false;
-    if (b->want > 0) {                           /* salto pedido: en el piso o recien salido (coyote) */
-        if (b->floor || b->air <= b->coyote) {
+    if (b->climbing && !fw__body_ladder(b, NULL)) b->climbing = false;    /* se fue de la escalera */
+    if (b->want > 0) {                           /* salto pedido: en el piso, recien salido (coyote) o trepando */
+        if (b->floor || b->air <= b->coyote || b->climbing) {
             b->vy = -b->want_speed;
             b->want = 0;
             b->jumped = true;
+            b->climbing = false;
+            b->on_slope = false;
             b->air = b->coyote + 1;              /* el coyote se usa una sola vez */
         } else {
             b->want -= dt;                       /* buffer: sigue pidiendo un rato */
         }
     }
-    b->vy += b->gravity * dt;
-    if (b->max_fall > 0 && b->vy > b->max_fall) b->vy = b->max_fall;
+    if (b->dash > 0) {                           /* dash: velocidad fija, sin gravedad */
+        b->vx = b->dash_vx; b->vy = b->dash_vy;
+        b->dash -= dt;
+        if (b->dash < 0) b->dash = 0;
+    } else if (!b->climbing) {
+        b->vy += b->gravity * dt;
+        if (b->max_fall > 0 && b->vy > b->max_fall) b->vy = b->max_fall;
+    }
     if (b->drop > 0) b->drop -= dt;
     float dx = b->vx * dt, dy = b->vy * dt;
+    bool was_floor = b->floor;
     b->floor = b->ceiling = b->wall = false;
     b->ground = FW_NONE;
     /* sub-pasos: el mas exigente de los colliders manda */
@@ -102,7 +112,11 @@ static void step(Body *b, float dt)
     for (int i = 0; i < n; i++) {
         if (sx != 0) { move_x(b, sx); if (b->wall) sx = 0; }
         if (sy != 0) { move_y(b, sy); if (b->floor || b->ceiling) sy = 0; }
+        for (int k = 0; k < NCOLLIDERS; k++)
+            if (k_colliders[k]->after_move) k_colliders[k]->after_move(b, was_floor || b->floor);
+        if (b->on_slope && sy > 0) sy = 0;       /* apoyado en la rampa: no sigue cayendo */
     }
+    if (b->wall && b->dash > 0 && b->dash_vx != 0) b->dash = 0;           /* el dash se corta contra la pared */
     if (b->floor) b->air = 0; else b->air += dt;
 }
 
@@ -170,7 +184,7 @@ FW_API FwBody FW_CALL fw_body_create(float x, float y, float w, float h)
     if (w <= 0 || h <= 0) { fw__set_error("fw_body_create: tamano invalido"); return FW_NONE; }
     Body *b = calloc(1, sizeof *b);
     if (!b) { fw__set_error("fw_body_create: sin memoria"); return FW_NONE; }
-    b->x = b->lx = b->px = x; b->y = b->ly = b->py = y; b->w = w; b->h = h; b->solid = b->oneway = -1;
+    b->x = b->lx = b->px = x; b->y = b->ly = b->py = y; b->w = w; b->h = h; b->solid = b->oneway = b->ladders = -1;
     b->layer = 1; b->mask = 0xFFFFFFFFu;
     FwBody hd = fw__pool_add(&g_pool, b);
     if (!hd) { free(b); fw__set_error("fw_body_create: sin memoria"); }
@@ -245,3 +259,47 @@ FW_API FwBool FW_CALL fw_body_overlaps(FwBody ha, FwBody hb)
     Body *a = fw__body_get(ha, "fw_body_overlaps"), *b = fw__body_get(hb, "fw_body_overlaps");
     return a && b && a->x < b->x + b->w && b->x < a->x + a->w && a->y < b->y + b->h && b->y < a->y + a->h;
 }
+
+FW_API void FW_CALL fw_body_set_ladder_layer(FwBody h, int32_t layer)
+{
+    Body *b = fw__body_get(h, "fw_body_set_ladder_layer");
+    if (b) b->ladders = layer;
+}
+
+FW_API FwBool FW_CALL fw_body_on_ladder(FwBody h)
+{
+    Body *b = fw__body_get(h, "fw_body_on_ladder");
+    return b && fw__body_ladder(b, NULL);
+}
+
+FW_API float FW_CALL fw_body_ladder_x(FwBody h)
+{
+    Body *b = fw__body_get(h, "fw_body_ladder_x");
+    if (!b) return 0;
+    float x = b->x + b->w * 0.5f;
+    fw__body_ladder(b, &x);
+    return x;
+}
+
+FW_API void FW_CALL fw_body_set_climbing(FwBody h, FwBool on)
+{
+    Body *b = fw__body_get(h, "fw_body_set_climbing");
+    if (!b) return;
+    if (on && !b->climbing && fw__body_ladder(b, NULL)) { b->climbing = true; b->vy = 0; b->on_slope = false; b->want = 0; }
+    else if (!on) b->climbing = false;
+}
+
+FW_API FwBool FW_CALL fw_body_is_climbing(FwBody h) { Body *b = fw__body_get(h, "fw_body_is_climbing"); return b && b->climbing; }
+FW_API FwBool FW_CALL fw_body_on_slope(FwBody h)    { Body *b = fw__body_get(h, "fw_body_on_slope");    return b && b->on_slope; }
+
+FW_API void FW_CALL fw_body_dash(FwBody h, float vx, float vy, float seconds)
+{
+    Body *b = fw__body_get(h, "fw_body_dash");
+    if (!b || seconds <= 0) return;
+    b->dash = seconds; b->dash_vx = vx; b->dash_vy = vy;
+    b->vx = vx; b->vy = vy;
+    b->climbing = false;
+    if (vy < 0) { b->floor = false; b->on_slope = false; b->ground = FW_NONE; }
+}
+
+FW_API FwBool FW_CALL fw_body_is_dashing(FwBody h) { Body *b = fw__body_get(h, "fw_body_is_dashing"); return b && b->dash > 0; }

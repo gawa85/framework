@@ -34,15 +34,15 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
-- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 16 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 16 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
-- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 30 funciones
-- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 25 funciones
+- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 37 funciones
+- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
@@ -58,6 +58,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
+- [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
+- [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 
 ---
 
@@ -132,7 +134,7 @@ fw_shutdown();
 
 - `const char *fw_last_error(void)` — "" si no hubo error · [ej. 05](../examples/05_sprites)
 - `void fw_clear_error(void)`
-- `void fw_log(int32_t level, const char *message)`
+- `void fw_log(int32_t level, const char *message)` · [ej. 30](../examples/30_scripting)
 - `void fw_set_log_level(int32_t min_level)`
 
 **Info**
@@ -379,7 +381,7 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 
 - `FwBool fw_is_key_down(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
 - `FwBool fw_was_key_pressed(int32_t key)` · [ej. 04](../examples/04_mover_con_teclado)
-- `FwBool fw_was_key_released(int32_t key)`
+- `FwBool fw_was_key_released(int32_t key)` · [ej. 28](../examples/28_plataformas_extra)
 - `int32_t fw_last_key_pressed(void)` — FW_KEY_UNKNOWN si ninguna · [ej. 15](../examples/15_acciones_y_animaciones)
 - `float fw_axis_x(void)` · [ej. 04](../examples/04_mover_con_teclado)
 - `float fw_axis_y(void)` · [ej. 04](../examples/04_mover_con_teclado)
@@ -566,6 +568,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 **Azar (generador propio, reproducible con semilla)**
 
 - `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
+- `uint32_t fw_random_randomize(void)` · [ej. 29](../examples/29_red)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
 - `void fw_noise_seed(uint32_t seed)`
@@ -582,6 +585,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `FwBool fw_file_exists(const char *path)` · [ej. 08](../examples/08_guardar_record)
 - `const char *fw_file_read_text(const char *path)` · [ej. 08](../examples/08_guardar_record)
 - `FwBool fw_file_write_text(const char *path, const char *text)` — reemplaza · [ej. 08](../examples/08_guardar_record)
+- `float fw_parse_number(const char *text, float fallback)` · [ej. 28](../examples/28_plataformas_extra)
 
 
 ---
@@ -606,6 +610,9 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_camera_y(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_zoom(void)` · [ej. 09](../examples/09_isometrico)
 - `void fw_camera_edge_scroll(float speed, float margin)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_camera_set_deadzone(float w, float h)` · [ej. 28](../examples/28_plataformas_extra)
+- `void fw_camera_shake(float strength, float seconds)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_camera_is_shaking(void)`
 - `void fw_camera_drag(int32_t button)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 
@@ -902,6 +909,9 @@ Soportado (lo que Tiled guarda por defecto):
 - capas de objetos: nombre, tipo/clase y rectangulo de cada objeto
   (puntos de inicio, monedas, meta, zonas...)
 - mapas ISOMETRICOS (ver abajo)
+- propiedades propias (Custom Properties) del mapa, capas, objetos y tiles
+- tiles animados (Tiled: Tileset > Editor de animacion): se animan solos
+- formas de tile para la fisica: rampas, escaleras, plataformas (ver abajo)
 ```
 
 No soportado: mapas infinitos, capas comprimidas (base64/zlib).
@@ -950,6 +960,24 @@ Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
 - `float fw_tilemap_object_h(FwTilemap map, int32_t index)` · [ej. 13](../examples/13_plataformas)
 - `float fw_tilemap_object_col(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
 - `float fw_tilemap_object_row(FwTilemap map, int32_t index)` · [ej. 14](../examples/14_isometrico_tiled)
+- `const char *fw_tilemap_property(FwTilemap map, const char *name)` · [ej. 28](../examples/28_plataformas_extra)
+- `const char *fw_tilemap_layer_property(FwTilemap map, int32_t layer, const char *name)`
+- `const char *fw_tilemap_object_property(FwTilemap map, int32_t index, const char *name)` · [ej. 28](../examples/28_plataformas_extra)
+- `const char *fw_tilemap_tile_property(FwTilemap map, int32_t gid, const char *name)`
+- `int32_t fw_tilemap_tile_frame(FwTilemap map, int32_t gid)`
+- `FW_TILE_NORMAL = 0`
+- `FW_TILE_SOLID = 1`
+- `FW_TILE_ONEWAY = 2`
+- `FW_TILE_SLOPE_UP = 3`
+- `FW_TILE_SLOPE_DOWN = 4`
+- `FW_TILE_SLOPE_UP_LOW = 5`
+- `FW_TILE_SLOPE_UP_HIGH = 6`
+- `FW_TILE_SLOPE_DOWN_HIGH = 7`
+- `FW_TILE_SLOPE_DOWN_LOW = 8`
+- `FW_TILE_LADDER = 9`
+- `FW_TILE_EMPTY = 10`
+- `void fw_tilemap_set_tile_shape(FwTilemap map, int32_t gid, int32_t shape)`
+- `int32_t fw_tilemap_tile_shape(FwTilemap map, int32_t gid)`
 
 
 ---
@@ -996,8 +1024,8 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_set_position(FwBody body, float x, float y)` · [ej. 13](../examples/13_plataformas)
 - `float fw_body_x(FwBody body)` — esquina superior izquierda · [ej. 13](../examples/13_plataformas)
 - `float fw_body_y(FwBody body)` · [ej. 13](../examples/13_plataformas)
-- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo
-- `float fw_body_render_y(FwBody body)`
+- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo · [ej. 28](../examples/28_plataformas_extra)
+- `float fw_body_render_y(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
 - `float fw_body_w(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `float fw_body_h(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `void fw_body_set_velocity(FwBody body, float vx, float vy)` — px/segundo · [ej. 13](../examples/13_plataformas)
@@ -1012,6 +1040,14 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_jump(FwBody body, float speed)` — pide un salto (px/s hacia arriba) · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_body_cut_jump(FwBody body, float factor)` — al soltar: vy *= factor si sube · [ej. 15](../examples/15_acciones_y_animaciones)
 - `FwBool fw_body_jumped(FwBody body)` — salto este frame (sonido...)
+- `void fw_body_set_ladder_layer(FwBody body, int32_t layer)`
+- `FwBool fw_body_on_ladder(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `float fw_body_ladder_x(FwBody body)` — centro de la escalera (para centrarse)
+- `void fw_body_set_climbing(FwBody body, FwBool climbing)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_is_climbing(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `void fw_body_dash(FwBody body, float vx, float vy, float seconds)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_is_dashing(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
+- `FwBool fw_body_on_slope(FwBody body)` · [ej. 28](../examples/28_plataformas_extra)
 - `FwBool fw_body_on_floor(FwBody body)` — apoyado (para saltar) · [ej. 13](../examples/13_plataformas)
 - `FwBool fw_body_on_ceiling(FwBody body)`
 - `FwBool fw_body_on_wall(FwBody body)` — choco de costado este frame · [ej. 16](../examples/16_choques_entre_cuerpos)
@@ -1671,3 +1707,100 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`
+
+
+---
+
+## fw_net.h - Red: mensajes de texto entre un servidor y sus clientes (TCP).
+
+Servidor:                                   Cliente:
+
+```c
+fw_net_host(5000, 8);                       fw_net_connect("192.168.0.10", 5000);
+```
+
+Los dos, cada frame (los eventos llegan solos, sin hilos ni callbacks):
+
+```c
+int32_t ev;
+while ((ev = fw_net_poll()) != FW_NET_NONE) {
+    if (ev == FW_NET_CONNECTED)    ... fw_net_event_peer() se conecto
+    if (ev == FW_NET_MESSAGE)      ... fw_net_event_text() llego de fw_net_event_peer()
+    if (ev == FW_NET_DISCONNECTED) ... se fue (o no se pudo conectar)
+}
+fw_net_send(par, "mover 3 4");      // a uno
+fw_net_broadcast("turno 2");        // servidor: a todos; cliente: al servidor
+```
+
+Los mensajes llegan enteros y en orden (ideal para juegos por turnos o
+lockstep de estrategia). Para datos, mandar JSON: fw_data_to_text /
+fw_data_parse. El cliente ve al servidor como el par FW_NET_SERVER.
+
+- `FW_NET_NONE = 0`
+- `FW_NET_CONNECTED = 1`
+- `FW_NET_DISCONNECTED = 2`
+- `FW_NET_MESSAGE = 3`
+- `FW_NET_SERVER = 1` — el par "servidor", visto desde un cliente
+- `FW_NET_MAX_MESSAGE = 65536` — bytes por mensaje
+- `FwBool fw_net_host(int32_t port, int32_t max_peers)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_connect(const char *host, int32_t port)` — el resultado llega como evento · [ej. 29](../examples/29_red)
+- `void fw_net_close(void)` — cierra todo
+- `FwBool fw_net_is_host(void)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_is_connected(void)` — cliente: conectado; servidor: escuchando · [ej. 29](../examples/29_red)
+- `int32_t fw_net_poll(void)` — proximo evento (FW_NET_NONE: no hay mas) · [ej. 29](../examples/29_red)
+- `int32_t fw_net_event_peer(void)` · [ej. 29](../examples/29_red)
+- `const char *fw_net_event_text(void)` · [ej. 29](../examples/29_red)
+- `FwBool fw_net_send(int32_t peer, const char *text)` · [ej. 29](../examples/29_red)
+- `void fw_net_broadcast(const char *text)` · [ej. 29](../examples/29_red)
+- `void fw_net_kick(int32_t peer)` — servidor: desconectar a uno
+- `int32_t fw_net_peer_count(void)` · [ej. 29](../examples/29_red)
+- `int32_t fw_net_peer(int32_t index)` — id del par numero 'index' · [ej. 29](../examples/29_red)
+
+
+---
+
+## fw_script.h - Scripting con Lua 5.4 (incluido en fw.dll, sin instalar nada).
+
+Desde Lua se puede llamar a TODAS las funciones fw_* y usar las constantes
+FW_*, con los mismos nombres que en C, Python y Pascal (menos fw_init,
+fw_frame, fw_shutdown y fw_script_*, que son del programa anfitrion).
+
+
+```c
+fw_script_load("logica.lua");          // corre el archivo
+fw_script_watch(FW_TRUE);              // si se guarda de nuevo, se recarga solo
+fw_script_set_number("velocidad", 200);
+// cada frame:
+fw_script_push_number(fw_delta());
+fw_script_call("actualizar");          // function actualizar(dt) ... end
+fw_script_call("dibujar");
+```
+
+El script le avisa cosas al programa con fw_emit("texto"):
+
+```c
+while (fw_script_poll()) usar(fw_script_message());
+```
+
+Un error en el script no corta el juego: se informa en el log y en
+fw_last_error, y la funcion devuelve falso. Lua no tiene io/os/debug
+(solo os.clock, os.time, os.date); require busca al lado del script.
+
+- `FwBool fw_script_load(const char *path)` — corre un archivo .lua · [ej. 30](../examples/30_scripting)
+- `FwBool fw_script_run(const char *code)` — corre codigo suelto
+- `void fw_script_watch(FwBool enabled)` — recargar al cambiar el archivo · [ej. 30](../examples/30_scripting)
+- `FwBool fw_script_reloaded(void)` — se recargo en este frame · [ej. 30](../examples/30_scripting)
+- `void fw_script_reset(void)` — borra todo (Lua nuevo)
+- `void fw_script_push_number(double value)` · [ej. 30](../examples/30_scripting)
+- `void fw_script_push_text(const char *text)`
+- `void fw_script_push_bool(FwBool value)`
+- `FwBool fw_script_call(const char *function)` — falso si no existe o fallo · [ej. 30](../examples/30_scripting)
+- `double fw_script_result_number(void)` — primer valor devuelto · [ej. 30](../examples/30_scripting)
+- `const char *fw_script_result_text(void)`
+- `FwBool fw_script_has(const char *name)`
+- `void fw_script_set_number(const char *name, double value)` · [ej. 30](../examples/30_scripting)
+- `void fw_script_set_text(const char *name, const char *text)`
+- `double fw_script_get_number(const char *name, double fallback)`
+- `const char *fw_script_get_text(const char *name)` — "" si no hay
+- `FwBool fw_script_poll(void)` · [ej. 30](../examples/30_scripting)
+- `const char *fw_script_message(void)` · [ej. 30](../examples/30_scripting)

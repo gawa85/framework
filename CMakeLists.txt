@@ -53,8 +53,15 @@ set(FW_SOURCES
     src/core/fw_inventory_ui.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
+    src/core/fw_tile_shape.c
+    src/core/fw_collide_slopes.c
+    src/core/fw_net.c
+    src/core/fw_script.c
+    src/core/fw_script_api.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
+    src/backend/null/fw_net_loopback.c
+    src/backend/net/fw_net_sockets.c
 )
 
 if(FW_WITH_SDL3)
@@ -65,8 +72,24 @@ if(FW_WITH_SDL3)
     list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
 endif()
 
+# Lua 5.4 (third_party/lua, MIT): adentro de fw.dll, para fw_script.
+file(GLOB FW_LUA_SOURCES third_party/lua/*.c)
+add_library(fw_lua STATIC ${FW_LUA_SOURCES})
+set_target_properties(fw_lua PROPERTIES C_STANDARD 99 POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
+if(NOT WIN32)
+    target_compile_definitions(fw_lua PRIVATE LUA_USE_POSIX)
+endif()
+
+# Linux/macOS: los programas buscan libfw (y en dist, las SDL3) al lado del ejecutable
+if(APPLE)
+    set(CMAKE_BUILD_RPATH "@loader_path")
+elseif(UNIX)
+    set(CMAKE_BUILD_RPATH "$ORIGIN")
+endif()
+
 function(fw_setup target)
-    target_include_directories(${target} PUBLIC include PRIVATE src)
+    target_include_directories(${target} PUBLIC include PRIVATE src third_party/lua)
+    target_link_libraries(${target} PRIVATE fw_lua)
     set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
                                                C_VISIBILITY_PRESET hidden)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -76,7 +99,9 @@ function(fw_setup target)
         target_compile_definitions(${target} PRIVATE FW_HAS_SDL3)
         target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer SDL3_ttf::SDL3_ttf)
     endif()
-    if(NOT WIN32)
+    if(WIN32)
+        target_link_libraries(${target} PRIVATE ws2_32)          # sockets (fw_net)
+    else()
         target_link_libraries(${target} PRIVATE m)
     endif()
 endfunction()
@@ -85,7 +110,9 @@ endfunction()
 add_library(fw SHARED ${FW_SOURCES})
 fw_setup(fw)
 target_compile_definitions(fw PRIVATE FW_BUILD_DLL)
-set_target_properties(fw PROPERTIES PREFIX "")          # fw.dll, no libfw.dll
+if(WIN32)
+    set_target_properties(fw PROPERTIES PREFIX "")      # fw.dll, no libfw.dll (en Linux: libfw.so)
+endif()
 if(MINGW)
     target_link_options(fw PRIVATE -static-libgcc)      # una DLL menos que distribuir
 endif()
@@ -129,7 +156,7 @@ if(FW_BUILD_EXAMPLES)
         get_filename_component(name ${dir} NAME)
         if(TRUE)
             add_executable(ej_${name} ${dir}/main.c)
-            target_link_libraries(ej_${name} PRIVATE fw)
+            target_link_libraries(ej_${name} PRIVATE fw $<$<NOT:$<PLATFORM_ID:Windows>>:m>)   # Linux: sinf, floorf... en libm
             set_target_properties(ej_${name} PROPERTIES OUTPUT_NAME ${name})
         endif()
     endforeach()

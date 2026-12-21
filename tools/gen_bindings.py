@@ -4,13 +4,14 @@ Solo se enlazan las funciones que la DLL realmente exporta (las que ya estan
 implementadas), asi los bindings nunca prometen algo que no existe. Las
 constantes se generan todas.
 
-Uso:  python tools/gen_bindings.py [ruta/a/fw.dll]   (default: build/fw.dll)
+Uso:  python tools/gen_bindings.py [ruta/a/fw.dll|libfw.so]   (default: build/<la de este sistema>)
+      python tools/gen_bindings.py --lua    (solo src/core/fw_script_api.c; no necesita la DLL)
 """
 import keyword, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADERS = ["fw_types.h", "fw_core.h", "fw_window.h", "fw_graphics.h", "fw_texture.h",
-           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h", "fw_grid.h", "fw_scene.h", "fw_particles.h", "fw_tween.h", "fw_tilemap.h", "fw_physics.h", "fw_collision.h", "fw_action.h", "fw_anim.h", "fw_debug.h", "fw_ui.h", "fw_entity.h", "fw_data.h", "fw_sort.h", "fw_fog.h", "fw_minimap.h", "fw_flow.h", "fw_select.h", "fw_light.h", "fw_popup.h", "fw_inventory.h"]
+           "fw_input.h", "fw_audio.h", "fw_text.h", "fw_time.h", "fw_util.h", "fw_math.h", "fw_iso.h", "fw_grid.h", "fw_scene.h", "fw_particles.h", "fw_tween.h", "fw_tilemap.h", "fw_physics.h", "fw_collision.h", "fw_action.h", "fw_anim.h", "fw_debug.h", "fw_ui.h", "fw_entity.h", "fw_data.h", "fw_sort.h", "fw_fog.h", "fw_minimap.h", "fw_flow.h", "fw_select.h", "fw_light.h", "fw_popup.h", "fw_inventory.h", "fw_net.h", "fw_script.h"]
 HANDLE_TYPES = ["FwColor", "FwTexture", "FwFont", "FwSound", "FwMusic", "FwVoice", "FwGrid", "FwEmitter", "FwTween", "FwTilemap", "FwBody", "FwAnimator", "FwEntity", "FwData", "FwFog", "FwFlow", "FwInventory"]
 
 # tipo C -> (ctypes, Pascal)
@@ -35,8 +36,17 @@ PASCAL_RESERVED = {"and", "array", "begin", "case", "const", "div", "do", "downt
                    "out", "object", "unit", "uses", "result"}
 
 
+def lib_name():
+    return {"win32": "fw.dll", "darwin": "libfw.dylib"}.get(sys.platform, "libfw.so")
+
+
 def exported(dll):
-    out = subprocess.run(["objdump", "-p", str(dll)], capture_output=True, text=True, check=True).stdout
+    if str(dll).endswith(".dll"):
+        out = subprocess.run(["objdump", "-p", str(dll)], capture_output=True, text=True, check=True).stdout
+    else:   # .so / .dylib (en macOS los simbolos C llevan _ adelante)
+        args = ["nm", "-gU", str(dll)] if sys.platform == "darwin" else ["nm", "-D", "--defined-only", str(dll)]
+        out = subprocess.run(args, capture_output=True, text=True, check=True).stdout
+        out = re.sub(r"\b_(fw_)", r"\1", out)
     return set(re.findall(r"\b(fw_[a-z0-9_]+)\s*$", out, re.M))
 
 
@@ -67,7 +77,7 @@ def gen_python(consts, funcs):
          "import ctypes, os, sys", "",
          "def _load():",
          "    here = os.path.dirname(os.path.abspath(__file__))",
-         "    name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'",
+         "    name = {'win32': 'fw.dll', 'darwin': 'libfw.dylib'}.get(sys.platform, 'libfw.so')",
          "    candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),",
          "                  os.path.join(here, '..', '..', 'build', name)]",
          "    # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.",
@@ -109,6 +119,59 @@ def gen_python(consts, funcs):
     return "\n".join(L)
 
 
+# Lo que el script no puede llamar: el bucle es del programa anfitrion y
+# fw_script_* desde adentro de Lua se pisaria a si mismo.
+LUA_SKIP = {"fw_init", "fw_init_ex", "fw_frame", "fw_shutdown"}
+
+
+def gen_lua(consts, funcs):
+    """src/core/fw_script_api.c: todas las fw_* y FW_* como globales de Lua."""
+    get = {
+        "int32_t": "(int32_t)luaL_checkinteger(L, {i})",
+        "uint32_t": "(uint32_t)luaL_checkinteger(L, {i})",
+        "int64_t": "(int64_t)luaL_checkinteger(L, {i})",
+        "float": "(float)luaL_checknumber(L, {i})",
+        "double": "luaL_checknumber(L, {i})",
+        "FwBool": "arg_bool(L, {i})",
+        "const char *": "luaL_optstring(L, {i}, NULL)",
+    }
+    push = {
+        "int32_t": "lua_pushinteger(L, r)", "uint32_t": "lua_pushinteger(L, r)", "int64_t": "lua_pushinteger(L, r)",
+        "float": "lua_pushnumber(L, r)", "double": "lua_pushnumber(L, r)", "FwBool": "lua_pushboolean(L, r != 0)",
+        "const char *": "lua_pushstring(L, r ? r : \"\")",
+    }
+    for t in HANDLE_TYPES:
+        get[t] = "(" + t + ")luaL_checkinteger(L, {i})"
+        push[t] = "lua_pushinteger(L, r)"
+    L = ["/* fw_script_api.c - GENERADO por tools/gen_bindings.py: no editar.",
+         " * Cada fw_* de la API publica como funcion global de Lua, y cada FW_* como constante. */",
+         '#include "fw/fw.h"', '#include "lua.h"', '#include "lauxlib.h"', "",
+         "void fw__script_open_api(lua_State *L);", "",
+         "static FwBool arg_bool(lua_State *L, int i)   /* acepta true/false o numeros */",
+         "{", "    return lua_isnumber(L, i) ? lua_tonumber(L, i) != 0 : lua_toboolean(L, i);", "}", ""]
+    reg = []
+    for name, ret, params, h in funcs:
+        if name in LUA_SKIP or name.startswith("fw_script_") or any(t not in get for t, _ in params) or ret not in push and ret != "void":
+            continue
+        args = ", ".join(get[t].format(i=i + 1) for i, (t, _) in enumerate(params))
+        L.append(f"static int l_{name}(lua_State *L)")
+        if ret == "void":
+            L.append(f"{{ {'(void)L; ' if not params else ''}{name}({args}); return 0; }}")
+        else:
+            L.append(f"{{ {ret}{'' if ret.endswith('*') else ' '}r = {name}({args}); {push[ret]}; return 1; }}")
+        reg.append(name)
+    L += ["", "static const luaL_Reg k_funcs[] = {"]
+    L += [f"    {{ \"{n}\", l_{n} }}," for n in reg]
+    L += ["    { NULL, NULL },", "};", "", "static const struct { const char *name; lua_Integer value; } k_consts[] = {"]
+    L += [f"    {{ \"{n}\", {v}{'u' if v.lower().startswith('0x') else ''} }}," for n, v, h in consts]
+    L += ["};", "", "void fw__script_open_api(lua_State *L)", "{",
+          "    lua_pushglobaltable(L);", "    luaL_setfuncs(L, k_funcs, 0);",
+          "    for (size_t i = 0; i < sizeof k_consts / sizeof k_consts[0]; i++) {",
+          "        lua_pushinteger(L, k_consts[i].value);", "        lua_setfield(L, -2, k_consts[i].name);", "    }",
+          "    lua_pop(L, 1);", "}", ""]
+    return "\n".join(L), len(reg)
+
+
 def pas_value(v):
     return "$" + v[2:].upper() if v.lower().startswith("0x") else v
 
@@ -119,7 +182,7 @@ def gen_pascal(consts, funcs):
     L = ["{ fw - binding Free Pascal. GENERADO por tools/gen_bindings.py: no editar.",
          "  Los textos son UTF8String: en programas con acentos usar (*$codepage utf8*) entre llaves. }",
          "unit fw;", "", "{$mode objfpc}{$H+}", "", "interface", "", "const",
-         "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}", "",
+         "{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} {$IFDEF DARWIN} FWLIB = 'libfw.dylib'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF} {$ENDIF}", "",
          "type", "  FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }"]
     for t in HANDLE_TYPES:
         L.append(f"  {t} = LongWord;")
@@ -165,7 +228,7 @@ def gen_pascal(consts, funcs):
             body = f"Result := {call};"
         impl += [header(name, ret, params, True) + ";", f"begin {body} end;", ""]
 
-    L += ["", "implementation", "",
+    L += ["", "implementation", "", "uses Math;", "",
           "{ Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }",
           "function _fw_str(p: PAnsiChar): UTF8String;",
           "var n: SizeInt;",
@@ -177,14 +240,31 @@ def gen_pascal(consts, funcs):
           "  SetLength(Result, n);",
           "  if n > 0 then Move(p^, Result[1], n);",
           "end;",
-          ""] + impl + ["end.", ""]
+          ""] + impl + [
+          "initialization",
+          "  { Las bibliotecas en C (SDL, drivers de video y sonido) esperan las excepciones",
+          "    de punto flotante apagadas, como en C. Sin esto, en Linux el programa muere con SIGFPE. }",
+          "  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);",
+          "end.", ""]
     return "\n".join(L)
 
 
+def write_lua(consts, funcs):
+    """Solo depende de los headers: se corre ANTES de compilar (make all / make lib)."""
+    text, n = gen_lua(consts, funcs)
+    out = ROOT / "src" / "core" / "fw_script_api.c"
+    if not out.exists() or out.read_text(encoding="utf-8") != text:
+        out.write_text(text, encoding="utf-8", newline="\n")
+    return n
+
+
 def main():
-    dll = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "fw.dll"
-    have = exported(dll)
     consts, funcs = parse()
+    if sys.argv[1:] == ["--lua"]:
+        print(f"fw_script_api.c: {write_lua(consts, funcs)} funciones para Lua")
+        return
+    dll = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / lib_name()
+    have = exported(dll)
     pending = [n for n, *_ in funcs if n not in have]
     funcs = [f for f in funcs if f[0] in have]
     (ROOT / "bindings" / "python").mkdir(parents=True, exist_ok=True)

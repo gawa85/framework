@@ -7,7 +7,7 @@ unit fw;
 interface
 
 const
-{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF}
+{$IFDEF WINDOWS} FWLIB = 'fw.dll'; {$ELSE} {$IFDEF DARWIN} FWLIB = 'libfw.dylib'; {$ELSE} FWLIB = 'libfw.so'; {$ENDIF} {$ENDIF}
 
 type
   FwBool = LongBool;   { 0 = falso, distinto de 0 = verdadero }
@@ -236,6 +236,18 @@ const
   FW_TWEEN_ONCE = 0;
   FW_TWEEN_LOOP = 1;
   FW_TWEEN_PINGPONG = 2;
+  { fw_tilemap.h }
+  FW_TILE_NORMAL = 0;
+  FW_TILE_SOLID = 1;
+  FW_TILE_ONEWAY = 2;
+  FW_TILE_SLOPE_UP = 3;
+  FW_TILE_SLOPE_DOWN = 4;
+  FW_TILE_SLOPE_UP_LOW = 5;
+  FW_TILE_SLOPE_UP_HIGH = 6;
+  FW_TILE_SLOPE_DOWN_HIGH = 7;
+  FW_TILE_SLOPE_DOWN_LOW = 8;
+  FW_TILE_LADDER = 9;
+  FW_TILE_EMPTY = 10;
   { fw_collision.h }
   FW_SOLID_NONE = 0;
   FW_SOLID_FULL = 1;
@@ -279,6 +291,13 @@ const
   FW_INV_PLACED = 2;
   FW_INV_SWAPPED = 3;
   FW_INV_REJECTED = 4;
+  { fw_net.h }
+  FW_NET_NONE = 0;
+  FW_NET_CONNECTED = 1;
+  FW_NET_DISCONNECTED = 2;
+  FW_NET_MESSAGE = 3;
+  FW_NET_SERVER = 1;
+  FW_NET_MAX_MESSAGE = 65536;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -425,6 +444,7 @@ function fw_fixed_alpha(): Single; cdecl; external FWLIB;
 function fw_fixed_tick(): Int64; cdecl; external FWLIB;
 { fw_util.h }
 procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
+function fw_random_randomize(): LongWord; cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
 function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
 procedure fw_noise_seed(seed: LongWord); cdecl; external FWLIB;
@@ -438,6 +458,7 @@ function fw_save_path(const org: UTF8String; const app: UTF8String): UTF8String;
 function fw_file_exists(const path: UTF8String): FwBool;
 function fw_file_read_text(const path: UTF8String): UTF8String;
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
+function fw_parse_number(const text: UTF8String; fallback: Single): Single;
 { fw_math.h }
 function fw_lerp(a: Single; b: Single; t: Single): Single; cdecl; external FWLIB;
 function fw_clamp(value: Single; min: Single; max: Single): Single; cdecl; external FWLIB;
@@ -454,6 +475,9 @@ function fw_camera_x(): Single; cdecl; external FWLIB;
 function fw_camera_y(): Single; cdecl; external FWLIB;
 function fw_camera_zoom(): Single; cdecl; external FWLIB;
 procedure fw_camera_edge_scroll(speed: Single; margin: Single); cdecl; external FWLIB;
+procedure fw_camera_set_deadzone(w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_camera_shake(strength: Single; seconds: Single); cdecl; external FWLIB;
+function fw_camera_is_shaking(): FwBool; cdecl; external FWLIB;
 procedure fw_camera_drag(button: LongInt); cdecl; external FWLIB;
 { fw_iso.h }
 procedure fw_iso_setup(tile_w: LongInt; tile_h: LongInt); cdecl; external FWLIB;
@@ -587,6 +611,13 @@ function fw_tilemap_object_w(map: FwTilemap; index: LongInt): Single; cdecl; ext
 function fw_tilemap_object_h(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
 function fw_tilemap_object_col(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
 function fw_tilemap_object_row(map: FwTilemap; index: LongInt): Single; cdecl; external FWLIB;
+function fw_tilemap_property(map: FwTilemap; const name: UTF8String): UTF8String;
+function fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_object_property(map: FwTilemap; index: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; const name: UTF8String): UTF8String;
+function fw_tilemap_tile_frame(map: FwTilemap; gid: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_tilemap_set_tile_shape(map: FwTilemap; gid: LongInt; shape: LongInt); cdecl; external FWLIB;
+function fw_tilemap_tile_shape(map: FwTilemap; gid: LongInt): LongInt; cdecl; external FWLIB;
 { fw_physics.h }
 function fw_body_create(x: Single; y: Single; w: Single; h: Single): FwBody; cdecl; external FWLIB;
 procedure fw_body_free(body: FwBody); cdecl; external FWLIB;
@@ -609,6 +640,14 @@ procedure fw_body_set_jump_assist(body: FwBody; coyote_seconds: Single; buffer_s
 procedure fw_body_jump(body: FwBody; speed: Single); cdecl; external FWLIB;
 procedure fw_body_cut_jump(body: FwBody; factor: Single); cdecl; external FWLIB;
 function fw_body_jumped(body: FwBody): FwBool; cdecl; external FWLIB;
+procedure fw_body_set_ladder_layer(body: FwBody; layer: LongInt); cdecl; external FWLIB;
+function fw_body_on_ladder(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_ladder_x(body: FwBody): Single; cdecl; external FWLIB;
+procedure fw_body_set_climbing(body: FwBody; climbing: FwBool); cdecl; external FWLIB;
+function fw_body_is_climbing(body: FwBody): FwBool; cdecl; external FWLIB;
+procedure fw_body_dash(body: FwBody; vx: Single; vy: Single; seconds: Single); cdecl; external FWLIB;
+function fw_body_is_dashing(body: FwBody): FwBool; cdecl; external FWLIB;
+function fw_body_on_slope(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
@@ -849,8 +888,43 @@ function fw_inv_release(): LongInt; cdecl; external FWLIB;
 function fw_inv_return_held(): FwBool; cdecl; external FWLIB;
 procedure fw_inv_draw(inv: FwInventory); cdecl; external FWLIB;
 procedure fw_inv_set_colors(slot: FwColor; item: FwColor; ok: FwColor; bad: FwColor); cdecl; external FWLIB;
+{ fw_net.h }
+function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
+function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
+procedure fw_net_close(); cdecl; external FWLIB;
+function fw_net_is_host(): FwBool; cdecl; external FWLIB;
+function fw_net_is_connected(): FwBool; cdecl; external FWLIB;
+function fw_net_poll(): LongInt; cdecl; external FWLIB;
+function fw_net_event_peer(): LongInt; cdecl; external FWLIB;
+function fw_net_event_text(): UTF8String;
+function fw_net_send(peer: LongInt; const text: UTF8String): FwBool;
+procedure fw_net_broadcast(const text: UTF8String);
+procedure fw_net_kick(peer: LongInt); cdecl; external FWLIB;
+function fw_net_peer_count(): LongInt; cdecl; external FWLIB;
+function fw_net_peer(index: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_script.h }
+function fw_script_load(const path: UTF8String): FwBool;
+function fw_script_run(const code: UTF8String): FwBool;
+procedure fw_script_watch(enabled: FwBool); cdecl; external FWLIB;
+function fw_script_reloaded(): FwBool; cdecl; external FWLIB;
+procedure fw_script_reset(); cdecl; external FWLIB;
+procedure fw_script_push_number(value: Double); cdecl; external FWLIB;
+procedure fw_script_push_text(const text: UTF8String);
+procedure fw_script_push_bool(value: FwBool); cdecl; external FWLIB;
+function fw_script_call(const function_: UTF8String): FwBool;
+function fw_script_result_number(): Double; cdecl; external FWLIB;
+function fw_script_result_text(): UTF8String;
+function fw_script_has(const name: UTF8String): FwBool;
+procedure fw_script_set_number(const name: UTF8String; value: Double);
+procedure fw_script_set_text(const name: UTF8String; const text: UTF8String);
+function fw_script_get_number(const name: UTF8String; fallback: Double): Double;
+function fw_script_get_text(const name: UTF8String): UTF8String;
+function fw_script_poll(): FwBool; cdecl; external FWLIB;
+function fw_script_message(): UTF8String;
 
 implementation
+
+uses Math;
 
 { Copia un const char* UTF-8 de C a un UTF8String sin conversiones de pagina de codigos. }
 function _fw_str(p: PAnsiChar): UTF8String;
@@ -960,6 +1034,10 @@ function _fw_file_write_text(path: PAnsiChar; text: PAnsiChar): FwBool; cdecl; e
 function fw_file_write_text(const path: UTF8String; const text: UTF8String): FwBool;
 begin Result := _fw_file_write_text(PAnsiChar(path), PAnsiChar(text)); end;
 
+function _fw_parse_number(text: PAnsiChar; fallback: Single): Single; cdecl; external FWLIB name 'fw_parse_number';
+function fw_parse_number(const text: UTF8String; fallback: Single): Single;
+begin Result := _fw_parse_number(PAnsiChar(text), fallback); end;
+
 function _fw_grid_load(path: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_load';
 function fw_grid_load(const path: UTF8String): FwGrid;
 begin Result := _fw_grid_load(PAnsiChar(path)); end;
@@ -1031,6 +1109,22 @@ begin Result := _fw_str(_fw_tilemap_object_name(map, index)); end;
 function _fw_tilemap_object_type(map: FwTilemap; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_type';
 function fw_tilemap_object_type(map: FwTilemap; index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_tilemap_object_type(map, index)); end;
+
+function _fw_tilemap_property(map: FwTilemap; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_property';
+function fw_tilemap_property(map: FwTilemap; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_property(map, PAnsiChar(name))); end;
+
+function _fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_layer_property';
+function fw_tilemap_layer_property(map: FwTilemap; layer: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_layer_property(map, layer, PAnsiChar(name))); end;
+
+function _fw_tilemap_object_property(map: FwTilemap; index: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_object_property';
+function fw_tilemap_object_property(map: FwTilemap; index: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_object_property(map, index, PAnsiChar(name))); end;
+
+function _fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tilemap_tile_property';
+function fw_tilemap_tile_property(map: FwTilemap; gid: LongInt; const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tilemap_tile_property(map, gid, PAnsiChar(name))); end;
 
 procedure _fw_action_bind_key(action: PAnsiChar; key: LongInt); cdecl; external FWLIB name 'fw_action_bind_key';
 procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
@@ -1308,4 +1402,68 @@ procedure _fw_popup_add_ex(x: Single; y: Single; text: PAnsiChar; color: FwColor
 procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
 begin _fw_popup_add_ex(x, y, PAnsiChar(text), color, scale); end;
 
+function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
+function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
+begin Result := _fw_net_connect(PAnsiChar(host), port); end;
+
+function _fw_net_event_text(): PAnsiChar; cdecl; external FWLIB name 'fw_net_event_text';
+function fw_net_event_text(): UTF8String;
+begin Result := _fw_str(_fw_net_event_text()); end;
+
+function _fw_net_send(peer: LongInt; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_net_send';
+function fw_net_send(peer: LongInt; const text: UTF8String): FwBool;
+begin Result := _fw_net_send(peer, PAnsiChar(text)); end;
+
+procedure _fw_net_broadcast(text: PAnsiChar); cdecl; external FWLIB name 'fw_net_broadcast';
+procedure fw_net_broadcast(const text: UTF8String);
+begin _fw_net_broadcast(PAnsiChar(text)); end;
+
+function _fw_script_load(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_load';
+function fw_script_load(const path: UTF8String): FwBool;
+begin Result := _fw_script_load(PAnsiChar(path)); end;
+
+function _fw_script_run(code: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_run';
+function fw_script_run(const code: UTF8String): FwBool;
+begin Result := _fw_script_run(PAnsiChar(code)); end;
+
+procedure _fw_script_push_text(text: PAnsiChar); cdecl; external FWLIB name 'fw_script_push_text';
+procedure fw_script_push_text(const text: UTF8String);
+begin _fw_script_push_text(PAnsiChar(text)); end;
+
+function _fw_script_call(function_: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_call';
+function fw_script_call(const function_: UTF8String): FwBool;
+begin Result := _fw_script_call(PAnsiChar(function_)); end;
+
+function _fw_script_result_text(): PAnsiChar; cdecl; external FWLIB name 'fw_script_result_text';
+function fw_script_result_text(): UTF8String;
+begin Result := _fw_str(_fw_script_result_text()); end;
+
+function _fw_script_has(name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_script_has';
+function fw_script_has(const name: UTF8String): FwBool;
+begin Result := _fw_script_has(PAnsiChar(name)); end;
+
+procedure _fw_script_set_number(name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_script_set_number';
+procedure fw_script_set_number(const name: UTF8String; value: Double);
+begin _fw_script_set_number(PAnsiChar(name), value); end;
+
+procedure _fw_script_set_text(name: PAnsiChar; text: PAnsiChar); cdecl; external FWLIB name 'fw_script_set_text';
+procedure fw_script_set_text(const name: UTF8String; const text: UTF8String);
+begin _fw_script_set_text(PAnsiChar(name), PAnsiChar(text)); end;
+
+function _fw_script_get_number(name: PAnsiChar; fallback: Double): Double; cdecl; external FWLIB name 'fw_script_get_number';
+function fw_script_get_number(const name: UTF8String; fallback: Double): Double;
+begin Result := _fw_script_get_number(PAnsiChar(name), fallback); end;
+
+function _fw_script_get_text(name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_script_get_text';
+function fw_script_get_text(const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_script_get_text(PAnsiChar(name))); end;
+
+function _fw_script_message(): PAnsiChar; cdecl; external FWLIB name 'fw_script_message';
+function fw_script_message(): UTF8String;
+begin Result := _fw_str(_fw_script_message()); end;
+
+initialization
+  { Las bibliotecas en C (SDL, drivers de video y sonido) esperan las excepciones
+    de punto flotante apagadas, como en C. Sin esto, en Linux el programa muere con SIGFPE. }
+  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);
 end.

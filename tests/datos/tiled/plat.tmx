@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="orthogonal" renderorder="right-down" width="12" height="8" tilewidth="16" tileheight="16" infinite="0">
+ <properties>
+  <property name="gravedad" type="float" value="900"/>
+ </properties>
+ <tileset firstgid="1" name="t" tilewidth="16" tileheight="16" tilecount="8" columns="8">
+  <image source="tiles.png" width="16" height="16"/>
+  <tile id="1">
+   <properties>
+    <property name="dano" value="2,5"/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="forma" value="rampa_sube"/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="shape" value="ladder"/>
+   </properties>
+  </tile>
+  <tile id="4">
+   <animation>
+    <frame tileid="4" duration="100"/>
+    <frame tileid="5" duration="300"/>
+   </animation>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="shape" value="slope_down"/>
+   </properties>
+  </tile>
+ </tileset>
+ <layer id="1" name="suelo" width="12" height="8">
+  <properties>
+   <property name="musica" value="cueva"/>
+  </properties>
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,0,0,0,0,0,0,0,0,
+1,0,0,0,3,1,1,1,7,0,0,5,
+1,1,1,1,1,1,1,1,1,1,1,1
+</data>
+ </layer>
+ <layer id="2" name="escaleras" width="12" height="8">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,4,0,
+0,0,0,0,0,0,0,0,0,0,4,0,
+0,0,0,0,0,0,0,0,0,0,4,0,
+0,0,0,0,0,0,0,0,0,0,4,0,
+0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="objetos">
+  <object id="1" name="inicio" x="20" y="90" width="10" height="12">
+   <properties>
+    <property name="vida" type="int" value="3"/>
+    <property name="texto">Hola
+mundo</property>
+   </properties>
+  </object>
+  <object id="2" name="suelto" x="1" y="2"/>
+ </objectgroup>
+</map>

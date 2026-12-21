@@ -1884,6 +1884,292 @@ static void test_ui_extra(void)
     fw_shutdown();
 }
 
+/* Avanza la fisica hasta que cond() o hasta 'max' frames */
+#define AVANZAR(max, cond) for (int _i = 0; _i < (max) && !(cond); _i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+
+static void test_platform_extras(void)
+{
+    CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* numeros sin depender del idioma */
+    CHECK(near(fw_parse_number("2,5", 0), 2.5f) && near(fw_parse_number(" -1.5e2 ", 0), -150));
+    CHECK(fw_parse_number("abc", 7) == 7 && fw_parse_number("1.2.3", 7) == 7 && fw_parse_number("", 7) == 7 && fw_parse_number("3", 0) == 3);
+
+    FwTilemap m = fw_tilemap_load("datos/tiled/plat.tmx");
+    CHECK(m != FW_NONE);
+    /* propiedades propias */
+    CHECK(!strcmp(fw_tilemap_property(m, "gravedad"), "900") && !strcmp(fw_tilemap_property(m, "nada"), ""));
+    CHECK(!strcmp(fw_tilemap_layer_property(m, 0, "musica"), "cueva") && !strcmp(fw_tilemap_layer_property(m, 1, "musica"), ""));
+    int32_t ini = fw_tilemap_object_find(m, "inicio");
+    CHECK(!strcmp(fw_tilemap_object_property(m, ini, "vida"), "3") && !strcmp(fw_tilemap_object_property(m, ini, "texto"), "Hola\nmundo"));
+    CHECK(!strcmp(fw_tilemap_object_property(m, 1, "vida"), ""));
+    CHECK(near(fw_parse_number(fw_tilemap_tile_property(m, 2, "dano"), 0), 2.5f));
+    /* formas desde Tiled y por codigo */
+    CHECK(fw_tilemap_tile_shape(m, 3) == FW_TILE_SLOPE_UP && fw_tilemap_tile_shape(m, 4) == FW_TILE_LADDER);
+    CHECK(fw_tilemap_tile_shape(m, 7) == FW_TILE_SLOPE_DOWN && fw_tilemap_tile_shape(m, 1) == FW_TILE_NORMAL);
+    fw_tilemap_set_tile_shape(m, 8, FW_TILE_EMPTY);
+    CHECK(fw_tilemap_tile_shape(m, 8) == FW_TILE_EMPTY);
+    fw_tilemap_set_tile_shape(m, 8, 99);
+    CHECK(fw_last_error()[0]);
+    /* tile animado: 5 (100 ms) -> 6 (300 ms) */
+    CHECK(fw_tilemap_tile_frame(m, 1) == 1);
+    int vistos5 = 0, vistos6 = 0;
+    for (int i = 0; i < 100; i++) { fw_sleep_ms(5); fw_frame(); vistos5 += fw_tilemap_tile_frame(m, 5) == 5; vistos6 += fw_tilemap_tile_frame(m, 5) == 6; }
+    CHECK(vistos5 > 0 && vistos6 > vistos5);
+    fw_tilemap_draw(m);
+
+    /* rampa: subir caminando hasta el bloque, y bajar por la otra */
+    FwBody b = fw_body_create(20, 100, 10, 12);
+    fw_body_set_gravity(b, 900, 400);
+    fw_body_set_tilemap(b, m, 0, -1);
+    AVANZAR(50, fw_body_on_floor(b));
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 112));
+    fw_body_set_velocity_x(b, 60);
+    AVANZAR(500, fw_body_x(b) + 5 >= 72);
+    CHECK(fw_body_on_slope(b) && fabsf(fw_body_y(b) + 12 - (112 - (fw_body_x(b) + 5 - 64))) < 2.5f);   /* piso a 45 grados */
+    AVANZAR(500, fw_body_x(b) + 5 >= 100);
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 96) && !fw_body_on_wall(b) && !fw_body_on_slope(b));
+    int en_el_aire = 0;
+    for (int i = 0; i < 600 && fw_body_x(b) + 5 < 150; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        fw_body_set_velocity_x(b, 60);
+        float cx = fw_body_x(b) + 5;
+        if (cx > 129 && cx < 152 && !fw_body_on_floor(b)) en_el_aire++;       /* incluye la salida de la rampa */
+    }
+    CHECK(en_el_aire == 0);                                              /* bajando no "salta" */
+    AVANZAR(10, 0);
+    CHECK(fw_body_on_floor(b));
+    CHECK(fw_body_on_floor(b) && near(fw_body_y(b) + 12, 112));
+    fw_body_set_velocity_x(b, 0);
+
+    /* escalera (capa 1): trepar, pararse arriba, volver a bajar */
+    fw_body_set_ladder_layer(b, 1);
+    fw_body_set_position(b, 163, 100);
+    AVANZAR(20, fw_body_on_floor(b));
+    CHECK(fw_body_on_ladder(b) && near(fw_body_ladder_x(b), 168));
+    fw_body_set_climbing(b, FW_TRUE);
+    CHECK(fw_body_is_climbing(b));
+    for (int i = 0; i < 800 && fw_body_is_climbing(b); i++) { fw_body_set_velocity_y(b, -80); fw_sleep_ms(2); CHECK(fw_frame()); }
+    AVANZAR(100, fw_body_on_floor(b));
+    CHECK(!fw_body_is_climbing(b) && fw_body_on_floor(b) && near(fw_body_y(b) + 12, 48));   /* parado arriba */
+    CHECK(fw_body_on_ladder(b));
+    fw_body_set_climbing(b, FW_TRUE);
+    for (int i = 0; i < 30; i++) { fw_body_set_velocity_y(b, 80); fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_body_is_climbing(b) && fw_body_y(b) + 12 > 52);                                /* bajando */
+    fw_body_jump(b, 200);
+    fw_sleep_ms(2); CHECK(fw_frame());
+    CHECK(fw_body_jumped(b) && !fw_body_is_climbing(b));                                    /* saltar suelta */
+    fw_body_set_position(b, 20, 0);
+    CHECK(!fw_body_on_ladder(b));
+    fw_body_set_climbing(b, FW_TRUE);
+    CHECK(!fw_body_is_climbing(b));                                                         /* sin escalera no */
+
+    /* dash: sin gravedad, velocidad fija, se corta contra la pared */
+    AVANZAR(300, fw_body_on_floor(b));
+    fw_body_dash(b, 200, 0, 0.1f);
+    CHECK(fw_body_is_dashing(b));
+    float y0 = fw_body_y(b), x0 = fw_body_x(b);
+    AVANZAR(200, !fw_body_is_dashing(b));
+    CHECK(near(fw_body_y(b), y0) && fw_body_x(b) - x0 > 12 && fw_body_x(b) - x0 < 30);
+    fw_body_set_position(b, 40, 98);
+    fw_body_dash(b, -400, 0, 1.0f);
+    AVANZAR(100, !fw_body_is_dashing(b));
+    CHECK(!fw_body_is_dashing(b) && near(fw_body_x(b), 16));            /* pared de la columna 0 */
+
+    /* camara: zona muerta y temblor */
+    fw_camera_set(100, 100, 1, 0);
+    fw_camera_set_deadzone(40, 20);
+    fw_camera_follow(110, 105, 0);
+    CHECK(near(fw_camera_x(), 100) && near(fw_camera_y(), 100));
+    fw_camera_follow(130, 80, 0);
+    CHECK(near(fw_camera_x(), 110) && near(fw_camera_y(), 90));
+    fw_camera_set_deadzone(0, 0);
+    float wx = fw_screen_to_world_x(160, 100);
+    fw_camera_shake(6, 0.2f);
+    CHECK(fw_camera_is_shaking());
+    int distinto = 0;
+    for (int i = 0; i < 10; i++) { fw_sleep_ms(3); fw_frame(); fw_camera_set(110, 90, 1, 0); distinto += !near(fw_screen_to_world_x(160, 100), wx); }
+    CHECK(distinto > 0 && near(fw_camera_x(), 110));
+    AVANZAR(300, !fw_camera_is_shaking());
+    fw_frame();
+    CHECK(!fw_camera_is_shaking() && near(fw_screen_to_world_x(160, 100), wx));
+    fw_shutdown();
+}
+
+/* El "otro lado" de la red: habla bytes crudos con la red en memoria del backend null */
+static void net_raw_send(int32_t s, const char *txt)
+{
+    const FwNetApi *n = fw__ctx.backend->net;
+    uint32_t len = (uint32_t)strlen(txt);
+    uint8_t h[4] = { (uint8_t)len, (uint8_t)(len >> 8), (uint8_t)(len >> 16), (uint8_t)(len >> 24) };
+    n->send(fw__ctx.backend->self, s, h, 2);                 /* partido a proposito */
+    n->send(fw__ctx.backend->self, s, h + 2, 2);
+    n->send(fw__ctx.backend->self, s, txt, (int32_t)len);
+}
+
+static int net_raw_recv(int32_t s, char *out, int cap)       /* un mensaje entero */
+{
+    uint8_t h[4];
+    int32_t got = fw__ctx.backend->net->recv(fw__ctx.backend->self, s, h, 4);
+    if (got < 4) return got;
+    int len = h[0] | h[1] << 8;
+    if (len >= cap) return -2;
+    got = len ? fw__ctx.backend->net->recv(fw__ctx.backend->self, s, out, len) : 0;
+    out[len] = 0;
+    return got == len ? len : -3;
+}
+
+static void test_net(void)
+{
+    CHECK(fw_init("NET", 320, 200, FW_INIT_HEADLESS));
+    const FwNetApi *n = fw__ctx.backend->net;
+    void *self = fw__ctx.backend->self;
+    CHECK(n != NULL && fw_net_poll() == FW_NET_NONE && !fw_net_is_connected());
+    uint32_t semilla = fw_random_randomize();
+    float r1 = fw_random_float(0, 1);
+    fw_random_seed(semilla);
+    CHECK(semilla != 0 && fw_random_float(0, 1) == r1);                 /* la semilla devuelta repite la partida */
+
+    /* servidor */
+    CHECK(fw_net_host(5000, 2) && fw_net_is_host() && fw_net_is_connected());
+    CHECK(n->listen(self, 5000) == 0);                                 /* puerto ocupado */
+    int32_t c1 = n->connect(self, "localhost", 5000), c2 = n->connect(self, "x", 5000), c3 = n->connect(self, "x", 5000);
+    CHECK(c1 && n->connect_status(self, c1) == 1);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == 1);
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == 2);
+    CHECK(fw_net_poll() == FW_NET_NONE && fw_net_peer_count() == 2 && fw_net_peer(1) == 2 && fw_net_peer(5) == 0);
+    char buf[128];
+    CHECK(net_raw_recv(c3, buf, sizeof buf) == -1);                     /* lleno: al tercero lo cortan */
+    net_raw_send(c1, "hola");
+    net_raw_send(c2, "");
+    net_raw_send(c1, "que tal");
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 1 && !strcmp(fw_net_event_text(), "hola"));
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 1 && !strcmp(fw_net_event_text(), "que tal"));
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == 2 && !strcmp(fw_net_event_text(), ""));
+    CHECK(fw_net_poll() == FW_NET_NONE && !strcmp(fw_net_event_text(), ""));
+    CHECK(fw_net_send(1, "chau"));
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == 4 && !strcmp(buf, "chau"));
+    fw_net_broadcast("todos");
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == 5 && net_raw_recv(c2, buf, sizeof buf) == 5 && !strcmp(buf, "todos"));
+    CHECK(!fw_net_send(9, "x") && fw_last_error()[0]);
+    n->close(self, c2);                                                 /* uno se va */
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && fw_net_event_peer() == 2 && fw_net_peer_count() == 1);
+    fw_net_kick(1);
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && fw_net_event_peer() == 1 && fw_net_peer_count() == 0);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) == -1);
+    /* basura: un largo imposible corta la conexion */
+    int32_t c4 = n->connect(self, "x", 5000);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED);
+    uint8_t malo[4] = { 0xFF, 0xFF, 0xFF, 0x7F };
+    n->send(self, c4, malo, 4);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED);
+    n->close(self, c1); n->close(self, c3); n->close(self, c4);
+    fw_net_close();
+    CHECK(!fw_net_is_host() && !fw_net_is_connected());
+
+    /* cliente */
+    int32_t l = n->listen(self, 6000);
+    CHECK(fw_net_connect("localhost", 6000) && !fw_net_is_host());
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_CONNECTED && fw_net_event_peer() == FW_NET_SERVER && fw_net_is_connected());
+    int32_t srv = n->accept(self, l);
+    CHECK(srv != 0);
+    for (int i = 0; i < 100; i++) { char m[16]; snprintf(m, sizeof m, "m%d", i); CHECK(fw_net_send(FW_NET_SERVER, m)); }
+    int ok = 0;
+    for (int i = 0; i < 100; i++) { char m[16]; snprintf(m, sizeof m, "m%d", i); ok += net_raw_recv(srv, buf, sizeof buf) > 0 && !strcmp(buf, m); }
+    CHECK(ok == 100);                                                   /* enteros y en orden */
+    net_raw_send(srv, "bienvenido");
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && fw_net_event_peer() == FW_NET_SERVER && !strcmp(fw_net_event_text(), "bienvenido"));
+    n->close(self, srv);
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && !fw_net_is_connected());
+    /* a nadie: falla como evento */
+    CHECK(fw_net_connect("localhost", 6001));
+    fw_frame();
+    CHECK(fw_net_poll() == FW_NET_DISCONNECTED && !fw_net_is_connected());
+    CHECK(!fw_net_host(0, 1) && fw_last_error()[0]);
+    n->close(self, l);
+    fw_net_host(5000, 4);
+    fw_shutdown();                                                      /* cierra solo */
+}
+
+static void test_script(void)
+{
+    CHECK(fw_init("LUA", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_script_run("x = 1 + 2"));
+    CHECK(fw_script_get_number("x", -1) == 3 && fw_script_has("x") && !fw_script_has("nada"));
+    CHECK(fw_script_get_number("nada", 7) == 7 && !strcmp(fw_script_get_text("nada"), ""));
+    /* variables con puntos: crea las tablas */
+    fw_script_set_number("jugador.vida", 12.5);
+    fw_script_set_text("jugador.nombre", "Ana");
+    CHECK(fw_script_run("assert(jugador.vida == 12.5 and jugador.nombre == 'Ana')"));
+    CHECK(fw_script_get_number("jugador.vida", 0) == 12.5 && !strcmp(fw_script_get_text("jugador.nombre"), "Ana"));
+    /* llamar con argumentos y leer el resultado */
+    CHECK(fw_script_run("function suma(a, b) return a + b end  function saludo(n, s) if s then return 'hola ' .. n end return false end"));
+    fw_script_push_number(2); fw_script_push_number(40);
+    CHECK(fw_script_call("suma") && fw_script_result_number() == 42 && !strcmp(fw_script_result_text(), "42"));
+    fw_script_push_text("Ana"); fw_script_push_bool(FW_TRUE);
+    CHECK(fw_script_call("saludo") && !strcmp(fw_script_result_text(), "hola Ana"));
+    fw_script_push_text("x"); fw_script_push_bool(FW_FALSE);
+    CHECK(fw_script_call("saludo") && fw_script_result_number() == 0 && !strcmp(fw_script_result_text(), "false"));
+    fw_script_push_number(1);                                           /* no existe: descarta lo apilado */
+    CHECK(!fw_script_call("no_existe") && strstr(fw_last_error(), "no_existe"));
+    fw_script_push_number(1); fw_script_push_number(2);
+    CHECK(fw_script_call("suma") && fw_script_result_number() == 3);   /* la pila quedo limpia */
+    /* errores: no cortan nada */
+    fw_set_log_level(FW_LOG_ERROR + 1);
+    CHECK(!fw_script_run("esto no es lua") && fw_last_error()[0]);
+    CHECK(fw_script_run("function rompe() local t = nil; return t.campo end"));
+    CHECK(!fw_script_call("rompe") && strstr(fw_last_error(), "nil value") && strstr(fw_last_error(), "rompe"));
+    fw_set_log_level(FW_LOG_INFO);
+    /* la API de fw desde Lua, con constantes */
+    CHECK(fw_script_run("assert(fw_clamp(15, 0, 10) == 10) assert(FW_NET_MESSAGE == 3) assert(fw_rgb(255,0,0) == 0xFF0000FF)"));
+    CHECK(fw_script_run("fw_fill_rect(1, 2, 3, 4, FW_WHITE)  ok_bool = fw_is_key_down(FW_KEY_A) == false"));
+    CHECK(fw_script_get_number("ok_bool", 0) == 1);
+    CHECK(fw_script_run("assert(fw_init == nil and fw_frame == nil and fw_script_run == nil)"));
+    CHECK(fw_script_run("assert(io == nil and os.execute == nil and os.clock ~= nil and dofile == nil)"));
+    CHECK(!fw_script_run("fw_clamp('a', 1, 2)"));                     /* tipo equivocado: error de Lua, no crash */
+    CHECK(fw_script_run("print('desde lua', 1, true)"));
+    /* mensajes */
+    CHECK(fw_script_run("fw_emit('abrir 3') fw_emit('cerrar')"));
+    CHECK(fw_script_poll() && !strcmp(fw_script_message(), "abrir 3"));
+    CHECK(fw_script_poll() && !strcmp(fw_script_message(), "cerrar"));
+    CHECK(!fw_script_poll() && !strcmp(fw_script_message(), ""));
+    /* archivos, require al lado, y recarga en caliente */
+    fw_script_reset();
+    CHECK(!fw_script_has("x"));
+    FILE *f = fopen("script_util.lua", "wb");
+    fputs("return { doble = function(n) return n * 2 end }", f); fclose(f);
+    f = fopen("script_test.lua", "wb");
+    fputs("local u = require('script_util')\nversion = 1\nfunction valor() return u.doble(21) end\n", f); fclose(f);
+    CHECK(fw_script_load("script_test.lua") && fw_script_call("valor") && fw_script_result_number() == 42);
+    CHECK(!fw_script_load("no_hay.lua") && fw_last_error()[0]);
+    CHECK(fw_script_load("script_test.lua"));
+    fw_script_watch(FW_TRUE);
+    fw_frame();
+    CHECK(!fw_script_reloaded());
+    fw_sleep_ms(1100);                                                  /* mtime tiene resolucion de 1 s */
+    f = fopen("script_test.lua", "wb");
+    fputs("version = 2\n", f); fclose(f);
+    AVANZAR(200, fw_script_reloaded());
+    CHECK(fw_script_get_number("version", 0) == 2);
+    fw_sleep_ms(1100);
+    f = fopen("script_test.lua", "wb");
+    fputs("version = = 3\n", f); fclose(f);                         /* con error: queda lo anterior */
+    fw_set_log_level(FW_LOG_ERROR + 1);
+    AVANZAR(200, fw_script_reloaded());
+    fw_set_log_level(FW_LOG_INFO);
+    CHECK(fw_script_get_number("version", 0) == 2);
+    remove("script_test.lua"); remove("script_util.lua");
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1974,6 +2260,9 @@ int main(void)
     RUN(test_inventory);
     RUN(test_popup);
     RUN(test_ui_extra);
+    RUN(test_platform_extras);
+    RUN(test_net);
+    RUN(test_script);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

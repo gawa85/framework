@@ -317,6 +317,7 @@ FwBackend *fw_backend_null_create(void)
     b->render = &k_render;
     b->audio = g_fake_audio ? &k_audio : NULL;
     b->font = &k_font;
+    b->net = &fw__net_loopback;
     return b;
 }
 
