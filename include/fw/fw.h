@@ -23,6 +23,7 @@
 #include "fw_tween.h"
 #include "fw_tilemap.h"
 #include "fw_physics.h"
+#include "fw_collision.h"
 #include "fw_action.h"
 #include "fw_anim.h"
 #include "fw_debug.h"

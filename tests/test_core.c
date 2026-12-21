@@ -771,6 +771,98 @@ static void test_jump_and_debug(void)
     CHECK(!fw_debug_is_enabled());                         /* sin tecla */
 }
 
+static void frames(int n) { for (int i = 0; i < n; i++) { fw_sleep_ms(2); CHECK(fw_frame()); } }
+
+static void test_bodies(void)
+{
+    CHECK(fw_init("BB", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* piso y pared hechos de cuerpos solidos, sin mapa */
+    FwBody piso = fw_body_create(0, 100, 300, 10), pared = fw_body_create(200, 0, 10, 100);
+    fw_body_set_solid(piso, FW_SOLID_FULL);
+    fw_body_set_solid(pared, FW_SOLID_FULL);
+    FwBody caja = fw_body_create(50, 20, 10, 10);
+    fw_body_set_gravity(caja, 900, 600);
+    for (int i = 0; i < 300 && !fw_body_on_floor(caja); i++) frames(1);
+    CHECK(fw_body_on_floor(caja) && near(fw_body_y(caja), 90) && fw_body_ground(caja) == piso);
+    /* pared */
+    fw_body_set_velocity_x(caja, 400);
+    for (int i = 0; i < 300 && !fw_body_on_wall(caja); i++) frames(1);
+    CHECK(fw_body_on_wall(caja) && near(fw_body_x(caja), 190));
+    /* rapido contra algo finito: no lo atraviesa */
+    FwBody fino = fw_body_create(0, 60, 100, 1);
+    fw_body_set_solid(fino, FW_SOLID_FULL);
+    FwBody bala = fw_body_create(20, 0, 4, 4);
+    fw_body_set_velocity(bala, 0, 5000);
+    frames(10);
+    CHECK(near(fw_body_y(bala), 56));                /* sin gravedad on_floor no aplica: solo frena */
+    fw_body_free(bala);
+    fw_body_free(fino);
+    /* plataforma solo desde arriba: se atraviesa subiendo, se pisa bajando, se baja con drop */
+    FwBody plat = fw_body_create(0, 60, 100, 4);
+    fw_body_set_solid(plat, FW_SOLID_TOP);
+    FwBody yo = fw_body_create(30, 80, 10, 10);
+    fw_body_set_gravity(yo, 900, 600);
+    for (int i = 0; i < 300 && !fw_body_on_floor(yo); i++) frames(1);
+    CHECK(fw_body_ground(yo) == piso);
+    fw_body_set_velocity_y(yo, -400);
+    for (int i = 0; i < 1500 && !(fw_body_on_floor(yo) && fw_body_y(yo) < 60); i++) frames(1);
+    CHECK(fw_body_ground(yo) == plat && near(fw_body_y(yo), 50));
+    fw_body_drop_through(yo);
+    for (int i = 0; i < 300 && fw_body_ground(yo) != piso; i++) frames(1);
+    CHECK(fw_body_ground(yo) == piso && near(fw_body_y(yo), 90));
+    /* plataforma movil por posicion (tween) y por velocidad: el de arriba viaja */
+    fw_body_set_position(yo, 35, 50);
+    frames(5);
+    CHECK(fw_body_ground(yo) == plat);
+    float x0 = fw_body_x(yo);
+    fw_body_set_position(plat, 20, 60);              /* se corre 20 a la derecha */
+    frames(2);
+    CHECK(near(fw_body_x(yo), x0 + 20) && fw_body_ground(yo) == plat);
+    fw_body_set_velocity(plat, 0, 50);              /* baja */
+    float y0 = fw_body_y(yo);
+    for (int i = 0; i < 1500 && fw_body_y(plat) < 70; i++) frames(1);
+    fw_body_set_velocity(plat, 0, 0);
+    frames(2);
+    CHECK(fw_body_y(yo) > y0 + 3 && fw_body_ground(yo) == plat && near(fw_body_y(yo) + 10, fw_body_y(plat)));
+    /* una plataforma que se mete en el cuerpo lo empuja afuera */
+    FwBody bloque = fw_body_create(0, 0, 10, 10);
+    fw_body_set_solid(bloque, FW_SOLID_FULL);
+    fw_body_set_position(bloque, fw_body_x(yo) - 7, fw_body_y(yo));    /* solapa 3 px por izquierda */
+    frames(1);
+    CHECK(fw_body_x(yo) >= fw_body_x(bloque) + 10 - 0.01f);
+    fw_body_free(bloque);
+    /* capas: si mi mascara no incluye la capa del piso, lo atravieso */
+    fw_body_set_layers(piso, 2, 0xFFFFFFFFu);
+    fw_body_set_layers(caja, 1, 1);
+    fw_body_set_velocity(caja, 0, 0);
+    for (int i = 0; i < 300 && fw_body_y(caja) < 120; i++) frames(1);
+    CHECK(fw_body_y(caja) >= 120 && !fw_body_touching(caja, piso));
+    /* contactos: no solidos, con etiqueta; began solo el primer frame */
+    FwBody moneda = fw_body_create(0, 0, 6, 6);
+    fw_body_set_tag(moneda, 7);
+    CHECK(fw_body_tag(moneda) == 7 && fw_body_find_contact(yo, 7) == FW_NONE);
+    fw_body_set_position(moneda, fw_body_x(yo) + 2, fw_body_y(yo) + 2);
+    frames(1);
+    CHECK(fw_body_find_contact(yo, 7) == moneda && fw_body_touching(yo, moneda));
+    int idx = -1;
+    for (int i = 0; i < fw_body_contact_count(yo); i++) if (fw_body_contact(yo, i) == moneda) idx = i;
+    CHECK(idx >= 0 && fw_body_contact_began(yo, idx));
+    frames(1);
+    idx = -1;
+    for (int i = 0; i < fw_body_contact_count(yo); i++) if (fw_body_contact(yo, i) == moneda) idx = i;
+    CHECK(idx >= 0 && !fw_body_contact_began(yo, idx));
+    CHECK(fw_body_contact(yo, 99) == FW_NONE);
+    fw_body_free(moneda);
+    frames(1);
+    CHECK(fw_body_find_contact(yo, 7) == FW_NONE);
+    fw_body_free(plat);
+    frames(1);
+    CHECK(fw_body_ground(yo) != plat);              /* handle viejo: nunca se devuelve */
+    fw_body_set_solid(yo, 9);
+    CHECK(fw_last_error()[0]);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -846,6 +938,7 @@ int main(void)
     RUN(test_action);
     RUN(test_anim);
     RUN(test_jump_and_debug);
+    RUN(test_bodies);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

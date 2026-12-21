@@ -222,6 +222,10 @@ const
   FW_TWEEN_ONCE = 0;
   FW_TWEEN_LOOP = 1;
   FW_TWEEN_PINGPONG = 2;
+  { fw_collision.h }
+  FW_SOLID_NONE = 0;
+  FW_SOLID_FULL = 1;
+  FW_SOLID_TOP = 2;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -496,6 +500,17 @@ function fw_body_on_floor(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_ceiling(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_on_wall(body: FwBody): FwBool; cdecl; external FWLIB;
 function fw_body_overlaps(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
+{ fw_collision.h }
+procedure fw_body_set_solid(body: FwBody; mode: LongInt); cdecl; external FWLIB;
+procedure fw_body_set_layers(body: FwBody; layer: LongWord; mask: LongWord); cdecl; external FWLIB;
+procedure fw_body_set_tag(body: FwBody; tag: LongInt); cdecl; external FWLIB;
+function fw_body_tag(body: FwBody): LongInt; cdecl; external FWLIB;
+function fw_body_ground(body: FwBody): FwBody; cdecl; external FWLIB;
+function fw_body_contact_count(body: FwBody): LongInt; cdecl; external FWLIB;
+function fw_body_contact(body: FwBody; index: LongInt): FwBody; cdecl; external FWLIB;
+function fw_body_contact_began(body: FwBody; index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_body_find_contact(body: FwBody; tag: LongInt): FwBody; cdecl; external FWLIB;
+function fw_body_touching(a: FwBody; b: FwBody): FwBool; cdecl; external FWLIB;
 { fw_action.h }
 procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
 procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);

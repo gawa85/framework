@@ -220,6 +220,10 @@ FW_EASE_COUNT = 11
 FW_TWEEN_ONCE = 0
 FW_TWEEN_LOOP = 1
 FW_TWEEN_PINGPONG = 2
+# fw_collision.h
+FW_SOLID_NONE = 0
+FW_SOLID_FULL = 1
+FW_SOLID_TOP = 2
 
 # ---- Funciones ----
 # fw_core.h
@@ -1007,6 +1011,37 @@ def fw_body_on_wall(body): return _lib.fw_body_on_wall(body)
 _lib.fw_body_overlaps.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_body_overlaps.restype = ctypes.c_int32
 def fw_body_overlaps(a, b): return _lib.fw_body_overlaps(a, b)
+# fw_collision.h
+_lib.fw_body_set_solid.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_solid.restype = None
+def fw_body_set_solid(body, mode): return _lib.fw_body_set_solid(body, mode)
+_lib.fw_body_set_layers.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_body_set_layers.restype = None
+def fw_body_set_layers(body, layer, mask): return _lib.fw_body_set_layers(body, layer, mask)
+_lib.fw_body_set_tag.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_set_tag.restype = None
+def fw_body_set_tag(body, tag): return _lib.fw_body_set_tag(body, tag)
+_lib.fw_body_tag.argtypes = [ctypes.c_uint32]
+_lib.fw_body_tag.restype = ctypes.c_int32
+def fw_body_tag(body): return _lib.fw_body_tag(body)
+_lib.fw_body_ground.argtypes = [ctypes.c_uint32]
+_lib.fw_body_ground.restype = ctypes.c_uint32
+def fw_body_ground(body): return _lib.fw_body_ground(body)
+_lib.fw_body_contact_count.argtypes = [ctypes.c_uint32]
+_lib.fw_body_contact_count.restype = ctypes.c_int32
+def fw_body_contact_count(body): return _lib.fw_body_contact_count(body)
+_lib.fw_body_contact.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_contact.restype = ctypes.c_uint32
+def fw_body_contact(body, index): return _lib.fw_body_contact(body, index)
+_lib.fw_body_contact_began.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_contact_began.restype = ctypes.c_int32
+def fw_body_contact_began(body, index): return _lib.fw_body_contact_began(body, index)
+_lib.fw_body_find_contact.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_body_find_contact.restype = ctypes.c_uint32
+def fw_body_find_contact(body, tag): return _lib.fw_body_find_contact(body, tag)
+_lib.fw_body_touching.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_body_touching.restype = ctypes.c_int32
+def fw_body_touching(a, b): return _lib.fw_body_touching(a, b)
 # fw_action.h
 _lib.fw_action_bind_key.argtypes = [ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_action_bind_key.restype = None

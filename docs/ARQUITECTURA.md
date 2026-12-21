@@ -128,6 +128,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 16. **Mapas de Tiled y scroll** — `fw_tilemap_*`: lector TMX/TSX propio (CSV, tilesets embebidos o externos, volteos, objetos), dibujo recortado a la vista (`fw__view_rect`), `fw_camera_set_bounds`. Isométricos: la 1ª capa es piso y el resto entra en la cola ordenada de `fw_iso` (que también recorta lo que no se ve). ✅ (ejemplos 13 y 14)
 17. **Física de plataformas** — `fw_body_*`: cajas con gravedad que chocan contra una capa sólida y una de plataformas one-way, en pasos de media celda (no atraviesan paredes). ✅ (ejemplo 13)
 18. **Acciones, animaciones, ayudas de salto y depuración** — ✅ (ejemplo 15)
+19. **Choques entre cuerpos** — sólidos (completos o de un lado), plataformas móviles que llevan a quien las pisa, contactos con etiqueta y capas. ✅ (ejemplo 16)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.
@@ -137,10 +138,15 @@ Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso pri
 | Principio | Dónde se ve |
 |---|---|
 | **S** — responsabilidad única | `fw_anim` solo calcula *qué cuadro toca*; dibujarlo es de quien lo use (2D, isométrico, partículas...). Las ayudas de salto (coyote, buffer, corte) viven en `fw_physics` porque son reglas de **movimiento**; `fw_action` solo traduce entradas a acciones. |
-| **O** — abierto/cerrado | `FwSubsystem` es una tabla de ganchos opcionales (`begin_frame`, `after_events`, `end_frame`, `debug_draw`, `debug_text`...). Un módulo nuevo se suma con una línea en `k_subsystems` sin tocar el núcleo. El panel de depuración recorre la tabla: un subsistema nuevo aparece solo. En `fw_action`, cada tipo de asignación (tecla, mouse, botón, stick) es una estrategia en `k_sample`: sumar "táctil" es una función y una fila. |
+| **O** — abierto/cerrado | La física no sabe contra qué choca: cada fuente de choque implementa `FwCollider` (`src/core/fw_body.h`) en su propio archivo (`fw_collide_tiles.c`, `fw_collide_bodies.c`) y se suma con una fila en `k_colliders`; una fuente nueva (pendientes, agua...) no toca `fw_physics.c`. `FwSubsystem` es una tabla de ganchos opcionales (`begin_frame`, `after_events`, `end_frame`, `debug_draw`, `debug_text`...). Un módulo nuevo se suma con una línea en `k_subsystems` sin tocar el núcleo. El panel de depuración recorre la tabla: un subsistema nuevo aparece solo. En `fw_action`, cada tipo de asignación (tecla, mouse, botón, stick) es una estrategia en `k_sample`: sumar "táctil" es una función y una fila. |
 | **L** — sustitución | Cualquier backend que cumpla `FwPlatformApi`/`FwRenderApi`/... sirve: `sdl3` y `null` (tests) son intercambiables; todos los tests corren con `null`. |
 | **I** — interfaces chicas | El backend no es una sola interfaz gigante: plataforma, render, audio y fuentes están separadas y un backend puede no traer audio (modo silencioso). Los ganchos de `FwSubsystem` son opcionales: cada módulo implementa solo los que necesita. |
 | **D** — inversión de dependencias | El núcleo depende de los contratos de `fw_backend.h`, nunca de SDL. Los módulos de alto nivel (`fw_action`, `fw_anim`, `fw_particles`, `fw_tilemap`, `fw_iso`...) usan la **API pública** de los de bajo nivel (`fw_is_key_down`, `fw_draw_texture_ex`...), no sus estructuras internas. |
+
+### Física: orden dentro de un paso
+1. Se mueven primero los cuerpos sólidos (plataformas, cajas) y se guarda cuánto se movió cada uno.
+2. Después el resto: primero viaja con lo que pisa, sale si algo sólido se le metió encima, y recién ahí aplica salto, gravedad y velocidad, frenando contra cada `FwCollider`.
+3. Al final se calculan los contactos (con quién se toca cada uno), una sola vez para todos.
 
 ### Ciclo de un frame (`fw_frame`)
 1. `end_frame` del frame anterior (en orden de la tabla: cola isométrica, fundido de escena, panel de depuración) y presentar.

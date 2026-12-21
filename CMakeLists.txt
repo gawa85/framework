@@ -26,6 +26,8 @@ set(FW_SOURCES
     src/core/fw_tween.c
     src/core/fw_tilemap.c
     src/core/fw_physics.c
+    src/core/fw_collide_tiles.c
+    src/core/fw_collide_bodies.c
     src/core/fw_action.c
     src/core/fw_anim.c
     src/core/fw_debug.c
