@@ -87,6 +87,10 @@ typedef struct FwRenderApi {
     void   (*debug_text)(void *self, const char *text, float x, float y, FwColor c);
     void   (*output_size)(void *self, int32_t *w, int32_t *h);  /* area de dibujo en pixeles */
     FwBool (*screenshot)(void *self, const char *bmp_path);       /* frame actual a BMP */
+    /* Textura desde pixeles 0xRRGGBBAA (fila por fila, sin relleno). */
+    void  *(*texture_from_pixels)(void *self, int32_t w, int32_t h, const uint32_t *rgba);
+    /* Como se mezcla la textura al dibujarla (FW_BLEND_*). */
+    void   (*texture_blend)(void *self, void *tex, int32_t mode);
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */

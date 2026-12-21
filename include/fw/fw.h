@@ -35,5 +35,6 @@
 #include "fw_minimap.h"
 #include "fw_flow.h"
 #include "fw_select.h"
+#include "fw_light.h"
 
 #endif /* FW_H */

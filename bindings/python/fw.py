@@ -403,6 +403,9 @@ def fw_texture_load_memory(data, size): return _lib.fw_texture_load_memory(data,
 _lib.fw_texture_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_texture_create.restype = ctypes.c_uint32
 def fw_texture_create(width, height): return _lib.fw_texture_create(width, height)
+_lib.fw_texture_from_pixels.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_void_p]
+_lib.fw_texture_from_pixels.restype = ctypes.c_uint32
+def fw_texture_from_pixels(width, height, pixels): return _lib.fw_texture_from_pixels(width, height, pixels)
 _lib.fw_texture_free.argtypes = [ctypes.c_uint32]
 _lib.fw_texture_free.restype = None
 def fw_texture_free(tex): return _lib.fw_texture_free(tex)
@@ -1670,3 +1673,28 @@ def fw_formation_x(index, count, x, spacing): return _lib.fw_formation_x(index, 
 _lib.fw_formation_y.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
 _lib.fw_formation_y.restype = ctypes.c_float
 def fw_formation_y(index, count, y, spacing): return _lib.fw_formation_y(index, count, y, spacing)
+# fw_light.h
+_lib.fw_light_set_ambient.argtypes = [ctypes.c_uint32]
+_lib.fw_light_set_ambient.restype = None
+def fw_light_set_ambient(color): return _lib.fw_light_set_ambient(color)
+_lib.fw_light_set_shadows.argtypes = [ctypes.c_int32]
+_lib.fw_light_set_shadows.restype = None
+def fw_light_set_shadows(enabled): return _lib.fw_light_set_shadows(enabled)
+_lib.fw_light_add.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_light_add.restype = None
+def fw_light_add(x, y, radius, color): return _lib.fw_light_add(x, y, radius, color)
+_lib.fw_light_add_cone.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_light_add_cone.restype = None
+def fw_light_add_cone(x, y, radius, color, angle_deg, spread_deg): return _lib.fw_light_add_cone(x, y, radius, color, angle_deg, spread_deg)
+_lib.fw_light_add_occluder.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_light_add_occluder.restype = None
+def fw_light_add_occluder(x, y, w, h): return _lib.fw_light_add_occluder(x, y, w, h)
+_lib.fw_light_add_occluder_grid.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_light_add_occluder_grid.restype = None
+def fw_light_add_occluder_grid(grid, chars): return _lib.fw_light_add_occluder_grid(grid, _s(chars))
+_lib.fw_light_draw.argtypes = []
+_lib.fw_light_draw.restype = None
+def fw_light_draw(): return _lib.fw_light_draw()
+_lib.fw_light_level.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_light_level.restype = ctypes.c_float
+def fw_light_level(x, y): return _lib.fw_light_level(x, y)

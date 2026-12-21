@@ -86,6 +86,13 @@ FW_API FwTexture FW_CALL fw_texture_create(int32_t width, int32_t height)
     return wrap(B->render->texture_create(B->self, width, height), width, height);
 }
 
+FW_API FwTexture FW_CALL fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)
+{
+    FW_CHECK_INIT(FW_NONE);
+    if (width <= 0 || height <= 0 || !pixels) { fw__set_error("fw_texture_from_pixels: tamano o pixeles invalidos"); return FW_NONE; }
+    return wrap(B->render->texture_from_pixels(B->self, width, height, pixels), width, height);
+}
+
 FW_API void FW_CALL fw_texture_free(FwTexture tex)
 {
     FW_CHECK_INIT_VOID();

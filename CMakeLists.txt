@@ -46,6 +46,7 @@ set(FW_SOURCES
     src/core/fw_flow.c
     src/core/fw_select.c
     src/core/fw_camera_ctl.c
+    src/core/fw_light.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

@@ -1548,6 +1548,56 @@ static void test_rts(void)
     fw_camera_reset();
 }
 
+static void test_light(void)
+{
+    CHECK(fw_init("LI", 320, 200, FW_INIT_HEADLESS));
+    uint32_t px[4] = { 0xFF0000FF, 0x00FF00FF, 0x0000FFFF, 0xFFFFFFFF };
+    FwTexture t = fw_texture_from_pixels(2, 2, px);
+    CHECK(t && fw_texture_width(t) == 2);
+    CHECK(fw_texture_from_pixels(0, 2, px) == FW_NONE && fw_last_error()[0]);
+    CHECK(fw_frame());
+    /* de dia: no hace nada */
+    const FwNullStats *st = stats();
+    int ts = st->target_switches;
+    fw_light_add(10, 10, 50, FW_WHITE);
+    fw_light_draw();
+    CHECK(st->target_switches == ts && fw_light_level(500, 500) == 1);
+    /* de noche: ambiente + luces, con paredes que tapan */
+    fw_light_set_ambient(fw_rgb(51, 20, 20));
+    CHECK(fabsf(fw_light_level(500, 500) - 0.2f) < 0.01f);
+    FwGrid m = fw_grid_from_text("........\n...#....\n........\n");
+    fw_grid_set_cell_size(m, 10, 10);
+    CHECK(fw_frame());
+    fw_light_add(15, 15, 60, FW_WHITE);
+    fw_light_add_occluder_grid(m, "#");
+    CHECK(fw_light_level(15, 15) == 1);                    /* al lado de la luz */
+    CHECK(fw_light_level(55, 15) < 0.25f);                 /* detras de la pared */
+    CHECK(fw_light_level(15, 25) > 0.5f);                  /* abajo, sin pared en el medio */
+    CHECK(fw_light_level(200, 15) < 0.25f);                /* lejos */
+    fw_light_set_shadows(FW_FALSE);
+    CHECK(fw_light_level(55, 15) > 0.25f);
+    fw_light_set_shadows(FW_TRUE);
+    fw_light_add_occluder(20, 0, 2, 100);                  /* rectangulo que tapa todo a la derecha */
+    CHECK(fw_light_level(25, 25) < 0.25f && fw_light_level(15, 25) > 0.5f);
+    /* dibujar: mapa de luz por destinos y multiplicado al final */
+    ts = st->target_switches;
+    int dc = st->draw_calls;
+    fw_light_draw();
+    CHECK(st->target_switches >= ts + 3 && st->last_tex_blend == FW_BLEND_MUL && st->draw_calls > dc);
+    /* al frame siguiente no quedan luces */
+    CHECK(fw_frame());
+    CHECK(fabsf(fw_light_level(15, 15) - 0.2f) < 0.01f);
+    /* cono hacia la derecha */
+    fw_light_add_cone(0, 0, 100, FW_WHITE, 0, 20);
+    CHECK(fw_light_level(30, 2) > 0.5f && fw_light_level(0, 30) < 0.25f && fw_light_level(-30, 0) < 0.25f);
+    /* intensidad con el alfa */
+    CHECK(fw_frame());
+    fw_light_add(0, 0, 100, fw_rgba(255, 255, 255, 64));
+    float poca = fw_light_level(0, 0);
+    CHECK(poca > 0.3f && poca < 0.6f);
+    fw_light_set_ambient(FW_WHITE);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1633,6 +1683,7 @@ int main(void)
     RUN(test_hex_and_fog);
     RUN(test_costs_and_generation);
     RUN(test_rts);
+    RUN(test_light);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -22,6 +22,7 @@ typedef struct FwNullStats {
     bool    music_on[2], music_paused[2];
     float   music_volume[2];
     const void *music_track[2];
+    int32_t target_switches, last_tex_blend;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

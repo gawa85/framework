@@ -190,16 +190,24 @@ static void r_tex_draw(void *self, void *tex, const float src[4], const float ds
     S->stats.draw_calls++;
     if (S->stats.tex_log_n < 64) S->stats.tex_log[S->stats.tex_log_n++] = ((NullTexture *)tex)->w;
 }
-static void r_target(void *self, void *tex) { (void)self; (void)tex; }
+static void r_target(void *self, void *tex) { (void)tex; S->stats.target_switches++; }
 static void r_debug_text(void *self, const char *t, float x, float y, FwColor c) { (void)t; (void)x; (void)y; (void)c; S->stats.draw_calls++; }
 
 static void   r_output_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }
 static FwBool r_screenshot(void *self, const char *path) { (void)self; (void)path; return FW_FALSE; }
 
+static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba)
+{
+    (void)rgba;
+    return r_tex_create(self, w, h);
+}
+static void r_tex_blend(void *self, void *tex, int32_t mode) { (void)tex; S->stats.last_tex_blend = mode; }
+
 static const FwRenderApi k_render = {
     r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
-    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
+    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
+    r_tex_pixels, r_tex_blend
 };
 
 /* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *

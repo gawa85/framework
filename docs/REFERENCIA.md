@@ -29,7 +29,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
 - [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
-- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 12 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 13 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
@@ -55,6 +55,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
 - [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
+- [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 
 ---
 
@@ -234,6 +235,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `FwTexture fw_texture_load(const char *path)` — png, jpg, bmp... · [ej. 05](../examples/05_sprites)
 - `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
 - `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target
+- `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
 - `void fw_texture_free(FwTexture tex)`
 - `FwBool fw_texture_is_valid(FwTexture tex)`
 
@@ -561,7 +563,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
 - `void fw_noise_seed(uint32_t seed)`
-- `float fw_noise(float x, float y)`
+- `float fw_noise(float x, float y)` · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_noise_fractal(float x, float y, int32_t octaves)`
 
 **Colisiones simples**
@@ -586,9 +588,9 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_lerp(float a, float b, float t)` — a + (b-a)*t · [ej. 12](../examples/12_tweens)
 - `float fw_clamp(float value, float min, float max)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `float fw_distance(float x1, float y1, float x2, float y2)` · [ej. 10](../examples/10_caminos_y_mapas)
-- `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados
-- `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo
-- `float fw_dir_y(float angle_deg)` — sin
+- `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_dir_y(float angle_deg)` — sin · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_move_towards(float current, float target, float max_step)`
 - `float fw_move_towards_x(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
 - `float fw_move_towards_y(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
@@ -1475,3 +1477,37 @@ entidades: pisa el resultado del ultimo fw_entity_query_*.
 - `int32_t fw_select_group_load(int32_t group)` — cuantas eligio
 - `float fw_formation_x(int32_t index, int32_t count, float x, float spacing)`
 - `float fw_formation_y(int32_t index, int32_t count, float y, float spacing)`
+
+
+---
+
+## fw_light.h - Luces y sombras 2D: oscuridad, antorchas, linternas.
+
+Modo inmediato, como el dibujo: cada frame se dicen las luces y lo que
+tapa, y fw_light_draw oscurece lo ya dibujado dejando ver solo lo iluminado.
+
+
+```c
+fw_light_set_ambient(fw_rgb(25, 25, 45));             // la noche
+while (fw_frame()) {
+    ...dibujar el mundo (con camara)...
+    fw_light_add(jugador_x, jugador_y, 160, fw_rgb(255, 200, 140));
+    fw_light_add_cone(x, y, 260, FW_WHITE, angulo, 25); // linterna
+    fw_light_add_occluder_grid(mapa, "#");             // paredes que tapan
+    fw_light_draw();                                   // oscurece y aplica
+    fw_camera_reset(); ...interfaz (no se oscurece)...
+}
+```
+
+Posiciones en el mundo (siguen a la camara). El alfa del color es la
+intensidad. Las paredes se ven iluminadas de frente y tiran sombra detras.
+fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
+
+- `void fw_light_set_ambient(FwColor color)` — FW_WHITE = sin oscuridad · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_set_shadows(FwBool enabled)` — si · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add(float x, float y, float radius, FwColor color)` · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add_cone(float x, float y, float radius, FwColor color, float angle_deg, float spread_deg)` — spread: a cada lado · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add_occluder(float x, float y, float w, float h)`
+- `void fw_light_add_occluder_grid(FwGrid grid, const char *chars)` · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_draw(void)` · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_light_level(float x, float y)` — 0 oscuro .. 1 pleno; luces de este frame · [ej. 24](../examples/24_luces_y_sombras)

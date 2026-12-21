@@ -312,6 +312,7 @@ procedure fw_clip_reset(); cdecl; external FWLIB;
 function fw_texture_load(const path: UTF8String): FwTexture;
 function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
+function fw_texture_from_pixels(width: LongInt; height: LongInt; pixels: Pointer): FwTexture; cdecl; external FWLIB;
 procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
 function fw_texture_is_valid(tex: FwTexture): FwBool; cdecl; external FWLIB;
 function fw_texture_width(tex: FwTexture): LongInt; cdecl; external FWLIB;
@@ -751,6 +752,15 @@ procedure fw_select_group_save(group: LongInt); cdecl; external FWLIB;
 function fw_select_group_load(group: LongInt): LongInt; cdecl; external FWLIB;
 function fw_formation_x(index: LongInt; count: LongInt; x: Single; spacing: Single): Single; cdecl; external FWLIB;
 function fw_formation_y(index: LongInt; count: LongInt; y: Single; spacing: Single): Single; cdecl; external FWLIB;
+{ fw_light.h }
+procedure fw_light_set_ambient(color: FwColor); cdecl; external FWLIB;
+procedure fw_light_set_shadows(enabled: FwBool); cdecl; external FWLIB;
+procedure fw_light_add(x: Single; y: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_light_add_cone(x: Single; y: Single; radius: Single; color: FwColor; angle_deg: Single; spread_deg: Single); cdecl; external FWLIB;
+procedure fw_light_add_occluder(x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_light_add_occluder_grid(grid: FwGrid; const chars: UTF8String);
+procedure fw_light_draw(); cdecl; external FWLIB;
+function fw_light_level(x: Single; y: Single): Single; cdecl; external FWLIB;
 
 implementation
 
@@ -1157,5 +1167,9 @@ begin Result := _fw_select_update(PAnsiChar(selectable_tag)); end;
 procedure _fw_select_set_tag(tag: PAnsiChar); cdecl; external FWLIB name 'fw_select_set_tag';
 procedure fw_select_set_tag(const tag: UTF8String);
 begin _fw_select_set_tag(PAnsiChar(tag)); end;
+
+procedure _fw_light_add_occluder_grid(grid: FwGrid; chars: PAnsiChar); cdecl; external FWLIB name 'fw_light_add_occluder_grid';
+procedure fw_light_add_occluder_grid(grid: FwGrid; const chars: UTF8String);
+begin _fw_light_add_occluder_grid(grid, PAnsiChar(chars)); end;
 
 end.
