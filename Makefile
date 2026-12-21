@@ -11,13 +11,42 @@
 #   make dist-all        lo mismo para todos los ejemplos
 #   make clean
 #
-# En Windows usar la terminal "MSYS2 UCRT64" (gcc, cmake y SDL3 en el PATH).
+# En Windows funciona desde cualquier terminal (PowerShell, cmd, Git Bash):
+# si no se esta dentro de MSYS2 UCRT64, el Makefile se vuelve a llamar solo
+# ahi, donde estan gcc, cmake y SDL3. MSYS2 en otra carpeta: MSYS2_ROOT=D:/msys64
+
+# ---- Fuera de MSYS2 UCRT64 en Windows: delegar ---------------------------
+FW_DELEGAR :=
+ifeq ($(OS),Windows_NT)
+ifneq ($(MSYSTEM),UCRT64)
+MSYS2_ROOT ?= C:/msys64
+ifeq ($(wildcard $(MSYS2_ROOT)/usr/bin/bash.exe),)
+$(error No encuentro MSYS2 en $(MSYS2_ROOT). Instalarlo (https://www.msys2.org) o indicar MSYS2_ROOT=...)
+endif
+FW_DELEGAR := 1
+endif
+endif
+
+ifeq ($(FW_DELEGAR),1)
+
+.PHONY: fw-delegar $(MAKECMDGOALS)
+# Variables de fw que se reenvian explicitamente (desde Git Bash el entorno
+# no siempre llega a MSYS2).
+FW_VARS := $(foreach v,FW_MAX_FRAMES FW_SCREENSHOT FW_BACKEND FW_LIB FW_DLL_PATH,$(if $($(v)),$(v)=$($(v))))
+# env.exe arma el entorno de MSYS2; bash -l carga /ucrt64/bin en el PATH y
+# CHERE_INVOKING mantiene la carpeta actual. Se reenvian objetivos y variables (EJ=13...).
+fw-delegar:
+	@"$(MSYS2_ROOT)/usr/bin/env.exe" MSYSTEM=UCRT64 CHERE_INVOKING=1 MSYS2_PATH_TYPE=inherit $(FW_VARS) "$(MSYS2_ROOT)/usr/bin/bash.exe" -lc "make $(MAKECMDGOALS) $(MAKEOVERRIDES)"
+$(filter-out fw-delegar,$(MAKECMDGOALS)): fw-delegar ;
+
+else
 
 BUILD      ?= build
 BUILD_TYPE ?= Debug
 EJ         ?= 01
 # Python: el primero que exista (en MSYS2 el de Windows se ve con MSYS2_PATH_TYPE=inherit)
-PYTHON     ?= $(firstword $(foreach p,python3 python py,$(shell command -v $(p) 2>/dev/null)))
+# (se prueba que ande: el "python3" de WindowsApps solo abre la Microsoft Store)
+PYTHON     ?= $(firstword $(foreach p,python3 python py,$(if $(shell $(p) -c "print(42)" 2>/dev/null | grep 42),$(shell command -v $(p)))))
 ifeq ($(PYTHON),)
   $(error No se encontro Python. Instalarlo o usar: make PYTHON=/ruta/a/python)
 endif
@@ -114,3 +143,5 @@ dist-all: dist-build
 
 clean:
 	rm -rf $(BUILD) $(DIST_BUILD) dist
+
+endif  # FW_DELEGAR

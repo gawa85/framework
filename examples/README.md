@@ -22,7 +22,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 
 ## Cómo correrlos
 
-Desde la raíz del repo, en la terminal **MSYS2 UCRT64** (no Git Bash: mezcla otro entorno y el compilador falla):
+Desde la raíz del repo, en cualquier terminal (PowerShell, cmd, Git Bash o MSYS2): si no estás en **MSYS2 UCRT64**, el Makefile se vuelve a llamar solo ahí, donde están gcc, cmake y SDL3 (MSYS2 en otra carpeta: `make ... MSYS2_ROOT=D:/msys64`):
 
 ```sh
 make                # compila todo: libreria + ejemplos C + bindings Python/Pascal
