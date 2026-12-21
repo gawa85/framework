@@ -38,6 +38,15 @@ static int by_color(const void *a, const void *b)
 
 static FwColor shade(FwColor c) { return ((((c >> 24) & 0xFF) / 2) << 24) | ((((c >> 16) & 0xFF) / 2) << 16) | ((((c >> 8) & 0xFF) / 2) << 8) | (c & 0xFF); }
 
+/* Color de una casilla segun su valor y la niebla */
+static FwColor cell_color(const Grid *g, const uint8_t *fogst, FwFog fog, int32_t idx)
+{
+    FwColor col = fw__grid_color(g, g->cells[idx]);
+    int32_t st = fogst ? fogst[idx] : fog ? FW_FOG_HIDDEN : FW_FOG_VISIBLE;
+    if (st == FW_FOG_HIDDEN) return 0;
+    return st == FW_FOG_SEEN && col ? shade(col) : col;
+}
+
 static void flush(int32_t nruns)
 {
     qsort(M.runs, (size_t)nruns, sizeof *M.runs, by_color);
@@ -84,31 +93,49 @@ FW_API void FW_CALL fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, fl
     M.drawn = true;
     fw_fill_rect(x, y, w, h, M.bg);
     float sx = w / bw, sy = h / bh, rh = fw__grid_row_height(g);
-    if (g->rows * g->cols > M.cap) {
-        int32_t cap = g->rows * g->cols;
+    int32_t need_runs = g->rows * g->cols < (int32_t)((w + 1) * (h + 1)) ? g->rows * g->cols : (int32_t)((w + 1) * (h + 1));
+    if (need_runs > M.cap) {
+        int32_t cap = need_runs;
         Run *r = realloc(M.runs, (size_t)cap * sizeof *r);
         if (!r) { fw__cam_set_active(cam); return; }
         M.runs = r; M.cap = cap;
     }
+    const uint8_t *fogst = fog ? fw__fog_states(fog, g->cols, g->rows) : NULL;
+    #define CELL_COLOR(idx) cell_color(g, fogst, fog, (idx))
     int32_t nruns = 0;
-    for (int32_t r = 0; r < g->rows; r++) {
+    const int32_t pw = (int32_t)(w + 0.5f), ph = (int32_t)(h + 0.5f);
+    if (g->cols > pw || g->rows > ph) {
+        /* Mapa grande: mas casillas que pixeles. Una muestra por pixel (40.000
+         * en un minimapa de 200x200, en vez de un millon de casillas). */
+        for (int32_t py = 0; py < ph; py++) {
+            float wy = by + ((float)py + 0.5f) / sy;
+            int32_t px = 0;
+            while (px < pw) {
+                int32_t c, r;
+                g->shape->cell_at(g, bx + ((float)px + 0.5f) / sx, wy, &c, &r);
+                FwColor col = fw__grid_inside(g, c, r) ? CELL_COLOR(r * g->cols + c) : 0;
+                int32_t e = px + 1;
+                while (e < pw) {
+                    g->shape->cell_at(g, bx + ((float)e + 0.5f) / sx, wy, &c, &r);
+                    FwColor col2 = fw__grid_inside(g, c, r) ? CELL_COLOR(r * g->cols + c) : 0;
+                    if (col2 != col) break;
+                    e++;
+                }
+                if (col) {
+                    Run *run = &M.runs[nruns++];
+                    run->color = col;
+                    run->x0 = x + (float)px; run->x1 = x + (float)e;
+                    run->y0 = y + (float)py; run->y1 = y + (float)py + 1;
+                }
+                px = e;
+            }
+        }
+    } else for (int32_t r = 0; r < g->rows; r++) {
         int32_t c = 0;
         while (c < g->cols) {
-            int32_t v = g->cells[r * g->cols + c];
-            FwColor col = fw__grid_color(g, v);
-            int32_t st = fog ? fw_fog_state(fog, c, r) : FW_FOG_VISIBLE;
-            if (st == FW_FOG_HIDDEN) col = 0;
-            else if (st == FW_FOG_SEEN && col) col = shade(col);
+            FwColor col = CELL_COLOR(r * g->cols + c);
             int32_t e = c + 1;
-            while (e < g->cols) {                               /* tramo del mismo color */
-                int32_t v2 = g->cells[r * g->cols + e];
-                FwColor col2 = fw__grid_color(g, v2);
-                int32_t st2 = fog ? fw_fog_state(fog, e, r) : FW_FOG_VISIBLE;
-                if (st2 == FW_FOG_HIDDEN) col2 = 0;
-                else if (st2 == FW_FOG_SEEN && col2) col2 = shade(col2);
-                if (col2 != col) break;
-                e++;
-            }
+            while (e < g->cols && CELL_COLOR(r * g->cols + e) == col) e++;   /* tramo del mismo color */
             if (col) {
                 float cx0, cy0, cx1, cy1;
                 g->shape->center(g, c, r, &cx0, &cy0);
@@ -123,6 +150,7 @@ FW_API void FW_CALL fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, fl
             c = e;
         }
     }
+    #undef CELL_COLOR
     flush(nruns);
     /* lo que ve la camara, recortado al minimapa */
     float rx0 = x + (vx0 - bx) * sx, ry0 = y + (vy0 - by) * sy, rx1 = x + (vx1 - bx) * sx, ry1 = y + (vy1 - by) * sy;

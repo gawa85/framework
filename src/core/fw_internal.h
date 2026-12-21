@@ -67,6 +67,26 @@ void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
 void fw__view_rect(float *x0, float *y0, float *x1, float *y1);
 #define FW_BEFORE_DRAW() do { if (fw__iso_pending) fw__iso_flush(); } while (0)
 
+/* Listas de numeros en texto compacto (fw_rle.c). encode: malloc, liberar con free. */
+char   *fw__rle_encode(const int32_t *values, int32_t count);
+int32_t fw__rle_decode(const char *text, int32_t *out, int32_t max);
+/* Lo mismo para valores 32..126 (mapas de caracteres): ".~4T2" */
+bool    fw__rle_chars_ok(const int32_t *values, int32_t count);
+char   *fw__rle_encode_chars(const int32_t *values, int32_t count);
+int32_t fw__rle_decode_chars(const char *text, int32_t *out, int32_t max);
+
+/* Niebla (fw_fog.c): estados crudos (NULL si no coincide el tamano) */
+const uint8_t *fw__fog_states(FwFog fog, int32_t cols, int32_t rows);
+void           fw__fog_mark_all(FwFog fog);
+
+/* Tiempos (fw_profile.c): el nucleo mide cada gancho con push(indice)/pop */
+void fw__prof_push(int32_t slot);
+void fw__prof_pop(void);
+void fw__prof_present_push(void);
+void fw__prof_frame_enter(void);
+void fw__prof_frame_leave(void);
+void fw__prof_frame_done(void);
+
 /* Errores y log (fw_error.c) */
 void fw__set_error(const char *fmt, ...);
 void fw__logf(int32_t level, const char *fmt, ...);

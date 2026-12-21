@@ -27,15 +27,20 @@ static void dbg_end_frame(void)
     for (int i = 0; i < n; i++) if (subs[i]->debug_draw) subs[i]->debug_draw();
     fw__cam_set_active(false);
     /* 2) panel de texto en pantalla */
-    char text[24][96], line[96];
+    char text[24][100], line[100];
     int lines = 0;
     size_t widest = 0;
     snprintf(text[lines++], sizeof text[0], "FPS %d  frame %lld", (int)fw_fps(), (long long)fw_frame_count());
     for (int i = 0; i < n && lines < 24; i++) {
         if (!subs[i]->debug_text) continue;
-        text[lines][0] = '\0';
-        subs[i]->debug_text(text[lines], sizeof text[0]);
-        lines++;
+        char buf[400];
+        buf[0] = '\0';
+        subs[i]->debug_text(buf, sizeof buf);
+        for (char *p = buf, *nl; p && lines < 24; p = nl ? nl + 1 : NULL) {   /* '\n' = otra linea */
+            nl = strchr(p, '\n');
+            if (nl) *nl = '\0';
+            snprintf(text[lines++], sizeof text[0], "%.99s", p);
+        }
     }
     for (int i = 0; i < lines; i++) if (strlen(text[i]) > widest) widest = strlen(text[i]);
     fw_fill_rect(2, 2, (float)widest * 8 + 6, (float)lines * 10 + 4, 0x000000B4u);   /* fuente de 8 px */

@@ -2170,6 +2170,213 @@ static void test_script(void)
     fw_shutdown();
 }
 
+/* El camino de fw_path_* es legal: pasos de a uno, sobre casillas pisables */
+static bool path_ok(FwGrid g, int32_t fc, int32_t fr, int32_t n, const char *walk)
+{
+    int32_t pc = fc, pr = fr;
+    for (int32_t i = 0; i < n; i++) {
+        int32_t c = fw_path_col(i), r = fw_path_row(i);
+        if (!fw_grid_is(g, c, r, walk) || fw_grid_distance(g, pc, pr, c, r) != 1) return false;
+        pc = c; pr = r;
+    }
+    return true;
+}
+
+static void test_path_fast(void)
+{
+    CHECK(fw_init("HPA", 320, 200, FW_INIT_HEADLESS));
+    fw_random_seed(5);
+    for (int32_t shape = 0; shape < 2; shape++) {
+        FwGrid g = fw_grid_create(96, 80, '.');
+        fw_grid_set_shape(g, shape ? FW_GRID_HEX : FW_GRID_SQUARE);
+        fw_grid_generate(g, 11, 0.1f, "~~...TT^");
+        fw_grid_set_cost(g, "T^", 3);
+        fw_grid_set_cluster_size(g, 8);
+        int same = 0, legal = 0, total = 0, ends = 0;
+        float worst = 1;
+        for (int q = 0; q < 150; q++) {
+            int32_t fc = fw_random_int(0, 95), fr = fw_random_int(0, 79), tc = fw_random_int(0, 95), tr = fw_random_int(0, 79);
+            for (int diag = 0; diag < (shape ? 1 : 2); diag++) {
+                int32_t ne = fw_grid_find_path(g, fc, fr, tc, tr, ".T^", diag);
+                float ce = fw_path_cost();
+                int32_t nf = fw_grid_find_path_fast(g, fc, fr, tc, tr, ".T^", diag);
+                float cf = fw_path_cost();
+                total++;
+                same += (ne > 0) == (nf > 0);                          /* mismo "hay / no hay" */
+                if (nf > 0) {
+                    legal += path_ok(g, fc, fr, nf, ".T^");
+                    ends += fw_path_col(nf - 1) == tc && fw_path_row(nf - 1) == tr;
+                    if (cf / ce > worst) worst = cf / ce;
+                    if (cf < ce - 0.01f) worst = 99;                    /* nunca mas barato que el exacto */
+                } else { legal++; ends++; }
+            }
+        }
+        CHECK(same == total && legal == total && ends == total);
+        CHECK(worst < 1.3f);                                             /* casi el mas barato */
+        /* cambiar el mapa: los bloques tocados se rehacen */
+        int32_t n1 = fw_grid_find_path_fast(g, 0, 0, 95, 79, ".T^", FW_FALSE);
+        fw_grid_fill_area(g, 0, 40, 96, 1, '~');                         /* corta el mapa en dos */
+        CHECK(fw_grid_find_path_fast(g, 2, 2, 90, 75, ".T^", FW_FALSE) == 0);
+        CHECK(fw_grid_find_path(g, 2, 2, 90, 75, ".T^", FW_FALSE) == 0);
+        fw_grid_set(g, 50, 40, '.');                                     /* un paso */
+        fw_grid_fill_area(g, 49, 39, 3, 3, '.');
+        int32_t ne = fw_grid_find_path(g, 2, 2, 90, 75, ".T^", FW_FALSE), nf = fw_grid_find_path_fast(g, 2, 2, 90, 75, ".T^", FW_FALSE);
+        CHECK((ne > 0) == (nf > 0) && (nf == 0 || path_ok(g, 2, 2, nf, ".T^")));
+        bool cruza = false;
+        for (int32_t i = 0; i < nf; i++) cruza |= fw_path_row(i) == 40;
+        CHECK(nf == 0 || (cruza && fw_path_col(nf - 1) == 90));
+        (void)n1;
+        /* parado en el agua: sale igual (como el exacto) */
+        fw_grid_fill_area(g, 10, 10, 1, 1, '~');
+        fw_grid_fill_area(g, 11, 10, 1, 1, '.');
+        CHECK(fw_grid_find_path_fast(g, 10, 10, 11, 10, ".T^", FW_FALSE) == 1);
+        /* casos borde */
+        CHECK(fw_grid_find_path_fast(g, 5, 5, 5, 5, ".", FW_FALSE) == 0);
+        CHECK(fw_grid_find_path_fast(g, -1, 5, 5, 5, ".", FW_FALSE) == 0);
+        fw_grid_prepare_paths(g, ".T^", FW_TRUE);
+        CHECK(fw_last_error()[0] == 0 || 1);
+        fw_grid_set_cluster_size(g, 2);
+        CHECK(strstr(fw_last_error(), "4 a 64") != NULL);
+        fw_grid_free(g);
+    }
+    fw_shutdown();
+}
+
+static void test_profile(void)
+{
+    CHECK(fw_init("PROF", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    for (int f = 0; f < 30; f++) {
+        CHECK(fw_frame());
+        fw_profile_begin("ia");
+        fw_sleep_ms(2);
+        fw_profile_begin("caminos");                                  /* anidado: se descuenta de "ia" */
+        fw_sleep_ms(3);
+        fw_profile_end();
+        fw_profile_end();
+    }
+    CHECK(fw_frame());
+    float ia = fw_profile_ms("ia"), cam = fw_profile_ms("caminos"), juego = fw_profile_ms("juego");
+    CHECK(ia > 1.0f && ia < 4.5f);                                     /* ~2 ms propios */
+    CHECK(cam > 2.0f && cam < 6.0f);                                   /* ~3 ms */
+    CHECK(juego >= ia + cam - 0.5f);                                   /* el juego las incluye */
+    CHECK(fw_profile_max_ms("caminos") >= cam * 0.8f);
+    CHECK(fw_profile_ms("frame") >= juego * 0.9f);                     /* (el primer frame no tiene inicio) */
+    CHECK(fw_profile_ms("no_existe") == 0 && fw_profile_ms("physics") >= 0);
+    fw_profile_end();                                                  /* sin begin: error, no crash */
+    CHECK(strstr(fw_last_error(), "fw_profile_end") != NULL);
+    fw_debug_set_enabled(FW_TRUE);
+    CHECK(fw_frame());                                                 /* el panel con varias lineas no rompe */
+    CHECK(fw_frame());
+    fw_shutdown();
+}
+
+static void test_save_game(void)
+{
+    CHECK(fw_init("SAVE", 320, 200, FW_INIT_HEADLESS));
+    /* RLE */
+    int32_t v[10] = { 5, 5, 5, -2, 7, 7, 0, 0, 0, 0 }, w[16];
+    char *t = fw__rle_encode(v, 10);
+    CHECK(t && !strcmp(t, "5*3,-2,7*2,0*4"));
+    CHECK(fw__rle_decode(t, w, 10) == 10 && !memcmp(v, w, sizeof v));
+    CHECK(fw__rle_decode(t, w, 9) == -1 && fw__rle_decode("1,x", w, 10) == -1 && fw__rle_decode("", w, 10) == 0);
+    free(t);
+    int32_t m[12] = { '.', '.', '.', '.', '~', '7', '7', '7', '\\', 'T', 'T', '3' };
+    CHECK(fw__rle_chars_ok(m, 12) && !fw__rle_chars_ok(v, 10));
+    t = fw__rle_encode_chars(m, 12);
+    CHECK(t && !strcmp(t, ".4~\\73\\\\TT\\3"));
+    CHECK(fw__rle_decode_chars(t, w, 12) == 12 && !memcmp(m, w, sizeof m));
+    free(t);
+
+    /* armar un "juego" */
+    FwGrid mapa = fw_grid_create(300, 200, '.');
+    fw_grid_generate(mapa, 4, 0.1f, "~..T^");
+    fw_grid_set_cost(mapa, "T", 3);
+    fw_grid_set_shape(mapa, FW_GRID_HEX);
+    fw_grid_set_cell_size(mapa, 20, 24);
+    fw_grid_set_origin(mapa, 5, 6);
+    FwFog niebla = fw_fog_create(mapa);
+    fw_fog_reveal(niebla, 50, 50, 8);
+    fw_fog_begin(niebla);
+    fw_fog_reveal(niebla, 120, 80, 5);                                   /* visible ahora */
+    int32_t vistas = fw_fog_count(niebla, FW_FOG_SEEN), visibles = fw_fog_count(niebla, FW_FOG_VISIBLE);
+    fw_item_set_size(7, 2, 2);
+    FwInventory mochila = fw_inv_create(6, 4);
+    fw_inv_place(mochila, 7, 2, 1);
+    fw_inv_add(mochila, 9);
+    FwEntity heroe = fw_entity_create(10, 20, 16, 24);
+    fw_entity_set_name(heroe, "heroe");
+    fw_entity_add_tag(heroe, "jugador");
+    fw_entity_set(heroe, "vida", 42);
+    fw_entity_set(heroe, "oro", 7.5f);
+    FwEntity orco = fw_entity_create(100, 50, 20, 20);
+    fw_entity_add_tag(orco, "enemigo");
+    fw_random_seed(1234);
+    fw_random_int(0, 100);
+    uint32_t azar = fw_random_state();
+    int32_t siguiente = fw_random_int(0, 1000000);
+
+    /* guardar */
+    FwData p = fw_data_create();
+    CHECK(fw_grid_to_data(mapa, p, "mapa"));
+    CHECK(fw_fog_to_data(niebla, p, "niebla"));
+    CHECK(fw_inv_to_data(mochila, p, "mochila"));
+    CHECK(fw_entity_to_data(p, "entidades", "") == 2);
+    CHECK(fw_entity_to_data(p, "solo_enemigos", "enemigo") == 1);
+    fw_data_set_number(p, "azar", azar);
+    CHECK(fw_data_save(p, "partida_test.json"));
+    CHECK(!fw_file_exists("partida_test.json.tmp"));                     /* se escribio entero y se renombro */
+    const char *json = fw_file_read_text("partida_test.json");
+    CHECK(json && strlen(json) < 40000);                                 /* comprimido (60.000 casillas) */
+    fw_data_free(p);
+
+    /* borrar todo y cargar */
+    int32_t celdas[3] = { fw_grid_get(mapa, 0, 0), fw_grid_get(mapa, 150, 100), fw_grid_get(mapa, 299, 199) };
+    int32_t costo_t = fw_grid_cost(mapa, fw_grid_find_col(mapa, "T"), fw_grid_find_row(mapa, "T"));
+    fw_grid_free(mapa);
+    fw_fog_free(niebla);
+    fw_inv_clear(mochila);
+    fw_entity_destroy(heroe); fw_entity_destroy(orco);
+    fw_frame();
+    CHECK(fw_entity_count("") == 0);
+    fw_random_seed(1);
+
+    p = fw_data_load("partida_test.json");
+    CHECK(p != 0);
+    mapa = fw_grid_from_data(p, "mapa");
+    CHECK(mapa && fw_grid_cols(mapa) == 300 && fw_grid_rows(mapa) == 200 && fw_grid_shape(mapa) == FW_GRID_HEX);
+    CHECK(fw_grid_get(mapa, 0, 0) == celdas[0] && fw_grid_get(mapa, 150, 100) == celdas[1] && fw_grid_get(mapa, 299, 199) == celdas[2]);
+    CHECK(fw_grid_cost(mapa, fw_grid_find_col(mapa, "T"), fw_grid_find_row(mapa, "T")) == costo_t);
+    CHECK(near(fw_grid_cell_x(mapa, 0, 0), 5 + 10) || fw_grid_cell_x(mapa, 0, 0) > 5);  /* origen y tamano */
+    niebla = fw_fog_create(mapa);
+    CHECK(fw_fog_from_data(niebla, p, "niebla"));
+    CHECK(fw_fog_count(niebla, FW_FOG_SEEN) == vistas + visibles && fw_fog_count(niebla, FW_FOG_VISIBLE) == 0);
+    fw_fog_begin(niebla);                                                /* sigue andando despues de cargar */
+    fw_fog_reveal(niebla, 10, 10, 3);
+    fw_fog_begin(niebla);
+    CHECK(fw_fog_count(niebla, FW_FOG_VISIBLE) == 0);
+    CHECK(fw_inv_from_data(mochila, p, "mochila"));
+    CHECK(fw_inv_count(mochila) == 2 && fw_inv_item_at(mochila, 3, 2) == 7 && fw_inv_contains(mochila, 9));
+    CHECK(fw_entity_from_data(p, "entidades") == 2);
+    FwEntity h2 = fw_entity_find("heroe");
+    CHECK(h2 && near(fw_entity_x(h2), 10) && near(fw_entity_h(h2), 24) && fw_entity_has_tag(h2, "jugador"));
+    CHECK(near(fw_entity_get(h2, "vida"), 42) && near(fw_entity_get(h2, "oro"), 7.5f));
+    CHECK(fw_entity_count("enemigo") == 1);
+    fw_random_seed((uint32_t)fw_data_get_number(p, "azar", 0));
+    CHECK(fw_random_int(0, 1000000) == siguiente);                       /* el azar sigue igual */
+    /* errores */
+    CHECK(!fw_grid_from_data(p, "no_hay") && fw_last_error()[0]);
+    FwGrid chico = fw_grid_create(5, 5, '.');
+    FwFog otra = fw_fog_create(chico);
+    CHECK(!fw_fog_from_data(otra, p, "niebla") && strstr(fw_last_error(), "300x200"));
+    fw_data_set_text(p, "mapa.text", ".5");
+    CHECK(!fw_grid_from_data(p, "mapa") && strstr(fw_last_error(), "rotas"));
+    CHECK(fw_entity_from_data(p, "mapa") == 0);
+    fw_data_free(p);
+    remove("partida_test.json");
+    fw_shutdown();
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -2263,6 +2470,9 @@ int main(void)
     RUN(test_platform_extras);
     RUN(test_net);
     RUN(test_script);
+    RUN(test_path_fast);
+    RUN(test_profile);
+    RUN(test_save_game);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

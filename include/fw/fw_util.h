@@ -11,6 +11,9 @@ FW_API void    FW_CALL fw_random_seed(uint32_t seed);
 /* Siembra con el reloj (distinto en cada ejecucion); devuelve la semilla usada,
  * para guardarla y repetir la partida con fw_random_seed. */
 FW_API uint32_t FW_CALL fw_random_randomize(void);
+/* Como esta el azar ahora: guardarlo en la partida y al cargar
+ * fw_random_seed(estado) sigue exactamente igual. */
+FW_API uint32_t FW_CALL fw_random_state(void);
 FW_API int32_t FW_CALL fw_random_int(int32_t min, int32_t max);  /* inclusivo */
 FW_API float   FW_CALL fw_random_float(float min, float max);
 

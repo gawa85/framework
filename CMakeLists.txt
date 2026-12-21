@@ -56,6 +56,9 @@ set(FW_SOURCES
     src/core/fw_tile_shape.c
     src/core/fw_collide_slopes.c
     src/core/fw_net.c
+    src/core/fw_grid_hpa.c
+    src/core/fw_profile.c
+    src/core/fw_rle.c
     src/core/fw_script.c
     src/core/fw_script_api.c
     src/backend/fw_backend.c

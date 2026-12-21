@@ -34,10 +34,10 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 16 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 17 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 51 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -48,18 +48,19 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
-- [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
+- [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
-- [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 14 funciones
+- [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 16 funciones
 - [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
 - [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
-- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
+- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
+- [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
 
 ---
 
@@ -569,6 +570,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 
 - `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
 - `uint32_t fw_random_randomize(void)` · [ej. 29](../examples/29_red)
+- `uint32_t fw_random_state(void)` · [ej. 31](../examples/31_partidas)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
 - `void fw_noise_seed(uint32_t seed)`
@@ -710,6 +712,11 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `int32_t fw_grid_find_col(FwGrid grid, const char *chars)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_find_row(FwGrid grid, const char *chars)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t from_row, int32_t to_col, int32_t to_row, const char *walkable, FwBool diagonal)` · [ej. 10](../examples/10_caminos_y_mapas)
+- `int32_t fw_grid_find_path_fast(FwGrid grid, int32_t from_col, int32_t from_row, int32_t to_col, int32_t to_row, const char *walkable, FwBool diagonal)` · [ej. 32](../examples/32_mapas_grandes)
+- `void fw_grid_prepare_paths(FwGrid grid, const char *walkable, FwBool diagonal)` · [ej. 32](../examples/32_mapas_grandes)
+- `void fw_grid_set_cluster_size(FwGrid grid, int32_t cells)` — 4..64, 16 por defecto
+- `FwBool fw_grid_to_data(FwGrid grid, FwData data, const char *path)` · [ej. 31](../examples/31_partidas)
+- `FwGrid fw_grid_from_data(FwData data, const char *path)` — mapa nuevo; 0 si falla · [ej. 31](../examples/31_partidas)
 - `int32_t fw_path_col(int32_t step)` — step 0 = primer paso · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_path_row(int32_t step)` · [ej. 10](../examples/10_caminos_y_mapas)
 
@@ -720,7 +727,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `void fw_grid_set_shape(FwGrid grid, int32_t shape)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `int32_t fw_grid_shape(FwGrid grid)`
 - `void fw_grid_set_cell_size(FwGrid grid, float width, float height)` · [ej. 21](../examples/21_hexagonos_y_niebla)
-- `void fw_grid_set_origin(FwGrid grid, float x, float y)`
+- `void fw_grid_set_origin(FwGrid grid, float x, float y)` · [ej. 31](../examples/31_partidas)
 - `float fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row)` — centro · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `float fw_grid_cell_y(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `int32_t fw_grid_col_at(FwGrid grid, float x, float y)` — puede caer fuera: fw_grid_inside · [ej. 22](../examples/22_mapa_generado_y_alcance)
@@ -1314,12 +1321,12 @@ Etiqueta "" (o NULL) = todas. Destruir dentro de un recorrido es seguro:
 la entidad deja de aparecer ya y se libera al empezar el proximo frame.
 
 - `FwEntity fw_entity_create(float x, float y, float w, float h)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
-- `void fw_entity_destroy(FwEntity entity)`
+- `void fw_entity_destroy(FwEntity entity)` · [ej. 31](../examples/31_partidas)
 - `FwBool fw_entity_exists(FwEntity entity)`
 - `int32_t fw_entity_count(const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
-- `void fw_entity_set_name(FwEntity entity, const char *name)`
+- `void fw_entity_set_name(FwEntity entity, const char *name)` · [ej. 31](../examples/31_partidas)
 - `const char *fw_entity_name(FwEntity entity)`
-- `FwEntity fw_entity_find(const char *name)`
+- `FwEntity fw_entity_find(const char *name)` · [ej. 31](../examples/31_partidas)
 - `void fw_entity_set_position(FwEntity entity, float x, float y)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `void fw_entity_set_size(FwEntity entity, float w, float h)`
 - `float fw_entity_x(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
@@ -1333,7 +1340,7 @@ la entidad deja de aparecer ya y se libera al empezar el proximo frame.
 - `FwBool fw_entity_has_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `void fw_entity_set(FwEntity entity, const char *key, float value)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `float fw_entity_get(FwEntity entity, const char *key)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
-- `float fw_entity_add(FwEntity entity, const char *key, float amount)` — devuelve el nuevo valor
+- `float fw_entity_add(FwEntity entity, const char *key, float amount)` — devuelve el nuevo valor · [ej. 31](../examples/31_partidas)
 - `FwBool fw_entity_has(FwEntity entity, const char *key)`
 - `void fw_entity_attach_body(FwEntity entity, FwBody body)`
 - `void fw_entity_attach_anim(FwEntity entity, FwAnimator anim)`
@@ -1346,7 +1353,9 @@ la entidad deja de aparecer ya y se libera al empezar el proximo frame.
 - `int32_t fw_entity_query_radius(float x, float y, float radius, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwEntity fw_entity_query_result(int32_t index)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)`
-- `void fw_entity_set_cell_size(float pixels)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set_cell_size(float pixels)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `int32_t fw_entity_to_data(FwData data, const char *path, const char *tag)` · [ej. 31](../examples/31_partidas)
+- `int32_t fw_entity_from_data(FwData data, const char *path)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 31](../examples/31_partidas)
 
 
 ---
@@ -1452,7 +1461,7 @@ Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
 - `FW_FOG_SEEN = 1`
 - `FW_FOG_VISIBLE = 2`
 - `FwFog fw_fog_create(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
-- `void fw_fog_free(FwFog fog)`
+- `void fw_fog_free(FwFog fog)` · [ej. 31](../examples/31_partidas)
 - `void fw_fog_set_blockers(FwFog fog, const char *chars)` — "" = nada tapa · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_begin(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_reveal(FwFog fog, int32_t col, int32_t row, int32_t radius)` · [ej. 21](../examples/21_hexagonos_y_niebla)
@@ -1463,6 +1472,8 @@ Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
 - `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)`
 - `FwBool fw_fog_is_visible_at(FwFog fog, float x, float y)` — punto del mundo
 - `int32_t fw_fog_count(FwFog fog, int32_t state)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `FwBool fw_fog_to_data(FwFog fog, FwData data, const char *path)` · [ej. 31](../examples/31_partidas)
+- `FwBool fw_fog_from_data(FwFog fog, FwData data, const char *path)` · [ej. 31](../examples/31_partidas)
 - `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)`
 - `void fw_fog_draw(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 
@@ -1681,6 +1692,8 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `int32_t fw_inv_item_at(FwInventory inv, int32_t col, int32_t row)` — 0 = vacia
 - `int32_t fw_inv_count(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
 - `int32_t fw_inv_item(FwInventory inv, int32_t index)` · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_to_data(FwInventory inv, FwData data, const char *path)`
+- `FwBool fw_inv_from_data(FwInventory inv, FwData data, const char *path)`
 - `int32_t fw_inv_item_col(FwInventory inv, int32_t item)`
 - `int32_t fw_inv_item_row(FwInventory inv, int32_t item)`
 - `float fw_inv_item_x(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
@@ -1804,3 +1817,30 @@ fw_last_error, y la funcion devuelve falso. Lua no tiene io/os/debug
 - `const char *fw_script_get_text(const char *name)` — "" si no hay
 - `FwBool fw_script_poll(void)` · [ej. 30](../examples/30_scripting)
 - `const char *fw_script_message(void)` · [ej. 30](../examples/30_scripting)
+
+
+---
+
+## fw_profile.h - Cuanto tarda cada cosa (para optimizar mapas grandes, IA...).
+
+El motor se mide solo: cada subsistema (fisica, ui, caminos...), el
+dibujado final (present) y el tiempo de tu juego entre frame y frame.
+Tus partes se miden encerrandolas:
+
+
+```c
+fw_profile_begin("ia");
+pensar_unidades();
+fw_profile_end();
+```
+
+F1 muestra el resumen. Desde el codigo: fw_profile_ms("ia") es el
+promedio por frame (ultimos ~10 frames) y fw_profile_max_ms("ia") el peor
+del ultimo segundo. Nombres del motor: "frame", "juego", "present",
+"espera" (el limite de FPS) y el de cada subsistema ("physics", "ui"...).
+Se pueden anidar (hasta 16) y usar hasta 32 nombres propios.
+
+- `void fw_profile_begin(const char *name)` · [ej. 32](../examples/32_mapas_grandes)
+- `void fw_profile_end(void)` · [ej. 32](../examples/32_mapas_grandes)
+- `float fw_profile_ms(const char *name)` — promedio por frame; 0 si no existe · [ej. 32](../examples/32_mapas_grandes)
+- `float fw_profile_max_ms(const char *name)` — peor frame del ultimo segundo · [ej. 32](../examples/32_mapas_grandes)

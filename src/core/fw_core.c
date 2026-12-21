@@ -36,6 +36,7 @@ extern const FwSubsystem fw__popup_subsystem;
 extern const FwSubsystem fw__inventory_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
+extern const FwSubsystem fw__profile_subsystem;
 extern const FwSubsystem fw__sort_subsystem;    /* cierra el orden antes del fundido y del panel */
 extern const FwSubsystem fw__entity_subsystem;   /* despues de fisica: lee posiciones */
 extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
@@ -74,6 +75,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__entity_subsystem,
     &fw__ui_subsystem,
     &fw__scene_subsystem,
+    &fw__profile_subsystem,
     &fw__debug_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
@@ -178,30 +180,34 @@ FW_API FwBool FW_CALL fw_frame(void)
     FW_CHECK_INIT(FW_FALSE);
     FwBackend *b = fw__ctx.backend;
 
+    fw__prof_frame_enter();
     if (fw__ctx.frame_open) {
         for (int i = 0; i < SUBSYSTEM_COUNT; i++)
-            if (k_subsystems[i]->end_frame) k_subsystems[i]->end_frame();
+            if (k_subsystems[i]->end_frame) { fw__prof_push(i); k_subsystems[i]->end_frame(); fw__prof_pop(); }
         if (fw__ctx.max_frames > 0 && fw_frame_count() >= fw__ctx.max_frames) {
             if (fw__ctx.screenshot[0]) fw_save_screenshot(fw__ctx.screenshot);
             fw__ctx.quit_requested = true;
         }
+        fw__prof_present_push();
         b->render->present(b->self);
+        fw__prof_pop();
         fw__ctx.frame_open = false;
+        fw__prof_frame_done();
     }
     if (fw__ctx.quit_requested) return FW_FALSE;
 
     for (int i = 0; i < SUBSYSTEM_COUNT; i++)
-        if (k_subsystems[i]->begin_frame) k_subsystems[i]->begin_frame();
+        if (k_subsystems[i]->begin_frame) { fw__prof_push(i); k_subsystems[i]->begin_frame(); fw__prof_pop(); }
 
     FwEvent ev;
     while (b->platform->poll_event(b->self, &ev)) {
         if (ev.type == FW_EV_QUIT) fw__ctx.quit_requested = true;
         for (int i = 0; i < SUBSYSTEM_COUNT; i++)
-            if (k_subsystems[i]->on_event) k_subsystems[i]->on_event(&ev);
+            if (k_subsystems[i]->on_event) { fw__prof_push(i); k_subsystems[i]->on_event(&ev); fw__prof_pop(); }
     }
     if (fw__ctx.quit_requested) return FW_FALSE;
     for (int i = 0; i < SUBSYSTEM_COUNT; i++)
-        if (k_subsystems[i]->after_events) k_subsystems[i]->after_events();
+        if (k_subsystems[i]->after_events) { fw__prof_push(i); k_subsystems[i]->after_events(); fw__prof_pop(); }
 
     if (!b->render->begin(b->self)) {
         fw__set_error("fw_frame: el backend no pudo comenzar el frame");
@@ -209,6 +215,7 @@ FW_API FwBool FW_CALL fw_frame(void)
     }
     b->render->clear(b->self, fw__ctx.clear_color);
     fw__ctx.frame_open = true;
+    fw__prof_frame_leave();
     return FW_TRUE;
 }
 

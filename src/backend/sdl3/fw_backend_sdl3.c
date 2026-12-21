@@ -230,8 +230,13 @@ static FwBool p_set_icon(void *self, const void *img, int32_t size)
 static FwBool p_save_file(void *self, const char *path, const void *data, size_t size)
 {
     (void)self;
-    if (SDL_SaveFile(path, data, size)) return FW_TRUE;
+    /* Primero a un .tmp y despues se renombra: si se corta a la mitad (se
+     * apaga la PC, se cierra el juego) queda el archivo anterior entero. */
+    char tmp[1024];
+    if (SDL_snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { fw__set_error("Ruta muy larga: '%s'", path); return FW_FALSE; }
+    if (SDL_SaveFile(tmp, data, size) && SDL_RenamePath(tmp, path)) return FW_TRUE;
     fw__set_error("No se pudo escribir '%s': %s", path, SDL_GetError());
+    SDL_RemovePath(tmp);
     return FW_FALSE;
 }
 

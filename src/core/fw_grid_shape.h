@@ -9,6 +9,7 @@
 #include "fw_internal.h"
 
 typedef struct FwGridShape FwGridShape;
+typedef struct FwHpa FwHpa;               /* caminos rapidos (fw_grid_hpa.c) */
 
 typedef struct Grid {
     int32_t  cols, rows;
@@ -18,7 +19,22 @@ typedef struct Grid {
     bool     size_set;
     FwColor  color[256];              /* color de cada valor (0 = no se dibuja) */
     uint16_t cost[256];               /* costo de entrar (0 = 1)                */
+    uint32_t version;                 /* sube con cada cambio de casillas o costos */
+    int32_t  cluster_size;            /* bloques de fw_grid_find_path_fast (0 = 16) */
+    FwHpa   *hpa;
 } Grid;
+
+/* Avisar que cambio el mapa (lo usan los caminos rapidos). */
+static inline void fw__grid_touch(Grid *g) { g->version++; }
+
+/* HPA*: camino casi optimo en mapas grandes. Devuelve pasos (0 = no hay,
+ * -1 = sin memoria); path apunta a pares col,fila internos. */
+int32_t fw__hpa_find(Grid *g, int32_t start, int32_t goal, const char *walkable, bool diag,
+                     const int32_t **path, int32_t *cost10);
+void    fw__hpa_free(FwHpa *hpa);
+bool    fw__hpa_prepare(Grid *g, const char *walkable, bool diag);
+void    fw__hpa_release_scratch(void);
+int32_t fw__hpa_node_count(const Grid *g);
 
 static inline int32_t fw__grid_cost(const Grid *g, int32_t value) { return value >= 0 && value < 256 && g->cost[value] ? g->cost[value] : 1; }
 static inline FwColor fw__grid_color(const Grid *g, int32_t value) { return value >= 0 && value < 256 ? g->color[value] : 0; }

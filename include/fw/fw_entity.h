@@ -71,7 +71,14 @@ FW_API int32_t  FW_CALL fw_entity_query_rect(float x, float y, float w, float h,
 FW_API int32_t  FW_CALL fw_entity_query_radius(float x, float y, float radius, const char *tag);
 FW_API FwEntity FW_CALL fw_entity_query_result(int32_t index);
 FW_API FwEntity FW_CALL fw_entity_nearest(float x, float y, const char *tag, float max_distance);
-FW_API void     FW_CALL fw_entity_set_cell_size(float pixels);   /* grilla espacial (64); ~ 2x el tamano tipico */
+FW_API void     FW_CALL fw_entity_set_cell_size(float pixels);
+
+/* Partidas (ver fw_data.h): nombre, lugar, tamano, etiquetas y valores de
+ * todas las entidades (o solo las de 'tag'; "" = todas) en una lista de data.
+ * Cuerpo/animacion/emisor no se guardan: al cargar, ponerlos de nuevo segun
+ * las etiquetas. fw_entity_from_data crea las entidades y dice cuantas. */
+FW_API int32_t FW_CALL fw_entity_to_data(FwData data, const char *path, const char *tag);
+FW_API int32_t FW_CALL fw_entity_from_data(FwData data, const char *path);   /* grilla espacial (64); ~ 2x el tamano tipico */
 
 FW_EXTERN_C_END
 #endif /* FW_ENTITY_H */

@@ -2,6 +2,7 @@
 #include "fw_grid_shape.h"
 #include "fw_handles.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -18,7 +19,7 @@ typedef struct { int32_t f, idx; } Node;  /* cola de prioridad de A* (abajo) */
 static Node    *heap;
 static int32_t  heap_n, heap_cap;
 
-static void destroy_grid(void *item) { Grid *g = item; free(g->cells); free(g); }
+static void destroy_grid(void *item) { Grid *g = item; fw__hpa_free(g->hpa); free(g->cells); free(g); }
 
 static bool grid_init(void) { fw__pool_init(&g_pool); g_path = NULL; g_path_len = 0; return true; }
 static void grid_shutdown(void)
@@ -27,6 +28,7 @@ static void grid_shutdown(void)
     free(g_path); g_path = NULL; g_path_len = 0;
     free(heap); heap = NULL; heap_n = heap_cap = 0;
     free(R.cost); free(R.list); memset(&R, 0, sizeof R);
+    fw__hpa_release_scratch();
 }
 
 const FwSubsystem fw__grid_subsystem = {
@@ -154,7 +156,10 @@ FW_API int32_t FW_CALL fw_grid_get(FwGrid grid, int32_t col, int32_t row)
 FW_API void FW_CALL fw_grid_set(FwGrid grid, int32_t col, int32_t row, int32_t value)
 {
     Grid *g = get(grid, "fw_grid_set");
-    if (g && inside(g, col, row)) g->cells[row * g->cols + col] = value;
+    if (g && inside(g, col, row) && g->cells[row * g->cols + col] != value) {
+        g->cells[row * g->cols + col] = value;
+        fw__grid_touch(g);
+    }
 }
 
 bool fw__grid_in_chars(int32_t v, const char *chars)
@@ -305,6 +310,108 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
     return g_path_len;
 }
 
+/* Igual que fw_grid_find_path, pero con HPA* (fw_grid_hpa.c) */
+FW_API int32_t FW_CALL fw_grid_find_path_fast(FwGrid grid, int32_t fc, int32_t fr, int32_t tc, int32_t tr,
+                                              const char *walkable, FwBool diagonal)
+{
+    g_path_len = 0;
+    g_path_cost = 0;
+    Grid *g = get(grid, "fw_grid_find_path_fast");
+    if (!g || !walkable) return 0;
+    if (!inside(g, fc, fr) || !inside(g, tc, tr)) return 0;
+    if (fc == tc && fr == tr) return 0;
+    if (!fw__grid_in_chars(g->cells[tr * g->cols + tc], walkable)) return 0;
+    const int32_t *p;
+    int32_t cost10, n = fw__hpa_find(g, fr * g->cols + fc, tr * g->cols + tc, walkable, diagonal != 0, &p, &cost10);
+    if (n < 0) { fw__set_error("fw_grid_find_path_fast: sin memoria"); return 0; }
+    if (n == 0) return 0;
+    int32_t *q = realloc(g_path, (size_t)n * 2 * sizeof *q);
+    if (!q) { fw__set_error("fw_grid_find_path_fast: sin memoria"); return 0; }
+    g_path = q;
+    memcpy(g_path, p, (size_t)n * 2 * sizeof *p);
+    g_path_len = n;
+    g_path_cost = (float)cost10 / 10.0f;
+    return n;
+}
+
+FW_API void FW_CALL fw_grid_prepare_paths(FwGrid grid, const char *walkable, FwBool diagonal)
+{
+    Grid *g = get(grid, "fw_grid_prepare_paths");
+    if (g && walkable && !fw__hpa_prepare(g, walkable, diagonal != 0)) fw__set_error("fw_grid_prepare_paths: sin memoria");
+}
+
+FW_API void FW_CALL fw_grid_set_cluster_size(FwGrid grid, int32_t cells)
+{
+    Grid *g = get(grid, "fw_grid_set_cluster_size");
+    if (!g) return;
+    if (cells < 4 || cells > 64) { fw__set_error("fw_grid_set_cluster_size: va de 4 a 64 (%d)", (int)cells); return; }
+    g->cluster_size = cells;
+}
+
+/* ==== Partidas: el mapa adentro de un FwData ================================= */
+static void key(char *out, size_t n, const char *base, const char *k) { snprintf(out, n, "%s.%s", base, k); }
+
+FW_API FwBool FW_CALL fw_grid_to_data(FwGrid grid, FwData data, const char *path)
+{
+    Grid *g = get(grid, "fw_grid_to_data");
+    if (!g) return FW_FALSE;
+    if (!path || !*path) { fw__set_error("fw_grid_to_data: falta el camino"); return FW_FALSE; }
+    fw_data_set_object(data, path);
+    if (fw_data_type(data, path) != FW_DATA_OBJECT) return FW_FALSE;        /* FwData invalido */
+    char k[320];
+    key(k, sizeof k, path, "cols");     fw_data_set_number(data, k, g->cols);
+    key(k, sizeof k, path, "rows");     fw_data_set_number(data, k, g->rows);
+    key(k, sizeof k, path, "shape");    fw_data_set_number(data, k, g->shape == &fw__grid_hex ? FW_GRID_HEX : FW_GRID_SQUARE);
+    key(k, sizeof k, path, "cell_w");   fw_data_set_number(data, k, g->cw);
+    key(k, sizeof k, path, "cell_h");   fw_data_set_number(data, k, g->ch);
+    key(k, sizeof k, path, "origin_x"); fw_data_set_number(data, k, g->ox);
+    key(k, sizeof k, path, "origin_y"); fw_data_set_number(data, k, g->oy);
+    const bool as_text = fw__rle_chars_ok(g->cells, g->cols * g->rows);   /* mapa de caracteres: mas corto */
+    char *cells = as_text ? fw__rle_encode_chars(g->cells, g->cols * g->rows) : fw__rle_encode(g->cells, g->cols * g->rows);
+    int32_t costs[256];
+    for (int32_t i = 0; i < 256; i++) costs[i] = g->cost[i];
+    char *ctext = fw__rle_encode(costs, 256);
+    if (!cells || !ctext) { free(cells); free(ctext); fw__set_error("fw_grid_to_data: sin memoria"); return FW_FALSE; }
+    key(k, sizeof k, path, as_text ? "text" : "cells"); fw_data_set_text(data, k, cells);
+    key(k, sizeof k, path, "costs"); fw_data_set_text(data, k, ctext);
+    free(cells); free(ctext);
+    return FW_TRUE;
+}
+
+FW_API FwGrid FW_CALL fw_grid_from_data(FwData data, const char *path)
+{
+    FW_CHECK_INIT(FW_NONE);
+    if (!path || !*path) { fw__set_error("fw_grid_from_data: falta el camino"); return FW_NONE; }
+    char k[320];
+    key(k, sizeof k, path, "cols"); int32_t cols = (int32_t)fw_data_get_number(data, k, 0);
+    key(k, sizeof k, path, "rows"); int32_t rows = (int32_t)fw_data_get_number(data, k, 0);
+    if (cols <= 0 || rows <= 0 || cols > 16384 || rows > 16384) { fw__set_error("fw_grid_from_data: no hay un mapa en '%s'", path); return FW_NONE; }
+    Grid *g = alloc_grid(cols, rows);
+    if (!g) { fw__set_error("fw_grid_from_data: sin memoria"); return FW_NONE; }
+    char kt[320];
+    key(k, sizeof k, path, "cells");
+    key(kt, sizeof kt, path, "text");
+    int32_t got = fw_data_has(data, kt) ? fw__rle_decode_chars(fw_data_get_text(data, kt, ""), g->cells, cols * rows)
+                                        : fw__rle_decode(fw_data_get_text(data, k, ""), g->cells, cols * rows);
+    if (got != cols * rows) {
+        destroy_grid(g);
+        fw__set_error("fw_grid_from_data: las casillas de '%s' estan incompletas o rotas", path);
+        return FW_NONE;
+    }
+    int32_t costs[256];
+    key(k, sizeof k, path, "costs");
+    if (fw__rle_decode(fw_data_get_text(data, k, ""), costs, 256) == 256)
+        for (int32_t i = 0; i < 256; i++) g->cost[i] = (uint16_t)(costs[i] < 0 ? 0 : costs[i] > 1000 ? 1000 : costs[i]);
+    key(k, sizeof k, path, "shape");
+    if ((int32_t)fw_data_get_number(data, k, FW_GRID_SQUARE) == FW_GRID_HEX) { g->shape = &fw__grid_hex; g->cw = 28; }
+    key(k, sizeof k, path, "cell_w"); float cw = (float)fw_data_get_number(data, k, 0);
+    key(k, sizeof k, path, "cell_h"); float ch = (float)fw_data_get_number(data, k, 0);
+    if (cw > 0 && ch > 0) { g->cw = cw; g->ch = ch; g->size_set = true; }
+    key(k, sizeof k, path, "origin_x"); g->ox = (float)fw_data_get_number(data, k, 0);
+    key(k, sizeof k, path, "origin_y"); g->oy = (float)fw_data_get_number(data, k, 0);
+    return wrap(g);
+}
+
 FW_API int32_t FW_CALL fw_path_col(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step] : -1; }
 FW_API int32_t FW_CALL fw_path_row(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step + 1] : -1; }
 FW_API float   FW_CALL fw_path_cost(void) { return g_path_cost; }
@@ -316,6 +423,7 @@ FW_API void FW_CALL fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cos
     if (!g || !chars) return;
     if (cost < 1 || cost > 1000) { fw__set_error("fw_grid_set_cost: costo invalido (%d), va de 1 a 1000", (int)cost); return; }
     for (const unsigned char *p = (const unsigned char *)chars; *p; p++) g->cost[*p] = (uint16_t)cost;
+    fw__grid_touch(g);
 }
 
 FW_API int32_t FW_CALL fw_grid_cost(FwGrid grid, int32_t col, int32_t row)
@@ -382,6 +490,7 @@ FW_API void FW_CALL fw_grid_set_shape(FwGrid grid, int32_t shape)
     if (!g) return;
     if (shape != FW_GRID_SQUARE && shape != FW_GRID_HEX) { fw__set_error("fw_grid_set_shape: forma invalida (%d)", (int)shape); return; }
     g->shape = shape == FW_GRID_HEX ? &fw__grid_hex : &fw__grid_square;
+    fw__hpa_free(g->hpa); g->hpa = NULL;          /* otros vecinos: los caminos rapidos se rehacen */
     if (!g->size_set) { g->cw = shape == FW_GRID_HEX ? 28.0f : 32.0f; g->ch = 32; }
 }
 
@@ -538,6 +647,26 @@ FW_API void FW_CALL fw_grid_set_color(FwGrid grid, const char *chars, FwColor co
     for (const unsigned char *p = (const unsigned char *)chars; *p; p++) g->color[*p] = color;
 }
 
+/* Tramos (col, fila, largo) de una grilla cuadrada, rellenos */
+static void fill_runs(const Grid *g, const int32_t *runs, int32_t count, FwColor color)
+{
+    enum { BATCH = 512 };
+    float tri[BATCH * 12];
+    int32_t nv = 0;
+    FW_BEFORE_DRAW();
+    for (int32_t i = 0; i < count; i++) {
+        float x0 = g->ox + (float)runs[3 * i] * g->cw, y0 = g->oy + (float)runs[3 * i + 1] * g->ch;
+        float x1 = x0 + (float)runs[3 * i + 2] * g->cw, y1 = y0 + g->ch;
+        float q[8] = { x0, y0, x1, y0, x1, y1, x0, y1 };
+        for (int k = 0; k < 8; k += 2) fw__cam_apply(&q[k], &q[k + 1]);
+        float *t = &tri[nv * 2];
+        t[0] = q[0]; t[1] = q[1]; t[2] = q[2]; t[3] = q[3]; t[4] = q[4]; t[5] = q[5];
+        t[6] = q[0]; t[7] = q[1]; t[8] = q[4]; t[9] = q[5]; t[10] = q[6]; t[11] = q[7];
+        nv += 6;
+        if (nv == BATCH * 6 || i == count - 1) { B->render->triangles(B->self, tri, nv, color); nv = 0; }
+    }
+}
+
 FW_API void FW_CALL fw_grid_draw(FwGrid grid)
 {
     Grid *g = get(grid, "fw_grid_draw");
@@ -547,7 +676,7 @@ FW_API void FW_CALL fw_grid_draw(FwGrid grid)
     if (c1 < c0 || r1 < r0) return;
     static int32_t *cells;
     static int32_t cap;
-    int32_t need = (c1 - c0 + 1) * (r1 - r0 + 1) * 2;
+    int32_t need = (c1 - c0 + 1) * (r1 - r0 + 1) * 3;
     if (need > cap) {
         int32_t *p = realloc(cells, (size_t)need * sizeof *p);
         if (!p) { fw__set_error("fw_grid_draw: sin memoria"); return; }
@@ -559,9 +688,23 @@ FW_API void FW_CALL fw_grid_draw(FwGrid grid)
             int32_t v = g->cells[r * g->cols + c];
             if (v >= 0 && v < 256 && g->color[v]) used[v] = true;
         }
+    const bool square = g->shape == &fw__grid_square;
     for (int32_t v = 0; v < 256; v++) {                    /* una tanda por color */
         if (!used[v]) continue;
         int32_t n = 0;
+        if (square) {                                       /* iguales seguidas en la fila: un solo rectangulo */
+            for (int32_t r = r0; r <= r1; r++) {
+                const int32_t *row = &g->cells[r * g->cols];
+                for (int32_t c = c0; c <= c1; c++) {
+                    if (row[c] != v) continue;
+                    int32_t s = c;
+                    while (c + 1 <= c1 && row[c + 1] == v) c++;
+                    cells[3 * n] = s; cells[3 * n + 1] = r; cells[3 * n + 2] = c - s + 1; n++;
+                }
+            }
+            fill_runs(g, cells, n, g->color[v]);
+            continue;
+        }
         for (int32_t r = r0; r <= r1; r++)
             for (int32_t c = c0; c <= c1; c++)
                 if (g->cells[r * g->cols + c] == v) { cells[2 * n] = c; cells[2 * n + 1] = r; n++; }
@@ -622,4 +765,5 @@ FW_API void FW_CALL fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int
     for (int32_t r = row; r < row + h; r++)
         for (int32_t c = col; c < col + w; c++)
             if (inside(g, c, r)) g->cells[r * g->cols + c] = value;
+    fw__grid_touch(g);
 }

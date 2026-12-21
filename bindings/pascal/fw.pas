@@ -445,6 +445,7 @@ function fw_fixed_tick(): Int64; cdecl; external FWLIB;
 { fw_util.h }
 procedure fw_random_seed(seed: LongWord); cdecl; external FWLIB;
 function fw_random_randomize(): LongWord; cdecl; external FWLIB;
+function fw_random_state(): LongWord; cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
 function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
 procedure fw_noise_seed(seed: LongWord); cdecl; external FWLIB;
@@ -508,6 +509,11 @@ function fw_grid_inside(grid: FwGrid; col: LongInt; row: LongInt): FwBool; cdecl
 function fw_grid_find_col(grid: FwGrid; const chars: UTF8String): LongInt;
 function fw_grid_find_row(grid: FwGrid; const chars: UTF8String): LongInt;
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+function fw_grid_find_path_fast(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+procedure fw_grid_prepare_paths(grid: FwGrid; const walkable: UTF8String; diagonal: FwBool);
+procedure fw_grid_set_cluster_size(grid: FwGrid; cells: LongInt); cdecl; external FWLIB;
+function fw_grid_to_data(grid: FwGrid; data: FwData; const path: UTF8String): FwBool;
+function fw_grid_from_data(data: FwData; const path: UTF8String): FwGrid;
 function fw_path_col(step: LongInt): LongInt; cdecl; external FWLIB;
 function fw_path_row(step: LongInt): LongInt; cdecl; external FWLIB;
 procedure fw_grid_set_shape(grid: FwGrid; shape: LongInt); cdecl; external FWLIB;
@@ -763,6 +769,8 @@ function fw_entity_query_radius(x: Single; y: Single; radius: Single; const tag:
 function fw_entity_query_result(index: LongInt): FwEntity; cdecl; external FWLIB;
 function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
 procedure fw_entity_set_cell_size(pixels: Single); cdecl; external FWLIB;
+function fw_entity_to_data(data: FwData; const path: UTF8String; const tag: UTF8String): LongInt;
+function fw_entity_from_data(data: FwData; const path: UTF8String): LongInt;
 { fw_data.h }
 function fw_data_create(): FwData; cdecl; external FWLIB;
 function fw_data_load(const path: UTF8String): FwData;
@@ -801,6 +809,8 @@ procedure fw_fog_set_state(fog: FwFog; col: LongInt; row: LongInt; state: LongIn
 function fw_fog_is_visible(fog: FwFog; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
 function fw_fog_is_visible_at(fog: FwFog; x: Single; y: Single): FwBool; cdecl; external FWLIB;
 function fw_fog_count(fog: FwFog; state: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fog_to_data(fog: FwFog; data: FwData; const path: UTF8String): FwBool;
+function fw_fog_from_data(fog: FwFog; data: FwData; const path: UTF8String): FwBool;
 procedure fw_fog_set_colors(fog: FwFog; hidden: FwColor; seen: FwColor); cdecl; external FWLIB;
 procedure fw_fog_draw(fog: FwFog); cdecl; external FWLIB;
 { fw_minimap.h }
@@ -870,6 +880,8 @@ function fw_inv_contains(inv: FwInventory; item: LongInt): FwBool; cdecl; extern
 function fw_inv_item_at(inv: FwInventory; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_inv_count(inv: FwInventory): LongInt; cdecl; external FWLIB;
 function fw_inv_item(inv: FwInventory; index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_inv_to_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
+function fw_inv_from_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
 function fw_inv_item_col(inv: FwInventory; item: LongInt): LongInt; cdecl; external FWLIB;
 function fw_inv_item_row(inv: FwInventory; item: LongInt): LongInt; cdecl; external FWLIB;
 function fw_inv_item_x(inv: FwInventory; item: LongInt): Single; cdecl; external FWLIB;
@@ -921,6 +933,11 @@ function fw_script_get_number(const name: UTF8String; fallback: Double): Double;
 function fw_script_get_text(const name: UTF8String): UTF8String;
 function fw_script_poll(): FwBool; cdecl; external FWLIB;
 function fw_script_message(): UTF8String;
+{ fw_profile.h }
+procedure fw_profile_begin(const name: UTF8String);
+procedure fw_profile_end(); cdecl; external FWLIB;
+function fw_profile_ms(const name: UTF8String): Single;
+function fw_profile_max_ms(const name: UTF8String): Single;
 
 implementation
 
@@ -1061,6 +1078,22 @@ begin Result := _fw_grid_find_row(grid, PAnsiChar(chars)); end;
 function _fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path';
 function fw_grid_find_path(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
 begin Result := _fw_grid_find_path(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
+
+function _fw_grid_find_path_fast(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): LongInt; cdecl; external FWLIB name 'fw_grid_find_path_fast';
+function fw_grid_find_path_fast(grid: FwGrid; from_col: LongInt; from_row: LongInt; to_col: LongInt; to_row: LongInt; const walkable: UTF8String; diagonal: FwBool): LongInt;
+begin Result := _fw_grid_find_path_fast(grid, from_col, from_row, to_col, to_row, PAnsiChar(walkable), diagonal); end;
+
+procedure _fw_grid_prepare_paths(grid: FwGrid; walkable: PAnsiChar; diagonal: FwBool); cdecl; external FWLIB name 'fw_grid_prepare_paths';
+procedure fw_grid_prepare_paths(grid: FwGrid; const walkable: UTF8String; diagonal: FwBool);
+begin _fw_grid_prepare_paths(grid, PAnsiChar(walkable), diagonal); end;
+
+function _fw_grid_to_data(grid: FwGrid; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_to_data';
+function fw_grid_to_data(grid: FwGrid; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_grid_to_data(grid, data, PAnsiChar(path)); end;
+
+function _fw_grid_from_data(data: FwData; path: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_from_data';
+function fw_grid_from_data(data: FwData; const path: UTF8String): FwGrid;
+begin Result := _fw_grid_from_data(data, PAnsiChar(path)); end;
 
 procedure _fw_grid_set_cost(grid: FwGrid; chars: PAnsiChar; cost: LongInt); cdecl; external FWLIB name 'fw_grid_set_cost';
 procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
@@ -1306,6 +1339,14 @@ function _fw_entity_nearest(x: Single; y: Single; tag: PAnsiChar; max_distance: 
 function fw_entity_nearest(x: Single; y: Single; const tag: UTF8String; max_distance: Single): FwEntity;
 begin Result := _fw_entity_nearest(x, y, PAnsiChar(tag), max_distance); end;
 
+function _fw_entity_to_data(data: FwData; path: PAnsiChar; tag: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_to_data';
+function fw_entity_to_data(data: FwData; const path: UTF8String; const tag: UTF8String): LongInt;
+begin Result := _fw_entity_to_data(data, PAnsiChar(path), PAnsiChar(tag)); end;
+
+function _fw_entity_from_data(data: FwData; path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_entity_from_data';
+function fw_entity_from_data(data: FwData; const path: UTF8String): LongInt;
+begin Result := _fw_entity_from_data(data, PAnsiChar(path)); end;
+
 function _fw_data_load(path: PAnsiChar): FwData; cdecl; external FWLIB name 'fw_data_load';
 function fw_data_load(const path: UTF8String): FwData;
 begin Result := _fw_data_load(PAnsiChar(path)); end;
@@ -1378,6 +1419,14 @@ procedure _fw_fog_set_blockers(fog: FwFog; chars: PAnsiChar); cdecl; external FW
 procedure fw_fog_set_blockers(fog: FwFog; const chars: UTF8String);
 begin _fw_fog_set_blockers(fog, PAnsiChar(chars)); end;
 
+function _fw_fog_to_data(fog: FwFog; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_fog_to_data';
+function fw_fog_to_data(fog: FwFog; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_fog_to_data(fog, data, PAnsiChar(path)); end;
+
+function _fw_fog_from_data(fog: FwFog; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_fog_from_data';
+function fw_fog_from_data(fog: FwFog; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_fog_from_data(fog, data, PAnsiChar(path)); end;
+
 function _fw_flow_build(flow: FwFlow; target_col: LongInt; target_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): FwBool; cdecl; external FWLIB name 'fw_flow_build';
 function fw_flow_build(flow: FwFlow; target_col: LongInt; target_row: LongInt; const walkable: UTF8String; diagonal: FwBool): FwBool;
 begin Result := _fw_flow_build(flow, target_col, target_row, PAnsiChar(walkable), diagonal); end;
@@ -1401,6 +1450,14 @@ begin _fw_popup_add(x, y, PAnsiChar(text), color); end;
 procedure _fw_popup_add_ex(x: Single; y: Single; text: PAnsiChar; color: FwColor; scale: Single); cdecl; external FWLIB name 'fw_popup_add_ex';
 procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
 begin _fw_popup_add_ex(x, y, PAnsiChar(text), color, scale); end;
+
+function _fw_inv_to_data(inv: FwInventory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_inv_to_data';
+function fw_inv_to_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_inv_to_data(inv, data, PAnsiChar(path)); end;
+
+function _fw_inv_from_data(inv: FwInventory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_inv_from_data';
+function fw_inv_from_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_inv_from_data(inv, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1461,6 +1518,18 @@ begin Result := _fw_str(_fw_script_get_text(PAnsiChar(name))); end;
 function _fw_script_message(): PAnsiChar; cdecl; external FWLIB name 'fw_script_message';
 function fw_script_message(): UTF8String;
 begin Result := _fw_str(_fw_script_message()); end;
+
+procedure _fw_profile_begin(name: PAnsiChar); cdecl; external FWLIB name 'fw_profile_begin';
+procedure fw_profile_begin(const name: UTF8String);
+begin _fw_profile_begin(PAnsiChar(name)); end;
+
+function _fw_profile_ms(name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_profile_ms';
+function fw_profile_ms(const name: UTF8String): Single;
+begin Result := _fw_profile_ms(PAnsiChar(name)); end;
+
+function _fw_profile_max_ms(name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_profile_max_ms';
+function fw_profile_max_ms(const name: UTF8String): Single;
+begin Result := _fw_profile_max_ms(PAnsiChar(name)); end;
 
 initialization
   { Las bibliotecas en C (SDL, drivers de video y sonido) esperan las excepciones
