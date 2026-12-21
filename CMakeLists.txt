@@ -31,6 +31,8 @@ set(FW_SOURCES
     src/core/fw_action.c
     src/core/fw_anim.c
     src/core/fw_debug.c
+    src/core/fw_ui.c
+    src/core/fw_ui_skin.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

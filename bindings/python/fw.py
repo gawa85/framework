@@ -224,6 +224,14 @@ FW_TWEEN_PINGPONG = 2
 FW_SOLID_NONE = 0
 FW_SOLID_FULL = 1
 FW_SOLID_TOP = 2
+# fw_ui.h
+FW_UI_COLOR_PANEL = 0
+FW_UI_COLOR_TEXT = 1
+FW_UI_COLOR_WIDGET = 2
+FW_UI_COLOR_HOVER = 3
+FW_UI_COLOR_ACCENT = 4
+FW_UI_COLOR_FOCUS = 5
+FW_UI_COLOR_COUNT = 6
 
 # ---- Funciones ----
 # fw_core.h
@@ -1120,3 +1128,58 @@ def fw_debug_is_enabled(): return _lib.fw_debug_is_enabled()
 _lib.fw_debug_set_key.argtypes = [ctypes.c_int32]
 _lib.fw_debug_set_key.restype = None
 def fw_debug_set_key(key): return _lib.fw_debug_set_key(key)
+# fw_ui.h
+_lib.fw_ui_set_font.argtypes = [ctypes.c_uint32]
+_lib.fw_ui_set_font.restype = None
+def fw_ui_set_font(font): return _lib.fw_ui_set_font(font)
+_lib.fw_ui_set_color.argtypes = [ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_ui_set_color.restype = None
+def fw_ui_set_color(slot, color): return _lib.fw_ui_set_color(slot, color)
+_lib.fw_ui_begin.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_begin.restype = None
+def fw_ui_begin(title, x, y, width): return _lib.fw_ui_begin(_s(title), x, y, width)
+_lib.fw_ui_end.argtypes = []
+_lib.fw_ui_end.restype = None
+def fw_ui_end(): return _lib.fw_ui_end()
+_lib.fw_ui_columns.argtypes = [ctypes.c_int32]
+_lib.fw_ui_columns.restype = None
+def fw_ui_columns(count): return _lib.fw_ui_columns(count)
+_lib.fw_ui_space.argtypes = [ctypes.c_float]
+_lib.fw_ui_space.restype = None
+def fw_ui_space(pixels): return _lib.fw_ui_space(pixels)
+_lib.fw_ui_label.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_label.restype = None
+def fw_ui_label(text): return _lib.fw_ui_label(_s(text))
+_lib.fw_ui_separator.argtypes = []
+_lib.fw_ui_separator.restype = None
+def fw_ui_separator(): return _lib.fw_ui_separator()
+_lib.fw_ui_progress.argtypes = [ctypes.c_float]
+_lib.fw_ui_progress.restype = None
+def fw_ui_progress(value): return _lib.fw_ui_progress(value)
+_lib.fw_ui_button.argtypes = [ctypes.c_char_p]
+_lib.fw_ui_button.restype = ctypes.c_int32
+def fw_ui_button(text): return _lib.fw_ui_button(_s(text))
+_lib.fw_ui_checkbox.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_ui_checkbox.restype = ctypes.c_int32
+def fw_ui_checkbox(text, value): return _lib.fw_ui_checkbox(_s(text), value)
+_lib.fw_ui_slider.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ui_slider.restype = ctypes.c_float
+def fw_ui_slider(text, value, min, max): return _lib.fw_ui_slider(_s(text), value, min, max)
+_lib.fw_ui_choice.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_ui_choice.restype = ctypes.c_int32
+def fw_ui_choice(text, index, options): return _lib.fw_ui_choice(_s(text), index, _s(options))
+_lib.fw_ui_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_ui_text.restype = ctypes.c_char_p
+def fw_ui_text(label, value, max_chars): return (_lib.fw_ui_text(_s(label), _s(value), max_chars) or b'').decode('utf-8')
+_lib.fw_ui_is_hovered.argtypes = []
+_lib.fw_ui_is_hovered.restype = ctypes.c_int32
+def fw_ui_is_hovered(): return _lib.fw_ui_is_hovered()
+_lib.fw_ui_is_editing.argtypes = []
+_lib.fw_ui_is_editing.restype = ctypes.c_int32
+def fw_ui_is_editing(): return _lib.fw_ui_is_editing()
+_lib.fw_ui_focus.argtypes = []
+_lib.fw_ui_focus.restype = ctypes.c_int32
+def fw_ui_focus(): return _lib.fw_ui_focus()
+_lib.fw_ui_set_focus.argtypes = [ctypes.c_int32]
+_lib.fw_ui_set_focus.restype = None
+def fw_ui_set_focus(index): return _lib.fw_ui_set_focus(index)

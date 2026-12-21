@@ -18,6 +18,7 @@ Cada carpeta es un paso del framework. El mismo programa está en los 3 lenguaje
 | 14 | [isometrico_tiled](14_isometrico_tiled) | Mapa **isométrico de Tiled** de 40×40 con scroll: árboles ordenados con el héroe, click = caminar esquivando agua y árboles (`fw_tilemap_layer_to_grid`) |
 | 15 | [acciones_y_animaciones](15_acciones_y_animaciones) | Acciones con nombre (teclado + joystick, cambiar la tecla en vivo), animaciones con nombre, ayudas de salto (coyote, buffer, salto corto) y panel de depuración F1 (`fw_action_*`, `fw_anim_*`, `fw_body_jump`, `fw_debug_*`) |
 | 16 | [choques_entre_cuerpos](16_choques_entre_cuerpos) | Nivel hecho solo con cuerpos: sólidos, cajas que se apilan, plataformas móviles que te llevan, ascensor de un solo lado, monedas y enemigo por contacto, capas (`fw_body_set_solid`, `fw_body_set_layers`, `fw_body_contact_*`, `fw_body_ground`) |
+| 17 | [interfaz](17_interfaz) | Menú, opciones y pausa con botones, casillas, deslizadores, opciones, texto, barra y columnas; mouse, teclado o joystick (`fw_ui_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

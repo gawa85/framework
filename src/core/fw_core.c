@@ -24,6 +24,7 @@ extern const FwSubsystem fw__tilemap_subsystem;
 extern const FwSubsystem fw__physics_subsystem;
 extern const FwSubsystem fw__action_subsystem;
 extern const FwSubsystem fw__anim_subsystem;
+extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
 extern const FwSubsystem fw__scene_subsystem;   /* su fundido va encima de todo... */
 extern const FwSubsystem fw__debug_subsystem;   /* ...salvo el panel de depuracion */
 
@@ -43,6 +44,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__tilemap_subsystem,   /* despues de physics: al cerrar, los cuerpos ya no lo usan */
     &fw__action_subsystem,
     &fw__anim_subsystem,
+    &fw__ui_subsystem,
     &fw__scene_subsystem,
     &fw__debug_subsystem,
 };

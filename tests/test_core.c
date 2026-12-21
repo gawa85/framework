@@ -863,6 +863,93 @@ static void test_bodies(void)
     CHECK(fw_last_error()[0]);
 }
 
+static struct { FwBool b, chk; float sl; int32_t ch; char txt[64]; } M;
+static void ui_menu(void)
+{
+    fw_ui_begin("", 10, 10, 100);
+    M.b = fw_ui_button("A");                         /* foco 0, y 14 */
+    M.chk = fw_ui_checkbox("C", M.chk);              /* foco 1, y 34 */
+    M.sl = fw_ui_slider("S", M.sl, 0, 1);            /* foco 2, y 54 */
+    M.ch = fw_ui_choice("O", M.ch, "x|y|z");         /* foco 3, y 74 */
+    snprintf(M.txt, sizeof M.txt, "%s", fw_ui_text("T", M.txt, 10));   /* foco 4, y 94 */
+    fw_ui_end();
+}
+static void ui_frame(void) { CHECK(fw_frame()); ui_menu(); }
+static void ui_tap(int32_t k) { push(key(k, 1)); ui_frame(); push(key(k, 0)); ui_frame(); }
+
+static void test_ui(void)
+{
+    CHECK(fw_init("UI", 320, 200, FW_INIT_HEADLESS));
+    memset(&M, 0, sizeof M);
+    CHECK(fw_frame());
+    CHECK(!fw_ui_button("x") && fw_last_error()[0]);        /* sin fw_ui_begin */
+    ui_menu();
+    /* mouse: apretar y soltar sobre el boton */
+    FwEvent mv = { .type = FW_EV_MOUSE_MOVE, .fx = 20, .fy = 20 };
+    FwEvent dn = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    FwEvent up = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 0 };
+    push(mv); push(dn); ui_frame();
+    CHECK(!M.b && fw_ui_is_hovered() && fw_ui_focus() == 0);
+    push(up); ui_frame();
+    CHECK(M.b);
+    ui_frame();
+    CHECK(!M.b);
+    /* clic en el deslizador: valor segun la posicion */
+    FwEvent mv2 = { .type = FW_EV_MOUSE_MOVE, .fx = 14 + 92 * 0.25f, .fy = 60 };
+    push(mv2); push(dn); ui_frame();
+    CHECK(near(M.sl, 0.25f));
+    push(up); ui_frame();
+    /* teclado: la primera flecha muestra el foco, las siguientes lo mueven */
+    fw_ui_set_focus(-1);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 1);
+    ui_tap(FW_KEY_ENTER);
+    CHECK(M.chk);
+    ui_tap(FW_KEY_SPACE);
+    CHECK(!M.chk);
+    ui_tap(FW_KEY_DOWN);
+    ui_tap(FW_KEY_RIGHT);
+    CHECK(near(M.sl, 0.30f));
+    ui_tap(FW_KEY_DOWN);
+    ui_tap(FW_KEY_RIGHT);
+    CHECK(M.ch == 1);
+    ui_tap(FW_KEY_LEFT); ui_tap(FW_KEY_LEFT);
+    CHECK(M.ch == 2);                                  /* da la vuelta */
+    /* texto: Enter empieza, se escribe, borrar, Enter termina */
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 4);
+    ui_tap(FW_KEY_ENTER);
+    CHECK(fw_ui_is_editing());
+    FwEvent tx = { .type = FW_EV_TEXT, .text = "hola" };
+    push(tx); ui_frame();
+    CHECK(strcmp(M.txt, "hola") == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 4);                         /* escribiendo no navega */
+    ui_tap(FW_KEY_BACKSPACE);
+    CHECK(strcmp(M.txt, "hol") == 0);
+    FwEvent largo = { .type = FW_EV_TEXT, .text = "abcdefghijk" };
+    push(largo); ui_frame();
+    CHECK(strlen(M.txt) == 10);                        /* max_chars */
+    ui_tap(FW_KEY_ENTER);
+    CHECK(!fw_ui_is_editing() && strcmp(M.txt, "holabcdefg") == 0);
+    ui_tap(FW_KEY_DOWN);
+    CHECK(fw_ui_focus() == 0);                         /* da la vuelta */
+    /* fuera del panel */
+    FwEvent lejos = { .type = FW_EV_MOUSE_MOVE, .fx = 300, .fy = 190 };
+    push(lejos); ui_frame(); ui_frame();
+    CHECK(!fw_ui_is_hovered());
+    /* columnas: dos botones lado a lado */
+    CHECK(fw_frame());
+    fw_ui_begin("Panel", -1, -1, 120);
+    fw_ui_columns(2);
+    fw_ui_button("1"); fw_ui_button("2");
+    fw_ui_end();
+    fw_ui_set_color(99, 0);
+    CHECK(fw_last_error()[0]);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -939,6 +1026,7 @@ int main(void)
     RUN(test_anim);
     RUN(test_jump_and_debug);
     RUN(test_bodies);
+    RUN(test_ui);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

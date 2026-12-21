@@ -226,6 +226,14 @@ const
   FW_SOLID_NONE = 0;
   FW_SOLID_FULL = 1;
   FW_SOLID_TOP = 2;
+  { fw_ui.h }
+  FW_UI_COLOR_PANEL = 0;
+  FW_UI_COLOR_TEXT = 1;
+  FW_UI_COLOR_WIDGET = 2;
+  FW_UI_COLOR_HOVER = 3;
+  FW_UI_COLOR_ACCENT = 4;
+  FW_UI_COLOR_FOCUS = 5;
+  FW_UI_COLOR_COUNT = 6;
 
 { fw_core.h }
 function fw_init(const title: UTF8String; width: LongInt; height: LongInt; flags: LongWord): FwBool;
@@ -539,6 +547,25 @@ procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); c
 procedure fw_debug_set_enabled(enabled: FwBool); cdecl; external FWLIB;
 function fw_debug_is_enabled(): FwBool; cdecl; external FWLIB;
 procedure fw_debug_set_key(key: LongInt); cdecl; external FWLIB;
+{ fw_ui.h }
+procedure fw_ui_set_font(font: FwFont); cdecl; external FWLIB;
+procedure fw_ui_set_color(slot: LongInt; color: FwColor); cdecl; external FWLIB;
+procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
+procedure fw_ui_end(); cdecl; external FWLIB;
+procedure fw_ui_columns(count: LongInt); cdecl; external FWLIB;
+procedure fw_ui_space(pixels: Single); cdecl; external FWLIB;
+procedure fw_ui_label(const text: UTF8String);
+procedure fw_ui_separator(); cdecl; external FWLIB;
+procedure fw_ui_progress(value: Single); cdecl; external FWLIB;
+function fw_ui_button(const text: UTF8String): FwBool;
+function fw_ui_checkbox(const text: UTF8String; value: FwBool): FwBool;
+function fw_ui_slider(const text: UTF8String; value: Single; min: Single; max: Single): Single;
+function fw_ui_choice(const text: UTF8String; index: LongInt; const options: UTF8String): LongInt;
+function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
+function fw_ui_is_hovered(): FwBool; cdecl; external FWLIB;
+function fw_ui_is_editing(): FwBool; cdecl; external FWLIB;
+function fw_ui_focus(): LongInt; cdecl; external FWLIB;
+procedure fw_ui_set_focus(index: LongInt); cdecl; external FWLIB;
 
 implementation
 
@@ -749,5 +776,33 @@ begin _fw_anim_play(anim, PAnsiChar(name)); end;
 function _fw_anim_current(anim: FwAnimator): PAnsiChar; cdecl; external FWLIB name 'fw_anim_current';
 function fw_anim_current(anim: FwAnimator): UTF8String;
 begin Result := _fw_str(_fw_anim_current(anim)); end;
+
+procedure _fw_ui_begin(title: PAnsiChar; x: Single; y: Single; width: Single); cdecl; external FWLIB name 'fw_ui_begin';
+procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
+begin _fw_ui_begin(PAnsiChar(title), x, y, width); end;
+
+procedure _fw_ui_label(text: PAnsiChar); cdecl; external FWLIB name 'fw_ui_label';
+procedure fw_ui_label(const text: UTF8String);
+begin _fw_ui_label(PAnsiChar(text)); end;
+
+function _fw_ui_button(text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_ui_button';
+function fw_ui_button(const text: UTF8String): FwBool;
+begin Result := _fw_ui_button(PAnsiChar(text)); end;
+
+function _fw_ui_checkbox(text: PAnsiChar; value: FwBool): FwBool; cdecl; external FWLIB name 'fw_ui_checkbox';
+function fw_ui_checkbox(const text: UTF8String; value: FwBool): FwBool;
+begin Result := _fw_ui_checkbox(PAnsiChar(text), value); end;
+
+function _fw_ui_slider(text: PAnsiChar; value: Single; min: Single; max: Single): Single; cdecl; external FWLIB name 'fw_ui_slider';
+function fw_ui_slider(const text: UTF8String; value: Single; min: Single; max: Single): Single;
+begin Result := _fw_ui_slider(PAnsiChar(text), value, min, max); end;
+
+function _fw_ui_choice(text: PAnsiChar; index: LongInt; options: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_ui_choice';
+function fw_ui_choice(const text: UTF8String; index: LongInt; const options: UTF8String): LongInt;
+begin Result := _fw_ui_choice(PAnsiChar(text), index, PAnsiChar(options)); end;
+
+function _fw_ui_text(label_: PAnsiChar; value: PAnsiChar; max_chars: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_ui_text';
+function fw_ui_text(const label_: UTF8String; const value: UTF8String; max_chars: LongInt): UTF8String;
+begin Result := _fw_str(_fw_ui_text(PAnsiChar(label_), PAnsiChar(value), max_chars)); end;
 
 end.
