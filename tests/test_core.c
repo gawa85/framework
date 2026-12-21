@@ -1598,6 +1598,64 @@ static void test_light(void)
     fw_light_set_ambient(FW_WHITE);
 }
 
+static void test_anim_directions(void)
+{
+    CHECK(fw_init("AD", 320, 200, FW_INIT_HEADLESS));
+    FwTexture hoja = fw_texture_create(24 * 7, 32 * 8);      /* 7 columnas */
+    FwAnimator a = fw_anim_create(hoja, 24, 32);
+    fw_anim_set_directions(a, "E,SE,S,SW,W,NW,N,NE");
+    fw_anim_add_directional(a, "caminar", 0, 0, 4, 10, FW_TRUE);
+    fw_anim_add_directional(a, "atacar", 0, 4, 3, 10, FW_FALSE);
+    fw_anim_add(a, "suelto", 50, 1, 1, FW_TRUE);
+    fw_anim_play(a, "caminar");
+    CHECK(fw_anim_direction(a) == FW_DIR_SOUTH && fw_anim_frame(a) == 2 * 7);
+    fw_anim_face(a, 1, 0);
+    CHECK(fw_anim_direction(a) == FW_DIR_EAST && fw_anim_frame(a) == 0 && fw_anim_flip(a) == FW_FLIP_NONE);
+    fw_anim_face(a, 1, 1);
+    CHECK(fw_anim_direction(a) == FW_DIR_SOUTHEAST && fw_anim_frame(a) == 7);
+    fw_anim_face(a, 0, 0);                                    /* quieto: sigue igual */
+    CHECK(fw_anim_direction(a) == FW_DIR_SOUTHEAST);
+    fw_anim_face(a, -1, -1);
+    CHECK(fw_anim_direction(a) == FW_DIR_NORTHWEST && fw_anim_frame(a) == 5 * 7);
+    /* histeresis: cerca del limite no cambia */
+    fw_anim_set_direction(a, FW_DIR_SOUTH);
+    fw_anim_set_angle(a, 90 + 27);
+    CHECK(fw_anim_direction(a) == FW_DIR_SOUTH);
+    fw_anim_set_angle(a, 90 + 35);
+    CHECK(fw_anim_direction(a) == FW_DIR_SOUTHWEST);
+    fw_anim_set_angle(a, -170);
+    CHECK(fw_anim_direction(a) == FW_DIR_WEST);
+    /* columnas de otra animacion en la misma fila */
+    fw_anim_play(a, "atacar");
+    fw_anim_set_direction(a, FW_DIR_NORTH);
+    CHECK(fw_anim_frame(a) == 6 * 7 + 4);
+    fw_anim_play(a, "suelto");                               /* sin direccion: igual que siempre */
+    CHECK(fw_anim_frame(a) == 50 && fw_anim_flip(a) == FW_FLIP_NONE);
+    /* hoja de 5 filas: el lado derecho se espeja */
+    FwAnimator b = fw_anim_create(hoja, 24, 32);
+    fw_anim_set_directions(b, "s,so,o,no,n");
+    fw_anim_add_directional(b, "caminar", 0, 0, 4, 10, FW_TRUE);
+    fw_anim_play(b, "caminar");
+    fw_anim_face(b, 1, 0);
+    CHECK(fw_anim_frame(b) == 2 * 7 && fw_anim_flip(b) == FW_FLIP_H);      /* este = oeste espejado */
+    fw_anim_face(b, 1, -1);
+    CHECK(fw_anim_frame(b) == 3 * 7 && fw_anim_flip(b) == FW_FLIP_H);      /* noreste = noroeste */
+    fw_anim_face(b, 0, 1);
+    CHECK(fw_anim_frame(b) == 0 && fw_anim_flip(b) == FW_FLIP_NONE);
+    /* hoja de 4 (sin diagonales): cuantiza a 90 grados */
+    FwAnimator c = fw_anim_create(hoja, 24, 32);
+    fw_anim_set_directions(c, "S,W,E,N");
+    fw_anim_add_directional(c, "caminar", 0, 0, 4, 10, FW_TRUE);
+    fw_anim_play(c, "caminar");
+    fw_anim_set_direction(c, FW_DIR_NORTH);
+    fw_anim_set_angle(c, 10);
+    CHECK(fw_anim_direction(c) == FW_DIR_EAST && fw_anim_frame(c) == 2 * 7);
+    fw_anim_set_angle(c, 80);
+    CHECK(fw_anim_direction(c) == FW_DIR_SOUTH && fw_anim_frame(c) == 0);
+    fw_anim_set_directions(c, "X,Y");
+    CHECK(fw_last_error()[0] && fw_anim_frame(c) == 0);
+}
+
 static void test_math(void)
 {
     CHECK(near(fw_lerp(10, 20, 0.25f), 12.5f) && near(fw_clamp(5, 0, 3), 3));
@@ -1684,6 +1742,7 @@ int main(void)
     RUN(test_costs_and_generation);
     RUN(test_rts);
     RUN(test_light);
+    RUN(test_anim_directions);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

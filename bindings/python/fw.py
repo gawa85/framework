@@ -233,6 +233,15 @@ FW_TWEEN_PINGPONG = 2
 FW_SOLID_NONE = 0
 FW_SOLID_FULL = 1
 FW_SOLID_TOP = 2
+# fw_anim.h
+FW_DIR_EAST = 0
+FW_DIR_SOUTHEAST = 1
+FW_DIR_SOUTH = 2
+FW_DIR_SOUTHWEST = 3
+FW_DIR_WEST = 4
+FW_DIR_NORTHWEST = 5
+FW_DIR_NORTH = 6
+FW_DIR_NORTHEAST = 7
 # fw_ui.h
 FW_UI_COLOR_PANEL = 0
 FW_UI_COLOR_TEXT = 1
@@ -1307,6 +1316,27 @@ def fw_anim_frame(anim): return _lib.fw_anim_frame(anim)
 _lib.fw_anim_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_anim_draw.restype = None
 def fw_anim_draw(anim, x, y, flip): return _lib.fw_anim_draw(anim, x, y, flip)
+_lib.fw_anim_set_directions.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_set_directions.restype = None
+def fw_anim_set_directions(anim, row_order): return _lib.fw_anim_set_directions(anim, _s(row_order))
+_lib.fw_anim_add_directional.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_anim_add_directional.restype = None
+def fw_anim_add_directional(anim, name, first_row, first_col, frame_count, fps, loop): return _lib.fw_anim_add_directional(anim, _s(name), first_row, first_col, frame_count, fps, loop)
+_lib.fw_anim_face.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_anim_face.restype = None
+def fw_anim_face(anim, dx, dy): return _lib.fw_anim_face(anim, dx, dy)
+_lib.fw_anim_set_angle.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_anim_set_angle.restype = None
+def fw_anim_set_angle(anim, degrees): return _lib.fw_anim_set_angle(anim, degrees)
+_lib.fw_anim_set_direction.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_anim_set_direction.restype = None
+def fw_anim_set_direction(anim, dir): return _lib.fw_anim_set_direction(anim, dir)
+_lib.fw_anim_direction.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_direction.restype = ctypes.c_int32
+def fw_anim_direction(anim): return _lib.fw_anim_direction(anim)
+_lib.fw_anim_flip.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_flip.restype = ctypes.c_int32
+def fw_anim_flip(anim): return _lib.fw_anim_flip(anim)
 # fw_debug.h
 _lib.fw_debug_set_enabled.argtypes = [ctypes.c_int32]
 _lib.fw_debug_set_enabled.restype = None

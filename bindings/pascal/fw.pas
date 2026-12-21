@@ -239,6 +239,15 @@ const
   FW_SOLID_NONE = 0;
   FW_SOLID_FULL = 1;
   FW_SOLID_TOP = 2;
+  { fw_anim.h }
+  FW_DIR_EAST = 0;
+  FW_DIR_SOUTHEAST = 1;
+  FW_DIR_SOUTH = 2;
+  FW_DIR_SOUTHWEST = 3;
+  FW_DIR_WEST = 4;
+  FW_DIR_NORTHWEST = 5;
+  FW_DIR_NORTH = 6;
+  FW_DIR_NORTHEAST = 7;
   { fw_ui.h }
   FW_UI_COLOR_PANEL = 0;
   FW_UI_COLOR_TEXT = 1;
@@ -624,6 +633,13 @@ function fw_anim_current(anim: FwAnimator): UTF8String;
 function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
 function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
 procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_anim_set_directions(anim: FwAnimator; const row_order: UTF8String);
+procedure fw_anim_add_directional(anim: FwAnimator; const name: UTF8String; first_row: LongInt; first_col: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+procedure fw_anim_face(anim: FwAnimator; dx: Single; dy: Single); cdecl; external FWLIB;
+procedure fw_anim_set_angle(anim: FwAnimator; degrees: Single); cdecl; external FWLIB;
+procedure fw_anim_set_direction(anim: FwAnimator; dir: LongInt); cdecl; external FWLIB;
+function fw_anim_direction(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+function fw_anim_flip(anim: FwAnimator): LongInt; cdecl; external FWLIB;
 { fw_debug.h }
 procedure fw_debug_set_enabled(enabled: FwBool); cdecl; external FWLIB;
 function fw_debug_is_enabled(): FwBool; cdecl; external FWLIB;
@@ -995,6 +1011,14 @@ begin _fw_anim_play(anim, PAnsiChar(name)); end;
 function _fw_anim_current(anim: FwAnimator): PAnsiChar; cdecl; external FWLIB name 'fw_anim_current';
 function fw_anim_current(anim: FwAnimator): UTF8String;
 begin Result := _fw_str(_fw_anim_current(anim)); end;
+
+procedure _fw_anim_set_directions(anim: FwAnimator; row_order: PAnsiChar); cdecl; external FWLIB name 'fw_anim_set_directions';
+procedure fw_anim_set_directions(anim: FwAnimator; const row_order: UTF8String);
+begin _fw_anim_set_directions(anim, PAnsiChar(row_order)); end;
+
+procedure _fw_anim_add_directional(anim: FwAnimator; name: PAnsiChar; first_row: LongInt; first_col: LongInt; frame_count: LongInt; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add_directional';
+procedure fw_anim_add_directional(anim: FwAnimator; const name: UTF8String; first_row: LongInt; first_col: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
+begin _fw_anim_add_directional(anim, PAnsiChar(name), first_row, first_col, frame_count, fps, loop); end;
 
 procedure _fw_ui_begin(title: PAnsiChar; x: Single; y: Single; width: Single); cdecl; external FWLIB name 'fw_ui_begin';
 procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);

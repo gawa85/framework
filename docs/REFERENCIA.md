@@ -45,7 +45,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 25 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 11 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
@@ -1110,17 +1110,51 @@ fw_iso_draw_frame(hoja, 16, 24, fw_anim_frame(heroe), col, fila, 0, flip);
 
 fw lo avanza solo cada frame (respeta fw_set_time_scale).
 
+DIRECCIONES (rol de accion, estrategia): hoja con UNA FILA POR DIRECCION
+y los cuadros de cada animacion en columnas.
+
+
+```c
+fw_anim_set_directions(heroe, "S,SW,W,NW,N,NE,E,SE");     // que fila es cada una
+fw_anim_add_directional(heroe, "caminar", 0, 0, 4, 10, FW_TRUE); // fila 0.., col 0..3
+fw_anim_add_directional(heroe, "atacar",  0, 4, 3, 12, FW_FALSE);
+fw_anim_face(heroe, vx, vy);        // mira hacia donde se mueve (quieto: igual)
+fw_anim_draw(heroe, x, y, FW_FLIP_NONE);
+```
+
+Con 4 direcciones ("S,W,E,N") elige la mas parecida. Si faltan las del
+lado derecho ("S,SW,W,NW,N") las dibuja espejando las del izquierdo.
+Con vista isometrica, pasar el movimiento EN PANTALLA (no en casillas).
+
 - `FwAnimator fw_anim_create(FwTexture sheet, int32_t frame_w, int32_t frame_h)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_free(FwAnimator anim)`
 - `void fw_anim_add(FwAnimator anim, const char *name, int32_t first_frame, int32_t frame_count, float fps, FwBool loop)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_add_frames(FwAnimator anim, const char *name, const char *frames, float fps, FwBool loop)`
 - `void fw_anim_play(FwAnimator anim, const char *name)` — si ya esta, sigue · [ej. 15](../examples/15_acciones_y_animaciones)
-- `void fw_anim_restart(FwAnimator anim)`
+- `void fw_anim_restart(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `void fw_anim_set_speed(FwAnimator anim, float multiplier)`
-- `const char *fw_anim_current(FwAnimator anim)`
-- `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino
+- `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
+- `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+
+**Direcciones**
+
+- `FW_DIR_EAST = 0`
+- `FW_DIR_SOUTHEAST = 1`
+- `FW_DIR_SOUTH = 2`
+- `FW_DIR_SOUTHWEST = 3`
+- `FW_DIR_WEST = 4`
+- `FW_DIR_NORTHWEST = 5`
+- `FW_DIR_NORTH = 6`
+- `FW_DIR_NORTHEAST = 7`
+- `void fw_anim_set_directions(FwAnimator anim, const char *row_order)` — E SE S SW W NW N NE (O = W) · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_add_directional(FwAnimator anim, const char *name, int32_t first_row, int32_t first_col, int32_t frame_count, float fps, FwBool loop)` · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_face(FwAnimator anim, float dx, float dy)` — hacia ese lado · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_set_angle(FwAnimator anim, float degrees)` — 0 derecha, 90 abajo
+- `void fw_anim_set_direction(FwAnimator anim, int32_t dir)` — FW_DIR_*
+- `int32_t fw_anim_direction(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
+- `int32_t fw_anim_flip(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 
 
 ---
