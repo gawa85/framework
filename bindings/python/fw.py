@@ -6,7 +6,10 @@ def _load():
     name = 'fw.dll' if sys.platform == 'win32' else 'libfw.so'
     candidates = [os.environ.get('FW_LIB', ''), os.path.join(here, name), os.path.join(os.getcwd(), name),
                   os.path.join(here, '..', '..', 'build', name)]
-    if sys.platform == 'win32':  # dependencias (SDL3.dll...) no se buscan en PATH desde Python 3.8
+    # Juego distribuido: fw.dll y sus DLL estan al lado de este archivo y alcanza.
+    # Desarrollo: las dependencias (SDL3_image -> libpng...) estan en MSYS2;
+    # desde Python 3.8 no se buscan en el PATH, hay que agregarlas.
+    if sys.platform == 'win32' and not os.path.isfile(os.path.join(here, name)):
         for d in [os.environ.get('FW_DLL_PATH', ''), r'C:\msys64\ucrt64\bin']:
             if d and os.path.isdir(d):
                 os.add_dll_directory(d)

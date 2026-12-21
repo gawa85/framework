@@ -7,6 +7,8 @@
 #   make test            tests del nucleo + chequeo de nombres
 #   make run EJ=01       corre el ejemplo 01 en los 3 lenguajes
 #   make run-c EJ=01     ...solo en C   (tambien run-py, run-pas)
+#   make dist EJ=05      carpeta lista para otra PC en dist/05_.../{c,pascal,python}
+#   make dist-all        lo mismo para todos los ejemplos
 #   make clean
 #
 # En Windows usar la terminal "MSYS2 UCRT64" (gcc, cmake y SDL3 en el PATH).
@@ -33,7 +35,7 @@ endif
 PAS_EXAMPLES := $(sort $(patsubst examples/%/,%,$(dir $(wildcard examples/[0-9]*/main.pas))))
 EJ_DIR       = $(firstword $(patsubst examples/%/,%,$(dir $(wildcard examples/$(EJ)_*/main.*))))
 
-.PHONY: all lib bindings c python pascal test run run-c run-py run-pas clean
+.PHONY: all lib bindings c python pascal test run run-c run-py run-pas dist dist-all clean
 
 all: c python pascal
 
@@ -90,5 +92,25 @@ run-pas: pascal
 	@if [ -f $(BUILD)/$(EJ_DIR)_pas$(EXE) ]; then cd examples/$(EJ_DIR) && "$(ABS_BUILD)/$(EJ_DIR)_pas$(EXE)"; \
 	else echo "(sin fpc: omitido)"; fi
 
+# ---- Distribucion -------------------------------------------------------
+# Compila en Release en una carpeta aparte y empaqueta con tools/dist.py.
+DIST_BUILD ?= build-dist
+
+$(DIST_BUILD)/build.ninja:
+	cmake -S . -B $(DIST_BUILD) -G Ninja -DCMAKE_BUILD_TYPE=Release -DFW_BUILD_TESTS=OFF
+
+dist-build: $(DIST_BUILD)/build.ninja bindings
+	cmake --build $(DIST_BUILD)
+	@if [ -n "$(FPC)" ]; then mkdir -p $(DIST_BUILD)/pas_units; \
+	  for ej in $(PAS_EXAMPLES); do rm -f $(DIST_BUILD)/pas_units/*; \
+	    "$(FPC)" $(FPCFLAGS) -Xs -Mobjfpc -Fubindings/pascal -FU$(DIST_BUILD)/pas_units \
+	      -o$(DIST_BUILD)/$$ej'_pas$(EXE)' examples/$$ej/main.pas >/dev/null || exit 1; done; fi
+
+dist: dist-build
+	$(PYTHON) tools/dist.py $(EJ_DIR) --build $(DIST_BUILD)
+
+dist-all: dist-build
+	@for ej in $(PAS_EXAMPLES); do $(PYTHON) tools/dist.py $$ej --build $(DIST_BUILD) || exit 1; done
+
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(DIST_BUILD) dist

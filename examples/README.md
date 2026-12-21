@@ -40,6 +40,21 @@ Sin make:
   (`-Px86_64` porque `fw.dll` es de 64 bits; el .exe va a `build/` para tener `fw.dll` y `SDL3.dll` al lado).
   El Makefile encuentra solo el FPC instalado en `C:\FPC\<version>`.
 
+## Llevar un juego a otra PC
+
+```sh
+make dist EJ=05     # arma dist/05_sprites/{c,pascal,python}
+make dist-all       # todos los ejemplos
+```
+
+Cada carpeta se copia tal cual a cualquier Windows de 64 bits:
+- **c/** y **pascal/**: doble click en el `.exe`. No hace falta instalar nada.
+- **python/**: doble click en `jugar.bat` (necesita Python 3.8+ de 64 bits).
+
+Incluye el programa, `fw.dll` con todas sus DLL (detectadas con `objdump`; los códecs como OGG o JPG
+se suman solos si hay archivos así en `assets/`), los assets y las licencias de cada biblioteca.
+Para tu propio juego: armalo como un ejemplo más en `examples/NN_mi_juego/` y usá `make dist EJ=NN`.
+
 ## Pruebas automáticas
 
 Cualquier ejemplo se puede correr sin intervención:
