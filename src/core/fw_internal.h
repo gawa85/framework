@@ -19,6 +19,7 @@ typedef struct FwSubsystem {
     void (*on_event)(const FwEvent *ev);     /* cada evento del frame      */
     void (*end_frame)(void);                 /* antes de presentar (opcional) */
     void (*after_events)(void);              /* ya leidos los eventos del frame */
+    void (*fixed_step)(float dt);            /* cada paso de tiempo fijo (fw_set_fixed_step) */
     /* Depuracion (F1): cada subsistema aporta lo suyo, el nucleo no sabe que hay. */
     void (*debug_draw)(void);                /* en coordenadas de mundo        */
     void (*debug_text)(char *out, size_t size);  /* una linea de estado        */
@@ -26,6 +27,8 @@ typedef struct FwSubsystem {
 
 /* La tabla de subsistemas (para fw_debug, que los recorre sin conocerlos). */
 const FwSubsystem *const *fw__subsystems(int *count);
+/* Tiempo fijo: true si esta activo (la simulacion corre en fixed_step, no en begin_frame) */
+bool  fw__fixed_on(void);
 /* Camara del mundo para dibujar depuracion encima: la reactiva y devuelve si estaba activa. */
 bool fw__cam_resume(void);
 void fw__cam_set_active(bool on);

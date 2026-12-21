@@ -79,4 +79,11 @@ void fw__pool_each(FwPool *pool, void (*fn)(void *item, void *ud), void *ud)
         if (pool->items[i]) fn(pool->items[i], ud);
 }
 
+uint32_t fw__pool_next(const FwPool *pool, uint32_t after)
+{
+    for (uint32_t i = after ? IDX(after) + 1u : 0u; i < pool->used; i++)
+        if (pool->items[i]) return ((uint32_t)pool->gens[i] << 24) | (i + 1u);
+    return 0;
+}
+
 uint32_t fw__pool_live_count(const void *pool) { return ((const FwPool *)pool)->live; }

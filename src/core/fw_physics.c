@@ -108,13 +108,13 @@ static void step(Body *b, float dt)
 
 static void finish(Body *b)
 {
+    b->px = b->lx; b->py = b->ly;               /* donde estaba al final del paso anterior */
     b->mx = b->x - b->lx; b->my = b->y - b->ly;
     b->lx = b->x; b->ly = b->y;
 }
 
-static void ph_begin_frame(void)
+static void simulate(float dt)
 {
-    float dt = fw_delta();
     if (dt <= 0) return;                         /* pausa: no cambia nada */
     g_n = 0;
     fw__pool_each(&g_pool, collect, NULL);
@@ -125,6 +125,10 @@ static void ph_begin_frame(void)
             if ((g_list[i]->solid_mode != FW_SOLID_NONE) == (pass == 0)) { step(g_list[i], dt); finish(g_list[i]); }
     fw__body_update_contacts();
 }
+
+/* Sin tiempo fijo: un paso por frame. Con tiempo fijo: en cada paso fijo. */
+static void ph_begin_frame(void) { if (!fw__fixed_on()) simulate(fw_delta()); }
+static void ph_fixed_step(float dt) { simulate(dt); }
 
 static bool ph_init(void) { fw__pool_init(&g_pool); g_n = 0; return true; }
 static void ph_shutdown(void) { fw__pool_clear(&g_pool, free); free(g_list); g_list = NULL; g_n = g_cap = 0; }
@@ -155,6 +159,7 @@ const FwSubsystem fw__physics_subsystem = {
     .init = ph_init,
     .shutdown = ph_shutdown,
     .begin_frame = ph_begin_frame,
+    .fixed_step = ph_fixed_step,
     .debug_draw = ph_debug_draw,
     .debug_text = ph_debug_text,
 };
@@ -165,7 +170,7 @@ FW_API FwBody FW_CALL fw_body_create(float x, float y, float w, float h)
     if (w <= 0 || h <= 0) { fw__set_error("fw_body_create: tamano invalido"); return FW_NONE; }
     Body *b = calloc(1, sizeof *b);
     if (!b) { fw__set_error("fw_body_create: sin memoria"); return FW_NONE; }
-    b->x = b->lx = x; b->y = b->ly = y; b->w = w; b->h = h; b->solid = b->oneway = -1;
+    b->x = b->lx = b->px = x; b->y = b->ly = b->py = y; b->w = w; b->h = h; b->solid = b->oneway = -1;
     b->layer = 1; b->mask = 0xFFFFFFFFu;
     FwBody hd = fw__pool_add(&g_pool, b);
     if (!hd) { free(b); fw__set_error("fw_body_create: sin memoria"); }
@@ -178,6 +183,8 @@ FW_API void FW_CALL fw_body_free(FwBody h) { FW_CHECK_INIT_VOID(); free(fw__pool
 FW_API void  FW_CALL fw_body_set_position(FwBody h, float x, float y) { Body *b = fw__body_get(h, "fw_body_set_position"); if (b) { b->x = x; b->y = y; } }
 FW_API float FW_CALL fw_body_x(FwBody h)  { Body *b = fw__body_get(h, "fw_body_x");  return b ? b->x : 0; }
 FW_API float FW_CALL fw_body_y(FwBody h)  { Body *b = fw__body_get(h, "fw_body_y");  return b ? b->y : 0; }
+FW_API float FW_CALL fw_body_render_x(FwBody h) { Body *b = fw__body_get(h, "fw_body_render_x"); return b ? b->px + (b->x - b->px) * fw_fixed_alpha() : 0; }
+FW_API float FW_CALL fw_body_render_y(FwBody h) { Body *b = fw__body_get(h, "fw_body_render_y"); return b ? b->py + (b->y - b->py) * fw_fixed_alpha() : 0; }
 FW_API float FW_CALL fw_body_w(FwBody h)  { Body *b = fw__body_get(h, "fw_body_w");  return b ? b->w : 0; }
 FW_API float FW_CALL fw_body_h(FwBody h)  { Body *b = fw__body_get(h, "fw_body_h");  return b ? b->h : 0; }
 FW_API float FW_CALL fw_body_vx(FwBody h) { Body *b = fw__body_get(h, "fw_body_vx"); return b ? b->vx : 0; }

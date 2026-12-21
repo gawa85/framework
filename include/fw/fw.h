@@ -28,5 +28,15 @@
 #include "fw_anim.h"
 #include "fw_debug.h"
 #include "fw_ui.h"
+#include "fw_entity.h"
+#include "fw_data.h"
+#include "fw_sort.h"
+#include "fw_fog.h"
+#include "fw_minimap.h"
+#include "fw_flow.h"
+#include "fw_select.h"
+#include "fw_light.h"
+#include "fw_popup.h"
+#include "fw_inventory.h"
 
 #endif /* FW_H */

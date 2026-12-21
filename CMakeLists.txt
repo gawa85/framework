@@ -34,6 +34,25 @@ set(FW_SOURCES
     src/core/fw_debug.c
     src/core/fw_ui.c
     src/core/fw_ui_skin.c
+    src/core/fw_entity.c
+    src/core/fw_spatial.c
+    src/core/fw_data.c
+    src/core/fw_sort.c
+    src/core/fw_grid_shapes.c
+    src/core/fw_fog.c
+    src/core/fw_minimap.c
+    src/core/fw_grid_gen.c
+    src/core/fw_noise.c
+    src/core/fw_flow.c
+    src/core/fw_select.c
+    src/core/fw_camera_ctl.c
+    src/core/fw_light.c
+    src/core/fw_facing.c
+    src/core/fw_popup.c
+    src/core/fw_inventory.c
+    src/core/fw_inventory_ui.c
+    src/core/fw_text_wrap.c
+    src/core/fw_nine_slice.c
     src/backend/fw_backend.c
     src/backend/null/fw_backend_null.c
 )

@@ -38,6 +38,15 @@ FW_API void  FW_CALL fw_camera_set_bounds(float x, float y, float w, float h);
 FW_API float FW_CALL fw_camera_x(void);
 FW_API float FW_CALL fw_camera_y(void);
 FW_API float FW_CALL fw_camera_zoom(void);
+/* Mover la camara con el mouse (estrategia): llamar cada frame, despues de
+ * fw_camera_set/follow. edge: si el mouse esta a menos de margin pixeles del
+ * borde de la pantalla, corre speed pixeles por segundo hacia ese lado.
+ * drag: mientras button esta apretado, arrastrar mueve el mapa.
+ * Las dos vuelven a prender la ultima camara (si se apago con
+ * fw_camera_reset para dibujar la interfaz): no hace falta fw_camera_set
+ * en cada frame. Respetan fw_camera_set_bounds.                        */
+FW_API void  FW_CALL fw_camera_edge_scroll(float speed, float margin);
+FW_API void  FW_CALL fw_camera_drag(int32_t button);
 
 FW_EXTERN_C_END
 #endif /* FW_MATH_H */

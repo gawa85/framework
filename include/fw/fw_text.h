@@ -26,5 +26,15 @@ FW_API int32_t FW_CALL fw_text_height(FwFont font);
 FW_API void FW_CALL fw_draw_text_aligned(FwFont font, const char *text, float x, float y,
                                          int32_t align, FwColor color);
 
+/* Texto en varios renglones ----------------------------------------------- *
+ * Corta por palabras para no pasarse de max_width (y en cada '\n'); una
+ * palabra mas larga que el renglon se corta por letras. align alinea cada
+ * renglon dentro de [x, x + max_width]. Devuelve el alto que ocupo.
+ * max_width <= 0: solo corta en los '\n'.                                  */
+FW_API int32_t FW_CALL fw_draw_text_wrapped(FwFont font, const char *text, float x, float y,
+                                            float max_width, int32_t align, FwColor color);
+FW_API int32_t FW_CALL fw_text_wrap_height(FwFont font, const char *text, float max_width);
+FW_API int32_t FW_CALL fw_text_line_height(FwFont font);     /* alto de renglon (con interlineado) */
+
 FW_EXTERN_C_END
 #endif /* FW_TEXT_H */

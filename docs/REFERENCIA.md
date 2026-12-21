@@ -29,25 +29,35 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
 - [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
-- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 12 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 14 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
-- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 7 funciones
-- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 8 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 11 funciones
-- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 14 funciones
+- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
+- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 14 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 16 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 15 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 46 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
 - [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 30 funciones
-- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 23 funciones
+- [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 25 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 11 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
-- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 18 funciones
+- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
+- [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 34 funciones
+- [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
+- [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
+- [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 14 funciones
+- [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
+- [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
+- [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
+- [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
+- [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
+- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 37 funciones
 
 ---
 
@@ -189,7 +199,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 **Pantalla**
 
 - `void fw_set_clear_color(FwColor color)` — usado por fw_frame · [ej. 02](../examples/02_ventana_y_figuras)
-- `void fw_clear(FwColor color)` — limpia ya mismo
+- `void fw_clear(FwColor color)` — limpia ya mismo · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_set_blend_mode(int32_t mode)`
 - `FwBool fw_save_screenshot(const char *bmp_path)` — frame actual (antes de fw_frame)
 
@@ -227,6 +237,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `FwTexture fw_texture_load(const char *path)` — png, jpg, bmp... · [ej. 05](../examples/05_sprites)
 - `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
 - `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target
+- `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
 - `void fw_texture_free(FwTexture tex)`
 - `FwBool fw_texture_is_valid(FwTexture tex)`
 
@@ -241,6 +252,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `void fw_draw_texture(FwTexture tex, float x, float y)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_texture_ex(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float dst_x, float dst_y, float dst_w, float dst_h, float origin_x, float origin_y, float rotation_deg, int32_t flip, FwColor tint)` · [ej. 05](../examples/05_sprites)
 - `void fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float x, float y, int32_t flip)` · [ej. 05](../examples/05_sprites)
+- `void fw_draw_nine_slice(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border, float x, float y, float w, float h, FwColor tint)`
 
 **Render targets: dibujar dentro de una textura**
 
@@ -388,9 +400,9 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 - `float fw_mouse_dx(void)` — movimiento del frame · [ej. 07](../examples/07_texto_y_menu)
 - `float fw_mouse_dy(void)` · [ej. 07](../examples/07_texto_y_menu)
 - `float fw_mouse_wheel(void)` — + arriba, - abajo · [ej. 09](../examples/09_isometrico)
-- `FwBool fw_is_mouse_down(int32_t button)`
+- `FwBool fw_is_mouse_down(int32_t button)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwBool fw_was_mouse_pressed(int32_t button)` · [ej. 04](../examples/04_mover_con_teclado)
-- `FwBool fw_was_mouse_released(int32_t button)`
+- `FwBool fw_was_mouse_released(int32_t button)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 
 **Gamepads (indice 0..3, layout estandar tipo Xbox)**
 
@@ -522,6 +534,9 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `FW_ALIGN_CENTER = 1`
 - `FW_ALIGN_RIGHT = 2`
 - `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
+- `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)`
+- `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)`
+- `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado)
 
 
 ---
@@ -536,6 +551,11 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `void fw_set_target_fps(int32_t fps)` — 0 = sin limite (o vsync) · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
 - `void fw_sleep_ms(int32_t ms)`
+- `void fw_set_fixed_step(int32_t steps_per_second)` — 0 = apagado · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwBool fw_fixed_update(void)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_fixed_delta(void)` — segundos de cada paso · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_fixed_alpha(void)` — 0..1: cuanto del proximo paso ya paso (para suavizar el dibujo)
+- `int64_t fw_fixed_tick(void)` — pasos dados desde el inicio · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 
 
 ---
@@ -548,6 +568,9 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `void fw_random_seed(uint32_t seed)` · [ej. 08](../examples/08_guardar_record)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
+- `void fw_noise_seed(uint32_t seed)`
+- `float fw_noise(float x, float y)` · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_noise_fractal(float x, float y, int32_t octaves)`
 
 **Colisiones simples**
 
@@ -571,9 +594,9 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_lerp(float a, float b, float t)` — a + (b-a)*t · [ej. 12](../examples/12_tweens)
 - `float fw_clamp(float value, float min, float max)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `float fw_distance(float x1, float y1, float x2, float y2)` · [ej. 10](../examples/10_caminos_y_mapas)
-- `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados
-- `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo
-- `float fw_dir_y(float angle_deg)` — sin
+- `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_dir_y(float angle_deg)` — sin · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_move_towards(float current, float target, float max_step)`
 - `float fw_move_towards_x(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
 - `float fw_move_towards_y(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
@@ -582,6 +605,8 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_camera_x(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_y(void)` · [ej. 09](../examples/09_isometrico)
 - `float fw_camera_zoom(void)` · [ej. 09](../examples/09_isometrico)
+- `void fw_camera_edge_scroll(float speed, float margin)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_camera_drag(int32_t button)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 
 
 ---
@@ -646,10 +671,23 @@ for (int i = 0; i < pasos; i++)  fw_path_col(i), fw_path_row(i) ...
 El valor de cada casilla es un entero (el codigo del caracter en los mapas
 de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 
+HEXAGONOS: el mismo mapa (columnas y filas, tambien desde texto) con
+casillas hexagonales. Las filas impares van corridas media casilla:
+
+
+```c
+fw_grid_set_shape(mapa, FW_GRID_HEX);
+fw_grid_set_cell_size(mapa, 28, 32);              // ancho y alto del hexagono
+int c = fw_grid_mouse_col(mapa), f = fw_grid_mouse_row(mapa);
+fw_grid_draw_cell(mapa, c, f, FW_YELLOW, FW_FALSE);
+```
+
+Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
+
 
 **Crear / cargar / liberar**
 
-- `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)`
+- `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwGrid fw_grid_load(const char *path)` — texto: una fila por linea · [ej. 10](../examples/10_caminos_y_mapas)
 - `FwGrid fw_grid_from_text(const char *text)`
 - `void fw_grid_free(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -658,7 +696,7 @@ de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 
 **Casillas**
 
-- `int32_t fw_grid_get(FwGrid grid, int32_t col, int32_t row)`
+- `int32_t fw_grid_get(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_grid_set(FwGrid grid, int32_t col, int32_t row, int32_t value)` · [ej. 14](../examples/14_isometrico_tiled)
 - `FwBool fw_grid_is(FwGrid grid, int32_t col, int32_t row, const char *chars)` — valor es uno de chars · [ej. 10](../examples/10_caminos_y_mapas)
 - `FwBool fw_grid_inside(FwGrid grid, int32_t col, int32_t row)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -667,6 +705,45 @@ de texto: en Python ord('#'), en Pascal Ord('#')). Fuera del mapa vale 0.
 - `int32_t fw_grid_find_path(FwGrid grid, int32_t from_col, int32_t from_row, int32_t to_col, int32_t to_row, const char *walkable, FwBool diagonal)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_path_col(int32_t step)` — step 0 = primer paso · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_path_row(int32_t step)` · [ej. 10](../examples/10_caminos_y_mapas)
+
+**Forma de las casillas**
+
+- `FW_GRID_SQUARE = 0` — cuadradas (por defecto)
+- `FW_GRID_HEX = 1` — hexagonos con punta arriba, filas impares corridas
+- `void fw_grid_set_shape(FwGrid grid, int32_t shape)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_shape(FwGrid grid)`
+- `void fw_grid_set_cell_size(FwGrid grid, float width, float height)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_grid_set_origin(FwGrid grid, float x, float y)`
+- `float fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row)` — centro · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `float fw_grid_cell_y(FwGrid grid, int32_t col, int32_t row)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_col_at(FwGrid grid, float x, float y)` — puede caer fuera: fw_grid_inside · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_row_at(FwGrid grid, float x, float y)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_mouse_col(FwGrid grid)` — casilla bajo el mouse (con camara) · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_mouse_row(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_grid_draw_cell(FwGrid grid, int32_t col, int32_t row, FwColor color, FwBool filled)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `int32_t fw_grid_directions(FwGrid grid)`
+- `int32_t fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
+- `int32_t fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
+- `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)` — 1..1000 · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_cost(FwGrid grid, int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_path_cost(void)` — del ultimo camino · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_reach(FwGrid grid, int32_t col, int32_t row, float max_cost, const char *walkable, FwBool diagonal)` — sin el origen · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_reach_col(int32_t index)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_reach_row(int32_t index)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_reach_cost(int32_t col, int32_t row)` — -1 si no llega
+- `FwBool fw_reach_contains(int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `FwBool fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, int32_t value)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+
+**Colores (para fw_grid_draw y el minimapa)**
+
+- `void fw_grid_set_color(FwGrid grid, const char *chars, FwColor color)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_draw(FwGrid grid)` — las casillas que se ven, rellenas · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_grid_world_width(FwGrid grid)` — tamano del mapa en el mundo · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_grid_world_height(FwGrid grid)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 
 
 ---
@@ -919,6 +996,8 @@ if (fw_action_released("saltar")) fw_body_cut_jump(yo, 0.5f); // salto corto
 - `void fw_body_set_position(FwBody body, float x, float y)` · [ej. 13](../examples/13_plataformas)
 - `float fw_body_x(FwBody body)` — esquina superior izquierda · [ej. 13](../examples/13_plataformas)
 - `float fw_body_y(FwBody body)` · [ej. 13](../examples/13_plataformas)
+- `float fw_body_render_x(FwBody body)` — para dibujar: suavizada con tiempo fijo
+- `float fw_body_render_y(FwBody body)`
 - `float fw_body_w(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `float fw_body_h(FwBody body)` · [ej. 16](../examples/16_choques_entre_cuerpos)
 - `void fw_body_set_velocity(FwBody body, float vx, float vy)` — px/segundo · [ej. 13](../examples/13_plataformas)
@@ -1037,17 +1116,51 @@ fw_iso_draw_frame(hoja, 16, 24, fw_anim_frame(heroe), col, fila, 0, flip);
 
 fw lo avanza solo cada frame (respeta fw_set_time_scale).
 
+DIRECCIONES (rol de accion, estrategia): hoja con UNA FILA POR DIRECCION
+y los cuadros de cada animacion en columnas.
+
+
+```c
+fw_anim_set_directions(heroe, "S,SW,W,NW,N,NE,E,SE");     // que fila es cada una
+fw_anim_add_directional(heroe, "caminar", 0, 0, 4, 10, FW_TRUE); // fila 0.., col 0..3
+fw_anim_add_directional(heroe, "atacar",  0, 4, 3, 12, FW_FALSE);
+fw_anim_face(heroe, vx, vy);        // mira hacia donde se mueve (quieto: igual)
+fw_anim_draw(heroe, x, y, FW_FLIP_NONE);
+```
+
+Con 4 direcciones ("S,W,E,N") elige la mas parecida. Si faltan las del
+lado derecho ("S,SW,W,NW,N") las dibuja espejando las del izquierdo.
+Con vista isometrica, pasar el movimiento EN PANTALLA (no en casillas).
+
 - `FwAnimator fw_anim_create(FwTexture sheet, int32_t frame_w, int32_t frame_h)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_free(FwAnimator anim)`
 - `void fw_anim_add(FwAnimator anim, const char *name, int32_t first_frame, int32_t frame_count, float fps, FwBool loop)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_add_frames(FwAnimator anim, const char *name, const char *frames, float fps, FwBool loop)`
 - `void fw_anim_play(FwAnimator anim, const char *name)` — si ya esta, sigue · [ej. 15](../examples/15_acciones_y_animaciones)
-- `void fw_anim_restart(FwAnimator anim)`
+- `void fw_anim_restart(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `void fw_anim_set_speed(FwAnimator anim, float multiplier)`
-- `const char *fw_anim_current(FwAnimator anim)`
-- `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino
+- `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
+- `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+
+**Direcciones**
+
+- `FW_DIR_EAST = 0`
+- `FW_DIR_SOUTHEAST = 1`
+- `FW_DIR_SOUTH = 2`
+- `FW_DIR_SOUTHWEST = 3`
+- `FW_DIR_WEST = 4`
+- `FW_DIR_NORTHWEST = 5`
+- `FW_DIR_NORTH = 6`
+- `FW_DIR_NORTHEAST = 7`
+- `void fw_anim_set_directions(FwAnimator anim, const char *row_order)` — E SE S SW W NW N NE (O = W) · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_add_directional(FwAnimator anim, const char *name, int32_t first_row, int32_t first_col, int32_t frame_count, float fps, FwBool loop)` · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_face(FwAnimator anim, float dx, float dy)` — hacia ese lado · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_set_angle(FwAnimator anim, float degrees)` — 0 derecha, 90 abajo
+- `void fw_anim_set_direction(FwAnimator anim, int32_t dir)` — FW_DIR_*
+- `int32_t fw_anim_direction(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
+- `int32_t fw_anim_flip(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 
 
 ---
@@ -1102,12 +1215,21 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `FW_UI_COLOR_ACCENT = 4` — relleno de deslizador, tilde
 - `FW_UI_COLOR_FOCUS = 5` — borde del elegido con teclado/joystick
 - `FW_UI_COLOR_COUNT = 6`
+- `FW_UI_IMAGE_PANEL = 0` — paneles y ventanas
+- `FW_UI_IMAGE_WIDGET = 1` — botones, casillas...
+- `FW_UI_IMAGE_HOVER = 2` — boton con el mouse encima o apretado
+- `FW_UI_IMAGE_COUNT = 3`
 - `void fw_ui_set_font(FwFont font)` — 0 = letra de depuracion · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_set_color(int32_t slot, FwColor color)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_set_image(int32_t slot, FwTexture tex, float src_x, float src_y, float src_w, float src_h, float border)` · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_begin(const char *title, float x, float y, float width)` — x/y -1 = centrado · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_end(void)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_columns(int32_t count)` — los proximos 'count' controles van lado a lado · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_space(float pixels)`
+- `FwBool fw_ui_window_begin(const char *title, float x, float y, float width)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_begin(float height)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_end(void)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_scroll_to_bottom(void)` — entre begin y end: ir al final (registros, chat) · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_label(const char *text)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_separator(void)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_progress(float value)` — barra 0..1 · [ej. 17](../examples/17_interfaz)
@@ -1116,7 +1238,436 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `float fw_ui_slider(const char *text, float value, float min, float max)` · [ej. 17](../examples/17_interfaz)
 - `int32_t fw_ui_choice(const char *text, int32_t index, const char *options)` — "A|B|C" · [ej. 17](../examples/17_interfaz)
 - `const char *fw_ui_text(const char *label, const char *value, int32_t max_chars)` · [ej. 17](../examples/17_interfaz)
+- `void fw_ui_paragraph(const char *text)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float w, float h)`
+- `FwBool fw_ui_button_image(FwTexture tex, float src_x, float src_y, float src_w, float src_h, const char *text)` · [ej. 27](../examples/27_interfaz_completa)
+- `int32_t fw_ui_list(int32_t selected, const char *items, int32_t rows)` · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_ui_tooltip(const char *text)` — del ultimo control, con demora · [ej. 27](../examples/27_interfaz_completa)
+- `void fw_tooltip(const char *text)` — junto al mouse, este frame (desde cualquier lado) · [ej. 27](../examples/27_interfaz_completa)
 - `FwBool fw_ui_is_hovered(void)` — mouse sobre la interfaz: el juego no deberia usar el clic · [ej. 18](../examples/18_sonido_avanzado)
 - `FwBool fw_ui_is_editing(void)` — escribiendo en un campo de texto
 - `int32_t fw_ui_focus(void)` — indice del control elegido (-1 ninguno)
 - `void fw_ui_set_focus(int32_t index)`
+
+
+---
+
+## fw_entity.h - Entidades: las "cosas" del juego (unidades, edificios, items).
+
+Una entidad tiene posicion y tamano, etiquetas ("enemigo", "seleccionada"),
+valores con nombre ("vida" = 100) y puede llevar pegados un cuerpo, un
+animador o un emisor de particulas: al destruirla se libera todo junto.
+
+
+```c
+FwEntity u = fw_entity_create(x, y, 12, 12);
+fw_entity_add_tag(u, "unidad");
+fw_entity_set(u, "vida", 100);
+
+// recorrer todas las de una etiqueta
+for (FwEntity e = fw_entity_next(0, "unidad"); e; e = fw_entity_next(e, "unidad")) ...
+
+// preguntar por zona (rapido aunque haya miles: grilla espacial)
+int n = fw_entity_query_rect(x, y, w, h, "unidad");      // seleccion con recuadro
+int n = fw_entity_query_radius(x, y, 80, "enemigo");     // ordenadas de cerca a lejos
+for (int i = 0; i < n; i++) fw_entity_query_result(i) ...
+FwEntity cerca = fw_entity_nearest(x, y, "enemigo", 200);
+```
+
+Etiqueta "" (o NULL) = todas. Destruir dentro de un recorrido es seguro:
+la entidad deja de aparecer ya y se libera al empezar el proximo frame.
+
+- `FwEntity fw_entity_create(float x, float y, float w, float h)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_destroy(FwEntity entity)`
+- `FwBool fw_entity_exists(FwEntity entity)`
+- `int32_t fw_entity_count(const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set_name(FwEntity entity, const char *name)`
+- `const char *fw_entity_name(FwEntity entity)`
+- `FwEntity fw_entity_find(const char *name)`
+- `void fw_entity_set_position(FwEntity entity, float x, float y)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set_size(FwEntity entity, float w, float h)`
+- `float fw_entity_x(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_y(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_w(FwEntity entity)`
+- `float fw_entity_h(FwEntity entity)`
+- `float fw_entity_render_x(FwEntity entity)` — para dibujar: suavizada con tiempo fijo · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_render_y(FwEntity entity)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_add_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_remove_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwBool fw_entity_has_tag(FwEntity entity, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `void fw_entity_set(FwEntity entity, const char *key, float value)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_get(FwEntity entity, const char *key)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `float fw_entity_add(FwEntity entity, const char *key, float amount)` — devuelve el nuevo valor
+- `FwBool fw_entity_has(FwEntity entity, const char *key)`
+- `void fw_entity_attach_body(FwEntity entity, FwBody body)`
+- `void fw_entity_attach_anim(FwEntity entity, FwAnimator anim)`
+- `void fw_entity_attach_emitter(FwEntity entity, FwEmitter emitter)` — sigue a la entidad
+- `FwBody fw_entity_body(FwEntity entity)`
+- `FwAnimator fw_entity_anim(FwEntity entity)`
+- `FwEmitter fw_entity_emitter(FwEntity entity)`
+- `FwEntity fw_entity_next(FwEntity after, const char *tag)` — after 0 = la primera · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `int32_t fw_entity_query_rect(float x, float y, float w, float h, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `int32_t fw_entity_query_radius(float x, float y, float radius, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwEntity fw_entity_query_result(int32_t index)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+- `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)`
+- `void fw_entity_set_cell_size(float pixels)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
+
+
+---
+
+## fw_data.h - Datos estructurados (JSON): partidas guardadas y contenido del juego.
+
+Se lee y escribe con "caminos" de texto; lo que no existe se crea solo:
+
+
+```c
+FwData p = fw_data_create();
+fw_data_set_text(p, "jugador.nombre", "Ana");
+fw_data_set_number(p, "jugador.x", 120);
+fw_data_set_number(p, "monedas[]", 3);            // [] = agregar al final
+fw_data_save(p, "partida.json");
+
+FwData d = fw_data_load("partida.json");
+float x = fw_data_get_number(d, "jugador.x", 0);  // 0 si no esta
+for (int i = 0; i < fw_data_count(d, "monedas"); i++) ...  // "monedas[2]"
+```
+
+Contenido del juego (unidades, objetos, niveles) en archivos .json que se
+pueden editar a mano o con cualquier herramienta, sin recompilar.
+
+- `FW_DATA_NONE = 0` — el camino no existe
+- `FW_DATA_NULL = 1`
+- `FW_DATA_BOOL = 2`
+- `FW_DATA_NUMBER = 3`
+- `FW_DATA_TEXT = 4`
+- `FW_DATA_LIST = 5`
+- `FW_DATA_OBJECT = 6`
+- `FwData fw_data_create(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwData fw_data_load(const char *path)` — 0 si falla (fw_last_error dice la linea) · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwData fw_data_parse(const char *json_text)`
+- `FwBool fw_data_save(FwData data, const char *path)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_to_text(FwData data)` — JSON con sangria
+- `void fw_data_free(FwData data)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_number(FwData data, const char *path, double value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_text(FwData data, const char *path, const char *value)`
+- `void fw_data_set_bool(FwData data, const char *path, FwBool value)`
+- `void fw_data_set_list(FwData data, const char *path)` — lista vacia (reemplaza) · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_data_set_object(FwData data, const char *path)` — objeto vacio (reemplaza)
+- `void fw_data_remove(FwData data, const char *path)`
+- `double fw_data_get_number(FwData data, const char *path, double default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_get_text(FwData data, const char *path, const char *default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwBool fw_data_get_bool(FwData data, const char *path, FwBool default_value)`
+- `FwBool fw_data_has(FwData data, const char *path)`
+- `int32_t fw_data_type(FwData data, const char *path)`
+- `int32_t fw_data_count(FwData data, const char *path)` — elementos de lista o claves de objeto · [ej. 20](../examples/20_datos_y_profundidad)
+- `const char *fw_data_key(FwData data, const char *path, int32_t index)` — nombre de la clave i
+
+
+---
+
+## fw_sort.h - Orden de dibujo por profundidad: lo de "mas adelante" tapa a lo de atras.
+
+En una vista de arriba (rol, estrategia) un personaje tiene que pasar por
+delante o por detras de un arbol segun donde tiene los pies. Sin esto,
+gana el que se dibujo ultimo.
+
+
+```c
+fw_sort_begin();
+for (cada cosa) {
+    fw_sort_depth(y_de_los_pies);      // mas grande = mas adelante
+    dibujar(cosa);                     // cualquier dibujo: figuras, texturas, texto
+}
+fw_sort_end();                          // aca se dibuja todo, ordenado
+```
+
+Con la misma profundidad se respeta el orden en que se dibujo. Si falta
+fw_sort_end, el motor lo cierra al terminar el frame.
+
+- `void fw_sort_begin(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_sort_depth(float depth)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `void fw_sort_end(void)` · [ej. 20](../examples/20_datos_y_profundidad)
+- `FwBool fw_sort_is_active(void)`
+
+
+---
+
+## fw_fog.h - Niebla de guerra: que casillas del mapa ve el jugador.
+
+Cada casilla esta OCULTA (nunca vista), EXPLORADA (se vio alguna vez: se
+conoce el terreno pero no lo que pasa) o VISIBLE (alguien la ve ahora).
+
+
+```c
+FwFog niebla = fw_fog_create(mapa);         // mismo tamano y forma que el mapa
+fw_fog_set_blockers(niebla, "#^");          // montanas y paredes tapan la vista
+
+// cada frame (o cada turno):
+fw_fog_begin(niebla);                       // lo visible pasa a explorado
+fw_fog_reveal(niebla, col, fila, 4);        // por cada unidad: lo que ve
+...dibujar el mapa y las unidades...
+if (fw_fog_is_visible(niebla, c, f)) dibujar_enemigo();
+fw_fog_draw(niebla);                        // tapa lo oculto y oscurece lo explorado
+```
+
+Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
+
+- `FW_FOG_HIDDEN = 0`
+- `FW_FOG_SEEN = 1`
+- `FW_FOG_VISIBLE = 2`
+- `FwFog fw_fog_create(FwGrid grid)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_free(FwFog fog)`
+- `void fw_fog_set_blockers(FwFog fog, const char *chars)` — "" = nada tapa · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_begin(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_reveal(FwFog fog, int32_t col, int32_t row, int32_t radius)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_reveal_all(FwFog fog)`
+- `void fw_fog_reset(FwFog fog)` — todo oculto · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_fog_state(FwFog fog, int32_t col, int32_t row)` — fuera del mapa: oculto · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_set_state(FwFog fog, int32_t col, int32_t row, int32_t state)`
+- `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)`
+- `FwBool fw_fog_is_visible_at(FwFog fog, float x, float y)` — punto del mundo
+- `int32_t fw_fog_count(FwFog fog, int32_t state)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+- `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)`
+- `void fw_fog_draw(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
+
+
+---
+
+## fw_minimap.h - Minimapa: el mapa entero en chiquito, con la niebla y lo
+
+que muestra la camara. Click en el minimapa para ir a ese lugar.
+
+
+```c
+fw_grid_set_color(mapa, "~", fw_rgb(50, 90, 170));   // color de cada casilla
+fw_grid_set_color(mapa, ".", fw_rgb(110, 160, 80));
+
+fw_minimap_draw(mapa, niebla, 380, 180, 96, 80);    // niebla puede ser FW_NONE
+if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT))
+    ir_a(fw_minimap_mouse_x(), fw_minimap_mouse_y());   // punto del mundo
+```
+
+Se dibuja en coordenadas de pantalla (no le afecta la camara) y marca lo
+que mostraba la ultima camara, aunque antes se haya llamado fw_camera_reset.
+
+- `void fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, float width, float height)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `FwBool fw_minimap_is_hovered(void)` — el mouse esta sobre el ultimo minimapa · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_minimap_mouse_x(void)` — punto del mundo bajo el mouse · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `float fw_minimap_mouse_y(void)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_minimap_set_colors(FwColor background, FwColor border, FwColor view)`
+
+
+---
+
+## fw_flow.h - Campos de flujo: muchas unidades yendo al mismo lugar.
+
+Un camino A* por unidad sale caro cuando son cien. Un campo de flujo se
+calcula UNA vez por destino y le dice a cualquier punto del mapa hacia
+donde ir (respetando paredes y costos del mapa, fw_grid_set_cost):
+
+
+```c
+FwFlow flujo = fw_flow_create(mapa);
+fw_flow_build(flujo, col_destino, fila_destino, ".", FW_TRUE);
+// por cada unidad, cada frame:
+x += fw_flow_dir_x(flujo, x, y) * velocidad * dt;
+y += fw_flow_dir_y(flujo, x, y) * velocidad * dt;
+```
+
+La direccion apunta al centro de la proxima casilla (largo 1; 0 si no hay
+forma de llegar). Si el mapa cambia (un edificio nuevo), volver a llamar
+fw_flow_build. Sirve en cuadradas y hexagonos.
+
+- `FwFlow fw_flow_create(FwGrid grid)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_flow_free(FwFlow flow)`
+- `FwBool fw_flow_build(FwFlow flow, int32_t target_col, int32_t target_row, const char *walkable, FwBool diagonal)` — false: destino no pisable · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `FwBool fw_flow_rebuild(FwFlow flow)` — mismo destino, con el mapa actual · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_dir_x(FwFlow flow, float x, float y)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_dir_y(FwFlow flow, float x, float y)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `float fw_flow_distance(FwFlow flow, float x, float y)` — costo hasta el destino; -1 = no llega · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `int32_t fw_flow_target_col(FwFlow flow)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `int32_t fw_flow_target_row(FwFlow flow)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_flow_draw(FwFlow flow, FwColor color)` — flechas (para depurar) · [ej. 23](../examples/23_estrategia_tiempo_real)
+
+
+---
+
+## fw_select.h - Seleccion de unidades al estilo estrategia en tiempo real.
+
+Trabaja sobre ENTIDADES (fw_entity.h): las elegidas llevan una etiqueta
+("seleccionada" por defecto) y se recorren con fw_entity_next.
+
+
+```c
+while (fw_frame()) {
+    fw_select_update("unidad");        // mouse y teclas: ver abajo
+    for (FwEntity e = fw_entity_next(0, "seleccionada"); e; e = fw_entity_next(e, "seleccionada"))
+        ...dar ordenes...
+    ...dibujar con la camara...
+    fw_select_draw(FW_GREEN);          // el recuadro mientras se arrastra
+}
+```
+
+fw_select_update hace:
+
+```c
+- click izquierdo: elige la unidad bajo el mouse (o ninguna)
+- arrastrar: elige todas las del recuadro
+- con Shift: suma al grupo (en un click: agrega o saca esa unidad)
+- Ctrl+1..9: guarda la seleccion como grupo; 1..9: lo vuelve a elegir
+```
+
+No reacciona si el mouse esta sobre el minimapa. Usa la busqueda de
+entidades: pisa el resultado del ultimo fw_entity_query_*.
+
+- `FwBool fw_select_update(const char *selectable_tag)` — true si cambio · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_select_draw(FwColor color)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `FwBool fw_select_is_dragging(void)`
+- `int32_t fw_select_count(void)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `void fw_select_clear(void)`
+- `void fw_select_add(FwEntity entity)`
+- `void fw_select_set_tag(const char *tag)` — "seleccionada"
+- `void fw_select_set_group_keys(FwBool enabled)` — Ctrl+1..9 / 1..9 (si)
+- `void fw_select_group_save(int32_t group)` — 1..9
+- `int32_t fw_select_group_load(int32_t group)` — cuantas eligio
+- `float fw_formation_x(int32_t index, int32_t count, float x, float spacing)`
+- `float fw_formation_y(int32_t index, int32_t count, float y, float spacing)`
+
+
+---
+
+## fw_light.h - Luces y sombras 2D: oscuridad, antorchas, linternas.
+
+Modo inmediato, como el dibujo: cada frame se dicen las luces y lo que
+tapa, y fw_light_draw oscurece lo ya dibujado dejando ver solo lo iluminado.
+
+
+```c
+fw_light_set_ambient(fw_rgb(25, 25, 45));             // la noche
+while (fw_frame()) {
+    ...dibujar el mundo (con camara)...
+    fw_light_add(jugador_x, jugador_y, 160, fw_rgb(255, 200, 140));
+    fw_light_add_cone(x, y, 260, FW_WHITE, angulo, 25); // linterna
+    fw_light_add_occluder_grid(mapa, "#");             // paredes que tapan
+    fw_light_draw();                                   // oscurece y aplica
+    fw_camera_reset(); ...interfaz (no se oscurece)...
+}
+```
+
+Posiciones en el mundo (siguen a la camara). El alfa del color es la
+intensidad. Las paredes se ven iluminadas de frente y tiran sombra detras.
+fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
+
+- `void fw_light_set_ambient(FwColor color)` — FW_WHITE = sin oscuridad · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_set_shadows(FwBool enabled)` — si · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add(float x, float y, float radius, FwColor color)` · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add_cone(float x, float y, float radius, FwColor color, float angle_deg, float spread_deg)` — spread: a cada lado · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_add_occluder(float x, float y, float w, float h)`
+- `void fw_light_add_occluder_grid(FwGrid grid, const char *chars)` · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_draw(void)` · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_light_level(float x, float y)` — 0 oscuro .. 1 pleno; luces de este frame · [ej. 24](../examples/24_luces_y_sombras)
+
+
+---
+
+## fw_popup.h - Textos que saltan: numeros de dano, "+10 oro", "Critico!".
+
+```c
+fw_popup_add(enemigo_x, enemigo_y - 20, "-37", FW_RED);   // en el mundo
+...
+// cada frame, despues de dibujar el mundo y con la camara puesta:
+fw_popup_draw();
+```
+
+Saltan para un costado al azar, caen con gravedad y se desvanecen. Van
+con borde oscuro para leerse sobre cualquier fondo. fw los mueve solo.
+
+- `void fw_popup_add(float x, float y, const char *text, FwColor color)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_add_ex(float x, float y, const char *text, FwColor color, float scale)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_draw(void)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_popup_clear(void)`
+- `int32_t fw_popup_count(void)`
+- `void fw_popup_set_font(FwFont font)` — FW_NONE = letra de depuracion
+- `void fw_popup_set_motion(float duration, float rise, float spread, float gravity)`
+
+
+---
+
+## fw_inventory.h - Inventario por casillas, con arrastrar y soltar (estilo Diablo).
+
+Los OBJETOS son numeros tuyos (1..65535). Cada uno tiene tamano en
+casillas y un tipo (0..31) para filtrar donde entra:
+
+
+```c
+fw_item_set_size(ESPADA, 1, 3);  fw_item_set_kind(ESPADA, ARMA);
+
+FwInventory mochila = fw_inv_create(10, 4);
+fw_inv_set_layout(mochila, 20, 120, 18);      // en pantalla: x, y, lado de casilla
+fw_inv_add(mochila, ESPADA);                  // primer lugar libre
+
+FwInventory mano = fw_inv_create(1, 1);       // ranura de equipo:
+fw_inv_set_single(mano, FW_TRUE);             //   un objeto de cualquier tamano
+fw_inv_set_accept(mano, 1 << ARMA);           //   solo armas
+
+// cada frame (en coordenadas de pantalla, sin camara):
+fw_inv_update(mochila); fw_inv_update(mano);  // click: agarrar / soltar / cambiar
+fw_inv_draw(mochila);   fw_inv_draw(mano);    // casillas, objetos y donde caeria
+...dibujar los iconos en fw_inv_item_x/y/w/h...
+if (fw_inv_held()) dibujar_icono(fw_inv_held(), fw_inv_held_x(), fw_inv_held_y());
+```
+
+Lo que esta "en la mano" es uno solo y se puede llevar de un inventario a
+otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
+
+
+**Objetos**
+
+- `void fw_item_set_size(int32_t item, int32_t cols, int32_t rows)` — 1x1 si no · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_item_set_kind(int32_t item, int32_t kind)` — 0..31 · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_item_cols(int32_t item)`
+- `int32_t fw_item_rows(int32_t item)`
+- `int32_t fw_item_kind(int32_t item)`
+
+**Inventarios**
+
+- `FwInventory fw_inv_create(int32_t cols, int32_t rows)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_free(FwInventory inv)`
+- `void fw_inv_set_layout(FwInventory inv, float x, float y, float cell_size)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_single(FwInventory inv, FwBool single)` — casilla = un objeto · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_accept(FwInventory inv, uint32_t kinds)` — bits: 1 << tipo · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_add(FwInventory inv, int32_t item)` — primer lugar libre · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_place(FwInventory inv, int32_t item, int32_t col, int32_t row)`
+- `FwBool fw_inv_can_place(FwInventory inv, int32_t item, int32_t col, int32_t row)`
+- `FwBool fw_inv_remove(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_clear(FwInventory inv)`
+- `FwBool fw_inv_contains(FwInventory inv, int32_t item)`
+- `int32_t fw_inv_item_at(FwInventory inv, int32_t col, int32_t row)` — 0 = vacia
+- `int32_t fw_inv_count(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_item(FwInventory inv, int32_t index)` · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_item_col(FwInventory inv, int32_t item)`
+- `int32_t fw_inv_item_row(FwInventory inv, int32_t item)`
+- `float fw_inv_item_x(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_y(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_w(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_item_h(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
+
+**Mouse: agarrar y soltar**
+
+- `FW_INV_NOTHING = 0`
+- `FW_INV_PICKED = 1` — agarro un objeto
+- `FW_INV_PLACED = 2` — solto el de la mano
+- `FW_INV_SWAPPED = 3` — solto y agarro el que estaba ahi
+- `FW_INV_REJECTED = 4` — no entra (lugar ocupado, tipo, borde)
+- `int32_t fw_inv_update(FwInventory inv)` — que paso con el click · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_is_hovered(FwInventory inv)`
+- `int32_t fw_inv_hovered_item(FwInventory inv)` — 0 = ninguno (tooltips) · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_drop_result(FwInventory inv)` — que pasaria al soltar aca
+- `int32_t fw_inv_held(void)` — 0 = mano vacia · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_held_x(void)` — donde dibujarlo · [ej. 26](../examples/26_danio_e_inventario)
+- `float fw_inv_held_y(void)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_hold(int32_t item)` — agarrar del piso · [ej. 26](../examples/26_danio_e_inventario)
+- `int32_t fw_inv_release(void)` — tirarlo: lo saca de la mano · [ej. 26](../examples/26_danio_e_inventario)
+- `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
+- `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`

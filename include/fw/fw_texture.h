@@ -19,6 +19,8 @@ FW_EXTERN_C_BEGIN
 FW_API FwTexture FW_CALL fw_texture_load(const char *path);               /* png, jpg, bmp... */
 FW_API FwTexture FW_CALL fw_texture_load_memory(const void *data, int32_t size);
 FW_API FwTexture FW_CALL fw_texture_create(int32_t width, int32_t height); /* sirve de target */
+/* Imagen hecha en codigo: width*height colores 0xRRGGBBAA, fila por fila. */
+FW_API FwTexture FW_CALL fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels);
 FW_API void      FW_CALL fw_texture_free(FwTexture tex);
 FW_API FwBool    FW_CALL fw_texture_is_valid(FwTexture tex);
 
@@ -45,6 +47,13 @@ FW_API void FW_CALL fw_draw_texture_ex(FwTexture tex,
 /* Atajo para sprite sheets en grilla: frame = indice de celda. */
 FW_API void FW_CALL fw_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h,
                                   int32_t frame, float x, float y, int32_t flip);
+
+/* Nine-slice: una region con marco que se estira sin deformar las esquinas.
+ * border = ancho del marco en la imagen (pixeles). Las esquinas quedan
+ * iguales, los bordes se estiran en un sentido y el centro en los dos.
+ * src_w <= 0 = textura entera. Ideal para paneles y botones de cualquier tamano. */
+FW_API void FW_CALL fw_draw_nine_slice(FwTexture tex, float src_x, float src_y, float src_w, float src_h,
+                                       float border, float x, float y, float w, float h, FwColor tint);
 
 /* Render targets: dibujar dentro de una textura -------------------------- */
 FW_API void FW_CALL fw_target_set(FwTexture tex);   /* FW_NONE = pantalla */

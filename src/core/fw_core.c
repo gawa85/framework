@@ -25,6 +25,17 @@ extern const FwSubsystem fw__tilemap_subsystem;
 extern const FwSubsystem fw__physics_subsystem;
 extern const FwSubsystem fw__action_subsystem;
 extern const FwSubsystem fw__anim_subsystem;
+extern const FwSubsystem fw__data_subsystem;
+extern const FwSubsystem fw__fog_subsystem;
+extern const FwSubsystem fw__minimap_subsystem;
+extern const FwSubsystem fw__flow_subsystem;
+extern const FwSubsystem fw__select_subsystem;
+extern const FwSubsystem fw__camera_ctl_subsystem;
+extern const FwSubsystem fw__light_subsystem;
+extern const FwSubsystem fw__popup_subsystem;
+extern const FwSubsystem fw__inventory_subsystem;
+extern const FwSubsystem fw__sort_subsystem;    /* cierra el orden antes del fundido y del panel */
+extern const FwSubsystem fw__entity_subsystem;   /* despues de fisica: lee posiciones */
 extern const FwSubsystem fw__ui_subsystem;      /* despues de action: navega con acciones */
 extern const FwSubsystem fw__scene_subsystem;   /* su fundido va encima de todo... */
 extern const FwSubsystem fw__debug_subsystem;   /* ...salvo el panel de depuracion */
@@ -46,6 +57,17 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__tilemap_subsystem,   /* despues de physics: al cerrar, los cuerpos ya no lo usan */
     &fw__action_subsystem,
     &fw__anim_subsystem,
+    &fw__data_subsystem,
+    &fw__fog_subsystem,
+    &fw__minimap_subsystem,
+    &fw__flow_subsystem,
+    &fw__select_subsystem,
+    &fw__camera_ctl_subsystem,
+    &fw__light_subsystem,
+    &fw__popup_subsystem,
+    &fw__inventory_subsystem,
+    &fw__sort_subsystem,
+    &fw__entity_subsystem,
     &fw__ui_subsystem,
     &fw__scene_subsystem,
     &fw__debug_subsystem,

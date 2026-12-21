@@ -402,10 +402,33 @@ static FwBool r_screenshot(void *self, const char *path)
     return FW_TRUE;
 }
 
+static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba)
+{
+    SDL_Texture *t = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STATIC, w, h);
+    if (!t) { sdl_fail("No se pudo crear la textura"); return NULL; }
+    SDL_UpdateTexture(t, NULL, rgba, w * 4);
+    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+    return t;
+}
+
+static void r_tex_blend(void *self, void *tex, int32_t mode)
+{
+    (void)self;
+    SDL_BlendMode b = SDL_BLENDMODE_BLEND;
+    switch (mode) {
+    case FW_BLEND_NONE: b = SDL_BLENDMODE_NONE; break;
+    case FW_BLEND_ADD:  b = SDL_BLENDMODE_ADD; break;
+    case FW_BLEND_MUL:  b = SDL_BLENDMODE_MOD; break;    /* textura x destino */
+    default: break;
+    }
+    SDL_SetTextureBlendMode(tex, b);
+}
+
 static const FwRenderApi k_render = {
     r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
-    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot
+    r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
+    r_tex_pixels, r_tex_blend
 };
 
 /* ==== Audio (SDL3_mixer) ================================================== */
