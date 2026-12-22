@@ -1871,6 +1871,122 @@ static void test_dialog_and_quests(void)
     fw_shutdown();
 }
 
+static int contar_zona(void)
+{
+    return fw_entity_count("zona");
+}
+
+static void esperar_cambio_de_zona(FwWorld mundo)
+{
+    for (int i = 0; i < 400 && !fw_world_entered(mundo); i++) {
+        fw_sleep_ms(1);
+        CHECK(fw_frame());
+    }
+}
+
+static void test_world_zones(void)
+{
+    CHECK(fw_init("W", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* fw_data_copy: entre datos, dentro del mismo y a la raiz */
+    FwData a = fw_data_parse("{\"x\": {\"lista\": [1, {\"b\": \"hola\"}], \"n\": 3}}");
+    FwData b = fw_data_create();
+    CHECK(fw_data_copy(b, "copia", a, "x") && fw_data_get_number(b, "copia.n", 0) == 3);
+    CHECK(strcmp(fw_data_get_text(b, "copia.lista[1].b", ""), "hola") == 0);
+    CHECK(fw_data_copy(a, "x.lista[1].c", a, "x") && fw_data_get_number(a, "x.lista[1].c.n", 0) == 3);
+    CHECK(fw_data_copy(b, "", a, "") && fw_data_get_number(b, "x.n", 0) == 3 && !fw_data_has(b, "copia"));
+    CHECK(!fw_data_copy(b, "y", a, "nada") && strstr(fw_last_error(), "no hay nada"));
+    fw_data_free(a);
+    fw_data_free(b);
+
+    CHECK(fw_file_write_text("zona_a.txt", "#####\n#...#\n#...#\n#####\n"));
+    CHECK(fw_file_write_text("zona_b.txt", "###\n#.#\n###\n"));
+    FwData zonas = fw_data_parse(
+        "{\"a\": {\"map\": \"zona_a.txt\", \"spawns\": {\"inicio\": [1, 1], \"vuelta\": [3, 2]},"
+        "         \"links\": [{\"at\": [3, 1], \"to\": \"b\", \"spawn\": \"entrada\"}]},"
+        " \"b\": {\"map\": \"zona_b.txt\", \"spawns\": {\"entrada\": [1, 1]},"
+        "         \"links\": [{\"at\": [1, 1], \"to\": \"a\", \"spawn\": \"vuelta\"}]}}");
+    FwData estado = fw_data_create();
+    FwWorld mundo = fw_world_create(estado);
+    CHECK(fw_world_data(mundo) == estado);
+    CHECK(fw_world_load(mundo, zonas, "") && fw_world_zone_count(mundo) == 2);
+    CHECK(strcmp(fw_world_zone_name(mundo, 1), "b") == 0 && strcmp(fw_world_zone(mundo), "") == 0);
+    fw_world_set_entity_tag(mundo, "zona");
+    fw_world_set_fade(mundo, 0.1f, FW_BLACK);
+
+    /* primera vez en "a" */
+    CHECK(fw_world_enter(mundo, "a", "inicio") && strcmp(fw_world_zone(mundo), "a") == 0);
+    CHECK(fw_world_first_visit(mundo) && fw_world_spawn_col(mundo) == 1 && fw_world_spawn_row(mundo) == 1);
+    CHECK(!fw_world_entered(mundo) && fw_frame() && fw_world_entered(mundo));
+    CHECK(fw_frame() && !fw_world_entered(mundo));
+    FwGrid mapa = fw_world_grid(mundo);
+    CHECK(fw_grid_cols(mapa) == 5 && fw_grid_is(mapa, 2, 1, "."));
+    fw_grid_set(mapa, 2, 1, 'X');                                   /* algo que cambio el jugador */
+    FwEntity moneda = fw_entity_create(10, 20, 4, 4);
+    fw_entity_add_tag(moneda, "zona");
+    fw_entity_set(moneda, "valor", 5);
+    fw_entity_add_tag(fw_entity_create(0, 0, 1, 1), "zona");
+    FwEntity heroe = fw_entity_create(0, 0, 8, 8);                  /* sin etiqueta: viaja */
+    fw_world_mark(mundo, "cofre");
+    CHECK(fw_world_is_marked(mundo, "cofre") && contar_zona() == 2);
+
+    /* pasaje a "b", con fundido */
+    CHECK(strcmp(fw_world_link_to(mundo, 3, 1), "b") == 0 && strcmp(fw_world_link_to(mundo, 2, 2), "") == 0);
+    CHECK(!fw_world_take_link(mundo, 2, 2) && fw_world_take_link(mundo, 3, 1) && fw_world_changing(mundo));
+    CHECK(!fw_world_take_link(mundo, 3, 1));                        /* ya se esta yendo */
+    CHECK(strcmp(fw_world_zone(mundo), "a") == 0);                  /* cambia a mitad del fundido */
+    esperar_cambio_de_zona(mundo);
+    CHECK(strcmp(fw_world_zone(mundo), "b") == 0 && fw_world_first_visit(mundo) && fw_world_changing(mundo));
+    CHECK(fw_world_spawn_col(mundo) == 1 && contar_zona() == 0 && fw_entity_exists(heroe));
+    CHECK(!fw_world_is_marked(mundo, "cofre") && fw_grid_cols(fw_world_grid(mundo)) == 3);
+    for (int i = 0; i < 400 && fw_world_changing(mundo); i++) { fw_sleep_ms(1); fw_frame(); }
+    CHECK(!fw_world_changing(mundo));
+
+    /* de vuelta: todo como estaba */
+    CHECK(fw_world_take_link(mundo, 1, 1));
+    esperar_cambio_de_zona(mundo);
+    CHECK(strcmp(fw_world_zone(mundo), "a") == 0 && !fw_world_first_visit(mundo));
+    CHECK(fw_world_spawn_col(mundo) == 3 && fw_world_spawn_row(mundo) == 2);
+    CHECK(fw_world_is_marked(mundo, "cofre") && fw_grid_is(fw_world_grid(mundo), 2, 1, "X"));
+    CHECK(contar_zona() == 2);
+    FwEntity vuelta = fw_entity_nearest(10, 20, "zona", 1);
+    CHECK(vuelta && fw_entity_get(vuelta, "valor") == 5);
+    CHECK(fw_world_visited(mundo, "a") && fw_world_visited(mundo, "b") && !fw_world_visited(mundo, "c"));
+
+    /* guardar, cambiar cosas, cargar */
+    fw_world_store(mundo);
+    const char *guardado_texto = fw_data_to_text(estado);
+    FwData guardado = fw_data_parse(guardado_texto);
+    fw_world_unmark(mundo, "cofre");
+    fw_entity_destroy(vuelta);
+    fw_grid_set(fw_world_grid(mundo), 2, 1, '.');
+    CHECK(!fw_world_is_marked(mundo, "cofre") && contar_zona() == 1);
+    CHECK(fw_data_copy(estado, "", guardado, "") && fw_world_restore(mundo));
+    CHECK(fw_world_is_marked(mundo, "cofre") && contar_zona() == 2 && fw_grid_is(fw_world_grid(mundo), 2, 1, "X"));
+    CHECK(fw_world_spawn_col(mundo) == -1 && fw_frame() && fw_world_entered(mundo));
+    fw_data_free(guardado);
+
+    /* errores */
+    CHECK(!fw_world_enter(mundo, "c", "") && strstr(fw_last_error(), "no hay una zona 'c'"));
+    CHECK(fw_world_enter(mundo, "b", "nadie") && strstr(fw_last_error(), "no tiene el punto 'nadie'"));
+    fw_world_mark(mundo, "con espacio");
+    CHECK(strstr(fw_last_error(), "letras, numeros y _"));
+    fw_data_set_text(estado, "world.current", "c");
+    CHECK(!fw_world_restore(mundo) && strstr(fw_last_error(), "zona conocida"));
+    FwData malas = fw_data_parse("{\"z\": {\"map\": \"zona_b.txt\", \"links\": [{\"at\": [0, 0], \"to\": \"q\"}]}}");
+    FwWorld otro = fw_world_create(FW_NONE);
+    CHECK(!fw_world_load(otro, malas, "") && strstr(fw_last_error(), "'q', que no existe"));
+    fw_world_add_zone(otro, "sin_mapa", "no_existe.txt");
+    CHECK(!fw_world_enter(otro, "sin_mapa", "") && fw_last_error()[0]);
+    fw_world_free(otro);
+    fw_data_free(malas);
+    fw_world_free(mundo);
+    CHECK(contar_zona() == 0 && fw_entity_exists(heroe));         /* lo de la zona se va con el mundo */
+    fw_data_free(zonas);
+    fw_data_free(estado);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -2921,6 +3037,7 @@ int main(void)
     RUN(test_combat);
     RUN(test_stats_and_skills);
     RUN(test_dialog_and_quests);
+    RUN(test_world_zones);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -49,7 +49,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
-- [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 19 funciones
+- [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 20 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
 - [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 16 funciones
 - [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
@@ -62,6 +62,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_stats.h](#fw_statsh---estadisticas-con-modificadores-equipo-mejoras-maldiciones) — 13 funciones
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
+- [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1372,7 +1373,7 @@ la entidad deja de aparecer ya y se libera al empezar el proximo frame.
 - `int32_t fw_entity_query_rect(float x, float y, float w, float h, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `int32_t fw_entity_query_radius(float x, float y, float radius, const char *tag)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwEntity fw_entity_query_result(int32_t index)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
-- `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)`
+- `FwEntity fw_entity_nearest(float x, float y, const char *tag, float max_distance)` · [ej. 37](../examples/37_zonas)
 - `void fw_entity_set_cell_size(float pixels)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `int32_t fw_entity_to_data(FwData data, const char *path, const char *tag)` · [ej. 31](../examples/31_partidas)
 - `int32_t fw_entity_from_data(FwData data, const char *path)` — grilla espacial (64); ~ 2x el tamano tipico · [ej. 31](../examples/31_partidas)
@@ -1419,6 +1420,7 @@ pueden editar a mano o con cualquier herramienta, sin recompilar.
 - `void fw_data_set_list(FwData data, const char *path)` — lista vacia (reemplaza) · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_object(FwData data, const char *path)` — objeto vacio (reemplaza)
 - `void fw_data_remove(FwData data, const char *path)`
+- `FwBool fw_data_copy(FwData to, const char *to_path, FwData from, const char *from_path)` · [ej. 37](../examples/37_zonas)
 - `double fw_data_get_number(FwData data, const char *path, double default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `const char *fw_data_get_text(FwData data, const char *path, const char *default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `FwBool fw_data_get_bool(FwData data, const char *path, FwBool default_value)` · [ej. 36](../examples/36_pueblo)
@@ -2019,6 +2021,71 @@ frame siguiente: ahi el contador lleno pasa a "ready" y se avisa.
 - `int32_t fw_quest_count(FwQuests quests)` · [ej. 36](../examples/36_pueblo)
 - `const char *fw_quest_id(FwQuests quests, int32_t index)` · [ej. 36](../examples/36_pueblo)
 - `const char *fw_quests_next_change(FwQuests quests)` — "" si no hay mas · [ej. 36](../examples/36_pueblo)
+
+
+---
+
+## fw_world.h - Varias zonas (niveles, interiores, cuevas) que recuerdan lo que paso.
+
+Cada zona es un mapa de texto con puntos de llegada y pasajes a otras
+zonas. Al salir de una zona su mapa (con lo que se cambio), sus entidades
+con la etiqueta de zona y sus marcas quedan guardadas en un FwData; al
+volver aparecen como se dejaron. Ese FwData es la partida.
+
+
+```c
+{ "pueblo": { "map": "assets/pueblo.txt",
+              "spawns": { "inicio": [3, 10], "desde_cueva": [27, 4] },
+              "links": [ { "at": [28, 4], "to": "cueva", "spawn": "entrada" } ] },
+  "cueva":  { ... } }
+
+FwWorld mundo = fw_world_create(estado);        // 0: datos propios
+fw_world_load(mundo, fw_data_load("zonas.json"), "");
+fw_world_set_entity_tag(mundo, "zona");         // monedas, enemigos, cofres...
+fw_world_enter(mundo, "pueblo", "inicio");      // al empezar o al cargar
+while (fw_frame()) {
+    if (fw_world_entered(mundo)) {              // primer frame en la zona
+        mapa = fw_world_grid(mundo);            // colores, jugador en el spawn
+        if (fw_world_first_visit(mundo)) ...    // crear sus monedas y enemigos
+    }
+    fw_world_take_link(mundo, col, fila);       // pisar un pasaje: fundido y cambio
+}
+```
+
+Para guardar: fw_world_store y fw_data_save. Para cargar: fw_data_copy de
+lo leido al mismo FwData y fw_world_restore.
+
+- `FwWorld fw_world_create(FwData state)` · [ej. 37](../examples/37_zonas)
+- `void fw_world_free(FwWorld world)`
+- `FwData fw_world_data(FwWorld world)`
+
+**Zonas**
+
+- `FwBool fw_world_load(FwWorld world, FwData data, const char *path)` — una clave por zona · [ej. 37](../examples/37_zonas)
+- `void fw_world_add_zone(FwWorld world, const char *zone, const char *map_path)`
+- `void fw_world_add_spawn(FwWorld world, const char *zone, const char *spawn, int32_t col, int32_t row)`
+- `void fw_world_add_link(FwWorld world, const char *zone, int32_t col, int32_t row, const char *to_zone, const char *to_spawn)`
+- `int32_t fw_world_zone_count(FwWorld world)` · [ej. 37](../examples/37_zonas)
+- `const char *fw_world_zone_name(FwWorld world, int32_t index)` · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_visited(FwWorld world, const char *zone)` · [ej. 37](../examples/37_zonas)
+- `void fw_world_set_entity_tag(FwWorld world, const char *tag)` · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_enter(FwWorld world, const char *zone, const char *spawn)` · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_go(FwWorld world, const char *zone, const char *spawn)`
+- `void fw_world_set_fade(FwWorld world, float seconds, FwColor color)`
+- `FwBool fw_world_changing(FwWorld world)` — fundido en curso: ignorar teclas · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_entered(FwWorld world)` — primer frame en la zona nueva · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_first_visit(FwWorld world)` — nunca se habia entrado · [ej. 37](../examples/37_zonas)
+- `const char *fw_world_zone(FwWorld world)` — "" si no hay · [ej. 37](../examples/37_zonas)
+- `FwGrid fw_world_grid(FwWorld world)` — el mapa de la zona (es del mundo) · [ej. 37](../examples/37_zonas)
+- `int32_t fw_world_spawn_col(FwWorld world)` — donde llego; -1 si no hay · [ej. 37](../examples/37_zonas)
+- `int32_t fw_world_spawn_row(FwWorld world)` · [ej. 37](../examples/37_zonas)
+- `const char *fw_world_link_to(FwWorld world, int32_t col, int32_t row)`
+- `FwBool fw_world_take_link(FwWorld world, int32_t col, int32_t row)` · [ej. 37](../examples/37_zonas)
+- `void fw_world_mark(FwWorld world, const char *key)` · [ej. 37](../examples/37_zonas)
+- `void fw_world_unmark(FwWorld world, const char *key)`
+- `FwBool fw_world_is_marked(FwWorld world, const char *key)` · [ej. 37](../examples/37_zonas)
+- `void fw_world_store(FwWorld world)` · [ej. 37](../examples/37_zonas)
+- `FwBool fw_world_restore(FwWorld world)` · [ej. 37](../examples/37_zonas)
 
 
 ---

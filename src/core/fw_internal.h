@@ -59,6 +59,7 @@ float fw__cam_rotation(void);   /* grados */
 void fw__cam_clear(void);
 void fw__cam_set_shake(float x, float y);   /* desplazamiento del temblor (fw_camera_ctl.c) */
 int32_t fw__blend_mode(void);
+void    fw__draw_fade(float alpha, FwColor color);   /* fw_scene.c: tapa la pantalla */
 extern int32_t fw__iso_pending;
 void fw__iso_flush(void);
 void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,

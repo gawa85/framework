@@ -173,6 +173,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Misiones** (`FwQuests`): título, descripción y objetivo con contador; el estado vive en ese mismo `FwData` (`quests.<id>.state`), así un diálogo las empieza o entrega con una acción. Al empezar cada frame se nota lo que cambió (lo haya hecho el juego o una charla): el contador lleno pasa a "para entregar" y `fw_quests_next_change` avisa, para mostrar carteles sin preguntar por cada misión.
     - **Lógica separada de la caja**: `fw_dialog.c` no dibuja ni lee teclas. La caja por defecto (`fw_dialog_update` / `fw_dialog_draw`: texto que se va escribiendo, opciones con flechas, números o mouse) está en otro archivo y usa la misma API pública, así un juego la puede reemplazar entera.
     ✅ (ejemplo 36)
+43. **Zonas con memoria** (`fw_world.c`, más `fw_data_copy`) — juegos con varios mapas (pueblo, casas, mazmorras por piso):
+    - **Zonas por datos**: cada zona es un mapa de texto con puntos de llegada con nombre y pasajes (casilla → zona y punto). Se escriben en un `.json` (`fw_world_load` revisa que los pasajes lleven a zonas y puntos que existan).
+    - **Recordar sin código del juego**: al salir de una zona, su mapa (con lo que se cambió: cofres abiertos, rejas levantadas), sus entidades con la etiqueta de zona (`fw_world_set_entity_tag`) y sus marcas (`fw_world_mark`) pasan a un `FwData`; al volver aparecen como se dejaron. `fw_world_first_visit` dice cuándo crear lo que la zona trae.
+    - **Cambio con fundido**: `fw_world_take_link` al pisar un pasaje; la zona cambia a mitad del fundido negro y `fw_world_entered` avisa el primer frame (para poner colores, cuerpos y al jugador en el punto de llegada). El fundido es el mismo de las escenas (`fw__draw_fade`).
+    - **Partidas**: todo está en un solo `FwData` (que pueden compartir diálogos y misiones). Guardar es `fw_world_store` + `fw_data_save`; cargar es `fw_data_copy` de lo leído al mismo `FwData` + `fw_world_restore`, así ningún módulo queda apuntando a datos viejos.
+    ✅ (ejemplo 37)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

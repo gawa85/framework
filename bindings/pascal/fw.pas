@@ -32,6 +32,7 @@ type
   FwStats = LongWord;
   FwDialog = LongWord;
   FwQuests = LongWord;
+  FwWorld = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -833,6 +834,7 @@ procedure fw_data_set_bool(data: FwData; const path: UTF8String; value: FwBool);
 procedure fw_data_set_list(data: FwData; const path: UTF8String);
 procedure fw_data_set_object(data: FwData; const path: UTF8String);
 procedure fw_data_remove(data: FwData; const path: UTF8String);
+function fw_data_copy(to_: FwData; const to_path: UTF8String; from: FwData; const from_path: UTF8String): FwBool;
 function fw_data_get_number(data: FwData; const path: UTF8String; default_value: Double): Double;
 function fw_data_get_text(data: FwData; const path: UTF8String; const default_value: UTF8String): UTF8String;
 function fw_data_get_bool(data: FwData; const path: UTF8String; default_value: FwBool): FwBool;
@@ -1055,6 +1057,35 @@ function fw_quest_description(quests: FwQuests; const id: UTF8String): UTF8Strin
 function fw_quest_count(quests: FwQuests): LongInt; cdecl; external FWLIB;
 function fw_quest_id(quests: FwQuests; index: LongInt): UTF8String;
 function fw_quests_next_change(quests: FwQuests): UTF8String;
+{ fw_world.h }
+function fw_world_create(state: FwData): FwWorld; cdecl; external FWLIB;
+procedure fw_world_free(world: FwWorld); cdecl; external FWLIB;
+function fw_world_data(world: FwWorld): FwData; cdecl; external FWLIB;
+function fw_world_load(world: FwWorld; data: FwData; const path: UTF8String): FwBool;
+procedure fw_world_add_zone(world: FwWorld; const zone: UTF8String; const map_path: UTF8String);
+procedure fw_world_add_spawn(world: FwWorld; const zone: UTF8String; const spawn: UTF8String; col: LongInt; row: LongInt);
+procedure fw_world_add_link(world: FwWorld; const zone: UTF8String; col: LongInt; row: LongInt; const to_zone: UTF8String; const to_spawn: UTF8String);
+function fw_world_zone_count(world: FwWorld): LongInt; cdecl; external FWLIB;
+function fw_world_zone_name(world: FwWorld; index: LongInt): UTF8String;
+function fw_world_visited(world: FwWorld; const zone: UTF8String): FwBool;
+procedure fw_world_set_entity_tag(world: FwWorld; const tag: UTF8String);
+function fw_world_enter(world: FwWorld; const zone: UTF8String; const spawn: UTF8String): FwBool;
+function fw_world_go(world: FwWorld; const zone: UTF8String; const spawn: UTF8String): FwBool;
+procedure fw_world_set_fade(world: FwWorld; seconds: Single; color: FwColor); cdecl; external FWLIB;
+function fw_world_changing(world: FwWorld): FwBool; cdecl; external FWLIB;
+function fw_world_entered(world: FwWorld): FwBool; cdecl; external FWLIB;
+function fw_world_first_visit(world: FwWorld): FwBool; cdecl; external FWLIB;
+function fw_world_zone(world: FwWorld): UTF8String;
+function fw_world_grid(world: FwWorld): FwGrid; cdecl; external FWLIB;
+function fw_world_spawn_col(world: FwWorld): LongInt; cdecl; external FWLIB;
+function fw_world_spawn_row(world: FwWorld): LongInt; cdecl; external FWLIB;
+function fw_world_link_to(world: FwWorld; col: LongInt; row: LongInt): UTF8String;
+function fw_world_take_link(world: FwWorld; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_world_mark(world: FwWorld; const key: UTF8String);
+procedure fw_world_unmark(world: FwWorld; const key: UTF8String);
+function fw_world_is_marked(world: FwWorld; const key: UTF8String): FwBool;
+procedure fw_world_store(world: FwWorld); cdecl; external FWLIB;
+function fw_world_restore(world: FwWorld): FwBool; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1554,6 +1585,10 @@ procedure _fw_data_remove(data: FwData; path: PAnsiChar); cdecl; external FWLIB 
 procedure fw_data_remove(data: FwData; const path: UTF8String);
 begin _fw_data_remove(data, PAnsiChar(path)); end;
 
+function _fw_data_copy(to_: FwData; to_path: PAnsiChar; from: FwData; from_path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_data_copy';
+function fw_data_copy(to_: FwData; const to_path: UTF8String; from: FwData; const from_path: UTF8String): FwBool;
+begin Result := _fw_data_copy(to_, PAnsiChar(to_path), from, PAnsiChar(from_path)); end;
+
 function _fw_data_get_number(data: FwData; path: PAnsiChar; default_value: Double): Double; cdecl; external FWLIB name 'fw_data_get_number';
 function fw_data_get_number(data: FwData; const path: UTF8String; default_value: Double): Double;
 begin Result := _fw_data_get_number(data, PAnsiChar(path), default_value); end;
@@ -1773,6 +1808,62 @@ begin Result := _fw_str(_fw_quest_id(quests, index)); end;
 function _fw_quests_next_change(quests: FwQuests): PAnsiChar; cdecl; external FWLIB name 'fw_quests_next_change';
 function fw_quests_next_change(quests: FwQuests): UTF8String;
 begin Result := _fw_str(_fw_quests_next_change(quests)); end;
+
+function _fw_world_load(world: FwWorld; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_load';
+function fw_world_load(world: FwWorld; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_world_load(world, data, PAnsiChar(path)); end;
+
+procedure _fw_world_add_zone(world: FwWorld; zone: PAnsiChar; map_path: PAnsiChar); cdecl; external FWLIB name 'fw_world_add_zone';
+procedure fw_world_add_zone(world: FwWorld; const zone: UTF8String; const map_path: UTF8String);
+begin _fw_world_add_zone(world, PAnsiChar(zone), PAnsiChar(map_path)); end;
+
+procedure _fw_world_add_spawn(world: FwWorld; zone: PAnsiChar; spawn: PAnsiChar; col: LongInt; row: LongInt); cdecl; external FWLIB name 'fw_world_add_spawn';
+procedure fw_world_add_spawn(world: FwWorld; const zone: UTF8String; const spawn: UTF8String; col: LongInt; row: LongInt);
+begin _fw_world_add_spawn(world, PAnsiChar(zone), PAnsiChar(spawn), col, row); end;
+
+procedure _fw_world_add_link(world: FwWorld; zone: PAnsiChar; col: LongInt; row: LongInt; to_zone: PAnsiChar; to_spawn: PAnsiChar); cdecl; external FWLIB name 'fw_world_add_link';
+procedure fw_world_add_link(world: FwWorld; const zone: UTF8String; col: LongInt; row: LongInt; const to_zone: UTF8String; const to_spawn: UTF8String);
+begin _fw_world_add_link(world, PAnsiChar(zone), col, row, PAnsiChar(to_zone), PAnsiChar(to_spawn)); end;
+
+function _fw_world_zone_name(world: FwWorld; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_world_zone_name';
+function fw_world_zone_name(world: FwWorld; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_world_zone_name(world, index)); end;
+
+function _fw_world_visited(world: FwWorld; zone: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_visited';
+function fw_world_visited(world: FwWorld; const zone: UTF8String): FwBool;
+begin Result := _fw_world_visited(world, PAnsiChar(zone)); end;
+
+procedure _fw_world_set_entity_tag(world: FwWorld; tag: PAnsiChar); cdecl; external FWLIB name 'fw_world_set_entity_tag';
+procedure fw_world_set_entity_tag(world: FwWorld; const tag: UTF8String);
+begin _fw_world_set_entity_tag(world, PAnsiChar(tag)); end;
+
+function _fw_world_enter(world: FwWorld; zone: PAnsiChar; spawn: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_enter';
+function fw_world_enter(world: FwWorld; const zone: UTF8String; const spawn: UTF8String): FwBool;
+begin Result := _fw_world_enter(world, PAnsiChar(zone), PAnsiChar(spawn)); end;
+
+function _fw_world_go(world: FwWorld; zone: PAnsiChar; spawn: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_go';
+function fw_world_go(world: FwWorld; const zone: UTF8String; const spawn: UTF8String): FwBool;
+begin Result := _fw_world_go(world, PAnsiChar(zone), PAnsiChar(spawn)); end;
+
+function _fw_world_zone(world: FwWorld): PAnsiChar; cdecl; external FWLIB name 'fw_world_zone';
+function fw_world_zone(world: FwWorld): UTF8String;
+begin Result := _fw_str(_fw_world_zone(world)); end;
+
+function _fw_world_link_to(world: FwWorld; col: LongInt; row: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_world_link_to';
+function fw_world_link_to(world: FwWorld; col: LongInt; row: LongInt): UTF8String;
+begin Result := _fw_str(_fw_world_link_to(world, col, row)); end;
+
+procedure _fw_world_mark(world: FwWorld; key: PAnsiChar); cdecl; external FWLIB name 'fw_world_mark';
+procedure fw_world_mark(world: FwWorld; const key: UTF8String);
+begin _fw_world_mark(world, PAnsiChar(key)); end;
+
+procedure _fw_world_unmark(world: FwWorld; key: PAnsiChar); cdecl; external FWLIB name 'fw_world_unmark';
+procedure fw_world_unmark(world: FwWorld; const key: UTF8String);
+begin _fw_world_unmark(world, PAnsiChar(key)); end;
+
+function _fw_world_is_marked(world: FwWorld; key: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_is_marked';
+function fw_world_is_marked(world: FwWorld; const key: UTF8String): FwBool;
+begin Result := _fw_world_is_marked(world, PAnsiChar(key)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

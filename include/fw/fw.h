@@ -42,6 +42,7 @@
 #include "fw_stats.h"
 #include "fw_dialog.h"
 #include "fw_quest.h"
+#include "fw_world.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

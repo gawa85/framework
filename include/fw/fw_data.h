@@ -42,6 +42,8 @@ FW_API void   FW_CALL fw_data_set_bool(FwData data, const char *path, FwBool val
 FW_API void   FW_CALL fw_data_set_list(FwData data, const char *path);     /* lista vacia (reemplaza) */
 FW_API void   FW_CALL fw_data_set_object(FwData data, const char *path);   /* objeto vacio (reemplaza) */
 FW_API void   FW_CALL fw_data_remove(FwData data, const char *path);
+/* Copia lo de from_path (de otro FwData o del mismo) a to_path; "" = todo */
+FW_API FwBool FW_CALL fw_data_copy(FwData to, const char *to_path, FwData from, const char *from_path);
 
 FW_API double      FW_CALL fw_data_get_number(FwData data, const char *path, double default_value);
 FW_API const char *FW_CALL fw_data_get_text(FwData data, const char *path, const char *default_value);

@@ -1775,6 +1775,9 @@ def fw_data_set_object(data, path): return _lib.fw_data_set_object(data, _s(path
 _lib.fw_data_remove.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_data_remove.restype = None
 def fw_data_remove(data, path): return _lib.fw_data_remove(data, _s(path))
+_lib.fw_data_copy.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_data_copy.restype = ctypes.c_int32
+def fw_data_copy(to, to_path, from_, from_path): return _lib.fw_data_copy(to, _s(to_path), from_, _s(from_path))
 _lib.fw_data_get_number.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_double]
 _lib.fw_data_get_number.restype = ctypes.c_double
 def fw_data_get_number(data, path, default_value): return _lib.fw_data_get_number(data, _s(path), default_value)
@@ -2417,6 +2420,91 @@ def fw_quest_id(quests, index): return (_lib.fw_quest_id(quests, index) or b'').
 _lib.fw_quests_next_change.argtypes = [ctypes.c_uint32]
 _lib.fw_quests_next_change.restype = ctypes.c_char_p
 def fw_quests_next_change(quests): return (_lib.fw_quests_next_change(quests) or b'').decode('utf-8')
+# fw_world.h
+_lib.fw_world_create.argtypes = [ctypes.c_uint32]
+_lib.fw_world_create.restype = ctypes.c_uint32
+def fw_world_create(state): return _lib.fw_world_create(state)
+_lib.fw_world_free.argtypes = [ctypes.c_uint32]
+_lib.fw_world_free.restype = None
+def fw_world_free(world): return _lib.fw_world_free(world)
+_lib.fw_world_data.argtypes = [ctypes.c_uint32]
+_lib.fw_world_data.restype = ctypes.c_uint32
+def fw_world_data(world): return _lib.fw_world_data(world)
+_lib.fw_world_load.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_load.restype = ctypes.c_int32
+def fw_world_load(world, data, path): return _lib.fw_world_load(world, data, _s(path))
+_lib.fw_world_add_zone.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_world_add_zone.restype = None
+def fw_world_add_zone(world, zone, map_path): return _lib.fw_world_add_zone(world, _s(zone), _s(map_path))
+_lib.fw_world_add_spawn.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_world_add_spawn.restype = None
+def fw_world_add_spawn(world, zone, spawn, col, row): return _lib.fw_world_add_spawn(world, _s(zone), _s(spawn), col, row)
+_lib.fw_world_add_link.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_world_add_link.restype = None
+def fw_world_add_link(world, zone, col, row, to_zone, to_spawn): return _lib.fw_world_add_link(world, _s(zone), col, row, _s(to_zone), _s(to_spawn))
+_lib.fw_world_zone_count.argtypes = [ctypes.c_uint32]
+_lib.fw_world_zone_count.restype = ctypes.c_int32
+def fw_world_zone_count(world): return _lib.fw_world_zone_count(world)
+_lib.fw_world_zone_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_world_zone_name.restype = ctypes.c_char_p
+def fw_world_zone_name(world, index): return (_lib.fw_world_zone_name(world, index) or b'').decode('utf-8')
+_lib.fw_world_visited.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_visited.restype = ctypes.c_int32
+def fw_world_visited(world, zone): return _lib.fw_world_visited(world, _s(zone))
+_lib.fw_world_set_entity_tag.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_set_entity_tag.restype = None
+def fw_world_set_entity_tag(world, tag): return _lib.fw_world_set_entity_tag(world, _s(tag))
+_lib.fw_world_enter.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_world_enter.restype = ctypes.c_int32
+def fw_world_enter(world, zone, spawn): return _lib.fw_world_enter(world, _s(zone), _s(spawn))
+_lib.fw_world_go.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_world_go.restype = ctypes.c_int32
+def fw_world_go(world, zone, spawn): return _lib.fw_world_go(world, _s(zone), _s(spawn))
+_lib.fw_world_set_fade.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_world_set_fade.restype = None
+def fw_world_set_fade(world, seconds, color): return _lib.fw_world_set_fade(world, seconds, color)
+_lib.fw_world_changing.argtypes = [ctypes.c_uint32]
+_lib.fw_world_changing.restype = ctypes.c_int32
+def fw_world_changing(world): return _lib.fw_world_changing(world)
+_lib.fw_world_entered.argtypes = [ctypes.c_uint32]
+_lib.fw_world_entered.restype = ctypes.c_int32
+def fw_world_entered(world): return _lib.fw_world_entered(world)
+_lib.fw_world_first_visit.argtypes = [ctypes.c_uint32]
+_lib.fw_world_first_visit.restype = ctypes.c_int32
+def fw_world_first_visit(world): return _lib.fw_world_first_visit(world)
+_lib.fw_world_zone.argtypes = [ctypes.c_uint32]
+_lib.fw_world_zone.restype = ctypes.c_char_p
+def fw_world_zone(world): return (_lib.fw_world_zone(world) or b'').decode('utf-8')
+_lib.fw_world_grid.argtypes = [ctypes.c_uint32]
+_lib.fw_world_grid.restype = ctypes.c_uint32
+def fw_world_grid(world): return _lib.fw_world_grid(world)
+_lib.fw_world_spawn_col.argtypes = [ctypes.c_uint32]
+_lib.fw_world_spawn_col.restype = ctypes.c_int32
+def fw_world_spawn_col(world): return _lib.fw_world_spawn_col(world)
+_lib.fw_world_spawn_row.argtypes = [ctypes.c_uint32]
+_lib.fw_world_spawn_row.restype = ctypes.c_int32
+def fw_world_spawn_row(world): return _lib.fw_world_spawn_row(world)
+_lib.fw_world_link_to.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_world_link_to.restype = ctypes.c_char_p
+def fw_world_link_to(world, col, row): return (_lib.fw_world_link_to(world, col, row) or b'').decode('utf-8')
+_lib.fw_world_take_link.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_world_take_link.restype = ctypes.c_int32
+def fw_world_take_link(world, col, row): return _lib.fw_world_take_link(world, col, row)
+_lib.fw_world_mark.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_mark.restype = None
+def fw_world_mark(world, key): return _lib.fw_world_mark(world, _s(key))
+_lib.fw_world_unmark.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_unmark.restype = None
+def fw_world_unmark(world, key): return _lib.fw_world_unmark(world, _s(key))
+_lib.fw_world_is_marked.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_world_is_marked.restype = ctypes.c_int32
+def fw_world_is_marked(world, key): return _lib.fw_world_is_marked(world, _s(key))
+_lib.fw_world_store.argtypes = [ctypes.c_uint32]
+_lib.fw_world_store.restype = None
+def fw_world_store(world): return _lib.fw_world_store(world)
+_lib.fw_world_restore.argtypes = [ctypes.c_uint32]
+_lib.fw_world_restore.restype = ctypes.c_int32
+def fw_world_restore(world): return _lib.fw_world_restore(world)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
