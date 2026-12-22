@@ -712,6 +712,12 @@ def fw_set_target_fps(fps): return _lib.fw_set_target_fps(fps)
 _lib.fw_set_time_scale.argtypes = [ctypes.c_float]
 _lib.fw_set_time_scale.restype = None
 def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
+_lib.fw_time_freeze.argtypes = [ctypes.c_float]
+_lib.fw_time_freeze.restype = None
+def fw_time_freeze(seconds): return _lib.fw_time_freeze(seconds)
+_lib.fw_time_is_frozen.argtypes = []
+_lib.fw_time_is_frozen.restype = ctypes.c_int32
+def fw_time_is_frozen(): return _lib.fw_time_is_frozen()
 _lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
 _lib.fw_sleep_ms.restype = None
 def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)
@@ -2198,6 +2204,70 @@ def fw_fighter_last_damage(fighter): return _lib.fw_fighter_last_damage(fighter)
 _lib.fw_fighter_last_multiplier.argtypes = [ctypes.c_uint32]
 _lib.fw_fighter_last_multiplier.restype = ctypes.c_float
 def fw_fighter_last_multiplier(fighter): return _lib.fw_fighter_last_multiplier(fighter)
+_lib.fw_move_set_cooldown.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_move_set_cooldown.restype = None
+def fw_move_set_cooldown(move, seconds): return _lib.fw_move_set_cooldown(move, seconds)
+_lib.fw_fighter_cooldown.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_cooldown.restype = ctypes.c_float
+def fw_fighter_cooldown(fighter, move): return _lib.fw_fighter_cooldown(fighter, move)
+_lib.fw_move_set_knockback.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_move_set_knockback.restype = None
+def fw_move_set_knockback(move, distance): return _lib.fw_move_set_knockback(move, distance)
+_lib.fw_fighter_push.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_push.restype = None
+def fw_fighter_push(fighter, dir_x, dir_y, distance): return _lib.fw_fighter_push(fighter, dir_x, dir_y, distance)
+_lib.fw_fighter_push_x.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_push_x.restype = ctypes.c_float
+def fw_fighter_push_x(fighter): return _lib.fw_fighter_push_x(fighter)
+_lib.fw_fighter_push_y.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_push_y.restype = ctypes.c_float
+def fw_fighter_push_y(fighter): return _lib.fw_fighter_push_y(fighter)
+_lib.fw_fighter_set_attack_multiplier.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_set_attack_multiplier.restype = None
+def fw_fighter_set_attack_multiplier(fighter, multiplier): return _lib.fw_fighter_set_attack_multiplier(fighter, multiplier)
+_lib.fw_fighter_set_armor.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_set_armor.restype = None
+def fw_fighter_set_armor(fighter, reduction): return _lib.fw_fighter_set_armor(fighter, reduction)
+# fw_stats.h
+_lib.fw_stats_create.argtypes = []
+_lib.fw_stats_create.restype = ctypes.c_uint32
+def fw_stats_create(): return _lib.fw_stats_create()
+_lib.fw_stats_free.argtypes = [ctypes.c_uint32]
+_lib.fw_stats_free.restype = None
+def fw_stats_free(stats): return _lib.fw_stats_free(stats)
+_lib.fw_stats_set_base.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_stats_set_base.restype = None
+def fw_stats_set_base(stats, stat, value): return _lib.fw_stats_set_base(stats, _s(stat), value)
+_lib.fw_stats_base.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_base.restype = ctypes.c_float
+def fw_stats_base(stats, stat): return _lib.fw_stats_base(stats, _s(stat))
+_lib.fw_stats_get.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_get.restype = ctypes.c_float
+def fw_stats_get(stats, stat): return _lib.fw_stats_get(stats, _s(stat))
+_lib.fw_stats_add.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_stats_add.restype = None
+def fw_stats_add(stats, source, stat, add, percent, seconds): return _lib.fw_stats_add(stats, _s(source), _s(stat), add, percent, seconds)
+_lib.fw_stats_remove.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_remove.restype = None
+def fw_stats_remove(stats, source): return _lib.fw_stats_remove(stats, _s(source))
+_lib.fw_stats_has.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_has.restype = ctypes.c_int32
+def fw_stats_has(stats, source): return _lib.fw_stats_has(stats, _s(source))
+_lib.fw_stats_time_left.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_time_left.restype = ctypes.c_float
+def fw_stats_time_left(stats, source): return _lib.fw_stats_time_left(stats, _s(source))
+_lib.fw_stats_source_count.argtypes = [ctypes.c_uint32]
+_lib.fw_stats_source_count.restype = ctypes.c_int32
+def fw_stats_source_count(stats): return _lib.fw_stats_source_count(stats)
+_lib.fw_stats_source_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stats_source_name.restype = ctypes.c_char_p
+def fw_stats_source_name(stats, index): return (_lib.fw_stats_source_name(stats, index) or b'').decode('utf-8')
+_lib.fw_stats_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_to_data.restype = ctypes.c_int32
+def fw_stats_to_data(stats, data, path): return _lib.fw_stats_to_data(stats, data, _s(path))
+_lib.fw_stats_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_from_data.restype = ctypes.c_int32
+def fw_stats_from_data(stats, data, path): return _lib.fw_stats_from_data(stats, data, _s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

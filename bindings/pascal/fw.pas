@@ -29,6 +29,7 @@ type
   FwFlow = LongWord;
   FwInventory = LongWord;
   FwFighter = LongWord;
+  FwStats = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -461,6 +462,8 @@ function fw_fps(): LongInt; cdecl; external FWLIB;
 function fw_frame_count(): Int64; cdecl; external FWLIB;
 procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
 procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
+procedure fw_time_freeze(seconds: Single); cdecl; external FWLIB;
+function fw_time_is_frozen(): FwBool; cdecl; external FWLIB;
 procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
 procedure fw_set_fixed_step(steps_per_second: LongInt); cdecl; external FWLIB;
 function fw_fixed_update(): FwBool; cdecl; external FWLIB;
@@ -973,6 +976,28 @@ function fw_fighter_hit(attacker: FwFighter; target: FwFighter): LongInt; cdecl;
 function fw_fighter_damage(target: FwFighter; from_x: Single; from_y: Single; damage: Single; poise_damage: Single; low: FwBool): LongInt; cdecl; external FWLIB;
 function fw_fighter_last_damage(fighter: FwFighter): Single; cdecl; external FWLIB;
 function fw_fighter_last_multiplier(fighter: FwFighter): Single; cdecl; external FWLIB;
+procedure fw_move_set_cooldown(move: LongInt; seconds: Single); cdecl; external FWLIB;
+function fw_fighter_cooldown(fighter: FwFighter; move: LongInt): Single; cdecl; external FWLIB;
+procedure fw_move_set_knockback(move: LongInt; distance: Single); cdecl; external FWLIB;
+procedure fw_fighter_push(fighter: FwFighter; dir_x: Single; dir_y: Single; distance: Single); cdecl; external FWLIB;
+function fw_fighter_push_x(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_push_y(fighter: FwFighter): Single; cdecl; external FWLIB;
+procedure fw_fighter_set_attack_multiplier(fighter: FwFighter; multiplier: Single); cdecl; external FWLIB;
+procedure fw_fighter_set_armor(fighter: FwFighter; reduction: Single); cdecl; external FWLIB;
+{ fw_stats.h }
+function fw_stats_create(): FwStats; cdecl; external FWLIB;
+procedure fw_stats_free(stats: FwStats); cdecl; external FWLIB;
+procedure fw_stats_set_base(stats: FwStats; const stat: UTF8String; value: Single);
+function fw_stats_base(stats: FwStats; const stat: UTF8String): Single;
+function fw_stats_get(stats: FwStats; const stat: UTF8String): Single;
+procedure fw_stats_add(stats: FwStats; const source: UTF8String; const stat: UTF8String; add: Single; percent: Single; seconds: Single);
+procedure fw_stats_remove(stats: FwStats; const source: UTF8String);
+function fw_stats_has(stats: FwStats; const source: UTF8String): FwBool;
+function fw_stats_time_left(stats: FwStats; const source: UTF8String): Single;
+function fw_stats_source_count(stats: FwStats): LongInt; cdecl; external FWLIB;
+function fw_stats_source_name(stats: FwStats; index: LongInt): UTF8String;
+function fw_stats_to_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+function fw_stats_from_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1543,6 +1568,46 @@ begin Result := _fw_inv_to_data(inv, data, PAnsiChar(path)); end;
 function _fw_inv_from_data(inv: FwInventory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_inv_from_data';
 function fw_inv_from_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_inv_from_data(inv, data, PAnsiChar(path)); end;
+
+procedure _fw_stats_set_base(stats: FwStats; stat: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_stats_set_base';
+procedure fw_stats_set_base(stats: FwStats; const stat: UTF8String; value: Single);
+begin _fw_stats_set_base(stats, PAnsiChar(stat), value); end;
+
+function _fw_stats_base(stats: FwStats; stat: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_base';
+function fw_stats_base(stats: FwStats; const stat: UTF8String): Single;
+begin Result := _fw_stats_base(stats, PAnsiChar(stat)); end;
+
+function _fw_stats_get(stats: FwStats; stat: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_get';
+function fw_stats_get(stats: FwStats; const stat: UTF8String): Single;
+begin Result := _fw_stats_get(stats, PAnsiChar(stat)); end;
+
+procedure _fw_stats_add(stats: FwStats; source: PAnsiChar; stat: PAnsiChar; add: Single; percent: Single; seconds: Single); cdecl; external FWLIB name 'fw_stats_add';
+procedure fw_stats_add(stats: FwStats; const source: UTF8String; const stat: UTF8String; add: Single; percent: Single; seconds: Single);
+begin _fw_stats_add(stats, PAnsiChar(source), PAnsiChar(stat), add, percent, seconds); end;
+
+procedure _fw_stats_remove(stats: FwStats; source: PAnsiChar); cdecl; external FWLIB name 'fw_stats_remove';
+procedure fw_stats_remove(stats: FwStats; const source: UTF8String);
+begin _fw_stats_remove(stats, PAnsiChar(source)); end;
+
+function _fw_stats_has(stats: FwStats; source: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_has';
+function fw_stats_has(stats: FwStats; const source: UTF8String): FwBool;
+begin Result := _fw_stats_has(stats, PAnsiChar(source)); end;
+
+function _fw_stats_time_left(stats: FwStats; source: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_time_left';
+function fw_stats_time_left(stats: FwStats; const source: UTF8String): Single;
+begin Result := _fw_stats_time_left(stats, PAnsiChar(source)); end;
+
+function _fw_stats_source_name(stats: FwStats; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_stats_source_name';
+function fw_stats_source_name(stats: FwStats; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_stats_source_name(stats, index)); end;
+
+function _fw_stats_to_data(stats: FwStats; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_to_data';
+function fw_stats_to_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_stats_to_data(stats, data, PAnsiChar(path)); end;
+
+function _fw_stats_from_data(stats: FwStats; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_from_data';
+function fw_stats_from_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_stats_from_data(stats, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

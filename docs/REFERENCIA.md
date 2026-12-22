@@ -33,7 +33,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
-- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
+- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 15 funciones
@@ -58,7 +58,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
-- [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 34 funciones
+- [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 42 funciones
+- [fw_stats.h](#fw_statsh---estadisticas-con-modificadores-equipo-mejoras-maldiciones) — 13 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -554,6 +555,8 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `int64_t fw_frame_count(void)` · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_target_fps(int32_t fps)` — 0 = sin limite (o vsync) · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
+- `void fw_time_freeze(float seconds)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `FwBool fw_time_is_frozen(void)`
 - `void fw_sleep_ms(int32_t ms)`
 - `void fw_set_fixed_step(int32_t steps_per_second)` — 0 = apagado · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwBool fw_fixed_update(void)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
@@ -1825,6 +1828,53 @@ usan para saber de que lado llega un golpe. Angulos en grados, 0 = +x,
 - `int32_t fw_fighter_damage(FwFighter target, float from_x, float from_y, float damage, float poise_damage, FwBool low)` · [ej. 34](../examples/34_duelo)
 - `float fw_fighter_last_damage(FwFighter fighter)` — el ultimo recibido · [ej. 34](../examples/34_duelo)
 - `float fw_fighter_last_multiplier(FwFighter fighter)` — mayor a 1: debil o critico · [ej. 34](../examples/34_duelo)
+- `void fw_move_set_cooldown(int32_t move, float seconds)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `float fw_fighter_cooldown(FwFighter fighter, int32_t move)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_move_set_knockback(int32_t move, float distance)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_fighter_push(FwFighter fighter, float dir_x, float dir_y, float distance)`
+- `float fw_fighter_push_x(FwFighter fighter)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `float fw_fighter_push_y(FwFighter fighter)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_fighter_set_attack_multiplier(FwFighter fighter, float multiplier)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_fighter_set_armor(FwFighter fighter, float reduction)` · [ej. 35](../examples/35_equipo_y_habilidades)
+
+
+---
+
+## fw_stats.h - Estadisticas con modificadores (equipo, mejoras, maldiciones).
+
+Cada estadistica tiene un valor base. Los MODIFICADORES suman y/o
+multiplican, y vienen de una FUENTE con nombre (la espada, la pocion de
+fuerza): al sacarse el objeto se saca la fuente entera. Pueden durar
+unos segundos (mejoras) o para siempre (equipo, seconds = 0).
+
+
+```c
+valor = (base + suma de 'add') * (1 + suma de 'percent')
+
+FwStats st = fw_stats_create();
+fw_stats_set_base(st, "fuerza", 10);
+fw_stats_add(st, "espada", "fuerza", 5, 0, 0);       // +5 mientras la tenga
+fw_stats_add(st, "furia", "fuerza", 0, 0.5f, 8);     // +50 % por 8 segundos
+float fuerza = fw_stats_get(st, "fuerza");           // (10 + 5) * 1.5 = 22.5
+fw_stats_remove(st, "espada");                       // se la saco
+```
+
+Volver a agregar la misma fuente y estadistica la reemplaza (renueva el
+tiempo). Los tiempos corren con fw_delta (respetan pausa y camara lenta).
+
+- `FwStats fw_stats_create(void)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_stats_free(FwStats stats)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_stats_set_base(FwStats stats, const char *stat, float value)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `float fw_stats_base(FwStats stats, const char *stat)` — 0 si no tiene
+- `float fw_stats_get(FwStats stats, const char *stat)` — con los modificadores · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_stats_add(FwStats stats, const char *source, const char *stat, float add, float percent, float seconds)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `void fw_stats_remove(FwStats stats, const char *source)` — todo lo de esa fuente · [ej. 35](../examples/35_equipo_y_habilidades)
+- `FwBool fw_stats_has(FwStats stats, const char *source)`
+- `float fw_stats_time_left(FwStats stats, const char *source)` — 0: para siempre o no esta · [ej. 35](../examples/35_equipo_y_habilidades)
+- `int32_t fw_stats_source_count(FwStats stats)` · [ej. 35](../examples/35_equipo_y_habilidades)
+- `const char *fw_stats_source_name(FwStats stats, int32_t index)` — "" fuera de rango · [ej. 35](../examples/35_equipo_y_habilidades)
+- `FwBool fw_stats_to_data(FwStats stats, FwData data, const char *path)`
+- `FwBool fw_stats_from_data(FwStats stats, FwData data, const char *path)`
 
 
 ---

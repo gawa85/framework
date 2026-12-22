@@ -39,6 +39,7 @@
 #include "fw_popup.h"
 #include "fw_inventory.h"
 #include "fw_combat.h"
+#include "fw_stats.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

@@ -259,6 +259,10 @@ static int l_fw_set_target_fps(lua_State *L)
 { fw_set_target_fps((int32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_set_time_scale(lua_State *L)
 { fw_set_time_scale((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_time_freeze(lua_State *L)
+{ fw_time_freeze((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_time_is_frozen(lua_State *L)
+{ FwBool r = fw_time_is_frozen(); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_sleep_ms(lua_State *L)
 { fw_sleep_ms((int32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_set_fixed_step(lua_State *L)
@@ -1233,6 +1237,48 @@ static int l_fw_fighter_last_damage(lua_State *L)
 { float r = fw_fighter_last_damage((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_fighter_last_multiplier(lua_State *L)
 { float r = fw_fighter_last_multiplier((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_move_set_cooldown(lua_State *L)
+{ fw_move_set_cooldown((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_fighter_cooldown(lua_State *L)
+{ float r = fw_fighter_cooldown((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_move_set_knockback(lua_State *L)
+{ fw_move_set_knockback((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_fighter_push(lua_State *L)
+{ fw_fighter_push((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_fighter_push_x(lua_State *L)
+{ float r = fw_fighter_push_x((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_push_y(lua_State *L)
+{ float r = fw_fighter_push_y((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_set_attack_multiplier(lua_State *L)
+{ fw_fighter_set_attack_multiplier((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_fighter_set_armor(lua_State *L)
+{ fw_fighter_set_armor((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_stats_create(lua_State *L)
+{ FwStats r = fw_stats_create(); lua_pushinteger(L, r); return 1; }
+static int l_fw_stats_free(lua_State *L)
+{ fw_stats_free((FwStats)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_stats_set_base(lua_State *L)
+{ fw_stats_set_base((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_stats_base(lua_State *L)
+{ float r = fw_stats_base((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stats_get(lua_State *L)
+{ float r = fw_stats_get((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stats_add(lua_State *L)
+{ fw_stats_add((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); return 0; }
+static int l_fw_stats_remove(lua_State *L)
+{ fw_stats_remove((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_stats_has(lua_State *L)
+{ FwBool r = fw_stats_has((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_stats_time_left(lua_State *L)
+{ float r = fw_stats_time_left((FwStats)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stats_source_count(lua_State *L)
+{ int32_t r = fw_stats_source_count((FwStats)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_stats_source_name(lua_State *L)
+{ const char *r = fw_stats_source_name((FwStats)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_stats_to_data(lua_State *L)
+{ FwBool r = fw_stats_to_data((FwStats)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_stats_from_data(lua_State *L)
+{ FwBool r = fw_stats_from_data((FwStats)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -1393,6 +1439,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_frame_count", l_fw_frame_count },
     { "fw_set_target_fps", l_fw_set_target_fps },
     { "fw_set_time_scale", l_fw_set_time_scale },
+    { "fw_time_freeze", l_fw_time_freeze },
+    { "fw_time_is_frozen", l_fw_time_is_frozen },
     { "fw_sleep_ms", l_fw_sleep_ms },
     { "fw_set_fixed_step", l_fw_set_fixed_step },
     { "fw_fixed_update", l_fw_fixed_update },
@@ -1880,6 +1928,27 @@ static const luaL_Reg k_funcs[] = {
     { "fw_fighter_damage", l_fw_fighter_damage },
     { "fw_fighter_last_damage", l_fw_fighter_last_damage },
     { "fw_fighter_last_multiplier", l_fw_fighter_last_multiplier },
+    { "fw_move_set_cooldown", l_fw_move_set_cooldown },
+    { "fw_fighter_cooldown", l_fw_fighter_cooldown },
+    { "fw_move_set_knockback", l_fw_move_set_knockback },
+    { "fw_fighter_push", l_fw_fighter_push },
+    { "fw_fighter_push_x", l_fw_fighter_push_x },
+    { "fw_fighter_push_y", l_fw_fighter_push_y },
+    { "fw_fighter_set_attack_multiplier", l_fw_fighter_set_attack_multiplier },
+    { "fw_fighter_set_armor", l_fw_fighter_set_armor },
+    { "fw_stats_create", l_fw_stats_create },
+    { "fw_stats_free", l_fw_stats_free },
+    { "fw_stats_set_base", l_fw_stats_set_base },
+    { "fw_stats_base", l_fw_stats_base },
+    { "fw_stats_get", l_fw_stats_get },
+    { "fw_stats_add", l_fw_stats_add },
+    { "fw_stats_remove", l_fw_stats_remove },
+    { "fw_stats_has", l_fw_stats_has },
+    { "fw_stats_time_left", l_fw_stats_time_left },
+    { "fw_stats_source_count", l_fw_stats_source_count },
+    { "fw_stats_source_name", l_fw_stats_source_name },
+    { "fw_stats_to_data", l_fw_stats_to_data },
+    { "fw_stats_from_data", l_fw_stats_from_data },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

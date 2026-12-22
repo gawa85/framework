@@ -112,4 +112,24 @@ FW_API int32_t FW_CALL fw_fighter_damage(FwFighter target, float from_x, float f
 FW_API float   FW_CALL fw_fighter_last_damage(FwFighter fighter);       /* el ultimo recibido */
 FW_API float   FW_CALL fw_fighter_last_multiplier(FwFighter fighter);   /* mayor a 1: debil o critico */
 
+/* Recarga (habilidades): despues de empezar el movimiento, no se puede
+ * repetir hasta que pasen 'seconds'. fw_fighter_cooldown: cuanto falta. */
+FW_API void  FW_CALL fw_move_set_cooldown(int32_t move, float seconds);
+FW_API float FW_CALL fw_fighter_cooldown(FwFighter fighter, int32_t move);
+
+/* Empujones: un golpe con knockback empuja al que lo recibe (la mitad si lo
+ * bloquea) durante 0.15 s. El juego mueve al luchador lo que diga push_x/y
+ * en cada frame (ya multiplicado por el tiempo):
+ *   x += fw_fighter_push_x(f);  y += fw_fighter_push_y(f);                 */
+FW_API void  FW_CALL fw_move_set_knockback(int32_t move, float distance);
+FW_API void  FW_CALL fw_fighter_push(FwFighter fighter, float dir_x, float dir_y, float distance);
+FW_API float FW_CALL fw_fighter_push_x(FwFighter fighter);
+FW_API float FW_CALL fw_fighter_push_y(FwFighter fighter);
+
+/* Ataque y armadura del luchador (por ejemplo, de sus estadisticas):
+ * el dano de sus movimientos se multiplica por 'multiplier' (1) y el que
+ * recibe se reduce en 'reduction' (0 = nada, 0.3 = 30 %, hasta 0.95). */
+FW_API void FW_CALL fw_fighter_set_attack_multiplier(FwFighter fighter, float multiplier);
+FW_API void FW_CALL fw_fighter_set_armor(FwFighter fighter, float reduction);
+
 #endif /* FW_COMBAT_H */

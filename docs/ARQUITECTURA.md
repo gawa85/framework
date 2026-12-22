@@ -161,6 +161,11 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Un solo lugar resuelve un golpe**: `fw_fighter_hit(atacante, objetivo)` (una vez por movimiento y objetivo) o `fw_fighter_damage` (proyectiles, trampas) devuelven qué pasó: esquivado, desviado (y el atacante queda aturdido), bloqueado (gasta aguante; sin aguante la guardia se rompe), recibido, aturdido (equilibrio en 0) o muerto. El juego solo decide *si llega* (distancia y arco) y cómo mostrarlo; las reglas son del motor y no saben de dibujo ni de entrada.
     - En `fw_math`: `fw_angle_difference` y `fw_rotate_towards` (girar de a poco, por el lado corto).
     ✅ (ejemplo 34)
+41. **Estadísticas y habilidades** (`fw_stats.c`, más `fw_combat` y `fw_time`) — equipo, mejoras y habilidades con recarga:
+    - **Estadísticas con modificadores** (`FwStats`): cada estadística tiene una base y los modificadores vienen de una *fuente* con nombre (la espada, la poción). `valor = (base + sumas) * (1 + porcentajes)`. Sacarse un objeto es `fw_stats_remove(fuente)`, sin recalcular nada a mano. Las fuentes con segundos son mejoras o maldiciones que se van solas (corren con `fw_delta`). Se listan para mostrar iconos y se guardan en una partida con `fw_stats_to_data` / `_from_data`. El módulo no sabe qué es "fuerza": el juego decide qué estadística alimenta qué.
+    - **En el combate**: tiempo de recarga por movimiento (`fw_move_set_cooldown`, `fw_fighter_cooldown`), retroceso del golpe (`fw_move_set_knockback`: el objetivo se aleja del atacante en 0.15 s; el juego lo aplica leyendo `fw_fighter_push_x/y` cada frame, así respeta sus propias paredes), y dos números que vienen de las estadísticas: multiplicador de ataque y armadura (`fw_fighter_set_attack_multiplier`, `fw_fighter_set_armor`).
+    - **Tiempo de impacto** (hit-stop): `fw_time_freeze(segundos)` deja `fw_delta` en 0 un instante; el reloj real sigue, la interfaz y las animaciones de pantalla no se traban.
+    ✅ (ejemplo 35)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

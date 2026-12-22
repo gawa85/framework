@@ -60,6 +60,7 @@ typedef uint32_t FwTilemap; /* mapa de Tiled (fw_tilemap.h)                  */
 typedef uint32_t FwBody;    /* cuerpo con fisica (fw_physics.h)              */
 typedef uint32_t FwInventory; /* inventario por casillas (fw_inventory.h)     */
 typedef uint32_t FwFighter; /* luchador: vida, aguante, golpes (fw_combat.h)  */
+typedef uint32_t FwStats;   /* estadisticas con modificadores (fw_stats.h)    */
 typedef uint32_t FwFlow;    /* campo de flujo (fw_flow.h)                     */
 typedef uint32_t FwFog;     /* niebla de guerra (fw_fog.h)                    */
 typedef uint32_t FwData;    /* datos JSON (fw_data.h)                         */
