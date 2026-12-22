@@ -898,6 +898,9 @@ def fw_iso_draw_sprite(tex, col, row, z, flip): return _lib.fw_iso_draw_sprite(t
 _lib.fw_iso_draw_frame.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_iso_draw_frame.restype = None
 def fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip): return _lib.fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip)
+_lib.fw_iso_draw_anim.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_iso_draw_anim.restype = None
+def fw_iso_draw_anim(anim, col, row, z, flip): return _lib.fw_iso_draw_anim(anim, col, row, z, flip)
 _lib.fw_iso_draw_diamond.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_iso_draw_diamond.restype = None
 def fw_iso_draw_diamond(col, row, z, color, filled): return _lib.fw_iso_draw_diamond(col, row, z, color, filled)
@@ -1510,6 +1513,54 @@ def fw_anim_frame(anim): return _lib.fw_anim_frame(anim)
 _lib.fw_anim_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_anim_draw.restype = None
 def fw_anim_draw(anim, x, y, flip): return _lib.fw_anim_draw(anim, x, y, flip)
+_lib.fw_anim_set_origin.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_anim_set_origin.restype = None
+def fw_anim_set_origin(anim, x, y): return _lib.fw_anim_set_origin(anim, x, y)
+_lib.fw_anim_origin_x.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_origin_x.restype = ctypes.c_float
+def fw_anim_origin_x(anim): return _lib.fw_anim_origin_x(anim)
+_lib.fw_anim_origin_y.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_origin_y.restype = ctypes.c_float
+def fw_anim_origin_y(anim): return _lib.fw_anim_origin_y(anim)
+_lib.fw_anim_frame_width.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_frame_width.restype = ctypes.c_int32
+def fw_anim_frame_width(anim): return _lib.fw_anim_frame_width(anim)
+_lib.fw_anim_frame_height.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_frame_height.restype = ctypes.c_int32
+def fw_anim_frame_height(anim): return _lib.fw_anim_frame_height(anim)
+_lib.fw_anim_set_loop.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_anim_set_loop.restype = None
+def fw_anim_set_loop(anim, name, loop): return _lib.fw_anim_set_loop(anim, _s(name), loop)
+_lib.fw_anim_frame_index.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_frame_index.restype = ctypes.c_int32
+def fw_anim_frame_index(anim): return _lib.fw_anim_frame_index(anim)
+_lib.fw_anim_frame_changed.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_frame_changed.restype = ctypes.c_int32
+def fw_anim_frame_changed(anim): return _lib.fw_anim_frame_changed(anim)
+_lib.fw_anim_load_aseprite.argtypes = [ctypes.c_char_p]
+_lib.fw_anim_load_aseprite.restype = ctypes.c_uint32
+def fw_anim_load_aseprite(json_path): return _lib.fw_anim_load_aseprite(_s(json_path))
+_lib.fw_anim_create_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_create_from_data.restype = ctypes.c_uint32
+def fw_anim_create_from_data(sheet, data, path): return _lib.fw_anim_create_from_data(sheet, data, _s(path))
+_lib.fw_anim_copy.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_copy.restype = ctypes.c_uint32
+def fw_anim_copy(anim): return _lib.fw_anim_copy(anim)
+_lib.fw_anim_slice_has.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_slice_has.restype = ctypes.c_int32
+def fw_anim_slice_has(anim, name): return _lib.fw_anim_slice_has(anim, _s(name))
+_lib.fw_anim_slice_x.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_slice_x.restype = ctypes.c_float
+def fw_anim_slice_x(anim, name): return _lib.fw_anim_slice_x(anim, _s(name))
+_lib.fw_anim_slice_y.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_slice_y.restype = ctypes.c_float
+def fw_anim_slice_y(anim, name): return _lib.fw_anim_slice_y(anim, _s(name))
+_lib.fw_anim_slice_w.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_slice_w.restype = ctypes.c_float
+def fw_anim_slice_w(anim, name): return _lib.fw_anim_slice_w(anim, _s(name))
+_lib.fw_anim_slice_h.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_anim_slice_h.restype = ctypes.c_float
+def fw_anim_slice_h(anim, name): return _lib.fw_anim_slice_h(anim, _s(name))
 _lib.fw_anim_set_directions.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_anim_set_directions.restype = None
 def fw_anim_set_directions(anim, row_order): return _lib.fw_anim_set_directions(anim, _s(row_order))

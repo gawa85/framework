@@ -1987,6 +1987,131 @@ static void test_world_zones(void)
     fw_shutdown();
 }
 
+static void test_anim_aseprite(void)
+{
+    CHECK(fw_init("ASE", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    /* como lo exporta Aseprite (formato hash: claves con puntos y espacios) */
+    FwData hoja = fw_data_parse(
+        "{\"frames\": {"
+        " \"heroe 0.aseprite\": {\"frame\": {\"x\": 0, \"y\": 0, \"w\": 10, \"h\": 20}, \"rotated\": false, \"trimmed\": true,"
+        "   \"spriteSourceSize\": {\"x\": 3, \"y\": 4, \"w\": 10, \"h\": 20}, \"sourceSize\": {\"w\": 16, \"h\": 24}, \"duration\": 100},"
+        " \"heroe 1.aseprite\": {\"frame\": {\"x\": 10, \"y\": 0, \"w\": 12, \"h\": 22}, \"spriteSourceSize\": {\"x\": 2, \"y\": 2, \"w\": 12, \"h\": 22},"
+        "   \"sourceSize\": {\"w\": 16, \"h\": 24}, \"duration\": 300},"
+        " \"heroe 2.aseprite\": {\"frame\": {\"x\": 22, \"y\": 0, \"w\": 16, \"h\": 24}, \"spriteSourceSize\": {\"x\": 0, \"y\": 0, \"w\": 16, \"h\": 24},"
+        "   \"sourceSize\": {\"w\": 16, \"h\": 24}, \"duration\": 50},"
+        " \"heroe 3.aseprite\": {\"frame\": {\"x\": 38, \"y\": 0, \"w\": 16, \"h\": 24}, \"sourceSize\": {\"w\": 16, \"h\": 24}, \"duration\": 50},"
+        " \"heroe 4.aseprite\": {\"frame\": {\"x\": 54, \"y\": 0, \"w\": 16, \"h\": 24}, \"sourceSize\": {\"w\": 16, \"h\": 24}, \"duration\": 50}},"
+        " \"meta\": {\"image\": \"heroe.png\", \"frameTags\": ["
+        "   {\"name\": \"quieto\", \"from\": 0, \"to\": 1, \"direction\": \"forward\"},"
+        "   {\"name\": \"vaiven\", \"from\": 2, \"to\": 4, \"direction\": \"pingpong\"},"
+        "   {\"name\": \"atras\", \"from\": 2, \"to\": 4, \"direction\": \"reverse\", \"repeat\": \"2\"},"
+        "   {\"name\": \"caminar_S\", \"from\": 0, \"to\": 0}, {\"name\": \"caminar_SW\", \"from\": 1, \"to\": 1},"
+        "   {\"name\": \"caminar_W\", \"from\": 2, \"to\": 2}, {\"name\": \"caminar_NW\", \"from\": 3, \"to\": 3},"
+        "   {\"name\": \"caminar_N\", \"from\": 4, \"to\": 4}],"
+        "  \"slices\": [{\"name\": \"pies\", \"keys\": [{\"frame\": 0, \"bounds\": {\"x\": 6, \"y\": 20, \"w\": 4, \"h\": 4},"
+        "                                             \"pivot\": {\"x\": 2, \"y\": 4}}]},"
+        "             {\"name\": \"golpe\", \"keys\": [{\"frame\": 1, \"bounds\": {\"x\": 12, \"y\": 8, \"w\": 6, \"h\": 3}},"
+        "                                            {\"frame\": 2, \"bounds\": {\"x\": 0, \"y\": 0, \"w\": 0, \"h\": 0}}]}]}}");
+    CHECK(hoja);
+    CHECK(fw_data_get_number(hoja, "frames[1].duration", 0) == 300);      /* [i] en un objeto */
+    CHECK(!fw_data_has(hoja, "frames[9]"));
+    FwTexture tex = fw_texture_create(70, 24);
+    FwAnimator a = fw_anim_create_from_data(tex, hoja, "");
+    CHECK(a && fw_anim_frame_width(a) == 16 && fw_anim_frame_height(a) == 24);
+    CHECK(fw_anim_origin_x(a) == 8 && fw_anim_origin_y(a) == 24);           /* el pivote de "pies" */
+
+    /* duracion por cuadro: 100 ms y 300 ms */
+    fw_anim_play(a, "quieto");
+    CHECK(fw_anim_frame(a) == 0 && fw_anim_frame_changed(a));
+    fw_set_time_scale(10);
+    fw_sleep_ms(5);
+    CHECK(fw_frame());
+    for (int i = 0; i < 50 && fw_anim_frame(a) == 0; i++) { fw_sleep_ms(1); CHECK(fw_frame()); }
+    CHECK(fw_anim_frame(a) == 1 && fw_anim_frame_index(a) == 1);
+    int cuadros_en_uno = 0;
+    while (fw_anim_frame(a) == 1 && cuadros_en_uno < 500) { fw_sleep_ms(1); CHECK(fw_frame()); cuadros_en_uno++; }
+    CHECK(cuadros_en_uno > 8 && fw_anim_frame(a) == 0);                    /* el 1 dura 3 veces mas */
+    CHECK(fw_anim_frame_changed(a));
+    fw_set_time_scale(1);
+
+    /* dibujo: recortado en su lugar, con el origen en (100, 50) */
+    FwNullStats *st = (FwNullStats *)stats();
+    fw_anim_restart(a);
+    fw_anim_draw(a, 100, 50, FW_FLIP_NONE);
+    CHECK(st->last_src[0] == 0 && st->last_src[2] == 10 && st->last_src[3] == 20);
+    CHECK(st->last_dst[0] == 100 - 8 + 3 && st->last_dst[1] == 50 - 24 + 4);
+    fw_anim_draw(a, 100, 50, FW_FLIP_H);                                   /* espejado: del otro lado */
+    CHECK(st->last_dst[0] == 100 - 8 + (16 - 3 - 10) && st->last_flip == FW_FLIP_H);
+
+    /* sentidos y repeticiones */
+    fw_anim_play(a, "vaiven");
+    int visto[8] = { 0 }, n = 0, ultimo = -1;
+    for (int i = 0; i < 400 && n < 8; i++) {
+        fw_sleep_ms(1);
+        CHECK(fw_frame());
+        if (fw_anim_frame(a) != ultimo) { ultimo = fw_anim_frame(a); visto[n++] = ultimo; }
+    }
+    CHECK(visto[0] == 2 && visto[1] == 3 && visto[2] == 4 && visto[3] == 3 && visto[4] == 2);
+    fw_anim_play(a, "atras");
+    CHECK(fw_anim_frame(a) == 4 && !fw_anim_finished(a));
+    for (int i = 0; i < 600 && !fw_anim_finished(a); i++) { fw_sleep_ms(1); CHECK(fw_frame()); }
+    CHECK(fw_anim_finished(a) && fw_anim_frame(a) == 2);
+    fw_anim_set_loop(a, "atras", FW_TRUE);
+    CHECK(!fw_anim_finished(a));
+
+    /* direcciones: caminar_S, _SW, ... forman "caminar"; el lado derecho se espeja */
+    fw_anim_play(a, "caminar");
+    fw_anim_face(a, 0, 1);
+    CHECK(fw_anim_frame(a) == 0 && fw_anim_flip(a) == FW_FLIP_NONE);
+    fw_anim_face(a, -1, 0);
+    CHECK(fw_anim_frame(a) == 2);
+    fw_anim_face(a, 1, 0);
+    CHECK(fw_anim_frame(a) == 2 && fw_anim_flip(a) == FW_FLIP_H);
+    fw_anim_face(a, 0, -1);
+    CHECK(fw_anim_frame(a) == 4);
+
+    /* slices: "golpe" solo en el cuadro 1, relativo al origen y espejado */
+    fw_anim_play(a, "caminar_SW");
+    CHECK(fw_anim_slice_has(a, "golpe"));
+    CHECK(fw_anim_slice_x(a, "golpe") == 12 - 8 && fw_anim_slice_y(a, "golpe") == 8 - 24);
+    CHECK(fw_anim_slice_w(a, "golpe") == 6 && fw_anim_slice_h(a, "golpe") == 3);
+    fw_anim_play(a, "caminar_W");
+    CHECK(!fw_anim_slice_has(a, "golpe") && !fw_anim_slice_has(a, "nada"));
+    fw_anim_play(a, "quieto");
+    CHECK(!fw_anim_slice_has(a, "golpe"));                                 /* antes del primero */
+
+    /* copias: comparten la hoja, cada una con su tiempo */
+    FwAnimator b = fw_anim_copy(a);
+    CHECK(b && strcmp(fw_anim_current(b), "") == 0);
+    fw_anim_play(b, "vaiven");
+    CHECK(fw_anim_frame(b) == 2 && strcmp(fw_anim_current(a), "quieto") == 0);
+    fw_anim_free(a);
+    CHECK(fw_anim_frame(b) == 2 && fw_anim_origin_x(b) == 8);
+
+    /* isometrico: los pies en el centro de la casilla, ordenado como un sprite */
+    fw_iso_setup(32, 16);
+    fw_iso_set_origin(160, 20);                                            /* que quede en pantalla */
+    int antes = st->draw_calls;
+    fw_iso_draw_anim(b, 2, 3, 0, FW_FLIP_NONE);
+    fw_iso_flush();
+    CHECK(st->draw_calls == antes + 1);
+    CHECK(near(st->last_dst[0], fw_iso_to_world_x(2.5f, 3.5f, 0) - 8));
+    CHECK(near(st->last_dst[1], fw_iso_to_world_y(2.5f, 3.5f, 0) - 24));
+
+    /* errores */
+    FwData mala = fw_data_parse("{\"frames\": [{\"frame\": {\"x\": 0, \"y\": 0, \"w\": 4, \"h\": 4}, \"rotated\": true}]}");
+    CHECK(!fw_anim_create_from_data(tex, mala, "") && strstr(fw_last_error(), "rotado"));
+    CHECK(!fw_anim_create_from_data(tex, hoja, "otra") && strstr(fw_last_error(), "no hay 'frames'"));
+    CHECK(!fw_anim_load_aseprite("no/existe.json"));
+    CHECK(fw_file_write_text("sin_imagen.json", "{\"frames\": [], \"meta\": {\"image\": \"no_esta.png\"}}"));
+    CHECK(!fw_anim_load_aseprite("sin_imagen.json") && strstr(fw_last_error(), "no_esta.png"));
+    remove("sin_imagen.json");
+    fw_data_free(mala);
+    fw_data_free(hoja);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3038,6 +3163,7 @@ int main(void)
     RUN(test_stats_and_skills);
     RUN(test_dialog_and_quests);
     RUN(test_world_zones);
+    RUN(test_anim_aseprite);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

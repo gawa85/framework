@@ -23,6 +23,8 @@ typedef struct FwNullStats {
     float   music_volume[2];
     const void *music_track[2];
     int32_t target_switches, last_tex_blend;
+    float   last_src[4], last_dst[4];   /* ultimo dibujo de textura: recorte y destino */
+    int32_t last_flip;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

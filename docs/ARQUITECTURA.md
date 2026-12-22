@@ -179,6 +179,14 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Cambio con fundido**: `fw_world_take_link` al pisar un pasaje; la zona cambia a mitad del fundido negro y `fw_world_entered` avisa el primer frame (para poner colores, cuerpos y al jugador en el punto de llegada). El fundido es el mismo de las escenas (`fw__draw_fade`).
     - **Partidas**: todo está en un solo `FwData` (que pueden compartir diálogos y misiones). Guardar es `fw_world_store` + `fw_data_save`; cargar es `fw_data_copy` de lo leído al mismo `FwData` + `fw_world_restore`, así ningún módulo queda apuntando a datos viejos.
     ✅ (ejemplo 37)
+44. **Arte de Aseprite** (`fw_anim.c`, más `fw_iso_draw_anim` y un detalle de `fw_data`) — que el arte salga de una herramienta común y el código no sepa nada de cuadros ni de píxeles de la hoja:
+    - **Carga directa**: `fw_anim_load_aseprite("heroe.json")` lee lo que exporta Aseprite (formato hash o array) y abre la imagen que nombra. `fw_anim_create_from_data` hace lo mismo desde un `FwData` ya cargado (otro empaquetador con el mismo formato también sirve).
+    - **Etiquetas = animaciones**, con la duración de cada cuadro y su sentido (adelante, al revés, ida y vuelta, y `repeat` para las que no se repiten). Las etiquetas con sufijo de dirección (`caminar_S`, `caminar_SO`...) forman una sola animación con direcciones: `fw_anim_face` elige y el lado que falta se espeja, igual que en las hojas en grilla.
+    - **Cuadros recortados y empaquetados** se dibujan en su lugar, sin saltar, también espejados. El slice con pivote es el origen (los pies): `fw_anim_draw` y `fw_iso_draw_anim` lo ponen donde se les dice.
+    - **Slices por cuadro** (`fw_anim_slice_*`): rectángulos con nombre relativos al origen y espejados con el personaje, como la zona de golpe de una espada solo en el cuadro que lastima. Con `fw_anim_frame_changed` el golpe cuenta una sola vez.
+    - **Compartir**: la imagen y los cuadros son inmutables y se comparten con un contador entre copias (`fw_anim_copy`); cada copia tiene su propio tiempo. La API vieja de grilla (`fw_anim_add`, `fw_anim_add_directional`) no cambió.
+    - En `fw_data`, `[i]` sobre un objeto da la clave número i: así se recorren objetos con claves que tienen puntos (`"heroe 0.aseprite"`).
+    ✅ (ejemplo 38)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

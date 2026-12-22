@@ -105,6 +105,16 @@ static Node *walk(Node *root, const char *path, bool create, Node **parent, int3
             long i = append ? -1 : strtol(p, (char **)&p, 10);
             if (*p != ']') { fw__set_error("%s: camino invalido '%s'", fn, path); return NULL; }
             p++;
+            if (cur->type == FW_DATA_OBJECT && !append) {   /* en un objeto: la clave numero i */
+                if (i < 0 || i >= cur->n) {
+                    if (create) fw__set_error("%s: el objeto no tiene la clave numero %ld en '%s'", fn, i, path);
+                    return NULL;
+                }
+                par = cur;
+                idx = (int32_t)i;
+                cur = cur->kids[i];
+                continue;
+            }
             if (cur->type != FW_DATA_LIST) {
                 if (!create) return NULL;
                 node_clear(cur); cur->type = FW_DATA_LIST;

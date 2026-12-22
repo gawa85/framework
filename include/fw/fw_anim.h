@@ -25,6 +25,24 @@
  * Con 4 direcciones ("S,W,E,N") elige la mas parecida. Si faltan las del
  * lado derecho ("S,SW,W,NW,N") las dibuja espejando las del izquierdo.
  * Con vista isometrica, pasar el movimiento EN PANTALLA (no en casillas).
+ *
+ * ASEPRITE (Archivo > Exportar hoja de sprites, con datos JSON y etiquetas):
+ *
+ *   FwAnimator heroe = fw_anim_load_aseprite("assets/heroe.json");  // y su .png al lado
+ *   fw_anim_play(heroe, "caminar");     // una etiqueta de Aseprite
+ *   fw_anim_draw(heroe, x, y, FW_FLIP_NONE);
+ *
+ * - Cada etiqueta es una animacion, con la duracion de cada cuadro y su
+ *   sentido (adelante, al reves, ida y vuelta). Con "repeat" no se repite.
+ * - Etiquetas con sufijo de direccion (caminar_S, caminar_SW, ... o _O, _SO)
+ *   forman la animacion "caminar" de varias direcciones: fw_anim_face elige
+ *   y las que faltan del lado derecho se espejan.
+ * - Cuadros recortados y empaquetados: se dibujan en su lugar, sin saltar.
+ * - Slices: la primera con pivote es el origen (los pies). Las demas son
+ *   rectangulos por cuadro, por ejemplo "golpe" solo en los cuadros que
+ *   lastiman: fw_anim_slice_has(heroe, "golpe") y su rectangulo relativo
+ *   al origen (espejado si la direccion se espeja).
+ * Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
  */
 #ifndef FW_ANIM_H
 #define FW_ANIM_H
@@ -45,7 +63,28 @@ FW_API const char *FW_CALL fw_anim_current(FwAnimator anim);
 FW_API FwBool      FW_CALL fw_anim_finished(FwAnimator anim);   /* animacion sin loop que termino */
 FW_API int32_t     FW_CALL fw_anim_frame(FwAnimator anim);      /* cuadro de la hoja que toca */
 
+/* Dibuja con el origen en (x, y); sin origen, (x, y) es la esquina de arriba a la izquierda */
 FW_API void FW_CALL fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip);
+FW_API void    FW_CALL fw_anim_set_origin(FwAnimator anim, float x, float y);   /* en pixeles del cuadro */
+FW_API float   FW_CALL fw_anim_origin_x(FwAnimator anim);
+FW_API float   FW_CALL fw_anim_origin_y(FwAnimator anim);
+FW_API int32_t FW_CALL fw_anim_frame_width(FwAnimator anim);
+FW_API int32_t FW_CALL fw_anim_frame_height(FwAnimator anim);
+FW_API void    FW_CALL fw_anim_set_loop(FwAnimator anim, const char *name, FwBool loop);
+/* Cuadro dentro de la animacion (0, 1, 2...) y si empezo uno nuevo en este
+ * frame: para sonar un paso o soltar el golpe en el cuadro justo. */
+FW_API int32_t FW_CALL fw_anim_frame_index(FwAnimator anim);
+FW_API FwBool  FW_CALL fw_anim_frame_changed(FwAnimator anim);
+
+/* Aseprite y otros atlas --------------------------------------------------- */
+FW_API FwAnimator FW_CALL fw_anim_load_aseprite(const char *json_path);
+FW_API FwAnimator FW_CALL fw_anim_create_from_data(FwTexture sheet, FwData data, const char *path);
+FW_API FwAnimator FW_CALL fw_anim_copy(FwAnimator anim);       /* misma hoja y animaciones, su propio tiempo */
+FW_API FwBool     FW_CALL fw_anim_slice_has(FwAnimator anim, const char *name);   /* en el cuadro actual */
+FW_API float      FW_CALL fw_anim_slice_x(FwAnimator anim, const char *name);     /* relativo al origen */
+FW_API float      FW_CALL fw_anim_slice_y(FwAnimator anim, const char *name);
+FW_API float      FW_CALL fw_anim_slice_w(FwAnimator anim, const char *name);
+FW_API float      FW_CALL fw_anim_slice_h(FwAnimator anim, const char *name);
 
 /* Direcciones -------------------------------------------------------------- */
 #define FW_DIR_EAST      0
