@@ -782,6 +782,23 @@ FW_API FwBool FW_CALL fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int
     return FW_TRUE;
 }
 
+/* Vista previa de un edificio: cada casilla verde si se puede, roja si no */
+FW_API FwBool FW_CALL fw_grid_draw_footprint(FwGrid grid, int32_t col, int32_t row, int32_t w, int32_t h,
+                                             const char *chars, FwColor ok, FwColor bad)
+{
+    Grid *g = get(grid, "fw_grid_draw_footprint");
+    if (!g || w <= 0 || h <= 0) return FW_FALSE;
+    bool all = true;
+    for (int32_t r = row; r < row + h; r++)
+        for (int32_t c = col; c < col + w; c++) {
+            bool fits = inside(g, c, r) && fw__grid_in_chars(g->cells[r * g->cols + c], chars);
+            all = all && fits;
+            int32_t cell[2] = { c, r };
+            fw__grid_fill(g, cell, 1, fits ? ok : bad);
+        }
+    return all;
+}
+
 FW_API void FW_CALL fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t w, int32_t h, int32_t value)
 {
     Grid *g = get(grid, "fw_grid_fill_area");

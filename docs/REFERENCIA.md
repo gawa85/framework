@@ -37,7 +37,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 16 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 60 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 61 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -64,7 +64,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
 - [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 13 funciones
-- [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 21 funciones
+- [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 25 funciones
+- [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -765,6 +766,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `FwBool fw_reach_contains(int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwBool fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars)` · [ej. 23](../examples/23_estrategia_tiempo_real)
 - `void fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, int32_t value)` · [ej. 23](../examples/23_estrategia_tiempo_real)
+- `FwBool fw_grid_draw_footprint(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars, FwColor ok, FwColor bad)` · [ej. 41](../examples/41_edificios)
 
 **Colores (para fw_grid_draw y el minimapa)**
 
@@ -2238,6 +2240,10 @@ junta alrededor en vez de empujarse para siempre. Si no avanza durante un
 rato cerca del destino, se queda ahi; si se traba lejos (trafico, una
 esquina), espera y vuelve a buscar el camino desde donde quedo.
 
+SI EL MAPA CAMBIA (un edificio nuevo, un puente roto) no hay que avisar:
+los que quedaron adentro salen a la casilla libre mas cercana y los que
+caminaban buscan el camino otra vez.
+
 Las posiciones son el CENTRO del agente. Las paredes salen del mapa (las
 casillas que no estan en "walkable") y frenan segun su costo
 (fw_grid_set_cost). En mapas cuadrados el choque con paredes es exacto;
@@ -2248,6 +2254,10 @@ en otras formas se revisa el centro.
 - `void fw_crowd_update(FwCrowd crowd, float dt)` · [ej. 40](../examples/40_unidades)
 - `int32_t fw_crowd_count(FwCrowd crowd)`
 - `FwAgent fw_crowd_agent_at(FwCrowd crowd, float x, float y)` — 0 si no hay
+- `int32_t fw_crowd_count_in_rect(FwCrowd crowd, float x, float y, float w, float h)`
+- `FwBool fw_crowd_find_spot(FwCrowd crowd, float x, float y, float radius)` · [ej. 41](../examples/41_edificios)
+- `float fw_crowd_spot_x(void)` · [ej. 41](../examples/41_edificios)
+- `float fw_crowd_spot_y(void)` · [ej. 41](../examples/41_edificios)
 - `void fw_crowd_draw_debug(FwCrowd crowd, FwColor color)` — circulos y rumbos · [ej. 40](../examples/40_unidades)
 - `FwAgent fw_agent_create(FwCrowd crowd, float x, float y, float radius, float speed)` · [ej. 40](../examples/40_unidades)
 - `void fw_agent_free(FwAgent agent)`
@@ -2264,6 +2274,73 @@ en otras formas se revisa el centro.
 - `void fw_agent_stop(FwAgent agent)`
 - `FwBool fw_agent_arrived(FwAgent agent)` — llego (o se detuvo) · [ej. 40](../examples/40_unidades)
 - `FwBool fw_agent_is_moving(FwAgent agent)`
+
+
+---
+
+## fw_production.h - Recursos, que se puede hacer y colas de produccion.
+
+Lo comun de un juego de estrategia (y de los de construir ciudades): un
+catalogo de cosas con tiempo y costo, requisitos (tecnologias o edificios),
+y una cola por edificio que va terminando de a una.
+
+
+```c
+FwProduction prod = fw_production_create(partida);     // 0: datos propios
+fw_production_set_resource(prod, "oro", 500);
+fw_production_define(prod, "soldado", 4, "oro:50");      // segundos y costo
+fw_production_define(prod, "tanque", 9, "oro:200,acero:20");
+fw_production_require(prod, "tanque", "fabrica");        // hace falta una fabrica
+fw_production_unlock(prod, "fabrica");                   // al construirla (y lock si la destruyen)
+
+fw_production_enqueue(prod, cuartel, "soldado");         // cobra; false si no alcanza
+while (fw_frame()) {
+    fw_production_update(prod, fw_delta());
+    const char *hecho;
+    while ((hecho = fw_production_poll(prod))[0])        // lo que termino
+        sacar_unidad(fw_production_poll_queue(prod), hecho);
+}
+```
+
+Las colas se identifican con un numero que elige el juego (el handle del
+edificio, por ejemplo). Se cobra al encolar y se devuelve todo al cancelar.
+Los recursos viven en el FwData, en "resources.<nombre>", asi entran en la
+partida y los dialogos pueden leerlos; fw_production_to_data guarda las
+colas y lo desbloqueado.
+
+Lo desbloqueado se cuenta: dos fabricas = 2; destruir una (lock) deja 1 y
+sigue habilitado. Una investigacion es un item mas: al terminar, el juego
+llama fw_production_unlock con su nombre.
+
+- `FwProduction fw_production_create(FwData store)` · [ej. 41](../examples/41_edificios)
+- `void fw_production_free(FwProduction prod)`
+- `void fw_production_set_resource(FwProduction prod, const char *name, float amount)` · [ej. 41](../examples/41_edificios)
+- `float fw_production_resource(FwProduction prod, const char *name)` · [ej. 41](../examples/41_edificios)
+- `void fw_production_add_resource(FwProduction prod, const char *name, float amount)` · [ej. 41](../examples/41_edificios)
+- `FwBool fw_production_can_afford(FwProduction prod, const char *cost)` — "oro:50,comida:1"
+- `FwBool fw_production_pay(FwProduction prod, const char *cost)` — false: no cobra nada · [ej. 41](../examples/41_edificios)
+- `void fw_production_define(FwProduction prod, const char *item, float seconds, const char *cost)` · [ej. 41](../examples/41_edificios)
+- `void fw_production_require(FwProduction prod, const char *item, const char *needs)` — "a,b" · [ej. 41](../examples/41_edificios)
+- `void fw_production_unlock(FwProduction prod, const char *name)` · [ej. 41](../examples/41_edificios)
+- `void fw_production_lock(FwProduction prod, const char *name)`
+- `int32_t fw_production_unlocked(FwProduction prod, const char *name)` — cuantas veces · [ej. 41](../examples/41_edificios)
+- `FwBool fw_production_can_build(FwProduction prod, const char *item)` · [ej. 41](../examples/41_edificios)
+- `const char *fw_production_missing(FwProduction prod, const char *item)` — "" o por que no · [ej. 41](../examples/41_edificios)
+- `float fw_production_time(FwProduction prod, const char *item)`
+- `const char *fw_production_cost(FwProduction prod, const char *item)` · [ej. 41](../examples/41_edificios)
+- `FwBool fw_production_enqueue(FwProduction prod, int32_t queue, const char *item)` · [ej. 41](../examples/41_edificios)
+- `void fw_production_cancel(FwProduction prod, int32_t queue, int32_t index)` — devuelve · [ej. 41](../examples/41_edificios)
+- `void fw_production_clear_queue(FwProduction prod, int32_t queue, FwBool refund)`
+- `int32_t fw_production_queue_count(FwProduction prod, int32_t queue)` · [ej. 41](../examples/41_edificios)
+- `const char *fw_production_queue_item(FwProduction prod, int32_t queue, int32_t index)`
+- `float fw_production_progress(FwProduction prod, int32_t queue)` — 0..1 del primero · [ej. 41](../examples/41_edificios)
+- `void fw_production_set_speed(FwProduction prod, int32_t queue, float multiplier)`
+- `void fw_production_set_queue_limit(FwProduction prod, int32_t limit)` — 5
+- `void fw_production_update(FwProduction prod, float dt)` · [ej. 41](../examples/41_edificios)
+- `const char *fw_production_poll(FwProduction prod)` — "" si no hay mas · [ej. 41](../examples/41_edificios)
+- `int32_t fw_production_poll_queue(FwProduction prod)` — de que cola salio · [ej. 41](../examples/41_edificios)
+- `FwBool fw_production_to_data(FwProduction prod, FwData data, const char *path)`
+- `FwBool fw_production_from_data(FwProduction prod, FwData data, const char *path)`
 
 
 ---

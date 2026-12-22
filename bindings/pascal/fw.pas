@@ -36,6 +36,7 @@ type
   FwTileset = LongWord;
   FwCrowd = LongWord;
   FwAgent = LongWord;
+  FwProduction = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -590,6 +591,7 @@ function fw_reach_cost(col: LongInt; row: LongInt): Single; cdecl; external FWLI
 function fw_reach_contains(col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
 function fw_grid_area_is(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; const chars: UTF8String): FwBool;
 procedure fw_grid_fill_area(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_grid_draw_footprint(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; const chars: UTF8String; ok: FwColor; bad: FwColor): FwBool;
 procedure fw_grid_set_color(grid: FwGrid; const chars: UTF8String; color: FwColor);
 procedure fw_grid_draw(grid: FwGrid); cdecl; external FWLIB;
 function fw_grid_world_width(grid: FwGrid): Single; cdecl; external FWLIB;
@@ -1129,6 +1131,10 @@ procedure fw_crowd_free(crowd: FwCrowd); cdecl; external FWLIB;
 procedure fw_crowd_update(crowd: FwCrowd; dt: Single); cdecl; external FWLIB;
 function fw_crowd_count(crowd: FwCrowd): LongInt; cdecl; external FWLIB;
 function fw_crowd_agent_at(crowd: FwCrowd; x: Single; y: Single): FwAgent; cdecl; external FWLIB;
+function fw_crowd_count_in_rect(crowd: FwCrowd; x: Single; y: Single; w: Single; h: Single): LongInt; cdecl; external FWLIB;
+function fw_crowd_find_spot(crowd: FwCrowd; x: Single; y: Single; radius: Single): FwBool; cdecl; external FWLIB;
+function fw_crowd_spot_x(): Single; cdecl; external FWLIB;
+function fw_crowd_spot_y(): Single; cdecl; external FWLIB;
 procedure fw_crowd_draw_debug(crowd: FwCrowd; color: FwColor); cdecl; external FWLIB;
 function fw_agent_create(crowd: FwCrowd; x: Single; y: Single; radius: Single; speed: Single): FwAgent; cdecl; external FWLIB;
 procedure fw_agent_free(agent: FwAgent); cdecl; external FWLIB;
@@ -1145,6 +1151,36 @@ procedure fw_agent_follow(agent: FwAgent; flow: FwFlow); cdecl; external FWLIB;
 procedure fw_agent_stop(agent: FwAgent); cdecl; external FWLIB;
 function fw_agent_arrived(agent: FwAgent): FwBool; cdecl; external FWLIB;
 function fw_agent_is_moving(agent: FwAgent): FwBool; cdecl; external FWLIB;
+{ fw_production.h }
+function fw_production_create(store: FwData): FwProduction; cdecl; external FWLIB;
+procedure fw_production_free(prod: FwProduction); cdecl; external FWLIB;
+procedure fw_production_set_resource(prod: FwProduction; const name: UTF8String; amount: Single);
+function fw_production_resource(prod: FwProduction; const name: UTF8String): Single;
+procedure fw_production_add_resource(prod: FwProduction; const name: UTF8String; amount: Single);
+function fw_production_can_afford(prod: FwProduction; const cost: UTF8String): FwBool;
+function fw_production_pay(prod: FwProduction; const cost: UTF8String): FwBool;
+procedure fw_production_define(prod: FwProduction; const item: UTF8String; seconds: Single; const cost: UTF8String);
+procedure fw_production_require(prod: FwProduction; const item: UTF8String; const needs: UTF8String);
+procedure fw_production_unlock(prod: FwProduction; const name: UTF8String);
+procedure fw_production_lock(prod: FwProduction; const name: UTF8String);
+function fw_production_unlocked(prod: FwProduction; const name: UTF8String): LongInt;
+function fw_production_can_build(prod: FwProduction; const item: UTF8String): FwBool;
+function fw_production_missing(prod: FwProduction; const item: UTF8String): UTF8String;
+function fw_production_time(prod: FwProduction; const item: UTF8String): Single;
+function fw_production_cost(prod: FwProduction; const item: UTF8String): UTF8String;
+function fw_production_enqueue(prod: FwProduction; queue: LongInt; const item: UTF8String): FwBool;
+procedure fw_production_cancel(prod: FwProduction; queue: LongInt; index: LongInt); cdecl; external FWLIB;
+procedure fw_production_clear_queue(prod: FwProduction; queue: LongInt; refund: FwBool); cdecl; external FWLIB;
+function fw_production_queue_count(prod: FwProduction; queue: LongInt): LongInt; cdecl; external FWLIB;
+function fw_production_queue_item(prod: FwProduction; queue: LongInt; index: LongInt): UTF8String;
+function fw_production_progress(prod: FwProduction; queue: LongInt): Single; cdecl; external FWLIB;
+procedure fw_production_set_speed(prod: FwProduction; queue: LongInt; multiplier: Single); cdecl; external FWLIB;
+procedure fw_production_set_queue_limit(prod: FwProduction; limit: LongInt); cdecl; external FWLIB;
+procedure fw_production_update(prod: FwProduction; dt: Single); cdecl; external FWLIB;
+function fw_production_poll(prod: FwProduction): UTF8String;
+function fw_production_poll_queue(prod: FwProduction): LongInt; cdecl; external FWLIB;
+function fw_production_to_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
+function fw_production_from_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1359,6 +1395,10 @@ begin Result := _fw_grid_reach(grid, col, row, max_cost, PAnsiChar(walkable), di
 function _fw_grid_area_is(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_area_is';
 function fw_grid_area_is(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; const chars: UTF8String): FwBool;
 begin Result := _fw_grid_area_is(grid, col, row, cols, rows, PAnsiChar(chars)); end;
+
+function _fw_grid_draw_footprint(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; chars: PAnsiChar; ok: FwColor; bad: FwColor): FwBool; cdecl; external FWLIB name 'fw_grid_draw_footprint';
+function fw_grid_draw_footprint(grid: FwGrid; col: LongInt; row: LongInt; cols: LongInt; rows: LongInt; const chars: UTF8String; ok: FwColor; bad: FwColor): FwBool;
+begin Result := _fw_grid_draw_footprint(grid, col, row, cols, rows, PAnsiChar(chars), ok, bad); end;
 
 procedure _fw_grid_set_color(grid: FwGrid; chars: PAnsiChar; color: FwColor); cdecl; external FWLIB name 'fw_grid_set_color';
 procedure fw_grid_set_color(grid: FwGrid; const chars: UTF8String; color: FwColor);
@@ -1991,6 +2031,82 @@ begin Result := _fw_autotile_index(grid, col, row, mode, PAnsiChar(joins)); end;
 function _fw_crowd_create(grid: FwGrid; walkable: PAnsiChar): FwCrowd; cdecl; external FWLIB name 'fw_crowd_create';
 function fw_crowd_create(grid: FwGrid; const walkable: UTF8String): FwCrowd;
 begin Result := _fw_crowd_create(grid, PAnsiChar(walkable)); end;
+
+procedure _fw_production_set_resource(prod: FwProduction; name: PAnsiChar; amount: Single); cdecl; external FWLIB name 'fw_production_set_resource';
+procedure fw_production_set_resource(prod: FwProduction; const name: UTF8String; amount: Single);
+begin _fw_production_set_resource(prod, PAnsiChar(name), amount); end;
+
+function _fw_production_resource(prod: FwProduction; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_production_resource';
+function fw_production_resource(prod: FwProduction; const name: UTF8String): Single;
+begin Result := _fw_production_resource(prod, PAnsiChar(name)); end;
+
+procedure _fw_production_add_resource(prod: FwProduction; name: PAnsiChar; amount: Single); cdecl; external FWLIB name 'fw_production_add_resource';
+procedure fw_production_add_resource(prod: FwProduction; const name: UTF8String; amount: Single);
+begin _fw_production_add_resource(prod, PAnsiChar(name), amount); end;
+
+function _fw_production_can_afford(prod: FwProduction; cost: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_can_afford';
+function fw_production_can_afford(prod: FwProduction; const cost: UTF8String): FwBool;
+begin Result := _fw_production_can_afford(prod, PAnsiChar(cost)); end;
+
+function _fw_production_pay(prod: FwProduction; cost: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_pay';
+function fw_production_pay(prod: FwProduction; const cost: UTF8String): FwBool;
+begin Result := _fw_production_pay(prod, PAnsiChar(cost)); end;
+
+procedure _fw_production_define(prod: FwProduction; item: PAnsiChar; seconds: Single; cost: PAnsiChar); cdecl; external FWLIB name 'fw_production_define';
+procedure fw_production_define(prod: FwProduction; const item: UTF8String; seconds: Single; const cost: UTF8String);
+begin _fw_production_define(prod, PAnsiChar(item), seconds, PAnsiChar(cost)); end;
+
+procedure _fw_production_require(prod: FwProduction; item: PAnsiChar; needs: PAnsiChar); cdecl; external FWLIB name 'fw_production_require';
+procedure fw_production_require(prod: FwProduction; const item: UTF8String; const needs: UTF8String);
+begin _fw_production_require(prod, PAnsiChar(item), PAnsiChar(needs)); end;
+
+procedure _fw_production_unlock(prod: FwProduction; name: PAnsiChar); cdecl; external FWLIB name 'fw_production_unlock';
+procedure fw_production_unlock(prod: FwProduction; const name: UTF8String);
+begin _fw_production_unlock(prod, PAnsiChar(name)); end;
+
+procedure _fw_production_lock(prod: FwProduction; name: PAnsiChar); cdecl; external FWLIB name 'fw_production_lock';
+procedure fw_production_lock(prod: FwProduction; const name: UTF8String);
+begin _fw_production_lock(prod, PAnsiChar(name)); end;
+
+function _fw_production_unlocked(prod: FwProduction; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_production_unlocked';
+function fw_production_unlocked(prod: FwProduction; const name: UTF8String): LongInt;
+begin Result := _fw_production_unlocked(prod, PAnsiChar(name)); end;
+
+function _fw_production_can_build(prod: FwProduction; item: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_can_build';
+function fw_production_can_build(prod: FwProduction; const item: UTF8String): FwBool;
+begin Result := _fw_production_can_build(prod, PAnsiChar(item)); end;
+
+function _fw_production_missing(prod: FwProduction; item: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_production_missing';
+function fw_production_missing(prod: FwProduction; const item: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_production_missing(prod, PAnsiChar(item))); end;
+
+function _fw_production_time(prod: FwProduction; item: PAnsiChar): Single; cdecl; external FWLIB name 'fw_production_time';
+function fw_production_time(prod: FwProduction; const item: UTF8String): Single;
+begin Result := _fw_production_time(prod, PAnsiChar(item)); end;
+
+function _fw_production_cost(prod: FwProduction; item: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_production_cost';
+function fw_production_cost(prod: FwProduction; const item: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_production_cost(prod, PAnsiChar(item))); end;
+
+function _fw_production_enqueue(prod: FwProduction; queue: LongInt; item: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_enqueue';
+function fw_production_enqueue(prod: FwProduction; queue: LongInt; const item: UTF8String): FwBool;
+begin Result := _fw_production_enqueue(prod, queue, PAnsiChar(item)); end;
+
+function _fw_production_queue_item(prod: FwProduction; queue: LongInt; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_production_queue_item';
+function fw_production_queue_item(prod: FwProduction; queue: LongInt; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_production_queue_item(prod, queue, index)); end;
+
+function _fw_production_poll(prod: FwProduction): PAnsiChar; cdecl; external FWLIB name 'fw_production_poll';
+function fw_production_poll(prod: FwProduction): UTF8String;
+begin Result := _fw_str(_fw_production_poll(prod)); end;
+
+function _fw_production_to_data(prod: FwProduction; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_to_data';
+function fw_production_to_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_production_to_data(prod, data, PAnsiChar(path)); end;
+
+function _fw_production_from_data(prod: FwProduction; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_from_data';
+function fw_production_from_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_production_from_data(prod, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

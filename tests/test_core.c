@@ -2366,6 +2366,123 @@ static void test_crowd(void)
     fw_shutdown();
 }
 
+static void test_production_and_buildings(void)
+{
+    CHECK(fw_init("PR", 320, 200, FW_INIT_HEADLESS));
+    FwData partida = fw_data_create();
+    FwProduction prod = fw_production_create(partida);
+    fw_production_set_resource(prod, "oro", 300);
+    fw_production_add_resource(prod, "oro", 0.5f);
+    CHECK(near(fw_production_resource(prod, "oro"), 300.5f));
+    CHECK(fw_data_get_number(partida, "resources.oro", 0) == 300.5);          /* en la partida */
+    CHECK(fw_production_can_afford(prod, "oro:300") && !fw_production_can_afford(prod, "oro:301"));
+    CHECK(!fw_production_can_afford(prod, "oro:10, acero:1"));
+    CHECK(!fw_production_can_afford(prod, "oro") && strstr(fw_last_error(), "mal escrito"));
+    CHECK(fw_production_pay(prod, "oro:0.5") && near(fw_production_resource(prod, "oro"), 300));
+
+    fw_production_define(prod, "soldado", 2, "oro:50");
+    fw_production_define(prod, "tanque", 5, "oro:200, acero:10");
+    fw_production_define(prod, "blindaje", 3, "");
+    fw_production_require(prod, "tanque", "fabrica");
+    fw_production_require(prod, "blindaje", "fabrica, taller");
+    CHECK(fw_production_time(prod, "tanque") == 5 && strcmp(fw_production_cost(prod, "soldado"), "oro:50") == 0);
+    CHECK(fw_production_can_build(prod, "soldado"));
+    CHECK(strcmp(fw_production_missing(prod, "tanque"), "requiere fabrica") == 0);
+    fw_production_unlock(prod, "fabrica");
+    fw_production_unlock(prod, "fabrica");
+    CHECK(fw_production_unlocked(prod, "fabrica") == 2);
+    CHECK(strstr(fw_production_missing(prod, "tanque"), "falta acero") != NULL);
+    CHECK(strcmp(fw_production_missing(prod, "blindaje"), "requiere taller") == 0);
+    fw_production_lock(prod, "fabrica");
+    CHECK(fw_production_unlocked(prod, "fabrica") == 1);                       /* queda una */
+
+    /* cola: cobra al encolar, devuelve al cancelar, sale de a uno */
+    const int CUARTEL = 7, FABRICA = 9;
+    CHECK(fw_production_enqueue(prod, CUARTEL, "soldado"));
+    CHECK(fw_production_enqueue(prod, CUARTEL, "soldado"));
+    CHECK(fw_production_enqueue(prod, CUARTEL, "soldado"));
+    CHECK(near(fw_production_resource(prod, "oro"), 150));
+    CHECK(!fw_production_enqueue(prod, FABRICA, "tanque"));                   /* sin acero: no cobra */
+    CHECK(near(fw_production_resource(prod, "oro"), 150));
+    fw_production_cancel(prod, CUARTEL, 2);
+    CHECK(fw_production_queue_count(prod, CUARTEL) == 2 && near(fw_production_resource(prod, "oro"), 200));
+    CHECK(strcmp(fw_production_queue_item(prod, CUARTEL, 1), "soldado") == 0);
+    fw_production_update(prod, 1.5f);
+    CHECK(near(fw_production_progress(prod, CUARTEL), 0.75f) && fw_production_poll(prod)[0] == 0);
+    fw_production_update(prod, 3.0f);                                         /* terminan los dos */
+    CHECK(strcmp(fw_production_poll(prod), "soldado") == 0 && fw_production_poll_queue(prod) == CUARTEL);
+    CHECK(strcmp(fw_production_poll(prod), "soldado") == 0);
+    CHECK(fw_production_poll(prod)[0] == 0 && fw_production_queue_count(prod, CUARTEL) == 0);
+    fw_production_set_queue_limit(prod, 2);
+    fw_production_enqueue(prod, CUARTEL, "soldado");
+    fw_production_enqueue(prod, CUARTEL, "soldado");
+    CHECK(!fw_production_enqueue(prod, CUARTEL, "soldado"));                  /* llena */
+    fw_production_set_speed(prod, CUARTEL, 0.5f);                             /* poca energia */
+    fw_production_update(prod, 2);
+    CHECK(near(fw_production_progress(prod, CUARTEL), 0.5f));
+
+    /* partida: colas y desbloqueos van y vuelven */
+    CHECK(fw_production_to_data(prod, partida, "produccion"));
+    FwProduction otra = fw_production_create(partida);
+    fw_production_define(otra, "soldado", 2, "oro:50");
+    CHECK(fw_production_from_data(otra, partida, "produccion"));
+    CHECK(fw_production_unlocked(otra, "fabrica") == 1 && fw_production_queue_count(otra, CUARTEL) == 2);
+    CHECK(near(fw_production_progress(otra, CUARTEL), 0.5f) && near(fw_production_resource(otra, "oro"), 100));
+    fw_production_clear_queue(otra, CUARTEL, FW_TRUE);
+    CHECK(near(fw_production_resource(otra, "oro"), 200));
+    FwProduction propia = fw_production_create(0);                            /* datos propios */
+    fw_production_set_resource(propia, "madera", 7);
+    FwData guardada = fw_data_create();
+    fw_production_to_data(propia, guardada, "");
+    FwProduction leida = fw_production_create(0);
+    CHECK(fw_production_from_data(leida, guardada, "") && fw_production_resource(leida, "madera") == 7);
+    CHECK(!fw_production_from_data(leida, guardada, "nada"));
+    fw_production_define(prod, "mal", -1, "oro:1");
+    CHECK(strstr(fw_last_error(), "invalido") != NULL);
+
+    /* vista previa de un edificio */
+    FwGrid mapa = fw_grid_from_text(
+        "........\n"
+        "....~...\n"
+        "........\n"
+        "........");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    CHECK(fw_grid_draw_footprint(mapa, 0, 0, 3, 2, ".", FW_GREEN, FW_RED));
+    CHECK(!fw_grid_draw_footprint(mapa, 3, 0, 2, 2, ".", FW_GREEN, FW_RED));
+    CHECK(!fw_grid_draw_footprint(mapa, 7, 3, 2, 2, ".", FW_GREEN, FW_RED));  /* sale del mapa */
+
+    /* construir encima de unidades: salen, y las que caminan rodean */
+    FwCrowd multitud = fw_crowd_create(mapa, ".");
+    FwAgent debajo = fw_agent_create(multitud, 40, 40, 4, 40);                 /* casilla 2,2 */
+    FwAgent viajero = fw_agent_create(multitud, 8, 56, 4, 60);                 /* casilla 0,3 */
+    CHECK(fw_agent_move_to(viajero, 120, 56));
+    fw_crowd_update(multitud, 1.0f / 60);
+    fw_grid_fill_area(mapa, 1, 2, 4, 2, '#');                                  /* edificio en el camino */
+    bool piso = false;
+    for (int i = 0; i < 600 && !fw_agent_arrived(viajero); i++) {
+        fw_crowd_update(multitud, 1.0f / 60);
+        int col = fw_grid_col_at(mapa, fw_agent_x(viajero), fw_agent_y(viajero));
+        int fila = fw_grid_row_at(mapa, fw_agent_x(viajero), fw_agent_y(viajero));
+        if (fw_grid_is(mapa, col, fila, "#")) piso = true;
+    }
+    CHECK(!piso && fw_agent_arrived(viajero) && fw_agent_x(viajero) > 100);
+    int col = fw_grid_col_at(mapa, fw_agent_x(debajo), fw_agent_y(debajo));
+    int fila = fw_grid_row_at(mapa, fw_agent_x(debajo), fw_agent_y(debajo));
+    CHECK(fw_grid_is(mapa, col, fila, "."));
+    CHECK(fw_crowd_count_in_rect(multitud, 0, 0, 128, 64) == 2);
+    /* donde sale una unidad nueva: libre y pisable, cerca de la puerta */
+    CHECK(fw_crowd_find_spot(multitud, fw_agent_x(viajero), fw_agent_y(viajero), 4));
+    float sx = fw_crowd_spot_x(), sy = fw_crowd_spot_y();
+    CHECK(hypotf(sx - fw_agent_x(viajero), sy - fw_agent_y(viajero)) >= 8);
+    CHECK(fw_grid_is(mapa, fw_grid_col_at(mapa, sx, sy), fw_grid_row_at(mapa, sx, sy), "."));
+    CHECK(hypotf(sx - fw_agent_x(viajero), sy - fw_agent_y(viajero)) < 24);
+    fw_crowd_free(multitud);
+    fw_grid_free(mapa);
+    fw_data_free(guardada);
+    fw_data_free(partida);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3420,6 +3537,7 @@ int main(void)
     RUN(test_anim_aseprite);
     RUN(test_tileset);
     RUN(test_crowd);
+    RUN(test_production_and_buildings);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

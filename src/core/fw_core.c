@@ -41,6 +41,7 @@ extern const FwSubsystem fw__quest_subsystem;
 extern const FwSubsystem fw__world_subsystem;
 extern const FwSubsystem fw__tileset_subsystem;
 extern const FwSubsystem fw__crowd_subsystem;
+extern const FwSubsystem fw__production_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -83,6 +84,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__world_subsystem,
     &fw__tileset_subsystem,
     &fw__crowd_subsystem,
+    &fw__production_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

@@ -45,6 +45,7 @@ typedef struct Agent {
 
 typedef struct {
     FwGrid    grid;
+    uint32_t  grid_version;          /* para darse cuenta de que el mapa cambio */
     char      walkable[257];
     Agent   **agents;
     int32_t   n, cap;
@@ -104,6 +105,7 @@ FW_API FwCrowd FW_CALL fw_crowd_create(FwGrid grid, const char *walkable)
     Crowd *c = calloc(1, sizeof *c);
     if (!c) { fw__set_error("fw_crowd_create: sin memoria"); return FW_NONE; }
     c->grid = grid;
+    c->grid_version = grid ? fw__grid_peek(grid)->version : 0;
     snprintf(c->walkable, sizeof c->walkable, "%s", walkable ? walkable : "");
     FwCrowd h = fw__pool_add(&g_crowds, c);
     if (!h) { free(c); fw__set_error("fw_crowd_create: sin memoria"); }
@@ -593,12 +595,50 @@ static void check_arrival(Crowd *c, int32_t i, float dt, const GoalCount *goals,
     }
 }
 
+/* El centro en una casilla bloqueada (pusieron un edificio encima): a la
+ * casilla libre mas cercana */
+static void eject(const Crowd *c, const Grid *g, Agent *a)
+{
+    if (walkable_at(c, g, a->x, a->y)) return;
+    int32_t col, row;
+    g->shape->cell_at(g, a->x, a->y, &col, &row);
+    float best = 1e30f, bx = a->x, by = a->y;
+    for (int32_t ring = 1; ring <= 16 && best == 1e30f; ring++)
+        for (int32_t r = row - ring; r <= row + ring; r++)
+            for (int32_t k = col - ring; k <= col + ring; k++) {
+                if (abs(r - row) != ring && abs(k - col) != ring) continue;   /* solo el borde del anillo */
+                if (!fw__grid_inside(g, k, r) || !fw__grid_in_chars(g->cells[r * g->cols + k], c->walkable)) continue;
+                float x, y;
+                g->shape->center(g, k, r, &x, &y);
+                float d = (x - a->x) * (x - a->x) + (y - a->y) * (y - a->y);
+                if (d < best) { best = d; bx = x; by = y; }
+            }
+    a->x = bx;
+    a->y = by;
+}
+
+/* El mapa cambio: nadie queda adentro de una pared y los que caminan
+ * buscan el camino otra vez */
+static void grid_changed(Crowd *c, const Grid *g)
+{
+    c->grid_version = g->version;
+    for (int32_t i = 0; i < c->n; i++) {
+        Agent *a = c->agents[i];
+        eject(c, g, a);
+        if (!a->arrived && a->goal == GOAL_POINT && !plan_path(c, a, a->gx, a->gy, "fw_crowd_update")) {
+            a->arrived = true;                               /* ya no hay forma de llegar */
+            a->npath = 0;
+        }
+    }
+}
+
 FW_API void FW_CALL fw_crowd_update(FwCrowd h, float dt)
 {
     Crowd *c = get_crowd(h, "fw_crowd_update");
     if (!c || c->n == 0 || dt <= 0) return;
     if (dt > 0.1f) dt = 0.1f;
     Grid *g = c->grid ? fw__grid_peek(c->grid) : NULL;
+    if (g && g->version != c->grid_version) grid_changed(c, g);
     if (!build_buckets(c)) { fw__set_error("fw_crowd_update: sin memoria"); return; }
     for (int32_t i = 0; i < c->n; i++) {                    /* rumbo de todos con las velocidades de antes */
         Agent *a = c->agents[i];
@@ -646,6 +686,59 @@ FW_API FwAgent FW_CALL fw_crowd_agent_at(FwCrowd h, float x, float y)
     }
     return best;
 }
+
+FW_API int32_t FW_CALL fw_crowd_count_in_rect(FwCrowd h, float x, float y, float w, float hgt)
+{
+    Crowd *c = get_crowd(h, "fw_crowd_count_in_rect");
+    if (!c) return 0;
+    int32_t n = 0;
+    for (int32_t i = 0; i < c->n; i++) {
+        const Agent *a = c->agents[i];
+        float nx = fmaxf(x, fminf(a->x, x + w)), ny = fmaxf(y, fminf(a->y, y + hgt));
+        if ((a->x - nx) * (a->x - nx) + (a->y - ny) * (a->y - ny) < a->radius * a->radius) n++;
+    }
+    return n;
+}
+
+/* Lugar libre para un agente nuevo: pisable (con su radio) y sin tocar a nadie */
+static float g_spot_x, g_spot_y;
+
+static bool spot_free(const Crowd *c, const Grid *g, float x, float y, float radius)
+{
+    if (g && (!walkable_at(c, g, x, y) || !walkable_at(c, g, x + radius, y) || !walkable_at(c, g, x - radius, y) ||
+              !walkable_at(c, g, x, y + radius) || !walkable_at(c, g, x, y - radius)))
+        return false;
+    for (int32_t i = 0; i < c->n; i++) {
+        const Agent *a = c->agents[i];
+        float rr = a->radius + radius;
+        if ((a->x - x) * (a->x - x) + (a->y - y) * (a->y - y) < rr * rr) return false;
+    }
+    return true;
+}
+
+FW_API FwBool FW_CALL fw_crowd_find_spot(FwCrowd h, float x, float y, float radius)
+{
+    Crowd *c = get_crowd(h, "fw_crowd_find_spot");
+    if (!c) return FW_FALSE;
+    Grid *g = c->grid ? fw__grid_peek(c->grid) : NULL;
+    float step = radius * 2 + 1;
+    for (int32_t ring = 0; ring <= 24; ring++) {             /* anillos cada vez mas grandes */
+        int32_t count = ring == 0 ? 1 : ring * 6;
+        for (int32_t k = 0; k < count; k++) {
+            float ang = 6.2831853f * (float)k / (float)count;
+            float px = x + cosf(ang) * step * (float)ring, py = y + sinf(ang) * step * (float)ring;
+            if (spot_free(c, g, px, py, radius)) {
+                g_spot_x = px;
+                g_spot_y = py;
+                return FW_TRUE;
+            }
+        }
+    }
+    return FW_FALSE;
+}
+
+FW_API float FW_CALL fw_crowd_spot_x(void) { return g_spot_x; }
+FW_API float FW_CALL fw_crowd_spot_y(void) { return g_spot_y; }
 
 FW_API void FW_CALL fw_crowd_draw_debug(FwCrowd h, FwColor color)
 {
