@@ -10,6 +10,8 @@ static FwPool   g_pool;
 static int32_t *g_path;           /* ultimo camino: pares col,fila */
 static int32_t  g_path_len;
 static float    g_path_cost;
+static float   *g_path_acc;       /* costo acumulado hasta cada paso */
+static bool fill_path_acc(const Grid *g, int32_t fc, int32_t fr);
 static struct {                   /* ultimo alcance (fw_grid_reach) */
     int32_t *cost;                /* por casilla, x10; -1 = no llega */
     int32_t *list;                /* pares col,fila (sin el origen) */
@@ -26,6 +28,7 @@ static void grid_shutdown(void)
 {
     fw__pool_clear(&g_pool, destroy_grid);
     free(g_path); g_path = NULL; g_path_len = 0;
+    free(g_path_acc); g_path_acc = NULL;
     free(heap); heap = NULL; heap_n = heap_cap = 0;
     free(R.cost); free(R.list); memset(&R, 0, sizeof R);
     fw__hpa_release_scratch();
@@ -301,6 +304,7 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
             }
             g_path_len = len;
             g_path_cost = (float)cost[goal] / 10.0f;
+            if (!fill_path_acc(g, fc, fr)) { g_path_len = 0; fw__set_error("fw_grid_find_path: sin memoria"); }
         } else {
             fw__set_error("fw_grid_find_path: sin memoria");
         }
@@ -308,6 +312,31 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
     free(cost);
     free(from);
     return g_path_len;
+}
+
+/* Costo acumulado de cada paso del ultimo camino (que sale de fc, fr);
+ * false sin memoria */
+static bool fill_path_acc(const Grid *g, int32_t fc, int32_t fr)
+{
+    float *acc = realloc(g_path_acc, (size_t)(g_path_len > 0 ? g_path_len : 1) * sizeof *acc);
+    if (!acc) return false;
+    g_path_acc = acc;
+    const FwGridShape *S = g->shape;
+    int32_t pc = fc, pr = fr, dirs = S->directions(true);
+    float total = 0;
+    for (int32_t k = 0; k < g_path_len; k++) {
+        int32_t c = g_path[2 * k], r = g_path[2 * k + 1], step = 10;
+        for (int32_t d = 0; d < dirs; d++) {
+            int32_t nc, nr;
+            S->neighbor(pc, pr, d, &nc, &nr);
+            if (nc == c && nr == r) { step = S->step_cost(d); break; }
+        }
+        total += (float)(step * fw__grid_cost(g, g->cells[r * g->cols + c])) / 10.0f;
+        acc[k] = total;
+        pc = c;
+        pr = r;
+    }
+    return true;
 }
 
 /* Igual que fw_grid_find_path, pero con HPA* (fw_grid_hpa.c) */
@@ -331,7 +360,8 @@ FW_API int32_t FW_CALL fw_grid_find_path_fast(FwGrid grid, int32_t fc, int32_t f
     memcpy(g_path, p, (size_t)n * 2 * sizeof *p);
     g_path_len = n;
     g_path_cost = (float)cost10 / 10.0f;
-    return n;
+    if (!fill_path_acc(g, fc, fr)) { g_path_len = 0; fw__set_error("fw_grid_find_path_fast: sin memoria"); }
+    return g_path_len;
 }
 
 FW_API void FW_CALL fw_grid_prepare_paths(FwGrid grid, const char *walkable, FwBool diagonal)
@@ -416,6 +446,14 @@ FW_API FwGrid FW_CALL fw_grid_from_data(FwData data, const char *path)
 FW_API int32_t FW_CALL fw_path_col(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step] : -1; }
 FW_API int32_t FW_CALL fw_path_row(int32_t step) { return step >= 0 && step < g_path_len ? g_path[2 * step + 1] : -1; }
 FW_API float   FW_CALL fw_path_cost(void) { return g_path_cost; }
+FW_API float   FW_CALL fw_path_step_cost(int32_t step) { return step >= 0 && step < g_path_len ? g_path_acc[step] : 0; }
+
+FW_API int32_t FW_CALL fw_path_steps_within(float points)
+{
+    int32_t n = 0;
+    while (n < g_path_len && g_path_acc[n] <= points + 1e-4f) n++;
+    return n;
+}
 
 /* ==== Costos y alcance (Dijkstra) ============================================ */
 FW_API void FW_CALL fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)

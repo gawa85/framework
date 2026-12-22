@@ -463,6 +463,10 @@ static int l_fw_grid_cost(lua_State *L)
 { int32_t r = fw_grid_cost((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
 static int l_fw_path_cost(lua_State *L)
 { float r = fw_path_cost(); lua_pushnumber(L, r); return 1; }
+static int l_fw_path_step_cost(lua_State *L)
+{ float r = fw_path_step_cost((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_path_steps_within(lua_State *L)
+{ int32_t r = fw_path_steps_within((float)luaL_checknumber(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_grid_reach(lua_State *L)
 { int32_t r = fw_grid_reach((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (float)luaL_checknumber(L, 4), luaL_optstring(L, 5, NULL), arg_bool(L, 6)); lua_pushinteger(L, r); return 1; }
 static int l_fw_reach_col(lua_State *L)
@@ -1601,6 +1605,72 @@ static int l_fw_production_to_data(lua_State *L)
 { FwBool r = fw_production_to_data((FwProduction)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_production_from_data(lua_State *L)
 { FwBool r = fw_production_from_data((FwProduction)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_create(lua_State *L)
+{ FwTurns r = fw_turns_create(); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_free(lua_State *L)
+{ fw_turns_free((FwTurns)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_turns_add_player(lua_State *L)
+{ int32_t r = fw_turns_add_player((FwTurns)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_player_count(lua_State *L)
+{ int32_t r = fw_turns_player_count((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_player_name(lua_State *L)
+{ const char *r = fw_turns_player_name((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_turns_set_player_active(lua_State *L)
+{ fw_turns_set_player_active((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), arg_bool(L, 3)); return 0; }
+static int l_fw_turns_player_active(lua_State *L)
+{ FwBool r = fw_turns_player_active((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_active_count(lua_State *L)
+{ int32_t r = fw_turns_active_count((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_current(lua_State *L)
+{ int32_t r = fw_turns_current((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_round(lua_State *L)
+{ int32_t r = fw_turns_round((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_end_turn(lua_State *L)
+{ fw_turns_end_turn((FwTurns)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_turns_started(lua_State *L)
+{ FwBool r = fw_turns_started((FwTurns)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_add_unit(lua_State *L)
+{ int32_t r = fw_turns_add_unit((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_remove_unit(lua_State *L)
+{ fw_turns_remove_unit((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_turns_unit_exists(lua_State *L)
+{ FwBool r = fw_turns_unit_exists((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_unit_owner(lua_State *L)
+{ int32_t r = fw_turns_unit_owner((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_set_unit_owner(lua_State *L)
+{ fw_turns_set_unit_owner((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_turns_unit_count(lua_State *L)
+{ int32_t r = fw_turns_unit_count((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_unit(lua_State *L)
+{ int32_t r = fw_turns_unit((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_moves(lua_State *L)
+{ float r = fw_turns_moves((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_turns_max_moves(lua_State *L)
+{ float r = fw_turns_max_moves((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_turns_set_moves(lua_State *L)
+{ fw_turns_set_moves((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_turns_set_max_moves(lua_State *L)
+{ fw_turns_set_max_moves((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_turns_spend(lua_State *L)
+{ FwBool r = fw_turns_spend((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_finish(lua_State *L)
+{ fw_turns_finish((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_turns_next_unit(lua_State *L)
+{ int32_t r = fw_turns_next_unit((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_ready_count(lua_State *L)
+{ int32_t r = fw_turns_ready_count((FwTurns)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_turns_all_done(lua_State *L)
+{ FwBool r = fw_turns_all_done((FwTurns)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_wait(lua_State *L)
+{ fw_turns_wait((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_turns_set_sleeping(lua_State *L)
+{ fw_turns_set_sleeping((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), arg_bool(L, 3)); return 0; }
+static int l_fw_turns_sleeping(lua_State *L)
+{ FwBool r = fw_turns_sleeping((FwTurns)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_to_data(lua_State *L)
+{ FwBool r = fw_turns_to_data((FwTurns)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_turns_from_data(lua_State *L)
+{ FwBool r = fw_turns_from_data((FwTurns)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -1863,6 +1933,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_set_cost", l_fw_grid_set_cost },
     { "fw_grid_cost", l_fw_grid_cost },
     { "fw_path_cost", l_fw_path_cost },
+    { "fw_path_step_cost", l_fw_path_step_cost },
+    { "fw_path_steps_within", l_fw_path_steps_within },
     { "fw_grid_reach", l_fw_grid_reach },
     { "fw_reach_col", l_fw_reach_col },
     { "fw_reach_row", l_fw_reach_row },
@@ -2432,6 +2504,39 @@ static const luaL_Reg k_funcs[] = {
     { "fw_production_poll_queue", l_fw_production_poll_queue },
     { "fw_production_to_data", l_fw_production_to_data },
     { "fw_production_from_data", l_fw_production_from_data },
+    { "fw_turns_create", l_fw_turns_create },
+    { "fw_turns_free", l_fw_turns_free },
+    { "fw_turns_add_player", l_fw_turns_add_player },
+    { "fw_turns_player_count", l_fw_turns_player_count },
+    { "fw_turns_player_name", l_fw_turns_player_name },
+    { "fw_turns_set_player_active", l_fw_turns_set_player_active },
+    { "fw_turns_player_active", l_fw_turns_player_active },
+    { "fw_turns_active_count", l_fw_turns_active_count },
+    { "fw_turns_current", l_fw_turns_current },
+    { "fw_turns_round", l_fw_turns_round },
+    { "fw_turns_end_turn", l_fw_turns_end_turn },
+    { "fw_turns_started", l_fw_turns_started },
+    { "fw_turns_add_unit", l_fw_turns_add_unit },
+    { "fw_turns_remove_unit", l_fw_turns_remove_unit },
+    { "fw_turns_unit_exists", l_fw_turns_unit_exists },
+    { "fw_turns_unit_owner", l_fw_turns_unit_owner },
+    { "fw_turns_set_unit_owner", l_fw_turns_set_unit_owner },
+    { "fw_turns_unit_count", l_fw_turns_unit_count },
+    { "fw_turns_unit", l_fw_turns_unit },
+    { "fw_turns_moves", l_fw_turns_moves },
+    { "fw_turns_max_moves", l_fw_turns_max_moves },
+    { "fw_turns_set_moves", l_fw_turns_set_moves },
+    { "fw_turns_set_max_moves", l_fw_turns_set_max_moves },
+    { "fw_turns_spend", l_fw_turns_spend },
+    { "fw_turns_finish", l_fw_turns_finish },
+    { "fw_turns_next_unit", l_fw_turns_next_unit },
+    { "fw_turns_ready_count", l_fw_turns_ready_count },
+    { "fw_turns_all_done", l_fw_turns_all_done },
+    { "fw_turns_wait", l_fw_turns_wait },
+    { "fw_turns_set_sleeping", l_fw_turns_set_sleeping },
+    { "fw_turns_sleeping", l_fw_turns_sleeping },
+    { "fw_turns_to_data", l_fw_turns_to_data },
+    { "fw_turns_from_data", l_fw_turns_from_data },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

@@ -60,6 +60,7 @@ set(FW_SOURCES
     src/core/fw_tileset.c
     src/core/fw_crowd.c
     src/core/fw_production.c
+    src/core/fw_turns.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

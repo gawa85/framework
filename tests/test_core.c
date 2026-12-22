@@ -2483,6 +2483,96 @@ static void test_production_and_buildings(void)
     fw_shutdown();
 }
 
+static void test_turns(void)
+{
+    CHECK(fw_init("TU", 320, 200, FW_INIT_HEADLESS));
+    FwTurns turnos = fw_turns_create();
+    CHECK(fw_turns_current(turnos) == -1);
+    int rojo = fw_turns_add_player(turnos, "Rojo");
+    int azul = fw_turns_add_player(turnos, "Azul");
+    int verde = fw_turns_add_player(turnos, "Verde");
+    CHECK(rojo == 0 && azul == 1 && verde == 2 && fw_turns_player_count(turnos) == 3);
+    CHECK(strcmp(fw_turns_player_name(turnos, azul), "Azul") == 0 && fw_turns_current(turnos) == rojo);
+    CHECK(!fw_turns_started(turnos));
+    fw_frame();
+    CHECK(fw_turns_started(turnos));                                 /* el primer turno tambien */
+    fw_frame();
+    CHECK(!fw_turns_started(turnos));
+
+    int guerrero = fw_turns_add_unit(turnos, rojo, 2);
+    int colono = fw_turns_add_unit(turnos, rojo, 1);
+    int arquero = fw_turns_add_unit(turnos, azul, 1);
+    CHECK(guerrero && colono && arquero && fw_turns_unit_count(turnos, rojo) == 2 && fw_turns_unit_count(turnos, -1) == 3);
+    CHECK(fw_turns_unit(turnos, rojo, 1) == colono && fw_turns_unit(turnos, rojo, 2) == 0);
+    CHECK(fw_turns_next_unit(turnos) == guerrero && fw_turns_ready_count(turnos) == 2);
+    fw_turns_wait(turnos, guerrero);                                  /* al final de la fila */
+    CHECK(fw_turns_next_unit(turnos) == colono);
+    CHECK(fw_turns_spend(turnos, guerrero, 1.5f) && near(fw_turns_moves(turnos, guerrero), 0.5f));
+    CHECK(!fw_turns_spend(turnos, guerrero, 1) && near(fw_turns_moves(turnos, guerrero), 0.5f));
+    fw_turns_finish(turnos, colono);
+    CHECK(fw_turns_next_unit(turnos) == guerrero);
+    fw_turns_finish(turnos, guerrero);
+    CHECK(fw_turns_all_done(turnos) && fw_turns_next_unit(turnos) == 0);
+
+    fw_turns_end_turn(turnos);
+    CHECK(fw_turns_current(turnos) == azul && fw_turns_round(turnos) == 1);
+    fw_frame();
+    CHECK(fw_turns_started(turnos) && fw_turns_next_unit(turnos) == arquero);
+    fw_turns_set_player_active(turnos, verde, FW_FALSE);             /* eliminado: se saltea */
+    CHECK(fw_turns_active_count(turnos) == 2);
+    fw_turns_end_turn(turnos);
+    CHECK(fw_turns_current(turnos) == rojo && fw_turns_round(turnos) == 2);
+    CHECK(near(fw_turns_moves(turnos, guerrero), 2) && near(fw_turns_moves(turnos, colono), 1));   /* recuperan */
+    fw_turns_set_sleeping(turnos, colono, FW_TRUE);                   /* fortificado */
+    CHECK(fw_turns_ready_count(turnos) == 1 && fw_turns_sleeping(turnos, colono));
+    fw_turns_set_unit_owner(turnos, arquero, rojo);                   /* capturado */
+    CHECK(fw_turns_unit_owner(turnos, arquero) == rojo && fw_turns_ready_count(turnos) == 2);
+    fw_turns_set_max_moves(turnos, guerrero, 3);
+    fw_turns_set_moves(turnos, guerrero, 0.25f);
+    CHECK(near(fw_turns_max_moves(turnos, guerrero), 3) && near(fw_turns_moves(turnos, guerrero), 0.25f));
+
+    /* partida */
+    FwData partida = fw_data_create();
+    fw_turns_wait(turnos, guerrero);
+    CHECK(fw_turns_to_data(turnos, partida, "turnos"));
+    FwTurns leidos = fw_turns_create();
+    CHECK(fw_turns_from_data(leidos, partida, "turnos"));
+    CHECK(fw_turns_current(leidos) == rojo && fw_turns_round(leidos) == 2 && fw_turns_player_count(leidos) == 3);
+    CHECK(!fw_turns_player_active(leidos, verde) && fw_turns_sleeping(leidos, colono));
+    CHECK(fw_turns_next_unit(leidos) == arquero && near(fw_turns_moves(leidos, guerrero), 0.25f));
+    int nueva = fw_turns_add_unit(leidos, azul, 1);
+    CHECK(nueva > arquero && nueva > guerrero && nueva > colono);
+    CHECK(!fw_turns_from_data(leidos, partida, "nada"));
+
+    /* eliminado en su propio turno: pasa al siguiente */
+    fw_turns_remove_unit(turnos, arquero);
+    CHECK(!fw_turns_unit_exists(turnos, arquero) && fw_turns_unit_owner(turnos, arquero) == -1);
+    fw_turns_set_player_active(turnos, rojo, FW_FALSE);
+    CHECK(fw_turns_current(turnos) == azul);
+    fw_turns_set_player_active(turnos, azul, FW_FALSE);
+    CHECK(fw_turns_current(turnos) == -1);                            /* nadie juega */
+    CHECK(fw_turns_add_unit(turnos, 7, 1) == 0 && strstr(fw_last_error(), "jugador"));
+
+    /* caminos con puntos de movimiento */
+    FwGrid mapa = fw_grid_from_text(
+        "..^..\n"
+        ".....");
+    fw_grid_set_cost(mapa, "^", 3);
+    CHECK(fw_grid_find_path(mapa, 0, 0, 4, 0, ".^", FW_FALSE) == 4);   /* derecho por la loma */
+    CHECK(near(fw_path_cost(), 6) && near(fw_path_step_cost(0), 1) && near(fw_path_step_cost(1), 4));
+    CHECK(fw_path_steps_within(1) == 1 && fw_path_steps_within(3.9f) == 1 && fw_path_steps_within(4) == 2);
+    CHECK(fw_path_steps_within(100) == 4 && fw_path_step_cost(9) == 0);
+    CHECK(fw_grid_find_path(mapa, 0, 0, 4, 0, ".^", FW_TRUE) == 4);    /* rodea por abajo en diagonal */
+    CHECK(near(fw_path_step_cost(3), fw_path_cost()) && near(fw_path_cost(), 4.8f));
+    CHECK(near(fw_path_step_cost(0), 1) && near(fw_path_step_cost(1), 2.4f));
+    fw_grid_prepare_paths(mapa, ".^", FW_FALSE);
+    CHECK(fw_grid_find_path_fast(mapa, 0, 0, 4, 0, ".^", FW_FALSE) > 0);
+    CHECK(near(fw_path_step_cost(fw_path_steps_within(100) - 1), fw_path_cost()));
+    fw_grid_free(mapa);
+    fw_data_free(partida);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3538,6 +3628,7 @@ int main(void)
     RUN(test_tileset);
     RUN(test_crowd);
     RUN(test_production_and_buildings);
+    RUN(test_turns);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
