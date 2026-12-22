@@ -390,6 +390,209 @@ static void test_iso(void)
     CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
 }
 
+static void test_decal(void)
+{
+    CHECK(fw_init("DE", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwNullStats *st = (FwNullStats *)stats();
+
+    /* sin preparar: error */
+    fw_decal_splat(10, 10, 3, FW_RED);
+    CHECK(strstr(fw_last_error(), "fw_decal_setup") != NULL);
+    CHECK(!fw_decal_setup(0, 0, 0, 10));
+    CHECK(fw_decal_setup(100, 50, 64, 32));
+    CHECK(fw_decal_count() == 0);
+
+    /* marcar dibuja en la capa y vuelve a la pantalla */
+    int cambios = st->target_switches;
+    int llamadas = st->draw_calls;
+    fw_decal_splat(120, 60, 4, fw_rgba(120, 0, 0, 200));
+    CHECK(st->target_switches - cambios == 2);
+    CHECK(st->draw_calls - llamadas > 10);          /* pixeles sueltos */
+    FwTexture cuerpo = fw_texture_create(16, 16);
+    fw_decal_stamp(cuerpo, 0, 0, 0, 0, 130, 60, 90, FW_WHITE);
+    CHECK(st->last_dst[0] == 130 - 100 - 8 && st->last_dst[1] == 60 - 50 - 8);
+    CHECK(fw_decal_count() == 2);
+    fw_decal_splat(0, 0, -1, FW_RED);
+    CHECK(strstr(fw_last_error(), "radio") != NULL && fw_decal_count() == 2);
+
+    /* mostrar: una sola textura del tamano de la zona, donde va en el mundo */
+    st->tex_log_n = 0;
+    fw_decal_draw();
+    CHECK(st->tex_log_n == 1 && st->tex_log[0] == 64);
+    CHECK(st->last_dst[0] == 100 && st->last_dst[1] == 50 && st->last_dst[2] == 64);
+    fw_camera_set(20, 0, 1, 0);
+    fw_decal_draw();
+    CHECK(st->last_dst[0] != 100);                   /* sigue a la camara */
+    fw_camera_reset();
+
+    /* en fw_sort queda debajo de lo que se dibujo antes */
+    FwTexture muneco = fw_texture_create(32, 32);
+    fw_sort_begin();
+    fw_sort_depth(5);
+    fw_draw_texture(muneco, 0, 0);
+    fw_decal_draw();
+    st->tex_log_n = 0;
+    fw_sort_end();
+    CHECK(st->tex_log_n == 2 && st->tex_log[0] == 64 && st->tex_log[1] == 32);
+
+    /* el azar de las manchas no toca fw_random */
+    fw_random_seed(7);
+    int a = fw_random_int(0, 1000000);
+    fw_random_seed(7);
+    fw_decal_splat(110, 55, 6, FW_RED);
+    CHECK(fw_random_int(0, 1000000) == a);
+
+    fw_decal_clear();
+    CHECK(fw_decal_count() == 0);
+
+    /* mancha suelta: textura cuadrada que cubre las gotas; no cuenta como marca */
+    FwTexture mancha = fw_decal_make(4, FW_RED);
+    CHECK(mancha != FW_NONE && fw_texture_width(mancha) == 2 * 9 + 3 && fw_texture_height(mancha) == 21);
+    CHECK(fw_decal_count() == 0);
+    CHECK(fw_decal_make(0, FW_RED) == FW_NONE && strstr(fw_last_error(), "fw_decal_make") != NULL);
+    fw_texture_free(mancha);
+    fw_shutdown();
+}
+
+static void test_acciones_mouse(void)
+{
+    CHECK(fw_init("AM", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    fw_action_bind_wheel("siguiente", 1);
+    fw_action_bind_wheel("anterior", -1);
+    fw_action_bind_mouse_mod("fuerte", FW_MOUSE_LEFT, FW_KEY_LSHIFT);
+    fw_action_bind_mouse("atacar", FW_MOUSE_LEFT);
+    fw_action_bind_mouse("atras", FW_MOUSE_X1);
+
+    /* rueda: una muesca, un frame (lo simulado entra en el proximo fw_frame) */
+    fw_input_simulate_wheel(1);
+    fw_frame();
+    CHECK(fw_action_pressed("siguiente") && !fw_action_down("anterior"));
+    fw_frame();
+    CHECK(!fw_action_down("siguiente"));
+
+    /* click con shift: solo "fuerte" si la tecla esta */
+    fw_input_simulate_mouse_button(FW_MOUSE_LEFT, FW_TRUE);
+    fw_frame();
+    CHECK(fw_action_down("atacar") && !fw_action_down("fuerte"));
+    fw_input_simulate_key(FW_KEY_LSHIFT, FW_TRUE);
+    fw_frame();
+    CHECK(fw_action_down("fuerte"));
+    fw_input_simulate_key(FW_KEY_LSHIFT, FW_FALSE);
+    fw_input_simulate_mouse_button(FW_MOUSE_LEFT, FW_FALSE);
+    fw_frame();
+    CHECK(!fw_action_down("atacar") && !fw_action_down("fuerte"));
+
+    /* boton del costado */
+    fw_input_simulate_mouse_button(FW_MOUSE_X1, FW_TRUE);
+    fw_frame();
+    CHECK(fw_action_pressed("atras"));
+    fw_input_simulate_mouse_button(FW_MOUSE_X1, FW_FALSE);
+    fw_frame();
+
+    /* tocar, doble y mantener, con el reloj real a 20 frames por segundo */
+    fw_set_target_fps(20);
+    fw_action_bind_key("golpe", FW_KEY_J);
+    fw_input_simulate_key(FW_KEY_J, FW_TRUE);          /* 1) toque corto */
+    fw_frame();
+    CHECK(fw_action_pressed("golpe") && fw_action_held_time("golpe") == 0);
+    fw_frame();
+    CHECK(fw_action_held_time("golpe") > 0.02f && fw_action_held_time("golpe") < 0.2f);
+    fw_input_simulate_key(FW_KEY_J, FW_FALSE);
+    fw_frame();
+    CHECK(fw_action_tapped("golpe", 0.25f) && !fw_action_tapped("golpe", 0.001f));
+    fw_frame();
+    CHECK(!fw_action_tapped("golpe", 0.25f));          /* solo el frame en que se suelta */
+    fw_input_simulate_key(FW_KEY_J, FW_TRUE);          /* 2) doble: otra vez enseguida */
+    fw_frame();
+    CHECK(fw_action_double("golpe", 0.6f) && !fw_action_double("golpe", 0.01f));
+    int avisos = 0;                                    /* 3) mantener: avisa una sola vez */
+    for (int i = 0; i < 16; i++) {
+        fw_frame();
+        if (fw_action_held("golpe", 0.3f)) avisos++;
+    }
+    CHECK(avisos == 1 && fw_action_held_time("golpe") > 0.3f);
+    fw_input_simulate_key(FW_KEY_J, FW_FALSE);
+    fw_frame();
+    CHECK(fw_action_released("golpe") && !fw_action_tapped("golpe", 0.25f));
+    CHECK(fw_action_held_time("golpe") == 0);
+    fw_shutdown();
+}
+
+static void test_clima_y_agua(void)
+{
+    CHECK(fw_init("CA", 320, 180, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwNullStats *st = (FwNullStats *)stats();
+
+    /* clima despejado: no dibuja nada */
+    int antes = st->draw_calls;
+    fw_weather_draw();
+    CHECK(st->draw_calls == antes);
+
+    /* lluvia de una: gotas y salpicaduras */
+    fw_weather_set_rain(1);
+    CHECK(fw_weather_rain_level() == 1);
+    fw_frame();
+    antes = st->draw_calls;
+    fw_weather_draw();
+    CHECK(st->draw_calls - antes > 100);
+
+    /* transicion: llega de a poco */
+    fw_weather_set_transition(2);
+    fw_weather_set_rain(0);
+    CHECK(fw_weather_rain_level() == 1);
+    fw_set_target_fps(20);
+    for (int i = 0; i < 6; i++) fw_frame();
+    CHECK(fw_weather_rain_level() < 1 && fw_weather_rain_level() > 0.4f);
+    fw_weather_set_transition(0);
+    fw_weather_set_fog(0.8f, fw_rgb(50, 50, 60));
+    CHECK(fw_weather_fog_level() > 0.79f);
+    st->tex_log_n = 0;
+    fw_weather_draw();
+    CHECK(st->tex_log_n > 0 && st->tex_log[0] == 128);    /* textura de niebla */
+
+    /* relampago: aviso de un frame, luz que sube y se apaga */
+    fw_weather_lightning();
+    CHECK(fw_weather_lightning_started() && fw_weather_lightning_level() == 1);
+    fw_frame();
+    CHECK(!fw_weather_lightning_started());
+    for (int i = 0; i < 40; i++) fw_frame();
+    CHECK(fw_weather_lightning_level() == 0);
+    fw_weather_set_storm(-1);
+    CHECK(strstr(fw_last_error(), "fw_weather_set_storm") != NULL);
+    fw_weather_reset();
+    CHECK(fw_weather_rain_level() == 0 && fw_weather_fog_level() == 0);
+
+    /* agua: casillas de un mapa */
+    FwGrid mapa = fw_grid_from_text("....\n.~~.\n.~~.\n....");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    CHECK(fw_water_setup(mapa, "~"));
+    CHECK(fw_water_is_at(20, 20) && !fw_water_is_at(5, 5) && !fw_water_is_at(500, 20));
+    CHECK(!fw_water_setup(mapa, ""));
+    fw_water_reflect(0, 0, 0, 1, 1, 0, 0, 1, 1, 0, FW_WHITE);
+    CHECK(strstr(fw_last_error(), "fw_water_begin") != NULL);
+
+    /* reflejo: espejado hacia abajo desde los pies, en la capa */
+    FwTexture muneco = fw_texture_create(16, 28);
+    int cambios = st->target_switches;
+    fw_water_begin();
+    fw_water_reflect(muneco, 0, 0, 16, 28, 20, 0, 16, 28, FW_FLIP_H, FW_WHITE);
+    CHECK(st->last_dst[1] == 28 && st->last_flip == (FW_FLIP_H | FW_FLIP_V));
+    st->tex_log_n = 0;
+    fw_water_ripple(24, 24);
+    fw_water_end();
+    CHECK(st->target_switches - cambios == 2);
+    CHECK(st->tex_log_n == 64 && st->tex_log[0] == 320);  /* 64 primeras filas de la capa */
+    fw_water_end();
+    CHECK(strstr(fw_last_error(), "fw_water_begin") != NULL);
+    fw_water_set_waves(-1, 1, 1);
+    CHECK(strstr(fw_last_error(), "fw_water_set_waves") != NULL);
+    fw_grid_free(mapa);
+    fw_shutdown();
+}
+
 static void test_post(void)
 {
     CHECK(fw_init("PO", 320, 200, FW_INIT_HEADLESS));
@@ -604,6 +807,17 @@ static void test_capas_y_regiones(void)
             if (caso == 0) CHECK(st->tex_log[1] == 32 && st->tex_log[2] == 64);
             else           CHECK(st->tex_log[1] == 64 && st->tex_log[2] == 32);
         }
+        /* en dos partes: el piso solo, despues lo alto solo */
+        st->tex_log_n = 0;
+        fw_tileset_draw_part(piezas, sala, FW_TILESET_FLOOR);
+        int pisos = st->tex_log_n;
+        fw_tileset_draw_part(piezas, sala, FW_TILESET_RAISED);
+        int altos = st->tex_log_n - pisos;
+        st->tex_log_n = 0;
+        fw_tileset_draw(piezas, sala);
+        CHECK(pisos > 0 && altos > 0 && pisos + altos == st->tex_log_n);
+        fw_tileset_draw_part(piezas, sala, 7);
+        CHECK(strstr(fw_last_error(), "fw_tileset_draw_part") != NULL);
         fw_texture_free(muneco);
         fw_tileset_free(piezas);
         fw_grid_free(sala);
@@ -4016,6 +4230,9 @@ int main(void)
     RUN(test_capas_y_regiones);
     RUN(test_replay);
     RUN(test_post);
+    RUN(test_decal);
+    RUN(test_acciones_mouse);
+    RUN(test_clima_y_agua);
     RUN(test_crowd);
     RUN(test_production_and_buildings);
     RUN(test_turns);

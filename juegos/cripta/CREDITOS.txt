@@ -6,7 +6,8 @@ Personajes, armas y baldosas (assets/*.png, assets/mazmorra.json):
   https://0x72.itch.io/dungeontileset-ii
   Licencia CC0 (dominio publico): se puede usar para lo que sea.
   Las hojas se armaron con herramientas/empaquetar_0x72.ps1 a partir de
-  los cuadros sueltos del pack (v1.7), sin retocar los dibujos.
+  los cuadros sueltos del pack (v1.7): los dibujos son los mismos, con los
+  colores cambiados (mas oscuros y apagados) por el script.
 
 Letra (assets/PressStart2P.ttf):
   Press Start 2P, de CodeMan38 (The Press Start 2P Project Authors)

@@ -421,12 +421,32 @@ static void draw_frame(const Tileset *t, const Grid *g, int32_t frame, int32_t c
                             0, 0, 0, FW_FLIP_NONE, FW_WHITE);
 }
 
+static void draw_parts(Tileset *t, Grid *g, int first_pass, int last_pass);
+
 FW_API void FW_CALL fw_tileset_draw(FwTileset h, FwGrid grid)
+{
+    fw_tileset_draw_part(h, grid, FW_TILESET_ALL);
+}
+
+FW_API void FW_CALL fw_tileset_draw_part(FwTileset h, FwGrid grid, int32_t part)
 {
     Tileset *t = get(h, "fw_tileset_draw");
     Grid *g = fw__grid_peek(grid);
     if (!t) return;
     if (!g) { fw__set_error("fw_tileset_draw: mapa invalido (%u)", (unsigned)grid); return; }
+    if (part < FW_TILESET_ALL || part > FW_TILESET_RAISED) {
+        fw__set_error("fw_tileset_draw_part: parte invalida (%d)", (int)part);
+        return;
+    }
+    if (part != FW_TILESET_ALL && g->shape == &fw__grid_iso) {
+        fw__set_error("fw_tileset_draw_part: en isometrico se dibuja todo junto");
+        return;
+    }
+    draw_parts(t, g, part == FW_TILESET_RAISED ? 1 : 0, part == FW_TILESET_FLOOR ? 0 : 1);
+}
+
+static void draw_parts(Tileset *t, Grid *g, int first_pass, int last_pass)
+{
     if (!can_autotile(g)) {
         for (int i = 0; i < 256; i++)
             if (t->rules[i].kind == R_AUTO) { fw__set_error("fw_tileset_draw: el autotiling es para mapas cuadrados o isometricos"); break; }
@@ -439,7 +459,8 @@ FW_API void FW_CALL fw_tileset_draw(FwTileset h, FwGrid grid)
     if (iso) { c1 += 2; if (c1 >= g->cols) c1 = g->cols - 1; }
     /* en cuadrado: primero los pisos de todo y despues los altos, fila por fila */
     bool sorting = !iso && fw_sort_is_active();
-    for (int pass = 0; pass < (iso ? 1 : 2); pass++) {
+    if (iso) last_pass = 0;
+    for (int pass = first_pass; pass <= last_pass; pass++) {
         if (sorting && pass == 0) fw_sort_depth(-1e30f);     /* los pisos, debajo de todo */
         for (int32_t r = r0; r <= r1; r++)
             for (int32_t c = c0; c <= c1; c++) {

@@ -191,6 +191,8 @@ const
   FW_MOUSE_LEFT = 1;
   FW_MOUSE_MIDDLE = 2;
   FW_MOUSE_RIGHT = 3;
+  FW_MOUSE_X1 = 4;
+  FW_MOUSE_X2 = 5;
   FW_PAD_A = 0;
   FW_PAD_B = 1;
   FW_PAD_X = 2;
@@ -336,6 +338,9 @@ const
   { fw_tileset.h }
   FW_AUTOTILE_EDGES = 0;
   FW_AUTOTILE_BLOB = 1;
+  FW_TILESET_ALL = 0;
+  FW_TILESET_FLOOR = 1;
+  FW_TILESET_RAISED = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -739,6 +744,8 @@ procedure fw_action_bind_key(const action: UTF8String; key: LongInt);
 procedure fw_action_bind_mouse(const action: UTF8String; button: LongInt);
 procedure fw_action_bind_pad(const action: UTF8String; button: LongInt);
 procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
+procedure fw_action_bind_wheel(const action: UTF8String; direction: Single);
+procedure fw_action_bind_mouse_mod(const action: UTF8String; button: LongInt; modifier_key: LongInt);
 procedure fw_action_clear(const action: UTF8String);
 function fw_action_binding_count(const action: UTF8String): LongInt;
 function fw_action_down(const action: UTF8String): FwBool;
@@ -746,6 +753,10 @@ function fw_action_pressed(const action: UTF8String): FwBool;
 function fw_action_released(const action: UTF8String): FwBool;
 function fw_action_value(const action: UTF8String): Single;
 function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
+function fw_action_held_time(const action: UTF8String): Single;
+function fw_action_held(const action: UTF8String; seconds: Single): FwBool;
+function fw_action_tapped(const action: UTF8String; max_seconds: Single): FwBool;
+function fw_action_double(const action: UTF8String; window_seconds: Single): FwBool;
 { fw_anim.h }
 function fw_anim_create(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt): FwAnimator; cdecl; external FWLIB;
 procedure fw_anim_free(anim: FwAnimator); cdecl; external FWLIB;
@@ -1137,6 +1148,7 @@ procedure fw_tileset_set_under(tileset: FwTileset; const chars: UTF8String; unde
 procedure fw_tileset_set_raised(tileset: FwTileset; const chars: UTF8String; raised: FwBool);
 procedure fw_tileset_clear(tileset: FwTileset; const chars: UTF8String);
 procedure fw_tileset_draw(tileset: FwTileset; grid: FwGrid); cdecl; external FWLIB;
+procedure fw_tileset_draw_part(tileset: FwTileset; grid: FwGrid; part: LongInt); cdecl; external FWLIB;
 function fw_tileset_frame(tileset: FwTileset; grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
 function fw_autotile_blob_mask(index: LongInt): LongInt; cdecl; external FWLIB;
@@ -1293,6 +1305,37 @@ procedure fw_post_flash(color: FwColor; seconds: Single); cdecl; external FWLIB;
 function fw_post_is_flashing(): FwBool; cdecl; external FWLIB;
 procedure fw_post_draw(); cdecl; external FWLIB;
 procedure fw_post_reset(); cdecl; external FWLIB;
+{ fw_decal.h }
+function fw_decal_setup(x: Single; y: Single; width: Single; height: Single): FwBool; cdecl; external FWLIB;
+procedure fw_decal_splat(x: Single; y: Single; radius: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_decal_stamp(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; angle_deg: Single; tint: FwColor); cdecl; external FWLIB;
+procedure fw_decal_draw(); cdecl; external FWLIB;
+function fw_decal_make(radius: Single; color: FwColor): FwTexture; cdecl; external FWLIB;
+procedure fw_decal_clear(); cdecl; external FWLIB;
+function fw_decal_count(): LongInt; cdecl; external FWLIB;
+{ fw_weather.h }
+procedure fw_weather_set_rain(amount: Single); cdecl; external FWLIB;
+procedure fw_weather_set_wind(wind: Single); cdecl; external FWLIB;
+procedure fw_weather_set_fog(amount: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_weather_set_storm(strikes_per_minute: Single); cdecl; external FWLIB;
+procedure fw_weather_set_transition(seconds: Single); cdecl; external FWLIB;
+procedure fw_weather_lightning(); cdecl; external FWLIB;
+function fw_weather_lightning_level(): Single; cdecl; external FWLIB;
+function fw_weather_lightning_started(): FwBool; cdecl; external FWLIB;
+function fw_weather_rain_level(): Single; cdecl; external FWLIB;
+function fw_weather_fog_level(): Single; cdecl; external FWLIB;
+procedure fw_weather_draw(); cdecl; external FWLIB;
+procedure fw_weather_reset(); cdecl; external FWLIB;
+{ fw_water.h }
+function fw_water_setup(grid: FwGrid; const chars: UTF8String): FwBool;
+procedure fw_water_set_color(color: FwColor); cdecl; external FWLIB;
+procedure fw_water_set_waves(amplitude: Single; wavelength: Single; speed: Single); cdecl; external FWLIB;
+procedure fw_water_set_shimmer(amount: Single); cdecl; external FWLIB;
+function fw_water_is_at(x: Single; y: Single): FwBool; cdecl; external FWLIB;
+procedure fw_water_ripple(x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_water_begin(); cdecl; external FWLIB;
+procedure fw_water_reflect(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; w: Single; h: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
+procedure fw_water_end(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1584,6 +1627,14 @@ procedure _fw_action_bind_axis(action: PAnsiChar; axis: LongInt; direction: Sing
 procedure fw_action_bind_axis(const action: UTF8String; axis: LongInt; direction: Single);
 begin _fw_action_bind_axis(PAnsiChar(action), axis, direction); end;
 
+procedure _fw_action_bind_wheel(action: PAnsiChar; direction: Single); cdecl; external FWLIB name 'fw_action_bind_wheel';
+procedure fw_action_bind_wheel(const action: UTF8String; direction: Single);
+begin _fw_action_bind_wheel(PAnsiChar(action), direction); end;
+
+procedure _fw_action_bind_mouse_mod(action: PAnsiChar; button: LongInt; modifier_key: LongInt); cdecl; external FWLIB name 'fw_action_bind_mouse_mod';
+procedure fw_action_bind_mouse_mod(const action: UTF8String; button: LongInt; modifier_key: LongInt);
+begin _fw_action_bind_mouse_mod(PAnsiChar(action), button, modifier_key); end;
+
 procedure _fw_action_clear(action: PAnsiChar); cdecl; external FWLIB name 'fw_action_clear';
 procedure fw_action_clear(const action: UTF8String);
 begin _fw_action_clear(PAnsiChar(action)); end;
@@ -1611,6 +1662,22 @@ begin Result := _fw_action_value(PAnsiChar(action)); end;
 function _fw_action_axis(negative: PAnsiChar; positive: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_axis';
 function fw_action_axis(const negative: UTF8String; const positive: UTF8String): Single;
 begin Result := _fw_action_axis(PAnsiChar(negative), PAnsiChar(positive)); end;
+
+function _fw_action_held_time(action: PAnsiChar): Single; cdecl; external FWLIB name 'fw_action_held_time';
+function fw_action_held_time(const action: UTF8String): Single;
+begin Result := _fw_action_held_time(PAnsiChar(action)); end;
+
+function _fw_action_held(action: PAnsiChar; seconds: Single): FwBool; cdecl; external FWLIB name 'fw_action_held';
+function fw_action_held(const action: UTF8String; seconds: Single): FwBool;
+begin Result := _fw_action_held(PAnsiChar(action), seconds); end;
+
+function _fw_action_tapped(action: PAnsiChar; max_seconds: Single): FwBool; cdecl; external FWLIB name 'fw_action_tapped';
+function fw_action_tapped(const action: UTF8String; max_seconds: Single): FwBool;
+begin Result := _fw_action_tapped(PAnsiChar(action), max_seconds); end;
+
+function _fw_action_double(action: PAnsiChar; window_seconds: Single): FwBool; cdecl; external FWLIB name 'fw_action_double';
+function fw_action_double(const action: UTF8String; window_seconds: Single): FwBool;
+begin Result := _fw_action_double(PAnsiChar(action), window_seconds); end;
 
 procedure _fw_anim_add(anim: FwAnimator; name: PAnsiChar; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add';
 procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
@@ -2287,6 +2354,10 @@ begin Result := _fw_record_start(PAnsiChar(path)); end;
 function _fw_replay_start(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_replay_start';
 function fw_replay_start(const path: UTF8String): FwBool;
 begin Result := _fw_replay_start(PAnsiChar(path)); end;
+
+function _fw_water_setup(grid: FwGrid; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_water_setup';
+function fw_water_setup(grid: FwGrid; const chars: UTF8String): FwBool;
+begin Result := _fw_water_setup(grid, PAnsiChar(chars)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

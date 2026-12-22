@@ -63,6 +63,9 @@ void    fw__draw_fade(float alpha, FwColor color);   /* fw_scene.c: tapa la pant
 extern int32_t fw__iso_pending;
 void fw__iso_flush(void);
 
+/* La textura del backend detras de un handle (NULL si no es valido) */
+void *fw__texture_native(FwTexture tex);
+
 /* fw_replay: entrada simulada y partidas grabadas (ver fw_replay.c) */
 float    fw__replay_delta(float raw);
 bool     fw__replay_clock(double *t);

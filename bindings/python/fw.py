@@ -173,6 +173,8 @@ FW_KEY_COUNT = 512
 FW_MOUSE_LEFT = 1
 FW_MOUSE_MIDDLE = 2
 FW_MOUSE_RIGHT = 3
+FW_MOUSE_X1 = 4
+FW_MOUSE_X2 = 5
 FW_PAD_A = 0
 FW_PAD_B = 1
 FW_PAD_X = 2
@@ -318,6 +320,9 @@ FW_QUEST_FAILED = 4
 # fw_tileset.h
 FW_AUTOTILE_EDGES = 0
 FW_AUTOTILE_BLOB = 1
+FW_TILESET_ALL = 0
+FW_TILESET_FLOOR = 1
+FW_TILESET_RAISED = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -1474,6 +1479,12 @@ def fw_action_bind_pad(action, button): return _lib.fw_action_bind_pad(_s(action
 _lib.fw_action_bind_axis.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_float]
 _lib.fw_action_bind_axis.restype = None
 def fw_action_bind_axis(action, axis, direction): return _lib.fw_action_bind_axis(_s(action), axis, direction)
+_lib.fw_action_bind_wheel.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_action_bind_wheel.restype = None
+def fw_action_bind_wheel(action, direction): return _lib.fw_action_bind_wheel(_s(action), direction)
+_lib.fw_action_bind_mouse_mod.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_action_bind_mouse_mod.restype = None
+def fw_action_bind_mouse_mod(action, button, modifier_key): return _lib.fw_action_bind_mouse_mod(_s(action), button, modifier_key)
 _lib.fw_action_clear.argtypes = [ctypes.c_char_p]
 _lib.fw_action_clear.restype = None
 def fw_action_clear(action): return _lib.fw_action_clear(_s(action))
@@ -1495,6 +1506,18 @@ def fw_action_value(action): return _lib.fw_action_value(_s(action))
 _lib.fw_action_axis.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_action_axis.restype = ctypes.c_float
 def fw_action_axis(negative, positive): return _lib.fw_action_axis(_s(negative), _s(positive))
+_lib.fw_action_held_time.argtypes = [ctypes.c_char_p]
+_lib.fw_action_held_time.restype = ctypes.c_float
+def fw_action_held_time(action): return _lib.fw_action_held_time(_s(action))
+_lib.fw_action_held.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_action_held.restype = ctypes.c_int32
+def fw_action_held(action, seconds): return _lib.fw_action_held(_s(action), seconds)
+_lib.fw_action_tapped.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_action_tapped.restype = ctypes.c_int32
+def fw_action_tapped(action, max_seconds): return _lib.fw_action_tapped(_s(action), max_seconds)
+_lib.fw_action_double.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_action_double.restype = ctypes.c_int32
+def fw_action_double(action, window_seconds): return _lib.fw_action_double(_s(action), window_seconds)
 # fw_anim.h
 _lib.fw_anim_create.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_anim_create.restype = ctypes.c_uint32
@@ -2630,6 +2653,9 @@ def fw_tileset_clear(tileset, chars): return _lib.fw_tileset_clear(tileset, _s(c
 _lib.fw_tileset_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_tileset_draw.restype = None
 def fw_tileset_draw(tileset, grid): return _lib.fw_tileset_draw(tileset, grid)
+_lib.fw_tileset_draw_part.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tileset_draw_part.restype = None
+def fw_tileset_draw_part(tileset, grid, part): return _lib.fw_tileset_draw_part(tileset, grid, part)
 _lib.fw_tileset_frame.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_tileset_frame.restype = ctypes.c_int32
 def fw_tileset_frame(tileset, grid, col, row): return _lib.fw_tileset_frame(tileset, grid, col, row)
@@ -3086,6 +3112,93 @@ def fw_post_draw(): return _lib.fw_post_draw()
 _lib.fw_post_reset.argtypes = []
 _lib.fw_post_reset.restype = None
 def fw_post_reset(): return _lib.fw_post_reset()
+# fw_decal.h
+_lib.fw_decal_setup.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_decal_setup.restype = ctypes.c_int32
+def fw_decal_setup(x, y, width, height): return _lib.fw_decal_setup(x, y, width, height)
+_lib.fw_decal_splat.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_decal_splat.restype = None
+def fw_decal_splat(x, y, radius, color): return _lib.fw_decal_splat(x, y, radius, color)
+_lib.fw_decal_stamp.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_decal_stamp.restype = None
+def fw_decal_stamp(tex, src_x, src_y, src_w, src_h, x, y, angle_deg, tint): return _lib.fw_decal_stamp(tex, src_x, src_y, src_w, src_h, x, y, angle_deg, tint)
+_lib.fw_decal_draw.argtypes = []
+_lib.fw_decal_draw.restype = None
+def fw_decal_draw(): return _lib.fw_decal_draw()
+_lib.fw_decal_make.argtypes = [ctypes.c_float, ctypes.c_uint32]
+_lib.fw_decal_make.restype = ctypes.c_uint32
+def fw_decal_make(radius, color): return _lib.fw_decal_make(radius, color)
+_lib.fw_decal_clear.argtypes = []
+_lib.fw_decal_clear.restype = None
+def fw_decal_clear(): return _lib.fw_decal_clear()
+_lib.fw_decal_count.argtypes = []
+_lib.fw_decal_count.restype = ctypes.c_int32
+def fw_decal_count(): return _lib.fw_decal_count()
+# fw_weather.h
+_lib.fw_weather_set_rain.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_rain.restype = None
+def fw_weather_set_rain(amount): return _lib.fw_weather_set_rain(amount)
+_lib.fw_weather_set_wind.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_wind.restype = None
+def fw_weather_set_wind(wind): return _lib.fw_weather_set_wind(wind)
+_lib.fw_weather_set_fog.argtypes = [ctypes.c_float, ctypes.c_uint32]
+_lib.fw_weather_set_fog.restype = None
+def fw_weather_set_fog(amount, color): return _lib.fw_weather_set_fog(amount, color)
+_lib.fw_weather_set_storm.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_storm.restype = None
+def fw_weather_set_storm(strikes_per_minute): return _lib.fw_weather_set_storm(strikes_per_minute)
+_lib.fw_weather_set_transition.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_transition.restype = None
+def fw_weather_set_transition(seconds): return _lib.fw_weather_set_transition(seconds)
+_lib.fw_weather_lightning.argtypes = []
+_lib.fw_weather_lightning.restype = None
+def fw_weather_lightning(): return _lib.fw_weather_lightning()
+_lib.fw_weather_lightning_level.argtypes = []
+_lib.fw_weather_lightning_level.restype = ctypes.c_float
+def fw_weather_lightning_level(): return _lib.fw_weather_lightning_level()
+_lib.fw_weather_lightning_started.argtypes = []
+_lib.fw_weather_lightning_started.restype = ctypes.c_int32
+def fw_weather_lightning_started(): return _lib.fw_weather_lightning_started()
+_lib.fw_weather_rain_level.argtypes = []
+_lib.fw_weather_rain_level.restype = ctypes.c_float
+def fw_weather_rain_level(): return _lib.fw_weather_rain_level()
+_lib.fw_weather_fog_level.argtypes = []
+_lib.fw_weather_fog_level.restype = ctypes.c_float
+def fw_weather_fog_level(): return _lib.fw_weather_fog_level()
+_lib.fw_weather_draw.argtypes = []
+_lib.fw_weather_draw.restype = None
+def fw_weather_draw(): return _lib.fw_weather_draw()
+_lib.fw_weather_reset.argtypes = []
+_lib.fw_weather_reset.restype = None
+def fw_weather_reset(): return _lib.fw_weather_reset()
+# fw_water.h
+_lib.fw_water_setup.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_water_setup.restype = ctypes.c_int32
+def fw_water_setup(grid, chars): return _lib.fw_water_setup(grid, _s(chars))
+_lib.fw_water_set_color.argtypes = [ctypes.c_uint32]
+_lib.fw_water_set_color.restype = None
+def fw_water_set_color(color): return _lib.fw_water_set_color(color)
+_lib.fw_water_set_waves.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_water_set_waves.restype = None
+def fw_water_set_waves(amplitude, wavelength, speed): return _lib.fw_water_set_waves(amplitude, wavelength, speed)
+_lib.fw_water_set_shimmer.argtypes = [ctypes.c_float]
+_lib.fw_water_set_shimmer.restype = None
+def fw_water_set_shimmer(amount): return _lib.fw_water_set_shimmer(amount)
+_lib.fw_water_is_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_water_is_at.restype = ctypes.c_int32
+def fw_water_is_at(x, y): return _lib.fw_water_is_at(x, y)
+_lib.fw_water_ripple.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_water_ripple.restype = None
+def fw_water_ripple(x, y): return _lib.fw_water_ripple(x, y)
+_lib.fw_water_begin.argtypes = []
+_lib.fw_water_begin.restype = None
+def fw_water_begin(): return _lib.fw_water_begin()
+_lib.fw_water_reflect.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_water_reflect.restype = None
+def fw_water_reflect(tex, src_x, src_y, src_w, src_h, x, y, w, h, flip, tint): return _lib.fw_water_reflect(tex, src_x, src_y, src_w, src_h, x, y, w, h, flip, tint)
+_lib.fw_water_end.argtypes = []
+_lib.fw_water_end.restype = None
+def fw_water_end(): return _lib.fw_water_end()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
