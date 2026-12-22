@@ -69,6 +69,7 @@ typedef uint32_t FwCrowd;   /* unidades que se esquivan (fw_crowd.h)          */
 typedef uint32_t FwAgent;   /* una unidad de una multitud (fw_crowd.h)        */
 typedef uint32_t FwProduction; /* recursos y colas de produccion (fw_production.h) */
 typedef uint32_t FwTurns;   /* turnos, jugadores y puntos (fw_turns.h)        */
+typedef uint32_t FwTerritory; /* de quien es cada casilla y que rinde (fw_territory.h) */
 typedef uint32_t FwFlow;    /* campo de flujo (fw_flow.h)                     */
 typedef uint32_t FwFog;     /* niebla de guerra (fw_fog.h)                    */
 typedef uint32_t FwData;    /* datos JSON (fw_data.h)                         */

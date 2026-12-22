@@ -67,6 +67,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 25 funciones
 - [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
+- [fw_territory.h](#fw_territoryh---territorio-de-quien-es-cada-casilla-y-que-rinde) — 30 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2411,6 +2412,68 @@ fw_path_steps_within(puntos) dice hasta que paso se llega (fw_grid.h).
 - `FwBool fw_turns_sleeping(FwTurns turns, int32_t unit)` · [ej. 42](../examples/42_turnos)
 - `FwBool fw_turns_to_data(FwTurns turns, FwData data, const char *path)`
 - `FwBool fw_turns_from_data(FwTurns turns, FwData data, const char *path)`
+
+
+---
+
+## fw_territory.h - Territorio: de quien es cada casilla y que rinde.
+
+Ciudades (o castillos, bases) que reclaman las casillas de alrededor, con
+fronteras que crecen, y lo que produce cada casilla segun su terreno. Lo
+comun de Civilization, de los juegos de colonias y de los de mapa grande.
+
+
+```c
+FwTerritory tierra = fw_territory_create(mapa);
+fw_territory_set_yield(tierra, ".", "comida:2");
+fw_territory_set_yield(tierra, "b", "comida:1,produccion:2");
+int roma = fw_territory_add_source(tierra, 0, col, fila, 2);   // dueno 0, radio 2
+fw_territory_work_best(tierra, roma, 3, "comida:2,produccion:1");  // 3 casillas trabajadas
+float comida = fw_territory_source_yield(tierra, roma, "comida");
+fw_territory_set_source_radius(tierra, roma, 3);              // la frontera crece
+fw_territory_draw(tierra);                                    // relleno y fronteras
+```
+
+Cada casilla es de la fuente mas cercana que la alcanza (con la distancia
+"redonda" de la forma del mapa: cuadrado, hexagono o isometrico); si dos
+estan a la misma distancia, se la queda la mas vieja. Se recalcula solo
+cuando cambia una fuente o el mapa. La casilla de la fuente siempre se
+trabaja; las demas, las que elija el juego (set_worked) o work_best.
+Si una casilla trabajada deja de ser de esa fuente, se deja de trabajar.
+
+Los rendimientos se escriben como los costos de fw_production
+("comida:2,oro:1"): el juego suma lo que rinde cada ciudad a sus recursos.
+
+- `FwTerritory fw_territory_create(FwGrid grid)` · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_free(FwTerritory territory)`
+- `void fw_territory_set_claimable(FwTerritory territory, const char *chars)` — NULL = todas
+- `int32_t fw_territory_add_source(FwTerritory territory, int32_t owner, int32_t col, int32_t row, float radius)` · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_remove_source(FwTerritory territory, int32_t source)`
+- `int32_t fw_territory_source_count(FwTerritory territory)`
+- `int32_t fw_territory_source(FwTerritory territory, int32_t index)` — para recorrerlas
+- `int32_t fw_territory_source_owner(FwTerritory territory, int32_t source)` — -1 si no existe · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_set_source_owner(FwTerritory territory, int32_t source, int32_t owner)`
+- `int32_t fw_territory_source_col(FwTerritory territory, int32_t source)` · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_source_row(FwTerritory territory, int32_t source)` · [ej. 43](../examples/43_ciudades)
+- `float fw_territory_source_radius(FwTerritory territory, int32_t source)`
+- `void fw_territory_set_source_radius(FwTerritory territory, int32_t source, float radius)` · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_source_at(FwTerritory territory, int32_t col, int32_t row)` — la que esta ahi · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_owner(FwTerritory territory, int32_t col, int32_t row)` — -1 = de nadie · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_claimed_by(FwTerritory territory, int32_t col, int32_t row)` — fuente, 0 = ninguna · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_count(FwTerritory territory, int32_t owner)` — casillas · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_source_cells(FwTerritory territory, int32_t source)`
+- `void fw_territory_set_yield(FwTerritory territory, const char *chars, const char *yield)` · [ej. 43](../examples/43_ciudades)
+- `float fw_territory_cell_yield(FwTerritory territory, int32_t col, int32_t row, const char *name)`
+- `FwBool fw_territory_set_worked(FwTerritory territory, int32_t source, int32_t col, int32_t row, FwBool worked)` · [ej. 43](../examples/43_ciudades)
+- `FwBool fw_territory_worked(FwTerritory territory, int32_t col, int32_t row)` · [ej. 43](../examples/43_ciudades)
+- `int32_t fw_territory_worked_count(FwTerritory territory, int32_t source)` — sin contar el centro · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_work_best(FwTerritory territory, int32_t source, int32_t count, const char *weights)` · [ej. 43](../examples/43_ciudades)
+- `float fw_territory_source_yield(FwTerritory territory, int32_t source, const char *name)` · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_set_color(FwTerritory territory, int32_t owner, FwColor color)` · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_draw(FwTerritory territory)` · [ej. 43](../examples/43_ciudades)
+- `void fw_territory_draw_worked(FwTerritory territory, int32_t source, FwColor color)` · [ej. 43](../examples/43_ciudades)
+- `FwBool fw_territory_to_data(FwTerritory territory, FwData data, const char *path)`
+- `FwBool fw_territory_from_data(FwTerritory territory, FwData data, const char *path)`
 
 
 ---

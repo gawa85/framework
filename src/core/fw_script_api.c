@@ -1671,6 +1671,66 @@ static int l_fw_turns_to_data(lua_State *L)
 { FwBool r = fw_turns_to_data((FwTurns)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_turns_from_data(lua_State *L)
 { FwBool r = fw_turns_from_data((FwTurns)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_territory_create(lua_State *L)
+{ FwTerritory r = fw_territory_create((FwGrid)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_free(lua_State *L)
+{ fw_territory_free((FwTerritory)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_territory_set_claimable(lua_State *L)
+{ fw_territory_set_claimable((FwTerritory)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_territory_add_source(lua_State *L)
+{ int32_t r = fw_territory_add_source((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (float)luaL_checknumber(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_remove_source(lua_State *L)
+{ fw_territory_remove_source((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_territory_source_count(lua_State *L)
+{ int32_t r = fw_territory_source_count((FwTerritory)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_source(lua_State *L)
+{ int32_t r = fw_territory_source((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_source_owner(lua_State *L)
+{ int32_t r = fw_territory_source_owner((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_set_source_owner(lua_State *L)
+{ fw_territory_set_source_owner((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_territory_source_col(lua_State *L)
+{ int32_t r = fw_territory_source_col((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_source_row(lua_State *L)
+{ int32_t r = fw_territory_source_row((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_source_radius(lua_State *L)
+{ float r = fw_territory_source_radius((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_territory_set_source_radius(lua_State *L)
+{ fw_territory_set_source_radius((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_territory_source_at(lua_State *L)
+{ int32_t r = fw_territory_source_at((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_owner(lua_State *L)
+{ int32_t r = fw_territory_owner((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_claimed_by(lua_State *L)
+{ int32_t r = fw_territory_claimed_by((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_count(lua_State *L)
+{ int32_t r = fw_territory_count((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_source_cells(lua_State *L)
+{ int32_t r = fw_territory_source_cells((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_set_yield(lua_State *L)
+{ fw_territory_set_yield((FwTerritory)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); return 0; }
+static int l_fw_territory_cell_yield(lua_State *L)
+{ float r = fw_territory_cell_yield((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), luaL_optstring(L, 4, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_territory_set_worked(lua_State *L)
+{ FwBool r = fw_territory_set_worked((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), arg_bool(L, 5)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_territory_worked(lua_State *L)
+{ FwBool r = fw_territory_worked((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_territory_worked_count(lua_State *L)
+{ int32_t r = fw_territory_worked_count((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_territory_work_best(lua_State *L)
+{ fw_territory_work_best((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), luaL_optstring(L, 4, NULL)); return 0; }
+static int l_fw_territory_source_yield(lua_State *L)
+{ float r = fw_territory_source_yield((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_territory_set_color(lua_State *L)
+{ fw_territory_set_color((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_territory_draw(lua_State *L)
+{ fw_territory_draw((FwTerritory)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_territory_draw_worked(lua_State *L)
+{ fw_territory_draw_worked((FwTerritory)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_territory_to_data(lua_State *L)
+{ FwBool r = fw_territory_to_data((FwTerritory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_territory_from_data(lua_State *L)
+{ FwBool r = fw_territory_from_data((FwTerritory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2537,6 +2597,36 @@ static const luaL_Reg k_funcs[] = {
     { "fw_turns_sleeping", l_fw_turns_sleeping },
     { "fw_turns_to_data", l_fw_turns_to_data },
     { "fw_turns_from_data", l_fw_turns_from_data },
+    { "fw_territory_create", l_fw_territory_create },
+    { "fw_territory_free", l_fw_territory_free },
+    { "fw_territory_set_claimable", l_fw_territory_set_claimable },
+    { "fw_territory_add_source", l_fw_territory_add_source },
+    { "fw_territory_remove_source", l_fw_territory_remove_source },
+    { "fw_territory_source_count", l_fw_territory_source_count },
+    { "fw_territory_source", l_fw_territory_source },
+    { "fw_territory_source_owner", l_fw_territory_source_owner },
+    { "fw_territory_set_source_owner", l_fw_territory_set_source_owner },
+    { "fw_territory_source_col", l_fw_territory_source_col },
+    { "fw_territory_source_row", l_fw_territory_source_row },
+    { "fw_territory_source_radius", l_fw_territory_source_radius },
+    { "fw_territory_set_source_radius", l_fw_territory_set_source_radius },
+    { "fw_territory_source_at", l_fw_territory_source_at },
+    { "fw_territory_owner", l_fw_territory_owner },
+    { "fw_territory_claimed_by", l_fw_territory_claimed_by },
+    { "fw_territory_count", l_fw_territory_count },
+    { "fw_territory_source_cells", l_fw_territory_source_cells },
+    { "fw_territory_set_yield", l_fw_territory_set_yield },
+    { "fw_territory_cell_yield", l_fw_territory_cell_yield },
+    { "fw_territory_set_worked", l_fw_territory_set_worked },
+    { "fw_territory_worked", l_fw_territory_worked },
+    { "fw_territory_worked_count", l_fw_territory_worked_count },
+    { "fw_territory_work_best", l_fw_territory_work_best },
+    { "fw_territory_source_yield", l_fw_territory_source_yield },
+    { "fw_territory_set_color", l_fw_territory_set_color },
+    { "fw_territory_draw", l_fw_territory_draw },
+    { "fw_territory_draw_worked", l_fw_territory_draw_worked },
+    { "fw_territory_to_data", l_fw_territory_to_data },
+    { "fw_territory_from_data", l_fw_territory_from_data },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
