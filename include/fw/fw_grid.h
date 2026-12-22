@@ -146,6 +146,10 @@ FW_API FwBool  FW_CALL fw_reach_contains(int32_t col, int32_t row);
  * casillas son de chars (y no hay unidades: fw_entity_query_rect).        */
 FW_API FwBool FW_CALL fw_grid_area_is(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, const char *chars);
 FW_API void   FW_CALL fw_grid_fill_area(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows, int32_t value);
+/* Vista previa de un edificio de cols x rows: verde (ok) las casillas que son
+ * de chars, roja (bad) las que no. Devuelve si entra entero (como area_is). */
+FW_API FwBool FW_CALL fw_grid_draw_footprint(FwGrid grid, int32_t col, int32_t row, int32_t cols, int32_t rows,
+                                             const char *chars, FwColor ok, FwColor bad);
 
 /* Colores (para fw_grid_draw y el minimapa) -------------------------------------- */
 FW_API void  FW_CALL fw_grid_set_color(FwGrid grid, const char *chars, FwColor color);

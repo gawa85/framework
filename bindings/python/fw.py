@@ -1052,6 +1052,9 @@ def fw_grid_area_is(grid, col, row, cols, rows, chars): return _lib.fw_grid_area
 _lib.fw_grid_fill_area.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_grid_fill_area.restype = None
 def fw_grid_fill_area(grid, col, row, cols, rows, value): return _lib.fw_grid_fill_area(grid, col, row, cols, rows, value)
+_lib.fw_grid_draw_footprint.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_grid_draw_footprint.restype = ctypes.c_int32
+def fw_grid_draw_footprint(grid, col, row, cols, rows, chars, ok, bad): return _lib.fw_grid_draw_footprint(grid, col, row, cols, rows, _s(chars), ok, bad)
 _lib.fw_grid_set_color.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32]
 _lib.fw_grid_set_color.restype = None
 def fw_grid_set_color(grid, chars, color): return _lib.fw_grid_set_color(grid, _s(chars), color)
@@ -2615,6 +2618,18 @@ def fw_crowd_count(crowd): return _lib.fw_crowd_count(crowd)
 _lib.fw_crowd_agent_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
 _lib.fw_crowd_agent_at.restype = ctypes.c_uint32
 def fw_crowd_agent_at(crowd, x, y): return _lib.fw_crowd_agent_at(crowd, x, y)
+_lib.fw_crowd_count_in_rect.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_crowd_count_in_rect.restype = ctypes.c_int32
+def fw_crowd_count_in_rect(crowd, x, y, w, h): return _lib.fw_crowd_count_in_rect(crowd, x, y, w, h)
+_lib.fw_crowd_find_spot.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_crowd_find_spot.restype = ctypes.c_int32
+def fw_crowd_find_spot(crowd, x, y, radius): return _lib.fw_crowd_find_spot(crowd, x, y, radius)
+_lib.fw_crowd_spot_x.argtypes = []
+_lib.fw_crowd_spot_x.restype = ctypes.c_float
+def fw_crowd_spot_x(): return _lib.fw_crowd_spot_x()
+_lib.fw_crowd_spot_y.argtypes = []
+_lib.fw_crowd_spot_y.restype = ctypes.c_float
+def fw_crowd_spot_y(): return _lib.fw_crowd_spot_y()
 _lib.fw_crowd_draw_debug.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_crowd_draw_debug.restype = None
 def fw_crowd_draw_debug(crowd, color): return _lib.fw_crowd_draw_debug(crowd, color)
@@ -2663,6 +2678,94 @@ def fw_agent_arrived(agent): return _lib.fw_agent_arrived(agent)
 _lib.fw_agent_is_moving.argtypes = [ctypes.c_uint32]
 _lib.fw_agent_is_moving.restype = ctypes.c_int32
 def fw_agent_is_moving(agent): return _lib.fw_agent_is_moving(agent)
+# fw_production.h
+_lib.fw_production_create.argtypes = [ctypes.c_uint32]
+_lib.fw_production_create.restype = ctypes.c_uint32
+def fw_production_create(store): return _lib.fw_production_create(store)
+_lib.fw_production_free.argtypes = [ctypes.c_uint32]
+_lib.fw_production_free.restype = None
+def fw_production_free(prod): return _lib.fw_production_free(prod)
+_lib.fw_production_set_resource.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_production_set_resource.restype = None
+def fw_production_set_resource(prod, name, amount): return _lib.fw_production_set_resource(prod, _s(name), amount)
+_lib.fw_production_resource.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_resource.restype = ctypes.c_float
+def fw_production_resource(prod, name): return _lib.fw_production_resource(prod, _s(name))
+_lib.fw_production_add_resource.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_production_add_resource.restype = None
+def fw_production_add_resource(prod, name, amount): return _lib.fw_production_add_resource(prod, _s(name), amount)
+_lib.fw_production_can_afford.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_can_afford.restype = ctypes.c_int32
+def fw_production_can_afford(prod, cost): return _lib.fw_production_can_afford(prod, _s(cost))
+_lib.fw_production_pay.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_pay.restype = ctypes.c_int32
+def fw_production_pay(prod, cost): return _lib.fw_production_pay(prod, _s(cost))
+_lib.fw_production_define.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_production_define.restype = None
+def fw_production_define(prod, item, seconds, cost): return _lib.fw_production_define(prod, _s(item), seconds, _s(cost))
+_lib.fw_production_require.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_production_require.restype = None
+def fw_production_require(prod, item, needs): return _lib.fw_production_require(prod, _s(item), _s(needs))
+_lib.fw_production_unlock.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_unlock.restype = None
+def fw_production_unlock(prod, name): return _lib.fw_production_unlock(prod, _s(name))
+_lib.fw_production_lock.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_lock.restype = None
+def fw_production_lock(prod, name): return _lib.fw_production_lock(prod, _s(name))
+_lib.fw_production_unlocked.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_unlocked.restype = ctypes.c_int32
+def fw_production_unlocked(prod, name): return _lib.fw_production_unlocked(prod, _s(name))
+_lib.fw_production_can_build.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_can_build.restype = ctypes.c_int32
+def fw_production_can_build(prod, item): return _lib.fw_production_can_build(prod, _s(item))
+_lib.fw_production_missing.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_missing.restype = ctypes.c_char_p
+def fw_production_missing(prod, item): return (_lib.fw_production_missing(prod, _s(item)) or b'').decode('utf-8')
+_lib.fw_production_time.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_time.restype = ctypes.c_float
+def fw_production_time(prod, item): return _lib.fw_production_time(prod, _s(item))
+_lib.fw_production_cost.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_cost.restype = ctypes.c_char_p
+def fw_production_cost(prod, item): return (_lib.fw_production_cost(prod, _s(item)) or b'').decode('utf-8')
+_lib.fw_production_enqueue.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_production_enqueue.restype = ctypes.c_int32
+def fw_production_enqueue(prod, queue, item): return _lib.fw_production_enqueue(prod, queue, _s(item))
+_lib.fw_production_cancel.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_production_cancel.restype = None
+def fw_production_cancel(prod, queue, index): return _lib.fw_production_cancel(prod, queue, index)
+_lib.fw_production_clear_queue.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_production_clear_queue.restype = None
+def fw_production_clear_queue(prod, queue, refund): return _lib.fw_production_clear_queue(prod, queue, refund)
+_lib.fw_production_queue_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_production_queue_count.restype = ctypes.c_int32
+def fw_production_queue_count(prod, queue): return _lib.fw_production_queue_count(prod, queue)
+_lib.fw_production_queue_item.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_production_queue_item.restype = ctypes.c_char_p
+def fw_production_queue_item(prod, queue, index): return (_lib.fw_production_queue_item(prod, queue, index) or b'').decode('utf-8')
+_lib.fw_production_progress.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_production_progress.restype = ctypes.c_float
+def fw_production_progress(prod, queue): return _lib.fw_production_progress(prod, queue)
+_lib.fw_production_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_production_set_speed.restype = None
+def fw_production_set_speed(prod, queue, multiplier): return _lib.fw_production_set_speed(prod, queue, multiplier)
+_lib.fw_production_set_queue_limit.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_production_set_queue_limit.restype = None
+def fw_production_set_queue_limit(prod, limit): return _lib.fw_production_set_queue_limit(prod, limit)
+_lib.fw_production_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_production_update.restype = None
+def fw_production_update(prod, dt): return _lib.fw_production_update(prod, dt)
+_lib.fw_production_poll.argtypes = [ctypes.c_uint32]
+_lib.fw_production_poll.restype = ctypes.c_char_p
+def fw_production_poll(prod): return (_lib.fw_production_poll(prod) or b'').decode('utf-8')
+_lib.fw_production_poll_queue.argtypes = [ctypes.c_uint32]
+_lib.fw_production_poll_queue.restype = ctypes.c_int32
+def fw_production_poll_queue(prod): return _lib.fw_production_poll_queue(prod)
+_lib.fw_production_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_to_data.restype = ctypes.c_int32
+def fw_production_to_data(prod, data, path): return _lib.fw_production_to_data(prod, data, _s(path))
+_lib.fw_production_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_production_from_data.restype = ctypes.c_int32
+def fw_production_from_data(prod, data, path): return _lib.fw_production_from_data(prod, data, _s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

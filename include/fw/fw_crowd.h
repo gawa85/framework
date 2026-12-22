@@ -22,6 +22,10 @@
  * rato cerca del destino, se queda ahi; si se traba lejos (trafico, una
  * esquina), espera y vuelve a buscar el camino desde donde quedo.
  *
+ * SI EL MAPA CAMBIA (un edificio nuevo, un puente roto) no hay que avisar:
+ * los que quedaron adentro salen a la casilla libre mas cercana y los que
+ * caminaban buscan el camino otra vez.
+ *
  * Las posiciones son el CENTRO del agente. Las paredes salen del mapa (las
  * casillas que no estan en "walkable") y frenan segun su costo
  * (fw_grid_set_cost). En mapas cuadrados el choque con paredes es exacto;
@@ -37,6 +41,12 @@ FW_API void    FW_CALL fw_crowd_free(FwCrowd crowd);                  /* y sus a
 FW_API void    FW_CALL fw_crowd_update(FwCrowd crowd, float dt);
 FW_API int32_t FW_CALL fw_crowd_count(FwCrowd crowd);
 FW_API FwAgent FW_CALL fw_crowd_agent_at(FwCrowd crowd, float x, float y);   /* 0 si no hay */
+FW_API int32_t FW_CALL fw_crowd_count_in_rect(FwCrowd crowd, float x, float y, float w, float h);
+/* Lugar libre mas cercano a (x, y) para un agente de ese radio (pisable y sin
+ * tocar a otro): donde sale una unidad recien hecha. Resultado en spot_x/y. */
+FW_API FwBool  FW_CALL fw_crowd_find_spot(FwCrowd crowd, float x, float y, float radius);
+FW_API float   FW_CALL fw_crowd_spot_x(void);
+FW_API float   FW_CALL fw_crowd_spot_y(void);
 FW_API void    FW_CALL fw_crowd_draw_debug(FwCrowd crowd, FwColor color);     /* circulos y rumbos */
 
 FW_API FwAgent FW_CALL fw_agent_create(FwCrowd crowd, float x, float y, float radius, float speed);
