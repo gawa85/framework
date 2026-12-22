@@ -2230,6 +2230,142 @@ static void test_tileset(void)
     fw_shutdown();
 }
 
+static float min_separacion(FwAgent *agentes, int n)
+{
+    float minimo = 1e9f;
+    for (int i = 0; i < n; i++) {
+        for (int k = i + 1; k < n; k++) {
+            float dx = fw_agent_x(agentes[i]) - fw_agent_x(agentes[k]);
+            float dy = fw_agent_y(agentes[i]) - fw_agent_y(agentes[k]);
+            float d = sqrtf(dx * dx + dy * dy);
+            if (d < minimo) minimo = d;
+        }
+    }
+    return minimo;
+}
+
+static bool todos_llegaron(FwAgent *agentes, int n)
+{
+    for (int i = 0; i < n; i++) if (!fw_agent_arrived(agentes[i])) return false;
+    return true;
+}
+
+static void test_crowd(void)
+{
+    CHECK(fw_init("CR", 320, 200, FW_INIT_HEADLESS));
+    const float dt = 1.0f / 60;
+
+    /* de frente: se esquivan antes de chocar y los dos llegan */
+    FwCrowd campo = fw_crowd_create(0, NULL);
+    FwAgent par[2];
+    par[0] = fw_agent_create(campo, 0, 100, 6, 60);
+    par[1] = fw_agent_create(campo, 200, 100, 6, 60);
+    CHECK(fw_agent_arrived(par[0]) && !fw_agent_is_moving(par[0]));
+    CHECK(fw_agent_move_to(par[0], 200, 100) && fw_agent_move_to(par[1], 0, 100));
+    CHECK(!fw_agent_arrived(par[0]));
+    float mas_cerca = 1e9f;
+    for (int i = 0; i < 400 && !todos_llegaron(par, 2); i++) {
+        fw_crowd_update(campo, dt);
+        float d = min_separacion(par, 2);
+        if (d < mas_cerca) mas_cerca = d;
+    }
+    CHECK(todos_llegaron(par, 2));
+    CHECK(mas_cerca > 12 * 0.85f);                                  /* casi sin tocarse */
+    CHECK(fabsf(fw_agent_x(par[0]) - 200) < 4 && fabsf(fw_agent_x(par[1])) < 4);
+
+    /* grupo al mismo punto: se juntan alrededor, sin encimarse */
+    FwAgent grupo[20];
+    for (int i = 0; i < 20; i++) {
+        grupo[i] = fw_agent_create(campo, 300 + (float)(i % 5) * 14, 300 + (float)(i / 5) * 14, 5, 50);
+        fw_agent_move_to(grupo[i], 500, 320);
+    }
+    CHECK(fw_crowd_count(campo) == 22);
+    int pasos = 0;
+    while (pasos < 900 && !todos_llegaron(grupo, 20)) {
+        fw_crowd_update(campo, dt);
+        pasos++;
+    }
+    CHECK(todos_llegaron(grupo, 20));
+    for (int i = 0; i < 60; i++) fw_crowd_update(campo, dt);       /* que se acomoden */
+    CHECK(min_separacion(grupo, 20) > 10 * 0.8f);
+    float lejos = 0;
+    for (int i = 0; i < 20; i++) {
+        float d = hypotf(fw_agent_x(grupo[i]) - 500, fw_agent_y(grupo[i]) - 320);
+        if (d > lejos) lejos = d;
+    }
+    CHECK(lejos < 45);                                              /* juntos, no desparramados */
+
+    /* el que camina pasa entre los quietos: los corre */
+    FwAgent quietos[3];
+    for (int i = 0; i < 3; i++) quietos[i] = fw_agent_create(campo, 700, 90 + (float)i * 10, 5, 40);
+    FwAgent firme = fw_agent_create(campo, 700, 160, 5, 40);
+    fw_agent_set_anchored(firme, FW_TRUE);
+    FwAgent apurado = fw_agent_create(campo, 600, 100, 5, 60);
+    fw_agent_move_to(apurado, 800, 100);
+    for (int i = 0; i < 400 && !fw_agent_arrived(apurado); i++) fw_crowd_update(campo, dt);
+    CHECK(fw_agent_arrived(apurado) && fabsf(fw_agent_x(apurado) - 800) < 4);
+    FwAgent empujador = fw_agent_create(campo, 700, 175, 5, 40);   /* encima del firme */
+    for (int i = 0; i < 30; i++) fw_crowd_update(campo, dt);
+    CHECK(fw_agent_x(firme) == 700 && fw_agent_y(firme) == 160);   /* anclado: no lo mueven */
+    CHECK(hypotf(fw_agent_x(empujador) - 700, fw_agent_y(empujador) - 160) >= 9.5f);
+    CHECK(fw_crowd_agent_at(campo, 801, 100) == apurado && fw_crowd_agent_at(campo, 5000, 0) == FW_NONE);
+
+    /* entidad: queda centrada en el agente */
+    FwEntity caja = fw_entity_create(0, 0, 10, 20);
+    fw_agent_set_entity(apurado, caja);
+    CHECK(near(fw_entity_x(caja), fw_agent_x(apurado) - 5) && near(fw_entity_y(caja), fw_agent_y(apurado) - 10));
+    fw_agent_free(apurado);
+    CHECK(fw_crowd_count(campo) == 27 && !fw_agent_arrived(apurado));
+    fw_crowd_free(campo);
+    CHECK(!fw_agent_arrived(par[0]) && strstr(fw_last_error(), "agente invalido"));
+
+    /* paredes: cruza por el hueco y nunca pisa una pared */
+    FwGrid mapa = fw_grid_from_text(
+        "....#.....\n"
+        "....#.....\n"
+        "....#.....\n"
+        ".......~..\n"
+        "....#.....\n"
+        "....#.....");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    FwCrowd sala = fw_crowd_create(mapa, ".");
+    FwAgent viajeros[6];
+    for (int i = 0; i < 6; i++) viajeros[i] = fw_agent_create(sala, 24 + (float)(i % 2) * 14, 20 + (float)i * 14, 5, 60);
+    for (int i = 0; i < 6; i++) CHECK(fw_agent_move_to(viajeros[i], 140, 24 + (float)i * 10));
+    bool piso_pared = false;
+    for (int paso = 0; paso < 1200 && !todos_llegaron(viajeros, 6); paso++) {
+        fw_crowd_update(sala, dt);
+        for (int i = 0; i < 6; i++) {
+            int col = fw_grid_col_at(mapa, fw_agent_x(viajeros[i]), fw_agent_y(viajeros[i]));
+            int fila = fw_grid_row_at(mapa, fw_agent_x(viajeros[i]), fw_agent_y(viajeros[i]));
+            if (!fw_grid_is(mapa, col, fila, ".")) piso_pared = true;
+        }
+    }
+    CHECK(!piso_pared && todos_llegaron(viajeros, 6));
+    int del_otro_lado = 0;
+    for (int i = 0; i < 6; i++) if (fw_agent_x(viajeros[i]) > 80) del_otro_lado++;
+    CHECK(del_otro_lado == 6);
+    CHECK(!fw_agent_move_to(viajeros[0], 70, 10));                  /* pared */
+
+    /* campo de flujo: el grupo entero llega cerca del destino */
+    FwFlow flujo = fw_flow_create(mapa);
+    CHECK(fw_flow_build(flujo, 1, 1, ".", FW_TRUE));
+    for (int i = 0; i < 6; i++) fw_agent_follow(viajeros[i], flujo);
+    for (int paso = 0; paso < 1500 && !todos_llegaron(viajeros, 6); paso++) fw_crowd_update(sala, dt);
+    CHECK(todos_llegaron(viajeros, 6));
+    for (int i = 0; i < 6; i++) CHECK(fw_agent_x(viajeros[i]) < 64);
+    fw_agent_stop(viajeros[0]);
+    CHECK(fw_agent_arrived(viajeros[0]));
+
+    /* errores */
+    CHECK(fw_crowd_create(mapa, "") == FW_NONE);
+    CHECK(fw_agent_create(sala, 0, 0, 0, 10) == FW_NONE);
+    fw_flow_free(flujo);
+    fw_crowd_free(sala);
+    fw_grid_free(mapa);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3283,6 +3419,7 @@ int main(void)
     RUN(test_world_zones);
     RUN(test_anim_aseprite);
     RUN(test_tileset);
+    RUN(test_crowd);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

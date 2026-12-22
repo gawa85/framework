@@ -44,6 +44,7 @@
 #include "fw_quest.h"
 #include "fw_world.h"
 #include "fw_tileset.h"
+#include "fw_crowd.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

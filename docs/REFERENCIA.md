@@ -64,6 +64,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
 - [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 13 funciones
+- [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 21 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2206,6 +2207,63 @@ Donde cae la imagen: centrada en la casilla y apoyada en su borde de abajo
 - `int32_t fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row)` — -1: nada · [ej. 39](../examples/39_tilesets)
 - `int32_t fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins)`
 - `int32_t fw_autotile_blob_mask(int32_t index)` — 0..46 -> vecinas (para dibujar el tileset) · [ej. 39](../examples/39_tilesets)
+
+
+---
+
+## fw_crowd.h - Muchas unidades que se mueven sin encimarse (estrategia, hordas).
+
+Cada unidad es un agente: un circulo con velocidad que va a donde se le
+dice, esquiva a las otras antes de chocarlas (mira hacia adelante, no
+solo se empuja), se desliza por las paredes del mapa y se detiene al
+llegar. Las que estan quietas se corren para dejar pasar.
+
+
+```c
+FwCrowd multitud = fw_crowd_create(mapa, ".,");         // pisables; 0 = campo abierto
+FwAgent soldado = fw_agent_create(multitud, x, y, 6, 60); // radio y pixeles por segundo
+fw_agent_set_entity(soldado, entidad);                    // la entidad lo sigue (opcional)
+fw_agent_move_to(soldado, destino_x, destino_y);          // con mapa: busca el camino
+// o, para un grupo grande al mismo lugar, un solo campo de flujo:
+fw_agent_follow(soldado, flujo);
+while (fw_frame()) {
+    fw_crowd_update(multitud, fw_delta());
+    dibujar en fw_agent_x(soldado), fw_agent_y(soldado);
+}
+```
+
+LLEGAR EN GRUPO: no entran todos en el mismo punto. Un agente tambien
+llega cuando toca a otro que ya llego al mismo destino, asi el grupo se
+junta alrededor en vez de empujarse para siempre. Si no avanza durante un
+rato cerca del destino, se queda ahi; si se traba lejos (trafico, una
+esquina), espera y vuelve a buscar el camino desde donde quedo.
+
+Las posiciones son el CENTRO del agente. Las paredes salen del mapa (las
+casillas que no estan en "walkable") y frenan segun su costo
+(fw_grid_set_cost). En mapas cuadrados el choque con paredes es exacto;
+en otras formas se revisa el centro.
+
+- `FwCrowd fw_crowd_create(FwGrid grid, const char *walkable)` · [ej. 40](../examples/40_unidades)
+- `void fw_crowd_free(FwCrowd crowd)` — y sus agentes
+- `void fw_crowd_update(FwCrowd crowd, float dt)` · [ej. 40](../examples/40_unidades)
+- `int32_t fw_crowd_count(FwCrowd crowd)`
+- `FwAgent fw_crowd_agent_at(FwCrowd crowd, float x, float y)` — 0 si no hay
+- `void fw_crowd_draw_debug(FwCrowd crowd, FwColor color)` — circulos y rumbos · [ej. 40](../examples/40_unidades)
+- `FwAgent fw_agent_create(FwCrowd crowd, float x, float y, float radius, float speed)` · [ej. 40](../examples/40_unidades)
+- `void fw_agent_free(FwAgent agent)`
+- `float fw_agent_x(FwAgent agent)` · [ej. 40](../examples/40_unidades)
+- `float fw_agent_y(FwAgent agent)` · [ej. 40](../examples/40_unidades)
+- `float fw_agent_vel_x(FwAgent agent)` — para mirar hacia donde camina · [ej. 40](../examples/40_unidades)
+- `float fw_agent_vel_y(FwAgent agent)` · [ej. 40](../examples/40_unidades)
+- `void fw_agent_set_position(FwAgent agent, float x, float y)`
+- `void fw_agent_set_speed(FwAgent agent, float speed)`
+- `void fw_agent_set_anchored(FwAgent agent, FwBool anchored)` — no lo empujan · [ej. 40](../examples/40_unidades)
+- `void fw_agent_set_entity(FwAgent agent, FwEntity entity)` — centrada en el agente · [ej. 40](../examples/40_unidades)
+- `FwBool fw_agent_move_to(FwAgent agent, float x, float y)` — false: no hay camino · [ej. 40](../examples/40_unidades)
+- `void fw_agent_follow(FwAgent agent, FwFlow flow)`
+- `void fw_agent_stop(FwAgent agent)`
+- `FwBool fw_agent_arrived(FwAgent agent)` — llego (o se detuvo) · [ej. 40](../examples/40_unidades)
+- `FwBool fw_agent_is_moving(FwAgent agent)`
 
 
 ---
