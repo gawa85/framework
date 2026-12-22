@@ -155,6 +155,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **`fw_grid_can_see`**: línea de vista con la línea de la forma (la misma de la niebla); las puntas no tapan.
     - **`fw_random_pick("60,30,10")`**: elegir con pesos (botín, encuentros), con el mismo azar reproducible de `fw_random_seed`.
     ✅ (ejemplo 33)
+40. **Combate de acción** (`fw_combat.c`) — lo que necesita un juego de acción con jefes, tipo ARPG o "souls":
+    - **Movimientos por fases**: un movimiento se define una vez (`fw_move_set`: tipo y segundos de preparación, fase activa y recuperación; `fw_move_set_cost`, `_damage`, `_low`, `_unblockable`). El tipo dice qué pasa en la fase activa: ataque, esquive (invulnerable), desvío, salto (los golpes bajos pasan por abajo) o magia. `fw_fighter_start` gasta el recurso y, si el luchador está terminando otro movimiento (últimos 0.3 s), lo guarda y lo empieza solo (buffer de entrada). `fw_fighter_entered(fase)` avisa el frame en que empieza una fase (para lanzar el hechizo o sonar el golpe).
+    - **Luchadores** (`FwFighter`): vida y tres recursos con el mismo comportamiento (aguante, maná, equilibrio: máximo, cuánto vuelve por segundo y cuánto espera después de gastar; no vuelven durante un movimiento). Hacia dónde mira, guardia frontal con arco y porcentaje de daño que pasa (`fw_fighter_set_guard`), punto débil por ángulo (`fw_fighter_set_weak_spot`, la espalda) y aturdimiento con multiplicador de crítico (`fw_fighter_set_stagger`).
+    - **Un solo lugar resuelve un golpe**: `fw_fighter_hit(atacante, objetivo)` (una vez por movimiento y objetivo) o `fw_fighter_damage` (proyectiles, trampas) devuelven qué pasó: esquivado, desviado (y el atacante queda aturdido), bloqueado (gasta aguante; sin aguante la guardia se rompe), recibido, aturdido (equilibrio en 0) o muerto. El juego solo decide *si llega* (distancia y arco) y cómo mostrarlo; las reglas son del motor y no saben de dibujo ni de entrada.
+    - En `fw_math`: `fw_angle_difference` y `fw_rotate_towards` (girar de a poco, por el lado corto).
+    ✅ (ejemplo 34)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

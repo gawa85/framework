@@ -1534,6 +1534,128 @@ static void test_dungeon_iso(void)
     fw_shutdown();
 }
 
+/* Avanza el juego 'segundos' (con el tiempo acelerado para que no tarde) */
+static void pasar_tiempo(float segundos)
+{
+    float total = 0;
+    while (total < segundos) { fw_sleep_ms(2); CHECK(fw_frame()); total += fw_delta(); }
+}
+
+static void test_combat(void)
+{
+    CHECK(fw_init("CB", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    fw_set_time_scale(20);
+    enum { TAJO, LARGO, BARRIDO, ESQUIVE, PARRY, SALTO, CAER };
+    fw_move_set(TAJO, FW_MOVE_ATTACK, 0.2f, 0.1f, 0.4f);
+    fw_move_set_cost(TAJO, FW_RES_STAMINA, 30);
+    fw_move_set_damage(TAJO, 10, 40);
+    fw_move_set(LARGO, FW_MOVE_ATTACK, 0, 100, 0);          /* activo mucho tiempo: sin apuro */
+    fw_move_set_damage(LARGO, 10, 0);
+    fw_move_set(BARRIDO, FW_MOVE_ATTACK, 0, 100, 0);
+    fw_move_set_damage(BARRIDO, 10, 0);
+    fw_move_set_low(BARRIDO, FW_TRUE);
+    fw_move_set(ESQUIVE, FW_MOVE_DODGE, 0, 100, 0);
+    fw_move_set(PARRY, FW_MOVE_PARRY, 0, 100, 0);
+    fw_move_set(SALTO, FW_MOVE_JUMP, 0, 100, 0);
+    fw_move_set(99, FW_MOVE_ATTACK, 0, 0, 0);
+    CHECK(strstr(fw_last_error(), "movimiento invalido"));
+    CHECK(!fw_fighter_start(fw_fighter_create(10), CAER) && strstr(fw_last_error(), "no esta definido"));
+
+    FwFighter a = fw_fighter_create(100), b = fw_fighter_create(100);
+    CHECK(a && b && fw_fighter_create(0) == FW_NONE);
+    fw_fighter_set_resource(a, FW_RES_STAMINA, 50, 100, 0.2f);
+    fw_fighter_set_resource(b, FW_RES_STAMINA, 100, 0, 0);
+    fw_fighter_set_position(a, 0, 0);
+    fw_fighter_set_position(b, 10, 0);
+    fw_fighter_set_facing(b, 180);                          /* b mira hacia a */
+    /* fases y costo */
+    CHECK(fw_fighter_is_free(a) && fw_fighter_move(a) == -1);
+    CHECK(fw_fighter_start(a, TAJO));
+    CHECK(fw_fighter_phase(a) == FW_PHASE_WINDUP && fw_fighter_entered(a, FW_PHASE_WINDUP) && fw_fighter_move(a) == TAJO);
+    CHECK(near(fw_fighter_resource(a, FW_RES_STAMINA), 20));
+    CHECK(!fw_fighter_start(a, TAJO));                       /* ocupado */
+    CHECK(fw_fighter_hit(a, b) == FW_HIT_NONE);             /* todavia no pega */
+    int vio_activa = 0;
+    for (int i = 0; i < 400 && fw_fighter_phase(a) != FW_PHASE_RECOVERY; i++) {
+        fw_sleep_ms(1); CHECK(fw_frame());
+        vio_activa |= fw_fighter_phase(a) == FW_PHASE_ACTIVE || fw_fighter_entered(a, FW_PHASE_ACTIVE);
+    }
+    CHECK(vio_activa && fw_fighter_phase(a) == FW_PHASE_RECOVERY);
+    CHECK(fw_fighter_resource(a, FW_RES_STAMINA) < 21);     /* durante el movimiento no vuelve */
+    /* buffer: pedido al final de la recuperacion, empieza solo */
+    pasar_tiempo(0.25f);
+    CHECK(fw_fighter_phase(a) == FW_PHASE_RECOVERY && !fw_fighter_start(a, TAJO));   /* sin aguante */
+    fw_fighter_set_resource(a, FW_RES_STAMINA, 50, 100, 0.2f);
+    CHECK(fw_fighter_start(a, TAJO) && fw_fighter_phase(a) == FW_PHASE_RECOVERY);
+    pasar_tiempo(0.3f);
+    CHECK(fw_fighter_move(a) == TAJO && fw_fighter_phase(a) != FW_PHASE_RECOVERY);
+    pasar_tiempo(1);
+    CHECK(fw_fighter_is_free(a) && fw_fighter_resource(a, FW_RES_STAMINA) > 45);    /* volvio */
+
+    /* golpe de frente: bloqueado, gasta aguante, una sola vez por movimiento */
+    CHECK(fw_fighter_start(a, LARGO));
+    CHECK(fw_frame() && fw_fighter_phase(a) == FW_PHASE_ACTIVE);
+    fw_fighter_set_blocking(b, FW_TRUE);
+    CHECK(fw_fighter_is_blocking(b));
+    CHECK(fw_fighter_hit(a, b) == FW_HIT_BLOCKED);
+    CHECK(near(fw_fighter_health(b), 98) && near(fw_fighter_resource(b, FW_RES_STAMINA), 90));
+    CHECK(fw_fighter_hit(a, b) == FW_HIT_NONE && fw_fighter_hit(a, a) == FW_HIT_NONE);
+    /* guardia rota: sin aguante queda aturdido */
+    fw_fighter_set_resource(b, FW_RES_STAMINA, 5, 0, 0);
+    fw_fighter_set_blocking(b, FW_TRUE);
+    CHECK(fw_fighter_damage(b, 0, 0, 10, 0, FW_FALSE) == FW_HIT_STAGGERED && fw_fighter_phase(b) == FW_PHASE_STAGGER);
+    CHECK(!fw_fighter_is_blocking(b));
+    /* aturdido: critico */
+    fw_fighter_set_stagger(b, 1, 3);
+    CHECK(fw_fighter_damage(b, 0, 0, 10, 0, FW_FALSE) == FW_HIT_TAKEN);
+    CHECK(near(fw_fighter_last_damage(b), 30) && near(fw_fighter_last_multiplier(b), 3));
+    pasar_tiempo(1.2f);
+    CHECK(fw_fighter_is_free(b));
+    /* de espalda: punto debil y la guardia no sirve */
+    fw_fighter_set_weak_spot(b, 180, 90, 2);
+    fw_fighter_set_resource(b, FW_RES_STAMINA, 100, 0, 0);
+    fw_fighter_set_blocking(b, FW_TRUE);
+    float vida = fw_fighter_health(b);
+    CHECK(fw_fighter_damage(b, 20, 0, 10, 0, FW_FALSE) == FW_HIT_TAKEN);     /* llega de atras */
+    CHECK(near(fw_fighter_health(b), vida - 20) && near(fw_fighter_last_multiplier(b), 2));
+    /* esquive, salto y parry */
+    fw_fighter_set_blocking(b, FW_FALSE);
+    CHECK(fw_fighter_start(b, ESQUIVE) && fw_frame());
+    CHECK(fw_fighter_damage(b, 0, 0, 10, 0, FW_FALSE) == FW_HIT_DODGED);
+    fw_fighter_stagger(b);
+    pasar_tiempo(1.2f);
+    CHECK(fw_fighter_start(b, SALTO) && fw_frame());
+    CHECK(fw_fighter_damage(b, 0, 0, 10, 0, FW_TRUE) == FW_HIT_DODGED);      /* barrido: pasa por abajo */
+    CHECK(fw_fighter_damage(b, 0, 0, 1, 0, FW_FALSE) == FW_HIT_TAKEN);       /* lo demas pega */
+    fw_fighter_stagger(b);
+    pasar_tiempo(1.2f);
+    fw_fighter_stagger(a);
+    pasar_tiempo(1.2f);
+    CHECK(fw_fighter_start(b, PARRY) && fw_fighter_start(a, LARGO) && fw_frame());
+    CHECK(fw_fighter_hit(a, b) == FW_HIT_PARRIED && fw_fighter_phase(a) == FW_PHASE_STAGGER);
+    CHECK(fw_fighter_entered(a, FW_PHASE_STAGGER));
+    /* equilibrio: dos golpes fuertes lo aturden */
+    pasar_tiempo(1.2f);
+    fw_fighter_stagger(b);
+    pasar_tiempo(1.2f);
+    fw_fighter_set_resource(b, FW_RES_POISE, 50, 10, 1);
+    CHECK(fw_fighter_damage(b, 0, 0, 1, 30, FW_FALSE) == FW_HIT_TAKEN);
+    CHECK(near(fw_fighter_resource(b, FW_RES_POISE), 20) && fw_fighter_resource_max(b, FW_RES_POISE) == 50);
+    CHECK(fw_fighter_damage(b, 0, 0, 1, 30, FW_FALSE) == FW_HIT_STAGGERED);
+    CHECK(near(fw_fighter_resource(b, FW_RES_POISE), 50));
+    /* gastar, curar y morir */
+    CHECK(fw_fighter_spend(b, FW_RES_POISE, 10) && !fw_fighter_spend(b, FW_RES_MANA, 1));
+    fw_fighter_heal(b, 1000);
+    CHECK(near(fw_fighter_health(b), 100) && fw_fighter_max_health(b) == 100);
+    CHECK(fw_fighter_damage(b, 0, 0, 500, 0, FW_FALSE) == FW_HIT_KILLED && fw_fighter_is_dead(b));
+    CHECK(fw_fighter_damage(b, 0, 0, 5, 0, FW_FALSE) == FW_HIT_NONE && !fw_fighter_start(b, LARGO));
+    fw_fighter_free(b);
+    CHECK(fw_fighter_health(b) == 0 && fw_last_error()[0]);
+    fw_set_time_scale(1);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -2488,6 +2610,8 @@ static void test_math(void)
     CHECK(near(fw_distance(0, 0, 3, 4), 5));
     CHECK(near(fw_angle_to(0, 0, 0, 10), 90) && near(fw_angle_to(0, 0, -1, 0), 180) && near(fw_angle_to(0, 0, 0, -1), 270));
     CHECK(near(fw_dir_x(0), 1) && near(fw_dir_y(90), 1));
+    CHECK(near(fw_angle_difference(350, 10), 20) && near(fw_angle_difference(10, 350), -20) && near(fw_angle_difference(0, 180), 180));
+    CHECK(near(fw_rotate_towards(350, 30, 15), 5) && near(fw_rotate_towards(10, 20, 45), 20) && near(fw_rotate_towards(10, 300, 30), 340));
     CHECK(near(fw_move_towards(0, 10, 3), 3) && near(fw_move_towards(9, 10, 3), 10) && near(fw_move_towards(5, 0, 2), 3));
     CHECK(near(fw_move_towards_x(0, 0, 3, 4, 2.5f), 1.5f) && near(fw_move_towards_y(0, 0, 3, 4, 2.5f), 2));
     CHECK(near(fw_move_towards_x(0, 0, 3, 4, 10), 3) && near(fw_move_towards_y(0, 0, 3, 4, 10), 4));
@@ -2579,6 +2703,7 @@ int main(void)
     RUN(test_profile);
     RUN(test_save_game);
     RUN(test_dungeon_iso);
+    RUN(test_combat);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

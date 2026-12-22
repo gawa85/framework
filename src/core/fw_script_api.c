@@ -319,6 +319,10 @@ static int l_fw_dir_x(lua_State *L)
 { float r = fw_dir_x((float)luaL_checknumber(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_dir_y(lua_State *L)
 { float r = fw_dir_y((float)luaL_checknumber(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_angle_difference(lua_State *L)
+{ float r = fw_angle_difference((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rotate_towards(lua_State *L)
+{ float r = fw_rotate_towards((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
 static int l_fw_move_towards(lua_State *L)
 { float r = fw_move_towards((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
 static int l_fw_move_towards_x(lua_State *L)
@@ -1161,6 +1165,74 @@ static int l_fw_inv_draw(lua_State *L)
 { fw_inv_draw((FwInventory)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_inv_set_colors(lua_State *L)
 { fw_inv_set_colors((FwColor)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3), (FwColor)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_move_set(lua_State *L)
+{ fw_move_set((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_move_set_cost(lua_State *L)
+{ fw_move_set_cost((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_move_set_damage(lua_State *L)
+{ fw_move_set_damage((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_move_set_low(lua_State *L)
+{ fw_move_set_low((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_move_set_unblockable(lua_State *L)
+{ fw_move_set_unblockable((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_fighter_create(lua_State *L)
+{ FwFighter r = fw_fighter_create((float)luaL_checknumber(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fighter_free(lua_State *L)
+{ fw_fighter_free((FwFighter)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_fighter_set_position(lua_State *L)
+{ fw_fighter_set_position((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_fighter_set_facing(lua_State *L)
+{ fw_fighter_set_facing((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_fighter_facing(lua_State *L)
+{ float r = fw_fighter_facing((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_health(lua_State *L)
+{ float r = fw_fighter_health((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_max_health(lua_State *L)
+{ float r = fw_fighter_max_health((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_heal(lua_State *L)
+{ fw_fighter_heal((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_fighter_is_dead(lua_State *L)
+{ FwBool r = fw_fighter_is_dead((FwFighter)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_set_resource(lua_State *L)
+{ fw_fighter_set_resource((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_fighter_resource(lua_State *L)
+{ float r = fw_fighter_resource((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_resource_max(lua_State *L)
+{ float r = fw_fighter_resource_max((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_spend(lua_State *L)
+{ FwBool r = fw_fighter_spend((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_start(lua_State *L)
+{ FwBool r = fw_fighter_start((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_phase(lua_State *L)
+{ int32_t r = fw_fighter_phase((FwFighter)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fighter_move(lua_State *L)
+{ int32_t r = fw_fighter_move((FwFighter)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fighter_phase_progress(lua_State *L)
+{ float r = fw_fighter_phase_progress((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_entered(lua_State *L)
+{ FwBool r = fw_fighter_entered((FwFighter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_is_free(lua_State *L)
+{ FwBool r = fw_fighter_is_free((FwFighter)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_set_blocking(lua_State *L)
+{ fw_fighter_set_blocking((FwFighter)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_fighter_is_blocking(lua_State *L)
+{ FwBool r = fw_fighter_is_blocking((FwFighter)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_fighter_set_guard(lua_State *L)
+{ fw_fighter_set_guard((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_fighter_set_weak_spot(lua_State *L)
+{ fw_fighter_set_weak_spot((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_fighter_set_stagger(lua_State *L)
+{ fw_fighter_set_stagger((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_fighter_stagger(lua_State *L)
+{ fw_fighter_stagger((FwFighter)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_fighter_hit(lua_State *L)
+{ int32_t r = fw_fighter_hit((FwFighter)luaL_checkinteger(L, 1), (FwFighter)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fighter_damage(lua_State *L)
+{ int32_t r = fw_fighter_damage((FwFighter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), arg_bool(L, 6)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fighter_last_damage(lua_State *L)
+{ float r = fw_fighter_last_damage((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fighter_last_multiplier(lua_State *L)
+{ float r = fw_fighter_last_multiplier((FwFighter)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -1351,6 +1423,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_angle_to", l_fw_angle_to },
     { "fw_dir_x", l_fw_dir_x },
     { "fw_dir_y", l_fw_dir_y },
+    { "fw_angle_difference", l_fw_angle_difference },
+    { "fw_rotate_towards", l_fw_rotate_towards },
     { "fw_move_towards", l_fw_move_towards },
     { "fw_move_towards_x", l_fw_move_towards_x },
     { "fw_move_towards_y", l_fw_move_towards_y },
@@ -1772,6 +1846,40 @@ static const luaL_Reg k_funcs[] = {
     { "fw_inv_return_held", l_fw_inv_return_held },
     { "fw_inv_draw", l_fw_inv_draw },
     { "fw_inv_set_colors", l_fw_inv_set_colors },
+    { "fw_move_set", l_fw_move_set },
+    { "fw_move_set_cost", l_fw_move_set_cost },
+    { "fw_move_set_damage", l_fw_move_set_damage },
+    { "fw_move_set_low", l_fw_move_set_low },
+    { "fw_move_set_unblockable", l_fw_move_set_unblockable },
+    { "fw_fighter_create", l_fw_fighter_create },
+    { "fw_fighter_free", l_fw_fighter_free },
+    { "fw_fighter_set_position", l_fw_fighter_set_position },
+    { "fw_fighter_set_facing", l_fw_fighter_set_facing },
+    { "fw_fighter_facing", l_fw_fighter_facing },
+    { "fw_fighter_health", l_fw_fighter_health },
+    { "fw_fighter_max_health", l_fw_fighter_max_health },
+    { "fw_fighter_heal", l_fw_fighter_heal },
+    { "fw_fighter_is_dead", l_fw_fighter_is_dead },
+    { "fw_fighter_set_resource", l_fw_fighter_set_resource },
+    { "fw_fighter_resource", l_fw_fighter_resource },
+    { "fw_fighter_resource_max", l_fw_fighter_resource_max },
+    { "fw_fighter_spend", l_fw_fighter_spend },
+    { "fw_fighter_start", l_fw_fighter_start },
+    { "fw_fighter_phase", l_fw_fighter_phase },
+    { "fw_fighter_move", l_fw_fighter_move },
+    { "fw_fighter_phase_progress", l_fw_fighter_phase_progress },
+    { "fw_fighter_entered", l_fw_fighter_entered },
+    { "fw_fighter_is_free", l_fw_fighter_is_free },
+    { "fw_fighter_set_blocking", l_fw_fighter_set_blocking },
+    { "fw_fighter_is_blocking", l_fw_fighter_is_blocking },
+    { "fw_fighter_set_guard", l_fw_fighter_set_guard },
+    { "fw_fighter_set_weak_spot", l_fw_fighter_set_weak_spot },
+    { "fw_fighter_set_stagger", l_fw_fighter_set_stagger },
+    { "fw_fighter_stagger", l_fw_fighter_stagger },
+    { "fw_fighter_hit", l_fw_fighter_hit },
+    { "fw_fighter_damage", l_fw_fighter_damage },
+    { "fw_fighter_last_damage", l_fw_fighter_last_damage },
+    { "fw_fighter_last_multiplier", l_fw_fighter_last_multiplier },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -2036,6 +2144,28 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_INV_PLACED", 2 },
     { "FW_INV_SWAPPED", 3 },
     { "FW_INV_REJECTED", 4 },
+    { "FW_PHASE_NONE", 0 },
+    { "FW_PHASE_WINDUP", 1 },
+    { "FW_PHASE_ACTIVE", 2 },
+    { "FW_PHASE_RECOVERY", 3 },
+    { "FW_PHASE_STAGGER", 4 },
+    { "FW_MOVE_ATTACK", 0 },
+    { "FW_MOVE_DODGE", 1 },
+    { "FW_MOVE_PARRY", 2 },
+    { "FW_MOVE_JUMP", 3 },
+    { "FW_MOVE_CAST", 4 },
+    { "FW_MOVE_MAX", 64 },
+    { "FW_RES_STAMINA", 0 },
+    { "FW_RES_MANA", 1 },
+    { "FW_RES_POISE", 2 },
+    { "FW_RES_COUNT", 3 },
+    { "FW_HIT_NONE", 0 },
+    { "FW_HIT_DODGED", 1 },
+    { "FW_HIT_PARRIED", 2 },
+    { "FW_HIT_BLOCKED", 3 },
+    { "FW_HIT_TAKEN", 4 },
+    { "FW_HIT_STAGGERED", 5 },
+    { "FW_HIT_KILLED", 6 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

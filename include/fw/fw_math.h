@@ -14,6 +14,11 @@ FW_API float FW_CALL fw_distance(float x1, float y1, float x2, float y2);
 FW_API float FW_CALL fw_angle_to(float x1, float y1, float x2, float y2);   /* grados */
 FW_API float FW_CALL fw_dir_x(float angle_deg);                       /* cos: paso en x para ese angulo */
 FW_API float FW_CALL fw_dir_y(float angle_deg);                       /* sin */
+/* Cuanto hay que girar de 'from' a 'to' por el lado corto: de -180 a 180. */
+FW_API float FW_CALL fw_angle_difference(float from, float to);
+/* Girar hacia un angulo sin pasar de max_step grados (por el lado corto):
+ *   mira = fw_rotate_towards(mira, fw_angle_to(x, y, hx, hy), 120 * fw_delta()); */
+FW_API float FW_CALL fw_rotate_towards(float angle, float target, float max_step);
 
 /* Avanzar hacia un objetivo sin pasarse (max_step = velocidad * fw_delta()).
  *   x2 = fw_move_towards_x(x, y, tx, ty, vel * fw_delta());

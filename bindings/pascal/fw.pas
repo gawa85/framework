@@ -28,6 +28,7 @@ type
   FwFog = LongWord;
   FwFlow = LongWord;
   FwInventory = LongWord;
+  FwFighter = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -292,6 +293,29 @@ const
   FW_INV_PLACED = 2;
   FW_INV_SWAPPED = 3;
   FW_INV_REJECTED = 4;
+  { fw_combat.h }
+  FW_PHASE_NONE = 0;
+  FW_PHASE_WINDUP = 1;
+  FW_PHASE_ACTIVE = 2;
+  FW_PHASE_RECOVERY = 3;
+  FW_PHASE_STAGGER = 4;
+  FW_MOVE_ATTACK = 0;
+  FW_MOVE_DODGE = 1;
+  FW_MOVE_PARRY = 2;
+  FW_MOVE_JUMP = 3;
+  FW_MOVE_CAST = 4;
+  FW_MOVE_MAX = 64;
+  FW_RES_STAMINA = 0;
+  FW_RES_MANA = 1;
+  FW_RES_POISE = 2;
+  FW_RES_COUNT = 3;
+  FW_HIT_NONE = 0;
+  FW_HIT_DODGED = 1;
+  FW_HIT_PARRIED = 2;
+  FW_HIT_BLOCKED = 3;
+  FW_HIT_TAKEN = 4;
+  FW_HIT_STAGGERED = 5;
+  FW_HIT_KILLED = 6;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -469,6 +493,8 @@ function fw_distance(x1: Single; y1: Single; x2: Single; y2: Single): Single; cd
 function fw_angle_to(x1: Single; y1: Single; x2: Single; y2: Single): Single; cdecl; external FWLIB;
 function fw_dir_x(angle_deg: Single): Single; cdecl; external FWLIB;
 function fw_dir_y(angle_deg: Single): Single; cdecl; external FWLIB;
+function fw_angle_difference(from: Single; to_: Single): Single; cdecl; external FWLIB;
+function fw_rotate_towards(angle: Single; target: Single; max_step: Single): Single; cdecl; external FWLIB;
 function fw_move_towards(current: Single; target: Single; max_step: Single): Single; cdecl; external FWLIB;
 function fw_move_towards_x(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
 function fw_move_towards_y(x: Single; y: Single; target_x: Single; target_y: Single; max_step: Single): Single; cdecl; external FWLIB;
@@ -912,6 +938,41 @@ function fw_inv_release(): LongInt; cdecl; external FWLIB;
 function fw_inv_return_held(): FwBool; cdecl; external FWLIB;
 procedure fw_inv_draw(inv: FwInventory); cdecl; external FWLIB;
 procedure fw_inv_set_colors(slot: FwColor; item: FwColor; ok: FwColor; bad: FwColor); cdecl; external FWLIB;
+{ fw_combat.h }
+procedure fw_move_set(move: LongInt; kind: LongInt; windup: Single; active: Single; recovery: Single); cdecl; external FWLIB;
+procedure fw_move_set_cost(move: LongInt; resource: LongInt; amount: Single); cdecl; external FWLIB;
+procedure fw_move_set_damage(move: LongInt; damage: Single; poise_damage: Single); cdecl; external FWLIB;
+procedure fw_move_set_low(move: LongInt; low: FwBool); cdecl; external FWLIB;
+procedure fw_move_set_unblockable(move: LongInt; unblockable: FwBool); cdecl; external FWLIB;
+function fw_fighter_create(health: Single): FwFighter; cdecl; external FWLIB;
+procedure fw_fighter_free(fighter: FwFighter); cdecl; external FWLIB;
+procedure fw_fighter_set_position(fighter: FwFighter; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_fighter_set_facing(fighter: FwFighter; degrees: Single); cdecl; external FWLIB;
+function fw_fighter_facing(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_health(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_max_health(fighter: FwFighter): Single; cdecl; external FWLIB;
+procedure fw_fighter_heal(fighter: FwFighter; amount: Single); cdecl; external FWLIB;
+function fw_fighter_is_dead(fighter: FwFighter): FwBool; cdecl; external FWLIB;
+procedure fw_fighter_set_resource(fighter: FwFighter; resource: LongInt; max: Single; regen: Single; delay: Single); cdecl; external FWLIB;
+function fw_fighter_resource(fighter: FwFighter; resource: LongInt): Single; cdecl; external FWLIB;
+function fw_fighter_resource_max(fighter: FwFighter; resource: LongInt): Single; cdecl; external FWLIB;
+function fw_fighter_spend(fighter: FwFighter; resource: LongInt; amount: Single): FwBool; cdecl; external FWLIB;
+function fw_fighter_start(fighter: FwFighter; move: LongInt): FwBool; cdecl; external FWLIB;
+function fw_fighter_phase(fighter: FwFighter): LongInt; cdecl; external FWLIB;
+function fw_fighter_move(fighter: FwFighter): LongInt; cdecl; external FWLIB;
+function fw_fighter_phase_progress(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_entered(fighter: FwFighter; phase: LongInt): FwBool; cdecl; external FWLIB;
+function fw_fighter_is_free(fighter: FwFighter): FwBool; cdecl; external FWLIB;
+procedure fw_fighter_set_blocking(fighter: FwFighter; blocking: FwBool); cdecl; external FWLIB;
+function fw_fighter_is_blocking(fighter: FwFighter): FwBool; cdecl; external FWLIB;
+procedure fw_fighter_set_guard(fighter: FwFighter; arc: Single; keep: Single); cdecl; external FWLIB;
+procedure fw_fighter_set_weak_spot(fighter: FwFighter; angle: Single; arc: Single; multiplier: Single); cdecl; external FWLIB;
+procedure fw_fighter_set_stagger(fighter: FwFighter; seconds: Single; critical: Single); cdecl; external FWLIB;
+procedure fw_fighter_stagger(fighter: FwFighter); cdecl; external FWLIB;
+function fw_fighter_hit(attacker: FwFighter; target: FwFighter): LongInt; cdecl; external FWLIB;
+function fw_fighter_damage(target: FwFighter; from_x: Single; from_y: Single; damage: Single; poise_damage: Single; low: FwBool): LongInt; cdecl; external FWLIB;
+function fw_fighter_last_damage(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_last_multiplier(fighter: FwFighter): Single; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
