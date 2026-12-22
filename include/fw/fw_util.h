@@ -16,6 +16,9 @@ FW_API uint32_t FW_CALL fw_random_randomize(void);
 FW_API uint32_t FW_CALL fw_random_state(void);
 FW_API int32_t FW_CALL fw_random_int(int32_t min, int32_t max);  /* inclusivo */
 FW_API float   FW_CALL fw_random_float(float min, float max);
+/* Elegir con pesos (botin, encuentros): devuelve el numero del elegido.
+ *   switch (fw_random_pick("60,30,10")) { case 0: oro... case 1: pocion... }  */
+FW_API int32_t FW_CALL fw_random_pick(const char *weights);
 
 /* Ruido suave (Perlin): 0..1, cambia de a poco al mover x,y. Misma semilla =
  * mismo resultado. fractal: suma de detalles (octaves 1..10, 4 va bien).  */

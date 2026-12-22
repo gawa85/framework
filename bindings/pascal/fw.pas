@@ -213,6 +213,7 @@ const
   { fw_grid.h }
   FW_GRID_SQUARE = 0;
   FW_GRID_HEX = 1;
+  FW_GRID_ISO = 2;
   { fw_particles.h }
   FW_PARTICLES_BASIC = 0;
   FW_PARTICLES_EXPLOSION = 1;
@@ -448,6 +449,7 @@ function fw_random_randomize(): LongWord; cdecl; external FWLIB;
 function fw_random_state(): LongWord; cdecl; external FWLIB;
 function fw_random_int(min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
 function fw_random_float(min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_random_pick(const weights: UTF8String): LongInt;
 procedure fw_noise_seed(seed: LongWord); cdecl; external FWLIB;
 function fw_noise(x: Single; y: Single): Single; cdecl; external FWLIB;
 function fw_noise_fractal(x: Single; y: Single; octaves: LongInt): Single; cdecl; external FWLIB;
@@ -494,6 +496,7 @@ procedure fw_iso_draw_block(tex: FwTexture; col: Single; row: Single; z: Single)
 procedure fw_iso_draw_sprite(tex: FwTexture; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
 procedure fw_iso_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
 procedure fw_iso_draw_diamond(col: Single; row: Single; z: Single; color: FwColor; filled: FwBool); cdecl; external FWLIB;
+procedure fw_iso_draw_box(col: Single; row: Single; z: Single; size: Single; height: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_iso_flush(); cdecl; external FWLIB;
 { fw_grid.h }
 function fw_grid_create(cols: LongInt; rows: LongInt; fill: LongInt): FwGrid; cdecl; external FWLIB;
@@ -531,6 +534,7 @@ function fw_grid_directions(grid: FwGrid): LongInt; cdecl; external FWLIB;
 function fw_grid_neighbor_col(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
 function fw_grid_neighbor_row(grid: FwGrid; col: LongInt; row: LongInt; dir: LongInt): LongInt; cdecl; external FWLIB;
 function fw_grid_distance(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt): LongInt; cdecl; external FWLIB;
+function fw_grid_can_see(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt; const blockers: UTF8String): FwBool;
 procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
 function fw_grid_cost(grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_path_cost(): Single; cdecl; external FWLIB;
@@ -547,6 +551,14 @@ function fw_grid_world_width(grid: FwGrid): Single; cdecl; external FWLIB;
 function fw_grid_world_height(grid: FwGrid): Single; cdecl; external FWLIB;
 procedure fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
 procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
+function fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; const wall: UTF8String; const floor_: UTF8String): LongInt;
+function fw_room_count(): LongInt; cdecl; external FWLIB;
+function fw_room_col(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_row(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_cols(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_rows(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_center_col(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_center_row(index: LongInt): LongInt; cdecl; external FWLIB;
 { fw_scene.h }
 procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
 function fw_scene_current(): LongInt; cdecl; external FWLIB;
@@ -1031,6 +1043,10 @@ function _fw_text_wrap_height(font: FwFont; text: PAnsiChar; max_width: Single):
 function fw_text_wrap_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
 begin Result := _fw_text_wrap_height(font, PAnsiChar(text), max_width); end;
 
+function _fw_random_pick(weights: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_random_pick';
+function fw_random_pick(const weights: UTF8String): LongInt;
+begin Result := _fw_random_pick(PAnsiChar(weights)); end;
+
 function _fw_base_path(): PAnsiChar; cdecl; external FWLIB name 'fw_base_path';
 function fw_base_path(): UTF8String;
 begin Result := _fw_str(_fw_base_path()); end;
@@ -1095,6 +1111,10 @@ function _fw_grid_from_data(data: FwData; path: PAnsiChar): FwGrid; cdecl; exter
 function fw_grid_from_data(data: FwData; const path: UTF8String): FwGrid;
 begin Result := _fw_grid_from_data(data, PAnsiChar(path)); end;
 
+function _fw_grid_can_see(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt; blockers: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_can_see';
+function fw_grid_can_see(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongInt; row2: LongInt; const blockers: UTF8String): FwBool;
+begin Result := _fw_grid_can_see(grid, col1, row1, col2, row2, PAnsiChar(blockers)); end;
+
 procedure _fw_grid_set_cost(grid: FwGrid; chars: PAnsiChar; cost: LongInt); cdecl; external FWLIB name 'fw_grid_set_cost';
 procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
 begin _fw_grid_set_cost(grid, PAnsiChar(chars), cost); end;
@@ -1118,6 +1138,10 @@ begin _fw_grid_generate(grid, seed, scale, PAnsiChar(chars)); end;
 procedure _fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; wall: PAnsiChar; floor_: PAnsiChar; steps: LongInt); cdecl; external FWLIB name 'fw_grid_cave';
 procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
 begin _fw_grid_cave(grid, seed, fill, PAnsiChar(wall), PAnsiChar(floor_), steps); end;
+
+function _fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; wall: PAnsiChar; floor_: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_dungeon';
+function fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; const wall: UTF8String; const floor_: UTF8String): LongInt;
+begin Result := _fw_grid_dungeon(grid, seed, rooms, min_size, max_size, PAnsiChar(wall), PAnsiChar(floor_)); end;
 
 function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
 function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;

@@ -206,6 +206,7 @@ FW_ALIGN_RIGHT = 2
 # fw_grid.h
 FW_GRID_SQUARE = 0
 FW_GRID_HEX = 1
+FW_GRID_ISO = 2
 # fw_particles.h
 FW_PARTICLES_BASIC = 0
 FW_PARTICLES_EXPLOSION = 1
@@ -722,6 +723,9 @@ def fw_random_int(min, max): return _lib.fw_random_int(min, max)
 _lib.fw_random_float.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_random_float.restype = ctypes.c_float
 def fw_random_float(min, max): return _lib.fw_random_float(min, max)
+_lib.fw_random_pick.argtypes = [ctypes.c_char_p]
+_lib.fw_random_pick.restype = ctypes.c_int32
+def fw_random_pick(weights): return _lib.fw_random_pick(_s(weights))
 _lib.fw_noise_seed.argtypes = [ctypes.c_uint32]
 _lib.fw_noise_seed.restype = None
 def fw_noise_seed(seed): return _lib.fw_noise_seed(seed)
@@ -856,6 +860,9 @@ def fw_iso_draw_frame(sheet, frame_w, frame_h, frame, col, row, z, flip): return
 _lib.fw_iso_draw_diamond.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_int32]
 _lib.fw_iso_draw_diamond.restype = None
 def fw_iso_draw_diamond(col, row, z, color, filled): return _lib.fw_iso_draw_diamond(col, row, z, color, filled)
+_lib.fw_iso_draw_box.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_iso_draw_box.restype = None
+def fw_iso_draw_box(col, row, z, size, height, color): return _lib.fw_iso_draw_box(col, row, z, size, height, color)
 _lib.fw_iso_flush.argtypes = []
 _lib.fw_iso_flush.restype = None
 def fw_iso_flush(): return _lib.fw_iso_flush()
@@ -965,6 +972,9 @@ def fw_grid_neighbor_row(grid, col, row, dir): return _lib.fw_grid_neighbor_row(
 _lib.fw_grid_distance.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_grid_distance.restype = ctypes.c_int32
 def fw_grid_distance(grid, col1, row1, col2, row2): return _lib.fw_grid_distance(grid, col1, row1, col2, row2)
+_lib.fw_grid_can_see.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_grid_can_see.restype = ctypes.c_int32
+def fw_grid_can_see(grid, col1, row1, col2, row2, blockers): return _lib.fw_grid_can_see(grid, col1, row1, col2, row2, _s(blockers))
 _lib.fw_grid_set_cost.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_grid_set_cost.restype = None
 def fw_grid_set_cost(grid, chars, cost): return _lib.fw_grid_set_cost(grid, _s(chars), cost)
@@ -1013,6 +1023,30 @@ def fw_grid_generate(grid, seed, scale, chars): return _lib.fw_grid_generate(gri
 _lib.fw_grid_cave.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_grid_cave.restype = None
 def fw_grid_cave(grid, seed, fill, wall, floor_, steps): return _lib.fw_grid_cave(grid, seed, fill, _s(wall), _s(floor_), steps)
+_lib.fw_grid_dungeon.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_grid_dungeon.restype = ctypes.c_int32
+def fw_grid_dungeon(grid, seed, rooms, min_size, max_size, wall, floor_): return _lib.fw_grid_dungeon(grid, seed, rooms, min_size, max_size, _s(wall), _s(floor_))
+_lib.fw_room_count.argtypes = []
+_lib.fw_room_count.restype = ctypes.c_int32
+def fw_room_count(): return _lib.fw_room_count()
+_lib.fw_room_col.argtypes = [ctypes.c_int32]
+_lib.fw_room_col.restype = ctypes.c_int32
+def fw_room_col(index): return _lib.fw_room_col(index)
+_lib.fw_room_row.argtypes = [ctypes.c_int32]
+_lib.fw_room_row.restype = ctypes.c_int32
+def fw_room_row(index): return _lib.fw_room_row(index)
+_lib.fw_room_cols.argtypes = [ctypes.c_int32]
+_lib.fw_room_cols.restype = ctypes.c_int32
+def fw_room_cols(index): return _lib.fw_room_cols(index)
+_lib.fw_room_rows.argtypes = [ctypes.c_int32]
+_lib.fw_room_rows.restype = ctypes.c_int32
+def fw_room_rows(index): return _lib.fw_room_rows(index)
+_lib.fw_room_center_col.argtypes = [ctypes.c_int32]
+_lib.fw_room_center_col.restype = ctypes.c_int32
+def fw_room_center_col(index): return _lib.fw_room_center_col(index)
+_lib.fw_room_center_row.argtypes = [ctypes.c_int32]
+_lib.fw_room_center_row.restype = ctypes.c_int32
+def fw_room_center_row(index): return _lib.fw_room_center_row(index)
 # fw_scene.h
 _lib.fw_scene_go.argtypes = [ctypes.c_int32]
 _lib.fw_scene_go.restype = None

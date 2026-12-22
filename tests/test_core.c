@@ -1429,6 +1429,111 @@ static void test_costs_and_generation(void)
     fw_camera_reset();
 }
 
+static void test_dungeon_iso(void)
+{
+    CHECK(fw_init("D", 320, 200, FW_INIT_HEADLESS));
+    /* grilla isometrica: cae donde fw_iso */
+    FwGrid m = fw_grid_create(10, 8, '.');
+    fw_grid_set_shape(m, FW_GRID_ISO);
+    CHECK(fw_grid_shape(m) == FW_GRID_ISO);
+    fw_grid_set_origin(m, 100, 10);
+    fw_iso_setup(32, 16);
+    fw_iso_set_origin(100, 10);
+    bool alineado = true, ida_y_vuelta = true;
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 10; c++) {
+            float x = fw_grid_cell_x(m, c, r), y = fw_grid_cell_y(m, c, r);
+            alineado &= near(x, fw_iso_to_world_x(c + 0.5f, r + 0.5f, 0)) && near(y, fw_iso_to_world_y(c + 0.5f, r + 0.5f, 0));
+            ida_y_vuelta &= fw_grid_col_at(m, x, y) == c && fw_grid_row_at(m, x, y) == r;
+            ida_y_vuelta &= fw_grid_col_at(m, x + 15, y) == c && fw_grid_row_at(m, x, y + 7) == r;   /* cerca del borde */
+        }
+    CHECK(alineado && ida_y_vuelta);
+    CHECK(fw_grid_col_at(m, fw_iso_to_world_x(3, 2, 0), fw_iso_to_world_y(3, 2, 0) + 1) == 3);   /* justo abajo del vertice */
+    CHECK(near(fw_grid_world_width(m), 18 * 16) && near(fw_grid_world_height(m), 18 * 8));
+    fw_grid_set_shape(m, 7);
+    CHECK(strstr(fw_last_error(), "FW_GRID_ISO") && fw_grid_shape(m) == FW_GRID_ISO);
+    /* caminos, niebla, dibujo y minimapa funcionan igual */
+    fw_grid_fill_area(m, 4, 0, 1, 7, '#');
+    CHECK(fw_grid_find_path(m, 0, 0, 9, 0, ".", FW_TRUE) > 9);
+    FwFog niebla = fw_fog_create(m);
+    fw_fog_set_blockers(niebla, "#");
+    fw_fog_begin(niebla);
+    fw_fog_reveal(niebla, 1, 1, 6);
+    CHECK(fw_fog_is_visible(niebla, 3, 1) && !fw_fog_is_visible(niebla, 7, 1));
+    const FwNullStats *st = stats();
+    fw_grid_set_color(m, ".", FW_GREEN);
+    fw_clear_error();
+    int dc = st->draw_calls;
+    fw_grid_draw(m);
+    fw_fog_draw(niebla);
+    fw_minimap_draw(m, niebla, 0, 0, 60, 40);
+    CHECK(st->draw_calls - dc >= 4 && !fw_last_error()[0]);
+    /* se guarda la forma */
+    FwData d = fw_data_create();
+    CHECK(fw_grid_to_data(m, d, "m"));
+    FwGrid copia = fw_grid_from_data(d, "m");
+    CHECK(fw_grid_shape(copia) == FW_GRID_ISO && near(fw_grid_cell_x(copia, 2, 3), fw_grid_cell_x(m, 2, 3)));
+    fw_data_free(d);
+
+    /* cajas de color: se ordenan con lo demas */
+    dc = st->draw_calls;
+    fw_iso_draw_box(2, 2, 0, 1, 24, FW_RED);
+    fw_iso_draw_box(1, 1, 0, 0.4f, 20, FW_BLUE);
+    fw_iso_flush();
+    CHECK(st->draw_calls - dc >= 2);
+    fw_iso_draw_box(1, 1, 0, 0, 20, FW_BLUE);
+    CHECK(fw_last_error()[0]);
+
+    /* linea de vista */
+    CHECK(fw_grid_can_see(m, 0, 3, 3, 3, "#"));
+    CHECK(!fw_grid_can_see(m, 0, 3, 8, 3, "#"));
+    CHECK(fw_grid_can_see(m, 3, 3, 4, 3, "#"));               /* la punta no tapa */
+    CHECK(fw_grid_can_see(m, 4, 7, 4, 7, "#") && !fw_grid_can_see(m, 0, 0, 20, 0, "#"));
+
+    /* mazmorra */
+    FwGrid g = fw_grid_create(60, 40, '?');
+    int n = fw_grid_dungeon(g, 5, 10, 4, 9, "#", ".");
+    CHECK(n >= 6 && n == fw_room_count() && fw_room_col(n) == -1 && fw_room_cols(-1) == 0);
+    bool salas_ok = true, borde = true, raros = false;
+    for (int i = 0; i < n; i++) {
+        salas_ok &= fw_room_cols(i) >= 4 && fw_room_cols(i) <= 9 && fw_room_rows(i) >= 4 && fw_room_rows(i) <= 9;
+        salas_ok &= fw_grid_area_is(g, fw_room_col(i), fw_room_row(i), fw_room_cols(i), fw_room_rows(i), ".");
+    }
+    for (int r = 0; r < 40; r++)
+        for (int c = 0; c < 60; c++) {
+            int v = fw_grid_get(g, c, r);
+            raros |= v != '#' && v != '.';
+            if (c == 0 || r == 0 || c == 59 || r == 39) borde &= v == '#';
+        }
+    CHECK(salas_ok && borde && !raros);
+    bool conectadas = true;                                    /* de la entrada se llega a todas */
+    int c0 = fw_room_center_col(0), r0 = fw_room_center_row(0);
+    for (int i = 1; i < n; i++)
+        conectadas &= fw_grid_find_path(g, c0, r0, fw_room_center_col(i), fw_room_center_row(i), ".", FW_FALSE) > 0;
+    CHECK(conectadas);
+    CHECK(fw_room_col(0) + fw_room_row(0) <= fw_room_col(n - 1) + fw_room_row(n - 1));
+    int primera = fw_grid_get(g, 30, 20), salas = n;
+    fw_grid_dungeon(g, 6, 10, 4, 9, "#", ".");
+    CHECK(fw_grid_dungeon(g, 5, 10, 4, 9, "#", ".") == salas && fw_grid_get(g, 30, 20) == primera);   /* misma semilla */
+    fw_grid_set_shape(g, FW_GRID_HEX);                         /* en hexagonos tambien queda conectada */
+    n = fw_grid_dungeon(g, 9, 8, 3, 7, "#", ".");
+    conectadas = true;
+    for (int i = 1; i < n; i++)
+        conectadas &= fw_grid_find_path(g, fw_room_center_col(0), fw_room_center_row(0), fw_room_center_col(i), fw_room_center_row(i), ".", FW_FALSE) > 0;
+    CHECK(n >= 4 && conectadas);
+    CHECK(fw_grid_dungeon(g, 1, 0, 3, 7, "#", ".") == 0 && fw_room_count() == 0);
+    CHECK(fw_grid_dungeon(fw_grid_create(5, 5, '#'), 1, 3, 4, 6, "#", ".") == 0 && strstr(fw_last_error(), "chico"));
+
+    /* azar con pesos */
+    fw_random_seed(11);
+    int veces[3] = { 0, 0, 0 };
+    for (int i = 0; i < 4000; i++) veces[fw_random_pick("1, 3,0")]++;
+    CHECK(veces[2] == 0 && veces[0] > 800 && veces[0] < 1200 && veces[1] > 2800);
+    CHECK(fw_random_pick("0,5") == 1 && fw_random_pick("7") == 0);
+    CHECK(fw_random_pick("a,1") == -1 && fw_random_pick("0,0") == -1 && fw_random_pick("") == -1 && fw_random_pick("1;2") == -1);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -2473,6 +2578,7 @@ int main(void)
     RUN(test_path_fast);
     RUN(test_profile);
     RUN(test_save_game);
+    RUN(test_dungeon_iso);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

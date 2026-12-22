@@ -1,4 +1,5 @@
-/* fw_grid_gen.c - Generar mapas: terreno por ruido y cuevas por automata.
+/* fw_grid_gen.c - Generar mapas: terreno por ruido, cuevas por automata y
+ * mazmorras de salas y pasillos.
  * Usa solo la forma del mapa (FwGridShape): sirve igual en cuadradas y hexagonos. */
 #include "fw_grid_shape.h"
 #include <stdlib.h>
@@ -78,3 +79,110 @@ FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const c
     fw__grid_touch(g);
     free(a); free(b);
 }
+
+/* ==== Mazmorras: salas unidas por pasillos ================================== *
+ * 1. Salas rectangulares al azar, sin tocarse (queda pared entre ellas).
+ * 2. Se ordenan en cadena: desde la mas cercana a la esquina (0,0), siempre
+ *    a la mas cercana que falta. Asi la primera y la ultima quedan lejos
+ *    (entrada y escalera).
+ * 3. Un pasillo en L de cada sala a la siguiente, y algunos de mas (cada
+ *    cuatro salas) para que haya vueltas y no sea un solo camino.
+ * Los pasillos van por columnas y filas: en cualquier forma de casilla son
+ * vecinos, asi que todo queda conectado. */
+#define MAX_ROOMS 64
+typedef struct { int32_t c, r, w, h; } Room;
+static Room    g_rooms[MAX_ROOMS];
+static int32_t g_nrooms;
+
+static uint32_t rnd_next(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return *s >> 8; }
+static int32_t  rnd_range(uint32_t *s, int32_t lo, int32_t hi) { return lo + (int32_t)(rnd_next(s) % (uint32_t)(hi - lo + 1)); }
+
+static void carve(Grid *g, int32_t c, int32_t r, int32_t F)
+{
+    if (c > 0 && r > 0 && c < g->cols - 1 && r < g->rows - 1) g->cells[r * g->cols + c] = F;   /* el borde queda pared */
+}
+
+static void corridor(Grid *g, uint32_t *s, const Room *a, const Room *b, int32_t F)
+{
+    int32_t c0 = a->c + a->w / 2, r0 = a->r + a->h / 2, c1 = b->c + b->w / 2, r1 = b->r + b->h / 2;
+    bool horizontal_first = rnd_next(s) & 1;
+    int32_t codo_c = horizontal_first ? c1 : c0, codo_r = horizontal_first ? r0 : r1;
+    for (int32_t c = c0; c != codo_c; c += c0 < codo_c ? 1 : -1) carve(g, c, r0, F);
+    for (int32_t r = r0; r != codo_r; r += r0 < codo_r ? 1 : -1) carve(g, c0, r, F);
+    carve(g, codo_c, codo_r, F);
+    for (int32_t c = codo_c; c != c1; c += codo_c < c1 ? 1 : -1) carve(g, c, codo_r, F);
+    for (int32_t r = codo_r; r != r1; r += codo_r < r1 ? 1 : -1) carve(g, codo_c, r, F);
+}
+
+static int32_t room_gap(const Room *a, const Room *b)       /* distancia entre centros (manhattan) */
+{
+    int32_t dc = (a->c * 2 + a->w) - (b->c * 2 + b->w), dr = (a->r * 2 + a->h) - (b->r * 2 + b->h);
+    return abs(dc) + abs(dr);
+}
+
+FW_API int32_t FW_CALL fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size,
+                                       int32_t max_size, const char *wall, const char *floor_)
+{
+    FW_CHECK_INIT(0);
+    g_nrooms = 0;
+    Grid *g = get(grid, "fw_grid_dungeon");
+    if (!g) return 0;
+    if (!wall || !*wall || !floor_ || !*floor_) { fw__set_error("fw_grid_dungeon: faltan pared y piso"); return 0; }
+    if (rooms < 1 || rooms > MAX_ROOMS) { fw__set_error("fw_grid_dungeon: salas va de 1 a %d", MAX_ROOMS); return 0; }
+    if (min_size < 2 || max_size < min_size) { fw__set_error("fw_grid_dungeon: tamano de sala invalido (%d a %d)", (int)min_size, (int)max_size); return 0; }
+    if (min_size > g->cols - 2 || min_size > g->rows - 2) { fw__set_error("fw_grid_dungeon: el mapa es muy chico para salas de %d", (int)min_size); return 0; }
+    int32_t W = (unsigned char)wall[0], F = (unsigned char)floor_[0];
+    for (int32_t i = 0; i < g->cols * g->rows; i++) g->cells[i] = W;
+
+    /* 1. salas */
+    uint32_t s = seed * 2654435761u + 7;
+    Room found[MAX_ROOMS];
+    int32_t n = 0;
+    for (int32_t intento = 0; intento < rooms * 60 && n < rooms; intento++) {
+        Room a;
+        a.w = rnd_range(&s, min_size, max_size < g->cols - 2 ? max_size : g->cols - 2);
+        a.h = rnd_range(&s, min_size, max_size < g->rows - 2 ? max_size : g->rows - 2);
+        a.c = rnd_range(&s, 1, g->cols - 1 - a.w);
+        a.r = rnd_range(&s, 1, g->rows - 1 - a.h);
+        bool libre = true;
+        for (int32_t k = 0; k < n && libre; k++) {          /* con una pared de por medio */
+            const Room *b = &found[k];
+            libre = a.c > b->c + b->w || b->c > a.c + a.w || a.r > b->r + b->h || b->r > a.r + a.h;
+        }
+        if (libre) found[n++] = a;
+    }
+
+    /* 2. en cadena, desde la mas cercana a la esquina */
+    int32_t first = 0;
+    for (int32_t k = 1; k < n; k++)
+        if (found[k].c + found[k].r < found[first].c + found[first].r) first = k;
+    bool used[MAX_ROOMS] = { false };
+    g_rooms[0] = found[first];
+    used[first] = true;
+    for (int32_t i = 1; i < n; i++) {
+        int32_t best = -1;
+        for (int32_t k = 0; k < n; k++)
+            if (!used[k] && (best < 0 || room_gap(&g_rooms[i - 1], &found[k]) < room_gap(&g_rooms[i - 1], &found[best]))) best = k;
+        g_rooms[i] = found[best];
+        used[best] = true;
+    }
+    g_nrooms = n;
+
+    /* 3. salas y pasillos */
+    for (int32_t i = 0; i < n; i++)
+        for (int32_t r = g_rooms[i].r; r < g_rooms[i].r + g_rooms[i].h; r++)
+            for (int32_t c = g_rooms[i].c; c < g_rooms[i].c + g_rooms[i].w; c++) carve(g, c, r, F);
+    for (int32_t i = 0; i + 1 < n; i++) corridor(g, &s, &g_rooms[i], &g_rooms[i + 1], F);
+    for (int32_t i = 0; i + 2 < n; i += 4) corridor(g, &s, &g_rooms[i], &g_rooms[i + 2], F);   /* vueltas */
+    fw__grid_touch(g);
+    return n;
+}
+
+static const Room *room(int32_t i) { return i >= 0 && i < g_nrooms ? &g_rooms[i] : NULL; }
+FW_API int32_t FW_CALL fw_room_count(void)       { return g_nrooms; }
+FW_API int32_t FW_CALL fw_room_col(int32_t i)    { const Room *a = room(i); return a ? a->c : -1; }
+FW_API int32_t FW_CALL fw_room_row(int32_t i)    { const Room *a = room(i); return a ? a->r : -1; }
+FW_API int32_t FW_CALL fw_room_cols(int32_t i)   { const Room *a = room(i); return a ? a->w : 0; }
+FW_API int32_t FW_CALL fw_room_rows(int32_t i)   { const Room *a = room(i); return a ? a->h : 0; }
+FW_API int32_t FW_CALL fw_room_center_col(int32_t i) { const Room *a = room(i); return a ? a->c + a->w / 2 : -1; }
+FW_API int32_t FW_CALL fw_room_center_row(int32_t i) { const Room *a = room(i); return a ? a->r + a->h / 2 : -1; }

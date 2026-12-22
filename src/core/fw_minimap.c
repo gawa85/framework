@@ -104,9 +104,10 @@ FW_API void FW_CALL fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, fl
     #define CELL_COLOR(idx) cell_color(g, fogst, fog, (idx))
     int32_t nruns = 0;
     const int32_t pw = (int32_t)(w + 0.5f), ph = (int32_t)(h + 0.5f);
-    if (g->cols > pw || g->rows > ph) {
-        /* Mapa grande: mas casillas que pixeles. Una muestra por pixel (40.000
-         * en un minimapa de 200x200, en vez de un millon de casillas). */
+    if (g->cols > pw || g->rows > ph || rh <= 0) {
+        /* Mapa grande (mas casillas que pixeles) o filas que no son horizontales
+         * (isometrico): una muestra por pixel (40.000 en un minimapa de 200x200,
+         * en vez de un millon de casillas). */
         for (int32_t py = 0; py < ph; py++) {
             float wy = by + ((float)py + 0.5f) / sy;
             int32_t px = 0;

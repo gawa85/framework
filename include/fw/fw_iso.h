@@ -40,13 +40,19 @@ FW_API int32_t FW_CALL fw_iso_mouse_row(void);
  * block  : igual que floor pero se ordena con los sprites (cubos, paredes;
  *          ej. 32x32 = rombo arriba + costados abajo). z lo eleva.
  * sprite : centro-abajo de la imagen (los pies) en el centro de la casilla.
- * diamond: rombo de color sobre el piso (seleccion, cursor, rango...).     */
+ * diamond: rombo de color sobre el piso (seleccion, cursor, rango...).
+ * Para un mapa con niebla y caminos: FwGrid con forma FW_GRID_ISO (fw_grid.h). */
 FW_API void FW_CALL fw_iso_draw_floor(FwTexture tex, float col, float row);
 FW_API void FW_CALL fw_iso_draw_block(FwTexture tex, float col, float row, float z);
 FW_API void FW_CALL fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip);
 FW_API void FW_CALL fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame,
                                       float col, float row, float z, int32_t flip);
 FW_API void FW_CALL fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled);
+/* box: caja de color, sin imagenes (prototipos: paredes, cofres, personajes).
+ *   size: lado en casillas (1 = la casilla entera, 0.4 = un pilar fino),
+ *   centrada en la casilla como un sprite; height: alto en pixeles.
+ * Arriba va el color y los costados mas oscuros. Se ordena con lo demas. */
+FW_API void FW_CALL fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color);
 
 /* Dibuja ya lo acumulado (normalmente no hace falta: es automatico). */
 FW_API void FW_CALL fw_iso_flush(void);
