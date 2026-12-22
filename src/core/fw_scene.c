@@ -53,19 +53,26 @@ static void scene_begin_frame(void)
     if (S.entered) S.time = 0;
 }
 
-/* Fundido encima de todo, sin camara, en coordenadas de pantalla. */
-static void scene_end_frame(void)
+/* Fundido encima de todo, sin camara, en coordenadas de pantalla (tambien
+ * lo usan las zonas). alpha 0..1 multiplica el alfa del color. */
+void fw__draw_fade(float alpha, FwColor color)
 {
-    if (S.phase == F_NONE || S.fade <= 0) return;
-    float half = S.fade * 0.5f, k = S.t / half;
-    if (k > 1) k = 1;
-    float a = S.phase == F_OUT ? k : 1.0f - k;
-    FwColor c = (S.color & 0xFFFFFF00u) | (FwColor)(a * (float)(S.color & 0xFFu) + 0.5f);
+    if (alpha <= 0) return;
+    if (alpha > 1) alpha = 1;
+    FwColor c = (color & 0xFFFFFF00u) | (FwColor)(alpha * (float)(color & 0xFFu) + 0.5f);
     const FwBackend *B = fw__ctx.backend;
     B->render->set_blend(B->self, FW_BLEND_ALPHA);
     B->render->set_clip(B->self, 0, 0, 0, 0, FW_FALSE);
     B->render->fill_rect(B->self, -1, -1, (float)fw_screen_width() + 2, (float)fw_screen_height() + 2, c);
     B->render->set_blend(B->self, fw__blend_mode());
+}
+
+static void scene_end_frame(void)
+{
+    if (S.phase == F_NONE || S.fade <= 0) return;
+    float half = S.fade * 0.5f, k = S.t / half;
+    if (k > 1) k = 1;
+    fw__draw_fade(S.phase == F_OUT ? k : 1.0f - k, S.color);
 }
 
 static void scene_debug_text(char *out, size_t size)

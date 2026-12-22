@@ -63,6 +63,7 @@ typedef uint32_t FwFighter; /* luchador: vida, aguante, golpes (fw_combat.h)  */
 typedef uint32_t FwStats;   /* estadisticas con modificadores (fw_stats.h)    */
 typedef uint32_t FwDialog;  /* conversacion con opciones (fw_dialog.h)        */
 typedef uint32_t FwQuests;  /* misiones sobre un FwData (fw_quest.h)          */
+typedef uint32_t FwWorld;   /* zonas con memoria (fw_world.h)                 */
 typedef uint32_t FwFlow;    /* campo de flujo (fw_flow.h)                     */
 typedef uint32_t FwFog;     /* niebla de guerra (fw_fog.h)                    */
 typedef uint32_t FwData;    /* datos JSON (fw_data.h)                         */

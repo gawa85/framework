@@ -1,0 +1,48 @@
+{
+  "pueblo": {
+    "map": "assets/pueblo.txt",
+    "spawns": {
+      "inicio": [3, 9],
+      "desde_casa": [5, 6],
+      "desde_cueva": [20, 4]
+    },
+    "links": [
+      {
+        "at": [5, 5],
+        "to": "casa",
+        "spawn": "puerta"
+      },
+      {
+        "at": [20, 3],
+        "to": "cueva",
+        "spawn": "entrada"
+      }
+    ]
+  },
+  "casa": {
+    "map": "assets/casa.txt",
+    "spawns": {
+      "puerta": [14, 9]
+    },
+    "links": [
+      {
+        "at": [14, 10],
+        "to": "pueblo",
+        "spawn": "desde_casa"
+      }
+    ]
+  },
+  "cueva": {
+    "map": "assets/cueva.txt",
+    "spawns": {
+      "entrada": [2, 14]
+    },
+    "links": [
+      {
+        "at": [1, 14],
+        "to": "pueblo",
+        "spawn": "desde_cueva"
+      }
+    ]
+  }
+}

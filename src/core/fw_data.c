@@ -63,6 +63,25 @@ static bool add_child(Node *p, char *key, Node *c)
     return true;
 }
 
+/* Copia profunda de src dentro de dst (que queda con el mismo tipo y contenido) */
+static bool node_copy_into(Node *dst, const Node *src)
+{
+    node_clear(dst);
+    dst->type = src->type;
+    dst->num = src->num;
+    if (src->str && !(dst->str = dupstr(src->str, strlen(src->str)))) return false;
+    for (int32_t i = 0; i < src->n; i++) {
+        Node *c = node_new(FW_DATA_NULL);
+        char *key = src->type == FW_DATA_OBJECT ? dupstr(src->keys[i], strlen(src->keys[i])) : NULL;
+        if (!c || (src->type == FW_DATA_OBJECT && !key) || !node_copy_into(c, src->kids[i]) || !add_child(dst, key, c)) {
+            node_free(c);
+            free(key);
+            return false;
+        }
+    }
+    return true;
+}
+
 static int32_t find_key(const Node *o, const char *k, size_t len)
 {
     for (int32_t i = 0; i < o->n; i++) if (strlen(o->keys[i]) == len && !memcmp(o->keys[i], k, len)) return i;
@@ -500,4 +519,23 @@ FW_API const char *FW_CALL fw_data_key(FwData h, const char *path, int32_t i)
 {
     Node *n = find(h, path, "fw_data_key");
     return n && n->type == FW_DATA_OBJECT && i >= 0 && i < n->n ? n->keys[i] : "";
+}
+
+/* Copia (profunda) lo que hay en from_path a to_path, reemplazando lo que habia.
+ * "" es la raiz: fw_data_copy(estado, "", leida, "") carga una partida en el
+ * mismo FwData que ya usan dialogos, misiones y zonas. */
+FW_API FwBool FW_CALL fw_data_copy(FwData to, const char *to_path, FwData from, const char *from_path)
+{
+    Data *dt = get(to, "fw_data_copy");
+    Data *ds = get(from, "fw_data_copy");
+    if (!dt || !ds) return FW_FALSE;
+    Node *src = walk(ds->root, from_path, false, NULL, NULL, "fw_data_copy");
+    if (!src) { fw__set_error("fw_data_copy: no hay nada en '%s'", from_path ? from_path : ""); return FW_FALSE; }
+    Node tmp = { 0 };                      /* copia aparte: from y to pueden ser el mismo */
+    if (!node_copy_into(&tmp, src)) { node_clear(&tmp); fw__set_error("fw_data_copy: sin memoria"); return FW_FALSE; }
+    Node *dst = (to_path && *to_path) ? walk(dt->root, to_path, true, NULL, NULL, "fw_data_copy") : dt->root;
+    if (!dst) { node_clear(&tmp); return FW_FALSE; }
+    node_clear(dst);
+    *dst = tmp;                            /* se queda con los hijos de la copia */
+    return FW_TRUE;
 }

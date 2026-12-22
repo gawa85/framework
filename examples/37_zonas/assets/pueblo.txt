@@ -1,0 +1,16 @@
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+T............MMMMMMMMMMMMMMMMT
+T..#####.....MMMMMMMMMMMMMMMMT
+T..#...#.....MMMMMMMEMMMMMMMMT
+T..#...#..o..........o.....MMT
+T..##D##.....................T
+T........................o...T
+T....o.......TT..............T
+T............TT.......TTT....T
+T........................o...T
+T.......o.........o..........T
+T....TT......................T
+T....TT.........o.......TT...T
+T.........o..................T
+T............................T
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT

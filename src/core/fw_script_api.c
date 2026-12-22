@@ -953,6 +953,8 @@ static int l_fw_data_set_object(lua_State *L)
 { fw_data_set_object((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
 static int l_fw_data_remove(lua_State *L)
 { fw_data_remove((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_data_copy(lua_State *L)
+{ FwBool r = fw_data_copy((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (FwData)luaL_checkinteger(L, 3), luaL_optstring(L, 4, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_data_get_number(lua_State *L)
 { double r = fw_data_get_number((FwData)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
 static int l_fw_data_get_text(lua_State *L)
@@ -1373,6 +1375,62 @@ static int l_fw_quest_id(lua_State *L)
 { const char *r = fw_quest_id((FwQuests)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_quests_next_change(lua_State *L)
 { const char *r = fw_quests_next_change((FwQuests)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_world_create(lua_State *L)
+{ FwWorld r = fw_world_create((FwData)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_free(lua_State *L)
+{ fw_world_free((FwWorld)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_world_data(lua_State *L)
+{ FwData r = fw_world_data((FwWorld)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_load(lua_State *L)
+{ FwBool r = fw_world_load((FwWorld)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_add_zone(lua_State *L)
+{ fw_world_add_zone((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); return 0; }
+static int l_fw_world_add_spawn(lua_State *L)
+{ fw_world_add_spawn((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
+static int l_fw_world_add_link(lua_State *L)
+{ fw_world_add_link((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL), luaL_optstring(L, 6, NULL)); return 0; }
+static int l_fw_world_zone_count(lua_State *L)
+{ int32_t r = fw_world_zone_count((FwWorld)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_zone_name(lua_State *L)
+{ const char *r = fw_world_zone_name((FwWorld)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_world_visited(lua_State *L)
+{ FwBool r = fw_world_visited((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_set_entity_tag(lua_State *L)
+{ fw_world_set_entity_tag((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_world_enter(lua_State *L)
+{ FwBool r = fw_world_enter((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_go(lua_State *L)
+{ FwBool r = fw_world_go((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_set_fade(lua_State *L)
+{ fw_world_set_fade((FwWorld)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_world_changing(lua_State *L)
+{ FwBool r = fw_world_changing((FwWorld)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_entered(lua_State *L)
+{ FwBool r = fw_world_entered((FwWorld)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_first_visit(lua_State *L)
+{ FwBool r = fw_world_first_visit((FwWorld)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_zone(lua_State *L)
+{ const char *r = fw_world_zone((FwWorld)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_world_grid(lua_State *L)
+{ FwGrid r = fw_world_grid((FwWorld)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_spawn_col(lua_State *L)
+{ int32_t r = fw_world_spawn_col((FwWorld)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_spawn_row(lua_State *L)
+{ int32_t r = fw_world_spawn_row((FwWorld)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_world_link_to(lua_State *L)
+{ const char *r = fw_world_link_to((FwWorld)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_world_take_link(lua_State *L)
+{ FwBool r = fw_world_take_link((FwWorld)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_mark(lua_State *L)
+{ fw_world_mark((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_world_unmark(lua_State *L)
+{ fw_world_unmark((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_world_is_marked(lua_State *L)
+{ FwBool r = fw_world_is_marked((FwWorld)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_world_store(lua_State *L)
+{ fw_world_store((FwWorld)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_world_restore(lua_State *L)
+{ FwBool r = fw_world_restore((FwWorld)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -1880,6 +1938,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_data_set_list", l_fw_data_set_list },
     { "fw_data_set_object", l_fw_data_set_object },
     { "fw_data_remove", l_fw_data_remove },
+    { "fw_data_copy", l_fw_data_copy },
     { "fw_data_get_number", l_fw_data_get_number },
     { "fw_data_get_text", l_fw_data_get_text },
     { "fw_data_get_bool", l_fw_data_get_bool },
@@ -2090,6 +2149,34 @@ static const luaL_Reg k_funcs[] = {
     { "fw_quest_count", l_fw_quest_count },
     { "fw_quest_id", l_fw_quest_id },
     { "fw_quests_next_change", l_fw_quests_next_change },
+    { "fw_world_create", l_fw_world_create },
+    { "fw_world_free", l_fw_world_free },
+    { "fw_world_data", l_fw_world_data },
+    { "fw_world_load", l_fw_world_load },
+    { "fw_world_add_zone", l_fw_world_add_zone },
+    { "fw_world_add_spawn", l_fw_world_add_spawn },
+    { "fw_world_add_link", l_fw_world_add_link },
+    { "fw_world_zone_count", l_fw_world_zone_count },
+    { "fw_world_zone_name", l_fw_world_zone_name },
+    { "fw_world_visited", l_fw_world_visited },
+    { "fw_world_set_entity_tag", l_fw_world_set_entity_tag },
+    { "fw_world_enter", l_fw_world_enter },
+    { "fw_world_go", l_fw_world_go },
+    { "fw_world_set_fade", l_fw_world_set_fade },
+    { "fw_world_changing", l_fw_world_changing },
+    { "fw_world_entered", l_fw_world_entered },
+    { "fw_world_first_visit", l_fw_world_first_visit },
+    { "fw_world_zone", l_fw_world_zone },
+    { "fw_world_grid", l_fw_world_grid },
+    { "fw_world_spawn_col", l_fw_world_spawn_col },
+    { "fw_world_spawn_row", l_fw_world_spawn_row },
+    { "fw_world_link_to", l_fw_world_link_to },
+    { "fw_world_take_link", l_fw_world_take_link },
+    { "fw_world_mark", l_fw_world_mark },
+    { "fw_world_unmark", l_fw_world_unmark },
+    { "fw_world_is_marked", l_fw_world_is_marked },
+    { "fw_world_store", l_fw_world_store },
+    { "fw_world_restore", l_fw_world_restore },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
