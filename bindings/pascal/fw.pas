@@ -34,6 +34,8 @@ type
   FwQuests = LongWord;
   FwWorld = LongWord;
   FwTileset = LongWord;
+  FwCrowd = LongWord;
+  FwAgent = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -1121,6 +1123,28 @@ procedure fw_tileset_draw(tileset: FwTileset; grid: FwGrid); cdecl; external FWL
 function fw_tileset_frame(tileset: FwTileset; grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
 function fw_autotile_blob_mask(index: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_crowd.h }
+function fw_crowd_create(grid: FwGrid; const walkable: UTF8String): FwCrowd;
+procedure fw_crowd_free(crowd: FwCrowd); cdecl; external FWLIB;
+procedure fw_crowd_update(crowd: FwCrowd; dt: Single); cdecl; external FWLIB;
+function fw_crowd_count(crowd: FwCrowd): LongInt; cdecl; external FWLIB;
+function fw_crowd_agent_at(crowd: FwCrowd; x: Single; y: Single): FwAgent; cdecl; external FWLIB;
+procedure fw_crowd_draw_debug(crowd: FwCrowd; color: FwColor); cdecl; external FWLIB;
+function fw_agent_create(crowd: FwCrowd; x: Single; y: Single; radius: Single; speed: Single): FwAgent; cdecl; external FWLIB;
+procedure fw_agent_free(agent: FwAgent); cdecl; external FWLIB;
+function fw_agent_x(agent: FwAgent): Single; cdecl; external FWLIB;
+function fw_agent_y(agent: FwAgent): Single; cdecl; external FWLIB;
+function fw_agent_vel_x(agent: FwAgent): Single; cdecl; external FWLIB;
+function fw_agent_vel_y(agent: FwAgent): Single; cdecl; external FWLIB;
+procedure fw_agent_set_position(agent: FwAgent; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_agent_set_speed(agent: FwAgent; speed: Single); cdecl; external FWLIB;
+procedure fw_agent_set_anchored(agent: FwAgent; anchored: FwBool); cdecl; external FWLIB;
+procedure fw_agent_set_entity(agent: FwAgent; entity: FwEntity); cdecl; external FWLIB;
+function fw_agent_move_to(agent: FwAgent; x: Single; y: Single): FwBool; cdecl; external FWLIB;
+procedure fw_agent_follow(agent: FwAgent; flow: FwFlow); cdecl; external FWLIB;
+procedure fw_agent_stop(agent: FwAgent); cdecl; external FWLIB;
+function fw_agent_arrived(agent: FwAgent): FwBool; cdecl; external FWLIB;
+function fw_agent_is_moving(agent: FwAgent): FwBool; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1963,6 +1987,10 @@ begin _fw_tileset_clear(tileset, PAnsiChar(chars)); end;
 function _fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; joins: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_autotile_index';
 function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
 begin Result := _fw_autotile_index(grid, col, row, mode, PAnsiChar(joins)); end;
+
+function _fw_crowd_create(grid: FwGrid; walkable: PAnsiChar): FwCrowd; cdecl; external FWLIB name 'fw_crowd_create';
+function fw_crowd_create(grid: FwGrid; const walkable: UTF8String): FwCrowd;
+begin Result := _fw_crowd_create(grid, PAnsiChar(walkable)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -2599,6 +2599,70 @@ def fw_autotile_index(grid, col, row, mode, joins): return _lib.fw_autotile_inde
 _lib.fw_autotile_blob_mask.argtypes = [ctypes.c_int32]
 _lib.fw_autotile_blob_mask.restype = ctypes.c_int32
 def fw_autotile_blob_mask(index): return _lib.fw_autotile_blob_mask(index)
+# fw_crowd.h
+_lib.fw_crowd_create.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_crowd_create.restype = ctypes.c_uint32
+def fw_crowd_create(grid, walkable): return _lib.fw_crowd_create(grid, _s(walkable))
+_lib.fw_crowd_free.argtypes = [ctypes.c_uint32]
+_lib.fw_crowd_free.restype = None
+def fw_crowd_free(crowd): return _lib.fw_crowd_free(crowd)
+_lib.fw_crowd_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_crowd_update.restype = None
+def fw_crowd_update(crowd, dt): return _lib.fw_crowd_update(crowd, dt)
+_lib.fw_crowd_count.argtypes = [ctypes.c_uint32]
+_lib.fw_crowd_count.restype = ctypes.c_int32
+def fw_crowd_count(crowd): return _lib.fw_crowd_count(crowd)
+_lib.fw_crowd_agent_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_crowd_agent_at.restype = ctypes.c_uint32
+def fw_crowd_agent_at(crowd, x, y): return _lib.fw_crowd_agent_at(crowd, x, y)
+_lib.fw_crowd_draw_debug.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_crowd_draw_debug.restype = None
+def fw_crowd_draw_debug(crowd, color): return _lib.fw_crowd_draw_debug(crowd, color)
+_lib.fw_agent_create.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_agent_create.restype = ctypes.c_uint32
+def fw_agent_create(crowd, x, y, radius, speed): return _lib.fw_agent_create(crowd, x, y, radius, speed)
+_lib.fw_agent_free.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_free.restype = None
+def fw_agent_free(agent): return _lib.fw_agent_free(agent)
+_lib.fw_agent_x.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_x.restype = ctypes.c_float
+def fw_agent_x(agent): return _lib.fw_agent_x(agent)
+_lib.fw_agent_y.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_y.restype = ctypes.c_float
+def fw_agent_y(agent): return _lib.fw_agent_y(agent)
+_lib.fw_agent_vel_x.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_vel_x.restype = ctypes.c_float
+def fw_agent_vel_x(agent): return _lib.fw_agent_vel_x(agent)
+_lib.fw_agent_vel_y.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_vel_y.restype = ctypes.c_float
+def fw_agent_vel_y(agent): return _lib.fw_agent_vel_y(agent)
+_lib.fw_agent_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_agent_set_position.restype = None
+def fw_agent_set_position(agent, x, y): return _lib.fw_agent_set_position(agent, x, y)
+_lib.fw_agent_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_agent_set_speed.restype = None
+def fw_agent_set_speed(agent, speed): return _lib.fw_agent_set_speed(agent, speed)
+_lib.fw_agent_set_anchored.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_agent_set_anchored.restype = None
+def fw_agent_set_anchored(agent, anchored): return _lib.fw_agent_set_anchored(agent, anchored)
+_lib.fw_agent_set_entity.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_agent_set_entity.restype = None
+def fw_agent_set_entity(agent, entity): return _lib.fw_agent_set_entity(agent, entity)
+_lib.fw_agent_move_to.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_agent_move_to.restype = ctypes.c_int32
+def fw_agent_move_to(agent, x, y): return _lib.fw_agent_move_to(agent, x, y)
+_lib.fw_agent_follow.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_agent_follow.restype = None
+def fw_agent_follow(agent, flow): return _lib.fw_agent_follow(agent, flow)
+_lib.fw_agent_stop.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_stop.restype = None
+def fw_agent_stop(agent): return _lib.fw_agent_stop(agent)
+_lib.fw_agent_arrived.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_arrived.restype = ctypes.c_int32
+def fw_agent_arrived(agent): return _lib.fw_agent_arrived(agent)
+_lib.fw_agent_is_moving.argtypes = [ctypes.c_uint32]
+_lib.fw_agent_is_moving.restype = ctypes.c_int32
+def fw_agent_is_moving(agent): return _lib.fw_agent_is_moving(agent)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

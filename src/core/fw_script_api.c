@@ -1491,6 +1491,48 @@ static int l_fw_autotile_index(lua_State *L)
 { int32_t r = fw_autotile_index((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_autotile_blob_mask(lua_State *L)
 { int32_t r = fw_autotile_blob_mask((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_crowd_create(lua_State *L)
+{ FwCrowd r = fw_crowd_create((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_crowd_free(lua_State *L)
+{ fw_crowd_free((FwCrowd)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_crowd_update(lua_State *L)
+{ fw_crowd_update((FwCrowd)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_crowd_count(lua_State *L)
+{ int32_t r = fw_crowd_count((FwCrowd)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_crowd_agent_at(lua_State *L)
+{ FwAgent r = fw_crowd_agent_at((FwCrowd)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_crowd_draw_debug(lua_State *L)
+{ fw_crowd_draw_debug((FwCrowd)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_agent_create(lua_State *L)
+{ FwAgent r = fw_agent_create((FwCrowd)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_agent_free(lua_State *L)
+{ fw_agent_free((FwAgent)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_agent_x(lua_State *L)
+{ float r = fw_agent_x((FwAgent)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_agent_y(lua_State *L)
+{ float r = fw_agent_y((FwAgent)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_agent_vel_x(lua_State *L)
+{ float r = fw_agent_vel_x((FwAgent)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_agent_vel_y(lua_State *L)
+{ float r = fw_agent_vel_y((FwAgent)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_agent_set_position(lua_State *L)
+{ fw_agent_set_position((FwAgent)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_agent_set_speed(lua_State *L)
+{ fw_agent_set_speed((FwAgent)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_agent_set_anchored(lua_State *L)
+{ fw_agent_set_anchored((FwAgent)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_agent_set_entity(lua_State *L)
+{ fw_agent_set_entity((FwAgent)luaL_checkinteger(L, 1), (FwEntity)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_agent_move_to(lua_State *L)
+{ FwBool r = fw_agent_move_to((FwAgent)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_agent_follow(lua_State *L)
+{ fw_agent_follow((FwAgent)luaL_checkinteger(L, 1), (FwFlow)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_agent_stop(lua_State *L)
+{ fw_agent_stop((FwAgent)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_agent_arrived(lua_State *L)
+{ FwBool r = fw_agent_arrived((FwAgent)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_agent_is_moving(lua_State *L)
+{ FwBool r = fw_agent_is_moving((FwAgent)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2267,6 +2309,27 @@ static const luaL_Reg k_funcs[] = {
     { "fw_tileset_frame", l_fw_tileset_frame },
     { "fw_autotile_index", l_fw_autotile_index },
     { "fw_autotile_blob_mask", l_fw_autotile_blob_mask },
+    { "fw_crowd_create", l_fw_crowd_create },
+    { "fw_crowd_free", l_fw_crowd_free },
+    { "fw_crowd_update", l_fw_crowd_update },
+    { "fw_crowd_count", l_fw_crowd_count },
+    { "fw_crowd_agent_at", l_fw_crowd_agent_at },
+    { "fw_crowd_draw_debug", l_fw_crowd_draw_debug },
+    { "fw_agent_create", l_fw_agent_create },
+    { "fw_agent_free", l_fw_agent_free },
+    { "fw_agent_x", l_fw_agent_x },
+    { "fw_agent_y", l_fw_agent_y },
+    { "fw_agent_vel_x", l_fw_agent_vel_x },
+    { "fw_agent_vel_y", l_fw_agent_vel_y },
+    { "fw_agent_set_position", l_fw_agent_set_position },
+    { "fw_agent_set_speed", l_fw_agent_set_speed },
+    { "fw_agent_set_anchored", l_fw_agent_set_anchored },
+    { "fw_agent_set_entity", l_fw_agent_set_entity },
+    { "fw_agent_move_to", l_fw_agent_move_to },
+    { "fw_agent_follow", l_fw_agent_follow },
+    { "fw_agent_stop", l_fw_agent_stop },
+    { "fw_agent_arrived", l_fw_agent_arrived },
+    { "fw_agent_is_moving", l_fw_agent_is_moving },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
