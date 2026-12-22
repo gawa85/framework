@@ -285,6 +285,29 @@ FW_INV_PICKED = 1
 FW_INV_PLACED = 2
 FW_INV_SWAPPED = 3
 FW_INV_REJECTED = 4
+# fw_combat.h
+FW_PHASE_NONE = 0
+FW_PHASE_WINDUP = 1
+FW_PHASE_ACTIVE = 2
+FW_PHASE_RECOVERY = 3
+FW_PHASE_STAGGER = 4
+FW_MOVE_ATTACK = 0
+FW_MOVE_DODGE = 1
+FW_MOVE_PARRY = 2
+FW_MOVE_JUMP = 3
+FW_MOVE_CAST = 4
+FW_MOVE_MAX = 64
+FW_RES_STAMINA = 0
+FW_RES_MANA = 1
+FW_RES_POISE = 2
+FW_RES_COUNT = 3
+FW_HIT_NONE = 0
+FW_HIT_DODGED = 1
+FW_HIT_PARRIED = 2
+FW_HIT_BLOCKED = 3
+FW_HIT_TAKEN = 4
+FW_HIT_STAGGERED = 5
+FW_HIT_KILLED = 6
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -781,6 +804,12 @@ def fw_dir_x(angle_deg): return _lib.fw_dir_x(angle_deg)
 _lib.fw_dir_y.argtypes = [ctypes.c_float]
 _lib.fw_dir_y.restype = ctypes.c_float
 def fw_dir_y(angle_deg): return _lib.fw_dir_y(angle_deg)
+_lib.fw_angle_difference.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_angle_difference.restype = ctypes.c_float
+def fw_angle_difference(from_, to): return _lib.fw_angle_difference(from_, to)
+_lib.fw_rotate_towards.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rotate_towards.restype = ctypes.c_float
+def fw_rotate_towards(angle, target, max_step): return _lib.fw_rotate_towards(angle, target, max_step)
 _lib.fw_move_towards.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_move_towards.restype = ctypes.c_float
 def fw_move_towards(current, target, max_step): return _lib.fw_move_towards(current, target, max_step)
@@ -2066,6 +2095,109 @@ def fw_inv_draw(inv): return _lib.fw_inv_draw(inv)
 _lib.fw_inv_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_inv_set_colors.restype = None
 def fw_inv_set_colors(slot, item, ok, bad): return _lib.fw_inv_set_colors(slot, item, ok, bad)
+# fw_combat.h
+_lib.fw_move_set.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_set.restype = None
+def fw_move_set(move, kind, windup, active, recovery): return _lib.fw_move_set(move, kind, windup, active, recovery)
+_lib.fw_move_set_cost.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_move_set_cost.restype = None
+def fw_move_set_cost(move, resource, amount): return _lib.fw_move_set_cost(move, resource, amount)
+_lib.fw_move_set_damage.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_move_set_damage.restype = None
+def fw_move_set_damage(move, damage, poise_damage): return _lib.fw_move_set_damage(move, damage, poise_damage)
+_lib.fw_move_set_low.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_move_set_low.restype = None
+def fw_move_set_low(move, low): return _lib.fw_move_set_low(move, low)
+_lib.fw_move_set_unblockable.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_move_set_unblockable.restype = None
+def fw_move_set_unblockable(move, unblockable): return _lib.fw_move_set_unblockable(move, unblockable)
+_lib.fw_fighter_create.argtypes = [ctypes.c_float]
+_lib.fw_fighter_create.restype = ctypes.c_uint32
+def fw_fighter_create(health): return _lib.fw_fighter_create(health)
+_lib.fw_fighter_free.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_free.restype = None
+def fw_fighter_free(fighter): return _lib.fw_fighter_free(fighter)
+_lib.fw_fighter_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_set_position.restype = None
+def fw_fighter_set_position(fighter, x, y): return _lib.fw_fighter_set_position(fighter, x, y)
+_lib.fw_fighter_set_facing.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_set_facing.restype = None
+def fw_fighter_set_facing(fighter, degrees): return _lib.fw_fighter_set_facing(fighter, degrees)
+_lib.fw_fighter_facing.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_facing.restype = ctypes.c_float
+def fw_fighter_facing(fighter): return _lib.fw_fighter_facing(fighter)
+_lib.fw_fighter_health.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_health.restype = ctypes.c_float
+def fw_fighter_health(fighter): return _lib.fw_fighter_health(fighter)
+_lib.fw_fighter_max_health.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_max_health.restype = ctypes.c_float
+def fw_fighter_max_health(fighter): return _lib.fw_fighter_max_health(fighter)
+_lib.fw_fighter_heal.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_heal.restype = None
+def fw_fighter_heal(fighter, amount): return _lib.fw_fighter_heal(fighter, amount)
+_lib.fw_fighter_is_dead.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_is_dead.restype = ctypes.c_int32
+def fw_fighter_is_dead(fighter): return _lib.fw_fighter_is_dead(fighter)
+_lib.fw_fighter_set_resource.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_set_resource.restype = None
+def fw_fighter_set_resource(fighter, resource, max, regen, delay): return _lib.fw_fighter_set_resource(fighter, resource, max, regen, delay)
+_lib.fw_fighter_resource.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_resource.restype = ctypes.c_float
+def fw_fighter_resource(fighter, resource): return _lib.fw_fighter_resource(fighter, resource)
+_lib.fw_fighter_resource_max.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_resource_max.restype = ctypes.c_float
+def fw_fighter_resource_max(fighter, resource): return _lib.fw_fighter_resource_max(fighter, resource)
+_lib.fw_fighter_spend.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_fighter_spend.restype = ctypes.c_int32
+def fw_fighter_spend(fighter, resource, amount): return _lib.fw_fighter_spend(fighter, resource, amount)
+_lib.fw_fighter_start.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_start.restype = ctypes.c_int32
+def fw_fighter_start(fighter, move): return _lib.fw_fighter_start(fighter, move)
+_lib.fw_fighter_phase.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_phase.restype = ctypes.c_int32
+def fw_fighter_phase(fighter): return _lib.fw_fighter_phase(fighter)
+_lib.fw_fighter_move.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_move.restype = ctypes.c_int32
+def fw_fighter_move(fighter): return _lib.fw_fighter_move(fighter)
+_lib.fw_fighter_phase_progress.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_phase_progress.restype = ctypes.c_float
+def fw_fighter_phase_progress(fighter): return _lib.fw_fighter_phase_progress(fighter)
+_lib.fw_fighter_entered.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_entered.restype = ctypes.c_int32
+def fw_fighter_entered(fighter, phase): return _lib.fw_fighter_entered(fighter, phase)
+_lib.fw_fighter_is_free.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_is_free.restype = ctypes.c_int32
+def fw_fighter_is_free(fighter): return _lib.fw_fighter_is_free(fighter)
+_lib.fw_fighter_set_blocking.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_set_blocking.restype = None
+def fw_fighter_set_blocking(fighter, blocking): return _lib.fw_fighter_set_blocking(fighter, blocking)
+_lib.fw_fighter_is_blocking.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_is_blocking.restype = ctypes.c_int32
+def fw_fighter_is_blocking(fighter): return _lib.fw_fighter_is_blocking(fighter)
+_lib.fw_fighter_set_guard.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_set_guard.restype = None
+def fw_fighter_set_guard(fighter, arc, keep): return _lib.fw_fighter_set_guard(fighter, arc, keep)
+_lib.fw_fighter_set_weak_spot.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_set_weak_spot.restype = None
+def fw_fighter_set_weak_spot(fighter, angle, arc, multiplier): return _lib.fw_fighter_set_weak_spot(fighter, angle, arc, multiplier)
+_lib.fw_fighter_set_stagger.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_set_stagger.restype = None
+def fw_fighter_set_stagger(fighter, seconds, critical): return _lib.fw_fighter_set_stagger(fighter, seconds, critical)
+_lib.fw_fighter_stagger.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_stagger.restype = None
+def fw_fighter_stagger(fighter): return _lib.fw_fighter_stagger(fighter)
+_lib.fw_fighter_hit.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_fighter_hit.restype = ctypes.c_int32
+def fw_fighter_hit(attacker, target): return _lib.fw_fighter_hit(attacker, target)
+_lib.fw_fighter_damage.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_fighter_damage.restype = ctypes.c_int32
+def fw_fighter_damage(target, from_x, from_y, damage, poise_damage, low): return _lib.fw_fighter_damage(target, from_x, from_y, damage, poise_damage, low)
+_lib.fw_fighter_last_damage.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_last_damage.restype = ctypes.c_float
+def fw_fighter_last_damage(fighter): return _lib.fw_fighter_last_damage(fighter)
+_lib.fw_fighter_last_multiplier.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_last_multiplier.restype = ctypes.c_float
+def fw_fighter_last_multiplier(fighter): return _lib.fw_fighter_last_multiplier(fighter)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

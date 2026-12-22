@@ -19,6 +19,24 @@ FW_API float FW_CALL fw_angle_to(float x1, float y1, float x2, float y2)
 }
 
 FW_API float FW_CALL fw_dir_x(float angle_deg) { return cosf(angle_deg * DEG); }
+
+FW_API float FW_CALL fw_angle_difference(float from, float to)
+{
+    float d = fmodf(to - from, 360.0f);
+    if (d > 180.0f) d -= 360.0f;
+    if (d < -180.0f) d += 360.0f;
+    return d;
+}
+
+FW_API float FW_CALL fw_rotate_towards(float angle, float target, float max_step)
+{
+    float d = fw_angle_difference(angle, target);
+    if (max_step < 0) max_step = 0;
+    if (d > max_step) d = max_step;
+    if (d < -max_step) d = -max_step;
+    float a = fmodf(angle + d, 360.0f);
+    return a < 0 ? a + 360.0f : a;
+}
 FW_API float FW_CALL fw_dir_y(float angle_deg) { return sinf(angle_deg * DEG); }
 
 FW_API float FW_CALL fw_move_towards(float current, float target, float max_step)

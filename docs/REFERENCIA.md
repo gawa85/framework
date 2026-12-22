@@ -35,7 +35,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
-- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
+- [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 15 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 60 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
@@ -58,6 +58,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
+- [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 34 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -222,8 +223,8 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 
 **Recorte**
 
-- `void fw_clip_set(int32_t x, int32_t y, int32_t w, int32_t h)`
-- `void fw_clip_reset(void)`
+- `void fw_clip_set(int32_t x, int32_t y, int32_t w, int32_t h)` · [ej. 33](../examples/33_mazmorra)
+- `void fw_clip_reset(void)` · [ej. 33](../examples/33_mazmorra)
 
 
 ---
@@ -573,7 +574,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `uint32_t fw_random_state(void)` · [ej. 31](../examples/31_partidas)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
-- `int32_t fw_random_pick(const char *weights)`
+- `int32_t fw_random_pick(const char *weights)` · [ej. 33](../examples/33_mazmorra)
 - `void fw_noise_seed(uint32_t seed)`
 - `float fw_noise(float x, float y)` · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_noise_fractal(float x, float y, int32_t octaves)`
@@ -604,6 +605,8 @@ Las funciones que darian dos valores vienen en pares _x / _y.
 - `float fw_angle_to(float x1, float y1, float x2, float y2)` — grados · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_dir_x(float angle_deg)` — cos: paso en x para ese angulo · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_dir_y(float angle_deg)` — sin · [ej. 24](../examples/24_luces_y_sombras)
+- `float fw_angle_difference(float from, float to)` · [ej. 34](../examples/34_duelo)
+- `float fw_rotate_towards(float angle, float target, float max_step)` · [ej. 34](../examples/34_duelo)
 - `float fw_move_towards(float current, float target, float max_step)`
 - `float fw_move_towards_x(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
 - `float fw_move_towards_y(float x, float y, float target_x, float target_y, float max_step)` · [ej. 09](../examples/09_isometrico)
@@ -646,8 +649,8 @@ del frame. No hace falta ordenar nada a mano.
 - `void fw_iso_set_origin(float x, float y)` — donde cae la casilla (0,0)
 - `float fw_iso_to_world_x(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
 - `float fw_iso_to_world_y(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
-- `float fw_iso_col_at(float world_x, float world_y)` — con decimales
-- `float fw_iso_row_at(float world_x, float world_y)`
+- `float fw_iso_col_at(float world_x, float world_y)` — con decimales · [ej. 34](../examples/34_duelo)
+- `float fw_iso_row_at(float world_x, float world_y)` · [ej. 34](../examples/34_duelo)
 - `int32_t fw_iso_mouse_col(void)` · [ej. 09](../examples/09_isometrico)
 - `int32_t fw_iso_mouse_row(void)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_floor(FwTexture tex, float col, float row)` · [ej. 09](../examples/09_isometrico)
@@ -655,7 +658,7 @@ del frame. No hace falta ordenar nada a mano.
 - `void fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled)` · [ej. 09](../examples/09_isometrico)
-- `void fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color)`
+- `void fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color)` · [ej. 33](../examples/33_mazmorra)
 - `void fw_iso_flush(void)`
 
 
@@ -742,7 +745,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `int32_t fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
 - `int32_t fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
 - `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
-- `FwBool fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2, const char *blockers)`
+- `FwBool fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2, const char *blockers)` · [ej. 33](../examples/33_mazmorra)
 - `void fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)` — 1..1000 · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_grid_cost(FwGrid grid, int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_path_cost(void)` — del ultimo camino · [ej. 22](../examples/22_mapa_generado_y_alcance)
@@ -762,14 +765,14 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `float fw_grid_world_height(FwGrid grid)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
-- `int32_t fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size, int32_t max_size, const char *wall, const char *floor_)`
-- `int32_t fw_room_count(void)`
-- `int32_t fw_room_col(int32_t index)` — esquina de arriba a la izquierda
-- `int32_t fw_room_row(int32_t index)`
-- `int32_t fw_room_cols(int32_t index)` — tamano en casillas
-- `int32_t fw_room_rows(int32_t index)`
-- `int32_t fw_room_center_col(int32_t index)`
-- `int32_t fw_room_center_row(int32_t index)`
+- `int32_t fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size, int32_t max_size, const char *wall, const char *floor_)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_count(void)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_col(int32_t index)` — esquina de arriba a la izquierda · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_row(int32_t index)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_cols(int32_t index)` — tamano en casillas · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_rows(int32_t index)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_center_col(int32_t index)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_room_center_row(int32_t index)` · [ej. 33](../examples/33_mazmorra)
 
 
 ---
@@ -1481,12 +1484,12 @@ Funciona con casillas cuadradas y hexagonales (fw_grid_set_shape).
 - `void fw_fog_reset(FwFog fog)` — todo oculto · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_fog_state(FwFog fog, int32_t col, int32_t row)` — fuera del mapa: oculto · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `void fw_fog_set_state(FwFog fog, int32_t col, int32_t row, int32_t state)`
-- `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)`
+- `FwBool fw_fog_is_visible(FwFog fog, int32_t col, int32_t row)` · [ej. 33](../examples/33_mazmorra)
 - `FwBool fw_fog_is_visible_at(FwFog fog, float x, float y)` — punto del mundo
 - `int32_t fw_fog_count(FwFog fog, int32_t state)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `FwBool fw_fog_to_data(FwFog fog, FwData data, const char *path)` · [ej. 31](../examples/31_partidas)
 - `FwBool fw_fog_from_data(FwFog fog, FwData data, const char *path)` · [ej. 31](../examples/31_partidas)
-- `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)`
+- `void fw_fog_set_colors(FwFog fog, FwColor hidden, FwColor seen)` · [ej. 33](../examples/33_mazmorra)
 - `void fw_fog_draw(FwFog fog)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 
 
@@ -1732,6 +1735,96 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`
+
+
+---
+
+## fw_combat.h - Combate cuerpo a cuerpo: movimientos por fases y luchadores.
+
+Un MOVIMIENTO (ataque, esquive, parry, salto, magia) se define una vez y
+tiene tres fases: preparacion (se ve venir), activa (pega, esquiva...) y
+recuperacion (no se puede hacer otra cosa). Un LUCHADOR tiene vida,
+recursos que se regeneran (aguante, mana, equilibrio), hacia donde mira,
+bloqueo, puntos debiles y aturdimiento. El motor lleva los tiempos solo.
+
+
+```c
+fw_move_set(TAJO, FW_MOVE_ATTACK, 0.25f, 0.15f, 0.35f);
+fw_move_set_damage(TAJO, 20, 30);
+fw_move_set_cost(TAJO, FW_RES_STAMINA, 25);
+FwFighter heroe = fw_fighter_create(100);
+fw_fighter_set_resource(heroe, FW_RES_STAMINA, 100, 40, 0.6f);
+if (click) fw_fighter_start(heroe, TAJO);           // si no alcanza el aguante, no
+if (cerca) resultado = fw_fighter_hit(heroe, jefe);  // una vez por golpe
+if (resultado == FW_HIT_PARRIED) ...                // el jefe lo desvio: heroe aturdido
+```
+
+Las posiciones y angulos son del juego (pixeles, casillas...): solo se
+usan para saber de que lado llega un golpe. Angulos en grados, 0 = +x,
+90 = +y.
+
+- `FW_PHASE_NONE = 0` — libre
+- `FW_PHASE_WINDUP = 1` — preparando el movimiento
+- `FW_PHASE_ACTIVE = 2` — pega, esquiva, desvia, esta en el aire
+- `FW_PHASE_RECOVERY = 3` — terminando
+- `FW_PHASE_STAGGER = 4` — aturdido: recibe golpes criticos
+- `FW_MOVE_ATTACK = 0` — pega: el juego llama a fw_fighter_hit
+- `FW_MOVE_DODGE = 1` — no lo toca nada
+- `FW_MOVE_PARRY = 2` — desvia los golpes de adelante y aturde al atacante
+- `FW_MOVE_JUMP = 3` — en el aire: los golpes bajos pasan por debajo
+- `FW_MOVE_CAST = 4` — magia: el juego la lanza con fw_fighter_entered
+- `FW_MOVE_MAX = 64` — numeros de movimiento: de 0 a 63
+- `FW_RES_STAMINA = 0` — aguante: atacar, esquivar, bloquear
+- `FW_RES_MANA = 1` — magia
+- `FW_RES_POISE = 2` — equilibrio: si llega a 0, aturdido
+- `FW_RES_COUNT = 3`
+- `FW_HIT_NONE = 0` — no corresponde (no esta pegando, ya le pego, muerto)
+- `FW_HIT_DODGED = 1` — esquivado o saltado
+- `FW_HIT_PARRIED = 2` — desviado: el atacante queda aturdido
+- `FW_HIT_BLOCKED = 3` — con la guardia: poco dano, gasta aguante
+- `FW_HIT_TAKEN = 4` — recibido
+- `FW_HIT_STAGGERED = 5` — recibido y aturdido (equilibrio o guardia rotos)
+- `FW_HIT_KILLED = 6`
+
+**Movimientos**
+
+- `void fw_move_set(int32_t move, int32_t kind, float windup, float active, float recovery)` · [ej. 34](../examples/34_duelo)
+- `void fw_move_set_cost(int32_t move, int32_t resource, float amount)` · [ej. 34](../examples/34_duelo)
+- `void fw_move_set_damage(int32_t move, float damage, float poise_damage)` · [ej. 34](../examples/34_duelo)
+- `void fw_move_set_low(int32_t move, FwBool low)` — barrido: se salta · [ej. 34](../examples/34_duelo)
+- `void fw_move_set_unblockable(int32_t move, FwBool unblockable)` · [ej. 34](../examples/34_duelo)
+
+**Luchadores**
+
+- `FwFighter fw_fighter_create(float health)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_free(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_position(FwFighter fighter, float x, float y)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_facing(FwFighter fighter, float degrees)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_facing(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_health(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_max_health(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_heal(FwFighter fighter, float amount)` — hasta el maximo · [ej. 34](../examples/34_duelo)
+- `FwBool fw_fighter_is_dead(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_resource(FwFighter fighter, int32_t resource, float max, float regen, float delay)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_resource(FwFighter fighter, int32_t resource)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_resource_max(FwFighter fighter, int32_t resource)` · [ej. 34](../examples/34_duelo)
+- `FwBool fw_fighter_spend(FwFighter fighter, int32_t resource, float amount)`
+- `FwBool fw_fighter_start(FwFighter fighter, int32_t move)` · [ej. 34](../examples/34_duelo)
+- `int32_t fw_fighter_phase(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `int32_t fw_fighter_move(FwFighter fighter)` — -1 si esta libre · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_phase_progress(FwFighter fighter)` — 0..1 dentro de la fase · [ej. 34](../examples/34_duelo)
+- `FwBool fw_fighter_entered(FwFighter fighter, int32_t phase)` — empezo en este frame · [ej. 34](../examples/34_duelo)
+- `FwBool fw_fighter_is_free(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_blocking(FwFighter fighter, FwBool blocking)` · [ej. 34](../examples/34_duelo)
+- `FwBool fw_fighter_is_blocking(FwFighter fighter)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_guard(FwFighter fighter, float arc, float keep)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_weak_spot(FwFighter fighter, float angle, float arc, float multiplier)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_set_stagger(FwFighter fighter, float seconds, float critical)` · [ej. 34](../examples/34_duelo)
+- `void fw_fighter_stagger(FwFighter fighter)` — aturdirlo ya
+- `int32_t fw_fighter_hit(FwFighter attacker, FwFighter target)` · [ej. 34](../examples/34_duelo)
+- `int32_t fw_fighter_damage(FwFighter target, float from_x, float from_y, float damage, float poise_damage, FwBool low)` · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_last_damage(FwFighter fighter)` — el ultimo recibido · [ej. 34](../examples/34_duelo)
+- `float fw_fighter_last_multiplier(FwFighter fighter)` — mayor a 1: debil o critico · [ej. 34](../examples/34_duelo)
 
 
 ---
