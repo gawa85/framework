@@ -189,8 +189,9 @@ static void r_tex_filter(void *self, void *tex, int32_t f) { (void)self; (void)t
 static void r_tex_draw(void *self, void *tex, const float src[4], const float dst[4],
                        float ox, float oy, float a, int32_t flip, FwColor tint)
 {
-    (void)ox; (void)oy; (void)a; (void)tint;
+    (void)ox; (void)oy; (void)a;
     S->stats.draw_calls++;
+    S->stats.last_tint = tint;
     for (int i = 0; i < 4; i++) { S->stats.last_src[i] = src[i]; S->stats.last_dst[i] = dst[i]; }
     S->stats.last_flip = flip;
     if (S->stats.tex_log_n < 64) S->stats.tex_log[S->stats.tex_log_n++] = ((NullTexture *)tex)->w;

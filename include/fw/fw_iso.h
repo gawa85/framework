@@ -23,6 +23,10 @@ FW_EXTERN_C_BEGIN
 /* Configuracion ---------------------------------------------------------- */
 FW_API void  FW_CALL fw_iso_setup(int32_t tile_w, int32_t tile_h);   /* default 32x16 */
 FW_API void  FW_CALL fw_iso_set_origin(float x, float y);            /* donde cae la casilla (0,0) */
+/* Paredes que no tapan al heroe (como en Diablo): los bloques y tiles altos
+ * que estan DELANTE de (col, row) y cubren el punto a altura z (pixeles) dentro
+ * de radius se dibujan con esa opacidad (0..1). radius 0 = apagado. */
+FW_API void  FW_CALL fw_iso_set_reveal(float col, float row, float z, float radius, float alpha);
 
 /* Conversion casilla <-> mundo (coords de dibujo, las que usa la camara) -- */
 FW_API float FW_CALL fw_iso_to_world_x(float col, float row, float z);

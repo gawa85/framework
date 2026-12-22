@@ -532,6 +532,7 @@ procedure fw_camera_drag(button: LongInt); cdecl; external FWLIB;
 { fw_iso.h }
 procedure fw_iso_setup(tile_w: LongInt; tile_h: LongInt); cdecl; external FWLIB;
 procedure fw_iso_set_origin(x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_iso_set_reveal(col: Single; row: Single; z: Single; radius: Single; alpha: Single); cdecl; external FWLIB;
 function fw_iso_to_world_x(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
 function fw_iso_to_world_y(col: Single; row: Single; z: Single): Single; cdecl; external FWLIB;
 function fw_iso_col_at(world_x: Single; world_y: Single): Single; cdecl; external FWLIB;
@@ -751,11 +752,16 @@ procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: Lon
 procedure fw_anim_add_frames(anim: FwAnimator; const name: UTF8String; const frames: UTF8String; fps: Single; loop: FwBool);
 procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
 procedure fw_anim_restart(anim: FwAnimator); cdecl; external FWLIB;
+procedure fw_anim_sync(follower: FwAnimator; leader: FwAnimator); cdecl; external FWLIB;
 procedure fw_anim_set_speed(anim: FwAnimator; multiplier: Single); cdecl; external FWLIB;
 function fw_anim_current(anim: FwAnimator): UTF8String;
 function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
 function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
 procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_anim_set_tint(anim: FwAnimator; color: FwColor); cdecl; external FWLIB;
+function fw_anim_tint(anim: FwAnimator): FwColor; cdecl; external FWLIB;
+procedure fw_anim_set_scale(anim: FwAnimator; scale: Single); cdecl; external FWLIB;
+function fw_anim_scale(anim: FwAnimator): Single; cdecl; external FWLIB;
 procedure fw_anim_set_origin(anim: FwAnimator; x: Single; y: Single); cdecl; external FWLIB;
 function fw_anim_origin_x(anim: FwAnimator): Single; cdecl; external FWLIB;
 function fw_anim_origin_y(anim: FwAnimator): Single; cdecl; external FWLIB;
@@ -1120,6 +1126,10 @@ function fw_tileset_create(sheet: FwTexture; tile_w: LongInt; tile_h: LongInt): 
 procedure fw_tileset_free(tileset: FwTileset); cdecl; external FWLIB;
 procedure fw_tileset_set_tile(tileset: FwTileset; const chars: UTF8String; frame: LongInt);
 procedure fw_tileset_set_variants(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; count: LongInt);
+function fw_tileset_load(const json_path: UTF8String): FwTileset;
+procedure fw_tileset_set_region(tileset: FwTileset; frame: LongInt; sx: Single; sy: Single; sw: Single; sh: Single; anchor_x: Single; anchor_y: Single); cdecl; external FWLIB;
+procedure fw_tileset_set_variant_list(tileset: FwTileset; const chars: UTF8String; const frames: UTF8String);
+procedure fw_tileset_set_autotile_list(tileset: FwTileset; const chars: UTF8String; const frames: UTF8String; mode: LongInt; const joins: UTF8String);
 procedure fw_tileset_set_autotile(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; mode: LongInt; const joins: UTF8String);
 procedure fw_tileset_set_animation(tileset: FwTileset; const chars: UTF8String; steps: LongInt; fps: Single; stride: LongInt);
 procedure fw_tileset_set_under(tileset: FwTileset; const chars: UTF8String; under: LongInt);
@@ -2072,6 +2082,18 @@ begin _fw_tileset_set_tile(tileset, PAnsiChar(chars), frame); end;
 procedure _fw_tileset_set_variants(tileset: FwTileset; chars: PAnsiChar; first_frame: LongInt; count: LongInt); cdecl; external FWLIB name 'fw_tileset_set_variants';
 procedure fw_tileset_set_variants(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; count: LongInt);
 begin _fw_tileset_set_variants(tileset, PAnsiChar(chars), first_frame, count); end;
+
+function _fw_tileset_load(json_path: PAnsiChar): FwTileset; cdecl; external FWLIB name 'fw_tileset_load';
+function fw_tileset_load(const json_path: UTF8String): FwTileset;
+begin Result := _fw_tileset_load(PAnsiChar(json_path)); end;
+
+procedure _fw_tileset_set_variant_list(tileset: FwTileset; chars: PAnsiChar; frames: PAnsiChar); cdecl; external FWLIB name 'fw_tileset_set_variant_list';
+procedure fw_tileset_set_variant_list(tileset: FwTileset; const chars: UTF8String; const frames: UTF8String);
+begin _fw_tileset_set_variant_list(tileset, PAnsiChar(chars), PAnsiChar(frames)); end;
+
+procedure _fw_tileset_set_autotile_list(tileset: FwTileset; chars: PAnsiChar; frames: PAnsiChar; mode: LongInt; joins: PAnsiChar); cdecl; external FWLIB name 'fw_tileset_set_autotile_list';
+procedure fw_tileset_set_autotile_list(tileset: FwTileset; const chars: UTF8String; const frames: UTF8String; mode: LongInt; const joins: UTF8String);
+begin _fw_tileset_set_autotile_list(tileset, PAnsiChar(chars), PAnsiChar(frames), mode, PAnsiChar(joins)); end;
 
 procedure _fw_tileset_set_autotile(tileset: FwTileset; chars: PAnsiChar; first_frame: LongInt; mode: LongInt; joins: PAnsiChar); cdecl; external FWLIB name 'fw_tileset_set_autotile';
 procedure fw_tileset_set_autotile(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; mode: LongInt; const joins: UTF8String);

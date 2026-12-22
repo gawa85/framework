@@ -23,6 +23,7 @@ typedef struct Item {
     float     sx, sy, sw, sh;                 /* K_REGION: parte de la textura (tilesets) */
     float     col, row, z;                    /* para rombos y cajas */
     float     size, height;                   /* cajas: lado (en casillas) y alto (pixeles) */
+    float     scale;                          /* K_REGION: 0 o 1 = tamano real */
     FwColor   color;
     FwBool    filled;
 } Item;
@@ -31,6 +32,8 @@ static struct {
     float    tw, th, ox, oy;
     Item    *items;
     int32_t  count, cap, seq;
+    float    reveal_x, reveal_y, reveal_r, reveal_depth;   /* paredes que tapan algo: transparentes */
+    uint8_t  reveal_alpha;
 } ISO;
 
 int32_t fw__iso_pending;
@@ -40,6 +43,7 @@ static bool iso_init(void)
     fw__cam_clear();                          /* camara y mundo arrancan de cero */
     ISO.tw = 32; ISO.th = 16; ISO.ox = ISO.oy = 0;
     ISO.count = ISO.seq = 0;
+    ISO.reveal_r = 0;
     fw__iso_pending = 0;
     return true;
 }
@@ -63,6 +67,25 @@ FW_API void FW_CALL fw_iso_setup(int32_t tile_w, int32_t tile_h)
 }
 
 FW_API void FW_CALL fw_iso_set_origin(float x, float y) { ISO.ox = x; ISO.oy = y; }
+
+FW_API void FW_CALL fw_iso_set_reveal(float col, float row, float z, float radius, float alpha)
+{
+    ISO.reveal_x = fw_iso_to_world_x(col + 0.5f, row + 0.5f, z);
+    ISO.reveal_y = fw_iso_to_world_y(col + 0.5f, row + 0.5f, z);
+    ISO.reveal_r = radius > 0 ? radius : 0;
+    ISO.reveal_depth = col + row + 1.0f;
+    ISO.reveal_alpha = (uint8_t)(alpha <= 0 ? 0 : alpha >= 1 ? 255 : alpha * 255.0f);
+}
+
+/* Un bloque delante de lo que se quiere ver y encima de el en pantalla */
+static bool hides_reveal(const Item *it, float w, float h)
+{
+    if (ISO.reveal_r <= 0 || it->layer != L_OBJECTS || it->prio != PRIO_BLOCK) return false;
+    if (it->depth <= ISO.reveal_depth + 0.01f) return false;
+    float nx = fmaxf(it->x, fminf(ISO.reveal_x, it->x + w)), ny = fmaxf(it->y, fminf(ISO.reveal_y, it->y + h));
+    float dx = ISO.reveal_x - nx, dy = ISO.reveal_y - ny;
+    return dx * dx + dy * dy < ISO.reveal_r * ISO.reveal_r;
+}
 
 FW_API float FW_CALL fw_iso_to_world_x(float col, float row, float z) { (void)z; return ISO.ox + (col - row) * ISO.tw * 0.5f; }
 FW_API float FW_CALL fw_iso_to_world_y(float col, float row, float z) { return ISO.oy + (col + row) * ISO.th * 0.5f - z; }
@@ -158,6 +181,7 @@ FW_API void FW_CALL fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t 
 
 bool fw__anim_region(FwAnimator h, bool feet, int32_t extra_flip, FwTexture *tex,
                      float *sx, float *sy, float *sw, float *sh, float *dx, float *dy, int32_t *flip);
+void fw__anim_look(FwAnimator h, FwColor *tint, float *scale);
 
 FW_API void FW_CALL fw_iso_draw_anim(FwAnimator anim, float col, float row, float z, int32_t flip)
 {
@@ -170,6 +194,7 @@ FW_API void FW_CALL fw_iso_draw_anim(FwAnimator anim, float col, float row, floa
     if (!it) return;
     it->tex = tex; it->flip = fl;
     it->sx = sx; it->sy = sy; it->sw = sw; it->sh = sh;
+    fw__anim_look(anim, &it->color, &it->scale);
     it->x = fw_iso_to_world_x(col + 0.5f, row + 0.5f, z) + dx;
     it->y = fw_iso_to_world_y(col + 0.5f, row + 0.5f, z) + dy;
 }
@@ -275,14 +300,16 @@ void fw__iso_flush(void)
         float w = 0, h = 0;
         if (it->kind == K_TEXTURE) { w = (float)fw_texture_width(it->tex); h = (float)fw_texture_height(it->tex); }
         else if (it->kind == K_FRAME) { w = (float)it->frame_w; h = (float)it->frame_h; }
-        else if (it->kind == K_REGION) { w = it->sw; h = it->sh; }
+        else if (it->kind == K_REGION) { float s = it->scale > 0 ? it->scale : 1; w = it->sw * s; h = it->sh * s; }
         if (it->kind != K_DIAMOND && it->kind != K_BOX && (it->x > vx1 || it->y > vy1 || it->x + w < vx0 || it->y + h < vy0)) continue;
+        FwColor tint = it->kind == K_REGION ? it->color : FW_WHITE;
+        if (hides_reveal(it, w, h)) tint = (tint & 0xFFFFFF00u) | (uint32_t)((tint & 0xFFu) * ISO.reveal_alpha / 255u);
         switch (it->kind) {
         case K_REGION:
-            fw_draw_texture_ex(it->tex, it->sx, it->sy, it->sw, it->sh, it->x, it->y, it->sw, it->sh, 0, 0, 0, it->flip, FW_WHITE);
+            fw_draw_texture_ex(it->tex, it->sx, it->sy, it->sw, it->sh, it->x, it->y, w, h, 0, 0, 0, it->flip, tint);
             break;
         case K_TEXTURE:
-            fw_draw_texture_ex(it->tex, 0, 0, 0, 0, it->x, it->y, 0, 0, 0, 0, 0, it->flip, FW_WHITE);
+            fw_draw_texture_ex(it->tex, 0, 0, 0, 0, it->x, it->y, 0, 0, 0, 0, 0, it->flip, tint);
             break;
         case K_FRAME:
             fw_draw_frame(it->tex, it->frame_w, it->frame_h, it->frame, it->x, it->y, it->flip);

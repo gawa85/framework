@@ -390,6 +390,134 @@ static void test_iso(void)
     CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
 }
 
+static void test_capas_y_regiones(void)
+{
+    CHECK(fw_init("CR", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwNullStats *st = (FwNullStats *)stats();
+
+    /* regiones: cada cuadro con su recorte y su punto de apoyo */
+    FwGrid mapa = fw_grid_from_text("..\n.#");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    FwTexture hoja = fw_texture_create(64, 64);
+    FwTileset ts = fw_tileset_create(hoja, 16, 16);
+    fw_tileset_set_region(ts, 7, 20, 2, 10, 30, 5, 26);         /* alto: crece hacia arriba */
+    fw_tileset_set_tile(ts, "#", 7);
+    fw_tileset_set_region(ts, -1, 0, 0, 4, 4, 0, 0);
+    CHECK(strstr(fw_last_error(), "fw_tileset_set_region") != NULL);
+    fw_tileset_set_region(ts, 3, 0, 0, 0, 4, 0, 0);              /* sin tamano */
+    CHECK(strstr(fw_last_error(), "fw_tileset_set_region") != NULL);
+    int llamadas = st->draw_calls;
+    fw_tileset_draw(ts, mapa);
+    CHECK(st->draw_calls - llamadas == 1);                        /* '.' no tiene regla */
+    CHECK(st->last_src[0] == 20 && st->last_src[1] == 2 && st->last_src[2] == 10 && st->last_src[3] == 30);
+    /* centro de la casilla (1,1) = (24,24): el ancla (5,26) cae ahi */
+    CHECK(st->last_dst[0] == 24 - 5 && st->last_dst[1] == 24 - 26 && st->last_dst[2] == 10);
+
+    /* listas: las variantes y las 16 piezas de un autotile no tienen que estar seguidas */
+    fw_tileset_set_variant_list(ts, ".", "40, 41,9");
+    bool vista[3] = { false };
+    FwGrid campo = fw_grid_create(8, 8, '.');
+    for (int r = 0; r < 8; r++) {
+        for (int c = 0; c < 8; c++) {
+            int f = fw_tileset_frame(ts, campo, c, r);
+            CHECK(f == 40 || f == 41 || f == 9);
+            vista[f == 40 ? 0 : f == 41 ? 1 : 2] = true;
+        }
+    }
+    CHECK(vista[0] && vista[1] && vista[2]);
+    fw_tileset_set_variant_list(ts, ".", "40,x");
+    CHECK(strstr(fw_last_error(), "lista invalida") != NULL);
+    CHECK(fw_tileset_frame(ts, campo, 0, 0) >= 9);               /* la regla anterior sigue */
+    fw_tileset_set_autotile_list(ts, "#", "1,2,3", FW_AUTOTILE_EDGES, "#");
+    CHECK(strstr(fw_last_error(), "hacen falta 16") != NULL);
+    fw_tileset_set_autotile_list(ts, "#", "100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115",
+                                 FW_AUTOTILE_EDGES, "#");
+    FwGrid paredes = fw_grid_from_text("...\n.#.\n...");
+    CHECK(fw_tileset_frame(ts, paredes, 1, 1) == 100);           /* sola */
+    fw_grid_set(paredes, 1, 0, '#');
+    CHECK(fw_tileset_frame(ts, paredes, 1, 1) == 101);           /* N=1 */
+    fw_grid_set(paredes, 2, 1, '#');
+    CHECK(fw_tileset_frame(ts, paredes, 1, 1) == 103);           /* N+E */
+    fw_tileset_set_tile(ts, "#", 5);                              /* tiles fijos: sin lista */
+    CHECK(fw_tileset_frame(ts, paredes, 1, 1) == 5);
+
+    /* fw_tileset_load: JSON + imagen relativa al JSON (la del backend null mide lo que dice el PNG) */
+    FILE *png = fopen("baldosas_test.png", "wb");
+    unsigned char cabecera[24] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R',
+                                   0, 0, 0, 96, 0, 0, 0, 48 };
+    CHECK(png && fwrite(cabecera, 1, sizeof cabecera, png) == sizeof cabecera);
+    if (png) fclose(png);
+    FILE *json = fopen("baldosas_test.json", "wb");
+    CHECK(json != NULL);
+    if (json) {
+        fputs("{ \"image\": \"baldosas_test.png\", \"tile_w\": 32, \"tile_h\": 16, \"tiles\": ["
+              " { \"id\": 3, \"x\": 0, \"y\": 0, \"w\": 32, \"h\": 16, \"ox\": 16, \"oy\": 8 },"
+              " { \"id\": 9, \"x\": 32, \"y\": 0, \"w\": 30, \"h\": 40, \"ox\": 15, \"oy\": 32 } ] }", json);
+        fclose(json);
+    }
+    FwTileset cargado = fw_tileset_load("baldosas_test.json");
+    CHECK(cargado != FW_NONE);
+    fw_tileset_set_tile(cargado, "#", 9);
+    fw_tileset_draw(cargado, paredes);
+    CHECK(st->last_src[0] == 32 && st->last_src[3] == 40);
+    CHECK(st->tex_log[st->tex_log_n - 1] == 96);                  /* la hoja del JSON */
+    fw_tileset_free(cargado);                                     /* libera tambien la imagen */
+    CHECK(fw_tileset_load("no_existe.json") == FW_NONE);
+    remove("baldosas_test.json");
+    remove("baldosas_test.png");
+
+    /* capas de un personaje: la que sigue copia animacion, momento y direccion */
+    FwTexture cuerpo_hoja = fw_texture_create(64, 16), espada_hoja = fw_texture_create(64, 16);
+    FwAnimator cuerpo = fw_anim_create(cuerpo_hoja, 16, 16), espada = fw_anim_create(espada_hoja, 16, 16);
+    fw_anim_add(cuerpo, "golpe", 0, 4, 20, FW_FALSE);
+    fw_anim_add(espada, "golpe", 0, 4, 20, FW_FALSE);
+    fw_anim_add(cuerpo, "bailar", 0, 2, 20, FW_TRUE);             /* la espada no la tiene */
+    fw_anim_play(cuerpo, "golpe");
+    fw_anim_set_direction(cuerpo, FW_DIR_NORTHWEST);
+    for (int i = 0; i < 4; i++) { fw_sleep_ms(30); CHECK(fw_frame()); }
+    fw_anim_sync(espada, cuerpo);
+    CHECK(strcmp(fw_anim_current(espada), "golpe") == 0);
+    CHECK(fw_anim_frame(espada) == fw_anim_frame(cuerpo) && fw_anim_frame(cuerpo) > 0);
+    CHECK(fw_anim_direction(espada) == FW_DIR_NORTHWEST);
+    fw_anim_play(cuerpo, "bailar");
+    fw_anim_sync(espada, cuerpo);
+    CHECK(strstr(fw_last_error(), "bailar") != NULL && strcmp(fw_anim_current(espada), "golpe") == 0);
+
+    /* tinte y escala: alrededor del ancla */
+    fw_anim_play(cuerpo, "golpe");
+    CHECK(fw_anim_tint(cuerpo) == FW_WHITE && fw_anim_scale(cuerpo) == 1);
+    fw_anim_set_origin(cuerpo, 8, 16);
+    fw_anim_set_tint(cuerpo, fw_rgba(255, 0, 0, 128));
+    fw_anim_set_scale(cuerpo, 2);
+    fw_anim_set_scale(cuerpo, 0);
+    CHECK(strstr(fw_last_error(), "escala invalida") != NULL && fw_anim_scale(cuerpo) == 2);
+    fw_anim_draw(cuerpo, 100, 100, FW_FLIP_NONE);
+    CHECK(st->last_tint == fw_rgba(255, 0, 0, 128));
+    CHECK(st->last_dst[0] == 100 - 16 && st->last_dst[1] == 100 - 32 && st->last_dst[2] == 32 && st->last_dst[3] == 32);
+    fw_iso_setup(32, 16);
+    fw_iso_draw_anim(cuerpo, 2, 2, 0, FW_FLIP_NONE);
+    fw_iso_flush();
+    CHECK(st->last_tint == fw_rgba(255, 0, 0, 128) && st->last_dst[2] == 32);
+
+    /* paredes que se aclaran: solo los bloques delante de lo que se quiere ver */
+    FwTexture pared = fw_texture_create(32, 40), atras = fw_texture_create(31, 40);
+    fw_iso_set_reveal(2, 2, 10, 40, 0.25f);
+    fw_iso_draw_block(atras, 1, 1, 0);                            /* detras: normal */
+    fw_iso_flush();
+    CHECK(st->last_tint == FW_WHITE);
+    fw_iso_draw_block(pared, 3, 3, 0);                            /* delante y encima: se aclara */
+    fw_iso_flush();
+    CHECK((st->last_tint & 0xFF) == 63 && (st->last_tint >> 8) == (FW_WHITE >> 8));
+    fw_iso_draw_block(pared, 9, 9, 0);                            /* delante pero lejos */
+    fw_iso_flush();
+    CHECK(st->last_tint == FW_WHITE);
+    fw_iso_set_reveal(0, 0, 0, 0, 1);                             /* apagado */
+    fw_iso_draw_block(pared, 3, 3, 0);
+    fw_iso_flush();
+    CHECK(st->last_tint == FW_WHITE);
+}
+
 static void test_grid(void)
 {
     CHECK(fw_init("G", 320, 200, FW_INIT_HEADLESS));
@@ -3706,6 +3834,7 @@ int main(void)
     RUN(test_world_zones);
     RUN(test_anim_aseprite);
     RUN(test_tileset);
+    RUN(test_capas_y_regiones);
     RUN(test_crowd);
     RUN(test_production_and_buildings);
     RUN(test_turns);

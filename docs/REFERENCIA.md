@@ -36,7 +36,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
-- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 16 funciones
+- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 17 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 63 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
@@ -45,7 +45,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 34 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 39 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
@@ -63,7 +63,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
-- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 13 funciones
+- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 17 funciones
 - [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 25 funciones
 - [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
@@ -658,6 +658,7 @@ del frame. No hace falta ordenar nada a mano.
 
 - `void fw_iso_setup(int32_t tile_w, int32_t tile_h)` — default 32x16 · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_set_origin(float x, float y)` — donde cae la casilla (0,0)
+- `void fw_iso_set_reveal(float col, float row, float z, float radius, float alpha)` · [ej. 44](../examples/44_capas_y_paredes)
 - `float fw_iso_to_world_x(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
 - `float fw_iso_to_world_y(float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
 - `float fw_iso_col_at(float world_x, float world_y)` — con decimales · [ej. 34](../examples/34_duelo)
@@ -715,7 +716,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 
 - `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwGrid fw_grid_load(const char *path)` — texto: una fila por linea · [ej. 10](../examples/10_caminos_y_mapas)
-- `FwGrid fw_grid_from_text(const char *text)`
+- `FwGrid fw_grid_from_text(const char *text)` · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_grid_free(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_cols(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_rows(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -1244,11 +1245,16 @@ Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
 - `void fw_anim_add_frames(FwAnimator anim, const char *name, const char *frames, float fps, FwBool loop)`
 - `void fw_anim_play(FwAnimator anim, const char *name)` — si ya esta, sigue · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_restart(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
+- `void fw_anim_sync(FwAnimator follower, FwAnimator leader)` · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_anim_set_speed(FwAnimator anim, float multiplier)` · [ej. 38](../examples/38_aseprite)
 - `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_anim_set_tint(FwAnimator anim, FwColor color)` · [ej. 44](../examples/44_capas_y_paredes)
+- `FwColor fw_anim_tint(FwAnimator anim)`
+- `void fw_anim_set_scale(FwAnimator anim, float scale)` · [ej. 44](../examples/44_capas_y_paredes)
+- `float fw_anim_scale(FwAnimator anim)` · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_anim_set_origin(FwAnimator anim, float x, float y)` — en pixeles del cuadro
 - `float fw_anim_origin_x(FwAnimator anim)`
 - `float fw_anim_origin_y(FwAnimator anim)`
@@ -2204,9 +2210,13 @@ Donde cae la imagen: centrada en la casilla y apoyada en su borde de abajo
 - `void fw_tileset_free(FwTileset tileset)`
 - `void fw_tileset_set_tile(FwTileset tileset, const char *chars, int32_t frame)`
 - `void fw_tileset_set_variants(FwTileset tileset, const char *chars, int32_t first_frame, int32_t count)` · [ej. 39](../examples/39_tilesets)
+- `FwTileset fw_tileset_load(const char *json_path)` · [ej. 44](../examples/44_capas_y_paredes)
+- `void fw_tileset_set_region(FwTileset tileset, int32_t frame, float sx, float sy, float sw, float sh, float anchor_x, float anchor_y)`
+- `void fw_tileset_set_variant_list(FwTileset tileset, const char *chars, const char *frames)` · [ej. 44](../examples/44_capas_y_paredes)
+- `void fw_tileset_set_autotile_list(FwTileset tileset, const char *chars, const char *frames, int32_t mode, const char *joins)` · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_tileset_set_autotile(FwTileset tileset, const char *chars, int32_t first_frame, int32_t mode, const char *joins)` · [ej. 39](../examples/39_tilesets)
 - `void fw_tileset_set_animation(FwTileset tileset, const char *chars, int32_t steps, float fps, int32_t stride)` — stride: cuadros entre un paso y el otro · [ej. 39](../examples/39_tilesets)
-- `void fw_tileset_set_under(FwTileset tileset, const char *chars, int32_t under)` — -1 = nada
+- `void fw_tileset_set_under(FwTileset tileset, const char *chars, int32_t under)` — -1 = nada · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_tileset_set_raised(FwTileset tileset, const char *chars, FwBool raised)` · [ej. 39](../examples/39_tilesets)
 - `void fw_tileset_clear(FwTileset tileset, const char *chars)` — sin regla: no se dibuja
 - `void fw_tileset_draw(FwTileset tileset, FwGrid grid)` · [ej. 39](../examples/39_tilesets)

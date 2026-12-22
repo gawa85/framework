@@ -46,6 +46,20 @@ FW_API void      FW_CALL fw_tileset_free(FwTileset tileset);
 /* Reglas, por valor de casilla (chars: uno o varios) */
 FW_API void FW_CALL fw_tileset_set_tile(FwTileset tileset, const char *chars, int32_t frame);
 FW_API void FW_CALL fw_tileset_set_variants(FwTileset tileset, const char *chars, int32_t first_frame, int32_t count);
+/* Cuadros con recorte propio (arte empaquetado, tiles de distinto tamano):
+ * el punto (anchor_x, anchor_y) de la imagen va en el centro de la casilla.
+ * fw_tileset_load lee una hoja asi desde un JSON:
+ *   { "image": "mazmorra.png", "tile_w": 96, "tile_h": 48,
+ *     "tiles": [ { "id": 16, "x": 0, "y": 0, "w": 96, "h": 48, "ox": 48, "oy": 24 } ] }
+ * (id = numero de cuadro; la imagen es relativa al JSON y la libera el tileset). */
+FW_API FwTileset FW_CALL fw_tileset_load(const char *json_path);
+FW_API void FW_CALL fw_tileset_set_region(FwTileset tileset, int32_t frame, float sx, float sy, float sw, float sh,
+                                          float anchor_x, float anchor_y);
+/* Como set_variants y set_autotile, pero con los cuadros en una lista ("16,17,36"):
+ * para hojas donde las piezas no estan seguidas. El autotile pide 16 o 47. */
+FW_API void FW_CALL fw_tileset_set_variant_list(FwTileset tileset, const char *chars, const char *frames);
+FW_API void FW_CALL fw_tileset_set_autotile_list(FwTileset tileset, const char *chars, const char *frames,
+                                                 int32_t mode, const char *joins);
 FW_API void FW_CALL fw_tileset_set_autotile(FwTileset tileset, const char *chars, int32_t first_frame,
                                             int32_t mode, const char *joins);
 FW_API void FW_CALL fw_tileset_set_animation(FwTileset tileset, const char *chars, int32_t steps, float fps,
