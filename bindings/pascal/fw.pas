@@ -38,6 +38,7 @@ type
   FwAgent = LongWord;
   FwProduction = LongWord;
   FwTurns = LongWord;
+  FwTerritory = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -1218,6 +1219,37 @@ procedure fw_turns_set_sleeping(turns: FwTurns; unit_: LongInt; sleeping: FwBool
 function fw_turns_sleeping(turns: FwTurns; unit_: LongInt): FwBool; cdecl; external FWLIB;
 function fw_turns_to_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
 function fw_turns_from_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
+{ fw_territory.h }
+function fw_territory_create(grid: FwGrid): FwTerritory; cdecl; external FWLIB;
+procedure fw_territory_free(territory: FwTerritory); cdecl; external FWLIB;
+procedure fw_territory_set_claimable(territory: FwTerritory; const chars: UTF8String);
+function fw_territory_add_source(territory: FwTerritory; owner: LongInt; col: LongInt; row: LongInt; radius: Single): LongInt; cdecl; external FWLIB;
+procedure fw_territory_remove_source(territory: FwTerritory; source: LongInt); cdecl; external FWLIB;
+function fw_territory_source_count(territory: FwTerritory): LongInt; cdecl; external FWLIB;
+function fw_territory_source(territory: FwTerritory; index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_source_owner(territory: FwTerritory; source: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_territory_set_source_owner(territory: FwTerritory; source: LongInt; owner: LongInt); cdecl; external FWLIB;
+function fw_territory_source_col(territory: FwTerritory; source: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_source_row(territory: FwTerritory; source: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_source_radius(territory: FwTerritory; source: LongInt): Single; cdecl; external FWLIB;
+procedure fw_territory_set_source_radius(territory: FwTerritory; source: LongInt; radius: Single); cdecl; external FWLIB;
+function fw_territory_source_at(territory: FwTerritory; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_owner(territory: FwTerritory; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_claimed_by(territory: FwTerritory; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_count(territory: FwTerritory; owner: LongInt): LongInt; cdecl; external FWLIB;
+function fw_territory_source_cells(territory: FwTerritory; source: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_territory_set_yield(territory: FwTerritory; const chars: UTF8String; const yield: UTF8String);
+function fw_territory_cell_yield(territory: FwTerritory; col: LongInt; row: LongInt; const name: UTF8String): Single;
+function fw_territory_set_worked(territory: FwTerritory; source: LongInt; col: LongInt; row: LongInt; worked: FwBool): FwBool; cdecl; external FWLIB;
+function fw_territory_worked(territory: FwTerritory; col: LongInt; row: LongInt): FwBool; cdecl; external FWLIB;
+function fw_territory_worked_count(territory: FwTerritory; source: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_territory_work_best(territory: FwTerritory; source: LongInt; count: LongInt; const weights: UTF8String);
+function fw_territory_source_yield(territory: FwTerritory; source: LongInt; const name: UTF8String): Single;
+procedure fw_territory_set_color(territory: FwTerritory; owner: LongInt; color: FwColor); cdecl; external FWLIB;
+procedure fw_territory_draw(territory: FwTerritory); cdecl; external FWLIB;
+procedure fw_territory_draw_worked(territory: FwTerritory; source: LongInt; color: FwColor); cdecl; external FWLIB;
+function fw_territory_to_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
+function fw_territory_from_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2160,6 +2192,34 @@ begin Result := _fw_turns_to_data(turns, data, PAnsiChar(path)); end;
 function _fw_turns_from_data(turns: FwTurns; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_turns_from_data';
 function fw_turns_from_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_turns_from_data(turns, data, PAnsiChar(path)); end;
+
+procedure _fw_territory_set_claimable(territory: FwTerritory; chars: PAnsiChar); cdecl; external FWLIB name 'fw_territory_set_claimable';
+procedure fw_territory_set_claimable(territory: FwTerritory; const chars: UTF8String);
+begin _fw_territory_set_claimable(territory, PAnsiChar(chars)); end;
+
+procedure _fw_territory_set_yield(territory: FwTerritory; chars: PAnsiChar; yield: PAnsiChar); cdecl; external FWLIB name 'fw_territory_set_yield';
+procedure fw_territory_set_yield(territory: FwTerritory; const chars: UTF8String; const yield: UTF8String);
+begin _fw_territory_set_yield(territory, PAnsiChar(chars), PAnsiChar(yield)); end;
+
+function _fw_territory_cell_yield(territory: FwTerritory; col: LongInt; row: LongInt; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_territory_cell_yield';
+function fw_territory_cell_yield(territory: FwTerritory; col: LongInt; row: LongInt; const name: UTF8String): Single;
+begin Result := _fw_territory_cell_yield(territory, col, row, PAnsiChar(name)); end;
+
+procedure _fw_territory_work_best(territory: FwTerritory; source: LongInt; count: LongInt; weights: PAnsiChar); cdecl; external FWLIB name 'fw_territory_work_best';
+procedure fw_territory_work_best(territory: FwTerritory; source: LongInt; count: LongInt; const weights: UTF8String);
+begin _fw_territory_work_best(territory, source, count, PAnsiChar(weights)); end;
+
+function _fw_territory_source_yield(territory: FwTerritory; source: LongInt; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_territory_source_yield';
+function fw_territory_source_yield(territory: FwTerritory; source: LongInt; const name: UTF8String): Single;
+begin Result := _fw_territory_source_yield(territory, source, PAnsiChar(name)); end;
+
+function _fw_territory_to_data(territory: FwTerritory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_territory_to_data';
+function fw_territory_to_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_territory_to_data(territory, data, PAnsiChar(path)); end;
+
+function _fw_territory_from_data(territory: FwTerritory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_territory_from_data';
+function fw_territory_from_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_territory_from_data(territory, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

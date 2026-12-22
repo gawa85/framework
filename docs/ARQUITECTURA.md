@@ -213,6 +213,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Caminos con puntos**: `fw_path_step_cost` (costo acumulado hasta cada paso, con el terreno y las diagonales, también en caminos de HPA*) y `fw_path_steps_within(puntos)` dicen hasta dónde llega una pieza este turno.
     - **Partidas**: `fw_turns_to_data/from_data`, con el orden de la fila.
     ✅ (ejemplo 42)
+49. **Ciudades y territorio** (`fw_territory.c`) — de quién es cada casilla y qué rinde, como en Civilization o los juegos de colonias:
+    - **Fuentes que reclaman**: cada ciudad (`fw_territory_add_source`) tiene dueño y radio. Una casilla es de la fuente más cercana que la alcanza, con la distancia "redonda" de la forma del mapa (cuadrado, hexágono o isométrico); si empatan, se la queda la más vieja. `fw_territory_set_claimable` dice qué terreno se puede reclamar. Se recalcula solo cuando cambia una fuente o el mapa (versión de la grilla), no cada frame.
+    - **Fronteras**: `fw_territory_draw` rellena con el color del dueño (con su transparencia, una llamada por dueño) y traza la frontera opaca en los lados que dan a otro dueño o a nadie. Los lados salen de la forma del mapa (`corners` + `cell_at` del otro lado), así que el mismo código sirve para las tres formas. Dos ciudades del mismo dueño no se separan con línea.
+    - **Rendimientos**: `fw_territory_set_yield(".", "comida:2")` por terreno, con el mismo formato de texto que los costos de `fw_production`. El centro siempre se trabaja; las demás casillas las elige el juego (`fw_territory_set_worked`) o `fw_territory_work_best` con pesos. Si una casilla trabajada deja de ser de esa ciudad (otra frontera, se inundó), se deja de trabajar sola.
+    - **Captura y partidas**: `fw_territory_set_source_owner` (la ciudad cambia de manos con su territorio) y `fw_territory_to_data/from_data`.
+    ✅ (ejemplo 43)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

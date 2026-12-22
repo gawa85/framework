@@ -2573,6 +2573,86 @@ static void test_turns(void)
     fw_shutdown();
 }
 
+static void test_territory(void)
+{
+    CHECK(fw_init("TE", 320, 200, FW_INIT_HEADLESS));
+    FwGrid mapa = fw_grid_from_text(
+        "..........\n"
+        "..bb......\n"
+        "....~~....\n"
+        "..........\n"
+        "..........");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    FwTerritory tierra = fw_territory_create(mapa);
+    CHECK(tierra && fw_territory_owner(tierra, 0, 0) == -1);
+    int roma = fw_territory_add_source(tierra, 0, 2, 2, 1.5f);      /* hasta la diagonal */
+    CHECK(roma > 0 && fw_territory_source_count(tierra) == 1 && fw_territory_source(tierra, 0) == roma);
+    CHECK(fw_territory_owner(tierra, 2, 2) == 0 && fw_territory_owner(tierra, 3, 3) == 0);
+    CHECK(fw_territory_owner(tierra, 4, 2) == -1 && fw_territory_source_cells(tierra, roma) == 9);
+    int cartago = fw_territory_add_source(tierra, 1, 6, 2, 2);
+    CHECK(fw_territory_owner(tierra, 5, 2) == 1 && fw_territory_owner(tierra, 4, 2) == 1);   /* mas cerca */
+    fw_territory_set_source_radius(tierra, roma, 2);
+    CHECK(fw_territory_owner(tierra, 4, 2) == 0);                    /* empate: la mas vieja */
+    CHECK(fw_territory_claimed_by(tierra, 4, 2) == roma && fw_territory_source_at(tierra, 6, 2) == cartago);
+    CHECK(fw_territory_count(tierra, 0) + fw_territory_count(tierra, 1) ==
+          fw_territory_source_cells(tierra, roma) + fw_territory_source_cells(tierra, cartago));
+    fw_territory_set_claimable(tierra, ".b");                        /* el agua no */
+    CHECK(fw_territory_owner(tierra, 4, 2) == -1 && fw_territory_owner(tierra, 3, 2) == 0);
+
+    /* rendimientos y casillas trabajadas */
+    fw_territory_set_yield(tierra, ".", "comida:2");
+    fw_territory_set_yield(tierra, "b", "comida:1, produccion:2");
+    CHECK(fw_territory_cell_yield(tierra, 2, 1, "produccion") == 2 && fw_territory_cell_yield(tierra, 0, 0, "oro") == 0);
+    CHECK(fw_territory_source_yield(tierra, roma, "comida") == 2);    /* solo el centro */
+    fw_territory_work_best(tierra, roma, 2, "produccion:1");
+    CHECK(fw_territory_worked(tierra, 2, 1) && fw_territory_worked(tierra, 3, 1));
+    CHECK(fw_territory_worked_count(tierra, roma) == 2 && fw_territory_source_yield(tierra, roma, "produccion") == 4);
+    CHECK(fw_territory_source_yield(tierra, roma, "comida") == 4);
+    CHECK(!fw_territory_set_worked(tierra, roma, 6, 2, FW_TRUE));    /* el centro de otra */
+    CHECK(!fw_territory_set_worked(tierra, roma, 5, 2, FW_TRUE));    /* no es suya */
+    CHECK(!fw_territory_set_worked(tierra, roma, 2, 2, FW_TRUE));    /* su centro: siempre */
+    CHECK(fw_territory_set_worked(tierra, roma, 2, 1, FW_FALSE) && !fw_territory_worked(tierra, 2, 1));
+    CHECK(fw_territory_set_worked(tierra, roma, 1, 1, FW_TRUE) && fw_territory_worked_count(tierra, roma) == 2);
+    fw_territory_set_source_radius(tierra, roma, 1.5f);              /* (3,1) y (1,1) siguen siendo suyas */
+    fw_grid_set(mapa, 1, 1, '~');                                    /* se inunda: deja de ser suya */
+    CHECK(!fw_territory_worked(tierra, 1, 1) && fw_territory_owner(tierra, 1, 1) == -1);
+    CHECK(fw_territory_worked_count(tierra, roma) == 1);
+    fw_territory_set_yield(tierra, ".", "comida");
+    CHECK(strstr(fw_last_error(), "mal escrito") != NULL);
+
+    /* captura y partida */
+    fw_territory_set_source_owner(tierra, cartago, 0);
+    CHECK(fw_territory_owner(tierra, 6, 2) == 0 && fw_territory_source_owner(tierra, cartago) == 0);
+    FwData partida = fw_data_create();
+    CHECK(fw_territory_to_data(tierra, partida, "tierra"));
+    FwTerritory leida = fw_territory_create(mapa);
+    fw_territory_set_claimable(leida, ".b");
+    CHECK(fw_territory_from_data(leida, partida, "tierra"));
+    CHECK(fw_territory_source_count(leida) == 2 && fw_territory_source_col(leida, cartago) == 6);
+    CHECK(fw_territory_source_radius(leida, roma) == 1.5f && fw_territory_worked(leida, 3, 1));
+    CHECK(fw_territory_add_source(leida, 1, 0, 4, 1) > cartago);
+    CHECK(!fw_territory_from_data(leida, partida, "nada"));
+    fw_territory_remove_source(tierra, roma);
+    CHECK(fw_territory_owner(tierra, 2, 2) == -1 && fw_territory_claimed_by(tierra, 2, 2) == 0);
+    CHECK(fw_territory_source_owner(tierra, roma) == -1 && !fw_territory_worked(tierra, 3, 1));
+    CHECK(fw_territory_add_source(tierra, 99, 0, 0, 1) == 0 && strstr(fw_last_error(), "dueno"));
+
+    /* dibujo: relleno por dueno y frontera, en cuadrado y en hexagono */
+    fw_territory_set_color(tierra, 0, fw_rgba(200, 50, 50, 80));
+    FwNullStats antes = *stats();
+    fw_territory_draw(tierra);
+    fw_territory_draw_worked(tierra, cartago, FW_WHITE);
+    CHECK(stats()->draw_calls > antes.draw_calls);
+    fw_grid_set_shape(mapa, FW_GRID_HEX);
+    fw_territory_draw(tierra);
+    CHECK(fw_territory_owner(tierra, 8, 2) == 0);
+    fw_territory_free(leida);
+    fw_territory_free(tierra);
+    fw_grid_free(mapa);
+    fw_data_free(partida);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3629,6 +3709,7 @@ int main(void)
     RUN(test_crowd);
     RUN(test_production_and_buildings);
     RUN(test_turns);
+    RUN(test_territory);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

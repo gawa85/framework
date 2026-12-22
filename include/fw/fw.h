@@ -47,6 +47,7 @@
 #include "fw_crowd.h"
 #include "fw_production.h"
 #include "fw_turns.h"
+#include "fw_territory.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

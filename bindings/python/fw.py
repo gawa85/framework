@@ -2872,6 +2872,97 @@ def fw_turns_to_data(turns, data, path): return _lib.fw_turns_to_data(turns, dat
 _lib.fw_turns_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_turns_from_data.restype = ctypes.c_int32
 def fw_turns_from_data(turns, data, path): return _lib.fw_turns_from_data(turns, data, _s(path))
+# fw_territory.h
+_lib.fw_territory_create.argtypes = [ctypes.c_uint32]
+_lib.fw_territory_create.restype = ctypes.c_uint32
+def fw_territory_create(grid): return _lib.fw_territory_create(grid)
+_lib.fw_territory_free.argtypes = [ctypes.c_uint32]
+_lib.fw_territory_free.restype = None
+def fw_territory_free(territory): return _lib.fw_territory_free(territory)
+_lib.fw_territory_set_claimable.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_territory_set_claimable.restype = None
+def fw_territory_set_claimable(territory, chars): return _lib.fw_territory_set_claimable(territory, _s(chars))
+_lib.fw_territory_add_source.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_territory_add_source.restype = ctypes.c_int32
+def fw_territory_add_source(territory, owner, col, row, radius): return _lib.fw_territory_add_source(territory, owner, col, row, radius)
+_lib.fw_territory_remove_source.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_remove_source.restype = None
+def fw_territory_remove_source(territory, source): return _lib.fw_territory_remove_source(territory, source)
+_lib.fw_territory_source_count.argtypes = [ctypes.c_uint32]
+_lib.fw_territory_source_count.restype = ctypes.c_int32
+def fw_territory_source_count(territory): return _lib.fw_territory_source_count(territory)
+_lib.fw_territory_source.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source.restype = ctypes.c_int32
+def fw_territory_source(territory, index): return _lib.fw_territory_source(territory, index)
+_lib.fw_territory_source_owner.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source_owner.restype = ctypes.c_int32
+def fw_territory_source_owner(territory, source): return _lib.fw_territory_source_owner(territory, source)
+_lib.fw_territory_set_source_owner.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_set_source_owner.restype = None
+def fw_territory_set_source_owner(territory, source, owner): return _lib.fw_territory_set_source_owner(territory, source, owner)
+_lib.fw_territory_source_col.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source_col.restype = ctypes.c_int32
+def fw_territory_source_col(territory, source): return _lib.fw_territory_source_col(territory, source)
+_lib.fw_territory_source_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source_row.restype = ctypes.c_int32
+def fw_territory_source_row(territory, source): return _lib.fw_territory_source_row(territory, source)
+_lib.fw_territory_source_radius.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source_radius.restype = ctypes.c_float
+def fw_territory_source_radius(territory, source): return _lib.fw_territory_source_radius(territory, source)
+_lib.fw_territory_set_source_radius.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_territory_set_source_radius.restype = None
+def fw_territory_set_source_radius(territory, source, radius): return _lib.fw_territory_set_source_radius(territory, source, radius)
+_lib.fw_territory_source_at.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_source_at.restype = ctypes.c_int32
+def fw_territory_source_at(territory, col, row): return _lib.fw_territory_source_at(territory, col, row)
+_lib.fw_territory_owner.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_owner.restype = ctypes.c_int32
+def fw_territory_owner(territory, col, row): return _lib.fw_territory_owner(territory, col, row)
+_lib.fw_territory_claimed_by.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_claimed_by.restype = ctypes.c_int32
+def fw_territory_claimed_by(territory, col, row): return _lib.fw_territory_claimed_by(territory, col, row)
+_lib.fw_territory_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_count.restype = ctypes.c_int32
+def fw_territory_count(territory, owner): return _lib.fw_territory_count(territory, owner)
+_lib.fw_territory_source_cells.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_source_cells.restype = ctypes.c_int32
+def fw_territory_source_cells(territory, source): return _lib.fw_territory_source_cells(territory, source)
+_lib.fw_territory_set_yield.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_territory_set_yield.restype = None
+def fw_territory_set_yield(territory, chars, yield_): return _lib.fw_territory_set_yield(territory, _s(chars), _s(yield_))
+_lib.fw_territory_cell_yield.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_territory_cell_yield.restype = ctypes.c_float
+def fw_territory_cell_yield(territory, col, row, name): return _lib.fw_territory_cell_yield(territory, col, row, _s(name))
+_lib.fw_territory_set_worked.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_set_worked.restype = ctypes.c_int32
+def fw_territory_set_worked(territory, source, col, row, worked): return _lib.fw_territory_set_worked(territory, source, col, row, worked)
+_lib.fw_territory_worked.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_territory_worked.restype = ctypes.c_int32
+def fw_territory_worked(territory, col, row): return _lib.fw_territory_worked(territory, col, row)
+_lib.fw_territory_worked_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_territory_worked_count.restype = ctypes.c_int32
+def fw_territory_worked_count(territory, source): return _lib.fw_territory_worked_count(territory, source)
+_lib.fw_territory_work_best.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_territory_work_best.restype = None
+def fw_territory_work_best(territory, source, count, weights): return _lib.fw_territory_work_best(territory, source, count, _s(weights))
+_lib.fw_territory_source_yield.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_territory_source_yield.restype = ctypes.c_float
+def fw_territory_source_yield(territory, source, name): return _lib.fw_territory_source_yield(territory, source, _s(name))
+_lib.fw_territory_set_color.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_territory_set_color.restype = None
+def fw_territory_set_color(territory, owner, color): return _lib.fw_territory_set_color(territory, owner, color)
+_lib.fw_territory_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_territory_draw.restype = None
+def fw_territory_draw(territory): return _lib.fw_territory_draw(territory)
+_lib.fw_territory_draw_worked.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_territory_draw_worked.restype = None
+def fw_territory_draw_worked(territory, source, color): return _lib.fw_territory_draw_worked(territory, source, color)
+_lib.fw_territory_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_territory_to_data.restype = ctypes.c_int32
+def fw_territory_to_data(territory, data, path): return _lib.fw_territory_to_data(territory, data, _s(path))
+_lib.fw_territory_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_territory_from_data.restype = ctypes.c_int32
+def fw_territory_from_data(territory, data, path): return _lib.fw_territory_from_data(territory, data, _s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
