@@ -68,6 +68,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
 - [fw_territory.h](#fw_territoryh---territorio-de-quien-es-cada-casilla-y-que-rinde) — 30 funciones
+- [fw_replay.h](#fw_replayh---entrada-simulada-y-partidas-grabadas) — 21 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2484,6 +2485,69 @@ Los rendimientos se escriben como los costos de fw_production
 - `void fw_territory_draw_worked(FwTerritory territory, int32_t source, FwColor color)` · [ej. 43](../examples/43_ciudades)
 - `FwBool fw_territory_to_data(FwTerritory territory, FwData data, const char *path)`
 - `FwBool fw_territory_from_data(FwTerritory territory, FwData data, const char *path)`
+
+
+---
+
+## fw_replay.h - Entrada simulada y partidas grabadas.
+
+SIMULAR: el juego (o una prueba) aprieta teclas y mueve el mouse por
+codigo. Lo simulado entra en el proximo fw_frame por el mismo camino que
+lo real: fw_is_key_down, fw_was_mouse_pressed, fw_action... no notan la
+diferencia.
+
+
+```c
+fw_input_simulate_key_tap(FW_KEY_SPACE);         // apretar y soltar
+fw_input_simulate_click(300, 200, FW_MOUSE_LEFT); // mover, apretar y soltar
+```
+
+GRABAR Y REPETIR: una partida grabada guarda, frame por frame, la entrada,
+el tiempo de cada frame (fw_delta, fw_time) y las semillas de
+fw_random_randomize. Repetirla da exactamente la misma partida, aunque la
+PC sea mas rapida o mas lenta: sirve para reproducir un error, para
+demostraciones y para probar un juego sin manos.
+
+
+```c
+fw_record_start("partida.rec");  ...jugar...  fw_record_stop();
+fw_replay_start("partida.rec");  // la entrada real se ignora hasta el final
+```
+
+Sin tocar el juego, con variables de entorno:
+
+```c
+FW_RECORD=partida.rec   graba desde fw_init y guarda al cerrar
+FW_REPLAY=partida.rec   repite desde fw_init; al terminar sale solo (y
+                        guarda FW_SCREENSHOT si se pidio)
+```
+
+Una repeticion empezada a mitad del juego tiene que arrancar en el mismo
+estado en que se empezo a grabar (por ejemplo, las dos al entrar al nivel).
+Mientras se graba o se repite, fw_time cuenta el tiempo del juego (la suma
+de los fw_delta sin escala), no el del reloj.
+
+- `void fw_input_simulate_key(int32_t key, FwBool down)` · [ej. 45](../examples/45_grabar_partidas)
+- `void fw_input_simulate_key_tap(int32_t key)` — apretada este frame, suelta el proximo
+- `void fw_input_simulate_mouse_move(float x, float y)`
+- `void fw_input_simulate_mouse_button(int32_t button, FwBool down)`
+- `void fw_input_simulate_click(float x, float y, int32_t button)`
+- `void fw_input_simulate_wheel(float amount)`
+- `void fw_input_simulate_text(const char *text)` — UTF-8, hasta 31 bytes
+- `void fw_input_simulate_pad_button(int32_t pad, int32_t button, FwBool down)`
+- `void fw_input_simulate_pad_axis(int32_t pad, int32_t axis, float value)`
+- `int32_t fw_input_simulate_pending(void)` — eventos que faltan entregar
+- `FwBool fw_record_start(const char *path)` · [ej. 45](../examples/45_grabar_partidas)
+- `FwBool fw_record_stop(void)` — guarda el archivo · [ej. 45](../examples/45_grabar_partidas)
+- `FwBool fw_record_is_active(void)` · [ej. 45](../examples/45_grabar_partidas)
+- `int64_t fw_record_frames(void)` — frames grabados hasta ahora · [ej. 45](../examples/45_grabar_partidas)
+- `FwBool fw_replay_start(const char *path)` · [ej. 45](../examples/45_grabar_partidas)
+- `void fw_replay_stop(void)` — vuelve la entrada real · [ej. 45](../examples/45_grabar_partidas)
+- `FwBool fw_replay_is_active(void)` · [ej. 45](../examples/45_grabar_partidas)
+- `FwBool fw_replay_finished(void)` — llego al final (y no se paro antes)
+- `int64_t fw_replay_frame(void)` — frame actual, desde 0 · [ej. 45](../examples/45_grabar_partidas)
+- `int64_t fw_replay_length(void)` — frames de la grabacion · [ej. 45](../examples/45_grabar_partidas)
+- `int32_t fw_replay_live_key(void)` · [ej. 45](../examples/45_grabar_partidas)
 
 
 ---
