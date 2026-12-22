@@ -13,6 +13,9 @@ FW_EXTERN_C_BEGIN
 #define FW_SCALE_LETTERBOX  1   /* mantiene aspecto, bandas negras (default) */
 #define FW_SCALE_INTEGER    2   /* solo multiplos enteros (pixel art)        */
 #define FW_SCALE_OVERSCAN   3   /* mantiene aspecto, recorta bordes          */
+#define FW_SCALE_PIXEL      4   /* pixel art de verdad: todo se dibuja en un lienzo
+                                   del tamano logico y se agranda entero, sin
+                                   suavizar (giros y medios pixeles quedan gruesos) */
 
 FW_API void    FW_CALL fw_window_set_title(const char *title);
 FW_API void    FW_CALL fw_window_set_size(int32_t width, int32_t height);

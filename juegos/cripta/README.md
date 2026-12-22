@@ -1,14 +1,17 @@
 # La cripta
 
 Prueba de concepto de un juego de acción en una mazmorra, hecho solo con el
-motor (`fw`): cámara isométrica y click para caminar como los clásicos del
-género, con combate exigente estilo "souls" (aguante, guardia, desvío,
-rodar, enemigos que avisan, morir cuesta). Un nivel: cuatro salas y un jefe.
+motor (`fw`): pixel art crudo de 16x16, vista de arriba y click para caminar
+como los clásicos del género, con combate exigente estilo "souls" (aguante,
+guardia, desvío, rodar, enemigos que avisan, morir cuesta). Un nivel: cuatro
+salas y un jefe, en penumbra: braseros, sombras de las paredes, viñeta y grano.
 
-El objetivo no es el juego sino probar el motor con arte de verdad: de acá
-salieron `fw_tileset_load`, las baldosas con recorte propio, `fw_anim_sync`
-(personajes por capas), el tinte y la escala de animaciones y las paredes
-que se aclaran (`fw_iso_set_reveal`). Ver el ejemplo 44.
+El objetivo no es el juego sino probar el motor con arte de verdad. De acá
+salieron `FW_SCALE_PIXEL` (lienzo chico agrandado entero: los giros y la luz
+quedan en píxeles gruesos), `fw_post` (viñeta tramada, grano, tinte y
+destellos) y el orden de paredes y columnas con `fw_sort` en vista de arriba.
+Ver el ejemplo 46. La versión anterior, isométrica, dejó `fw_tileset_load`,
+`fw_anim_sync` y `fw_iso_set_reveal` (ejemplo 44).
 
 ## Compilar y jugar
 
@@ -41,19 +44,17 @@ MSYS2 UCRT64, que es donde están gcc, cmake y SDL3.
 
 Los enemigos se iluminan antes de pegar: amarillo se bloquea o se desvía,
 rojo hay que esquivarlo. Por la espalda el daño es doble. Al morir los ecos
-quedan en el piso (mancha turquesa) y se vuelve al altar; si se muere otra
-vez antes de recuperarlos, se pierden. Matar al Guardián abre la escalera.
+quedan en el piso (una calavera que brilla) y se vuelve al altar; si se muere
+otra vez antes de recuperarlos, se pierden. Matar al Guardián abre la escalera.
 
 ## Arte
 
-De [Flare](https://flarerpg.org), CC-BY-SA 3.0: ver [CREDITOS.txt](CREDITOS.txt).
-`herramientas/convertir_flare.ps1` convierte las animaciones (`.txt` de
-Flare) a hojas con JSON de Aseprite, y el tileset a un JSON de regiones:
+Pack "16x16 DungeonTileset II" de [0x72](https://0x72.itch.io/dungeontileset-ii),
+CC0, y la letra Press Start 2P (OFL): ver [CREDITOS.txt](CREDITOS.txt).
+`herramientas/empaquetar_0x72.ps1` arma las hojas del juego con los cuadros
+sueltos del pack (las baldosas en un JSON de regiones para `fw_tileset_load`,
+cada personaje en una fila de cuadros iguales):
 
 ```powershell
-convertir_flare.ps1 -modo personaje -txt zombie.txt -png zombie.png -salida assets/zombi
-convertir_flare.ps1 -modo baldosas -txt tileset_dungeon.txt -png tileset_dungeon.png -salida assets/mazmorra -ids "16-47,64-117"
+herramientas/empaquetar_0x72.ps1 -cuadros <carpeta frames del pack>
 ```
-
-Flare nombra las direcciones en ejes del mapa; el conversor las pasa a
-direcciones de pantalla (0 = oeste ... 7 = suroeste en Flare).

@@ -45,6 +45,7 @@ extern const FwSubsystem fw__production_subsystem;
 extern const FwSubsystem fw__turns_subsystem;
 extern const FwSubsystem fw__territory_subsystem;
 extern const FwSubsystem fw__replay_subsystem;
+extern const FwSubsystem fw__post_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -98,6 +99,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__ui_subsystem,
     &fw__scene_subsystem,
     &fw__profile_subsystem,
+    &fw__post_subsystem,      /* al final del frame retoca todo; antes del panel de depuracion */
     &fw__debug_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))

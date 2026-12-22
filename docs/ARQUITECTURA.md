@@ -233,6 +233,11 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Sin tocar el juego**: `FW_RECORD=archivo` graba desde `fw_init` y guarda al cerrar; `FW_REPLAY=archivo` repite y sale solo al final (con `FW_SCREENSHOT`, captura). `juegos/cripta/demo.rec` es una partida armada a mano.
     - Lo que queda fuera: el render (GPU) puede variar en ±1 de color entre corridas; la lógica es la misma.
     ✅ (ejemplo 45)
+52. **Pixel art de verdad y retoque final** — el "look" de un juego de pixel art oscuro, sin shaders:
+    - **`FW_SCALE_PIXEL`** (`fw_set_logical_size`): el backend dibuja todo en un lienzo del tamaño lógico y al presentar lo agranda entero, sin suavizar. Sin esto, SDL3 dibuja a la resolución de la ventana y un sprite girado o en medio píxel sale "fino" sobre el arte grueso. Para el resto del motor no cambia nada: la "pantalla" (`set_target(NULL)`) pasa a ser el lienzo; el mouse se convierte con la ventana; las capturas salen del tamaño lógico; el texto se rasteriza a 1:1.
+    - **`fw_post`** (`fw_post.c`): viñeta en escalones con tramado Bayer 4x4 (parece una paleta corta), grano de película, tinte que multiplica la escena y destellos que se apagan en tiempo de juego (`fw_post_flash`). Se aplica con `fw_post_draw()` antes de la interfaz o solo al final del frame. El grano usa su propio azar: no cambia `fw_random` ni las partidas grabadas.
+    - **Tileset en vista de arriba con `fw_sort`**: las piezas altas (`set_raised`) se ordenan con los personajes por el borde de abajo de su casilla y los pisos quedan debajo de todo (se pasa por detrás de una columna). En las listas de cuadros, `-1` = no dibujar (el relleno de una pared gruesa en un autotile de 47).
+    ✅ (ejemplo 46 y `juegos/cripta`, que pasó a pixel art 16x16 con el pack CC0 de 0x72)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

@@ -49,6 +49,7 @@ FW_SCALE_STRETCH = 0
 FW_SCALE_LETTERBOX = 1
 FW_SCALE_INTEGER = 2
 FW_SCALE_OVERSCAN = 3
+FW_SCALE_PIXEL = 4
 # fw_graphics.h
 FW_BLACK = 0x000000FF
 FW_WHITE = 0xFFFFFFFF
@@ -3057,6 +3058,34 @@ def fw_replay_length(): return _lib.fw_replay_length()
 _lib.fw_replay_live_key.argtypes = []
 _lib.fw_replay_live_key.restype = ctypes.c_int32
 def fw_replay_live_key(): return _lib.fw_replay_live_key()
+# fw_post.h
+_lib.fw_post_set_vignette.argtypes = [ctypes.c_float, ctypes.c_uint32]
+_lib.fw_post_set_vignette.restype = None
+def fw_post_set_vignette(strength, color): return _lib.fw_post_set_vignette(strength, color)
+_lib.fw_post_set_vignette_size.argtypes = [ctypes.c_float]
+_lib.fw_post_set_vignette_size.restype = None
+def fw_post_set_vignette_size(inner): return _lib.fw_post_set_vignette_size(inner)
+_lib.fw_post_set_dither.argtypes = [ctypes.c_int32]
+_lib.fw_post_set_dither.restype = None
+def fw_post_set_dither(steps): return _lib.fw_post_set_dither(steps)
+_lib.fw_post_set_grain.argtypes = [ctypes.c_float]
+_lib.fw_post_set_grain.restype = None
+def fw_post_set_grain(amount): return _lib.fw_post_set_grain(amount)
+_lib.fw_post_set_tint.argtypes = [ctypes.c_uint32]
+_lib.fw_post_set_tint.restype = None
+def fw_post_set_tint(color): return _lib.fw_post_set_tint(color)
+_lib.fw_post_flash.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_post_flash.restype = None
+def fw_post_flash(color, seconds): return _lib.fw_post_flash(color, seconds)
+_lib.fw_post_is_flashing.argtypes = []
+_lib.fw_post_is_flashing.restype = ctypes.c_int32
+def fw_post_is_flashing(): return _lib.fw_post_is_flashing()
+_lib.fw_post_draw.argtypes = []
+_lib.fw_post_draw.restype = None
+def fw_post_draw(): return _lib.fw_post_draw()
+_lib.fw_post_reset.argtypes = []
+_lib.fw_post_reset.restype = None
+def fw_post_reset(): return _lib.fw_post_reset()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

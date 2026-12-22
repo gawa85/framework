@@ -390,6 +390,56 @@ static void test_iso(void)
     CHECK(st->tex_log_n == 2 && st->tex_log[0] == 12 && st->tex_log[1] == 13);
 }
 
+static void test_post(void)
+{
+    CHECK(fw_init("PO", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwNullStats *st = (FwNullStats *)stats();
+
+    /* apagado: el final del frame no dibuja nada */
+    fw_frame();
+    int llamadas = st->draw_calls;
+    fw_frame();
+    CHECK(st->draw_calls == llamadas);
+
+    /* vineta: una textura del tamano de la pantalla; grano: la de 64 repetida */
+    fw_post_set_vignette(0.8f, fw_rgb(10, 0, 0));
+    fw_post_set_grain(0.1f);
+    fw_post_set_tint(fw_rgb(240, 220, 200));
+    fw_frame();
+    st->tex_log_n = 0;
+    llamadas = st->draw_calls;
+    fw_post_draw();
+    int dibujos = st->draw_calls - llamadas;
+    CHECK(dibujos >= 1 + 1 + 4 * 4);                  /* tinte, vineta, 5x4 de grano */
+    CHECK(st->tex_log_n > 1 && st->tex_log[0] == 320 && st->tex_log[1] == 64);
+    /* ya aplicado: el final del frame no lo repite */
+    llamadas = st->draw_calls;
+    fw_frame();
+    CHECK(st->draw_calls == llamadas);
+    /* sin llamarlo: lo aplica el final del frame */
+    llamadas = st->draw_calls;
+    fw_frame();
+    CHECK(st->draw_calls - llamadas == dibujos);
+
+    /* destello: dura lo pedido, en tiempo de juego */
+    fw_post_reset();
+    fw_post_flash(fw_rgba(255, 0, 0, 200), 0.1f);
+    CHECK(fw_post_is_flashing());
+    for (int i = 0; i < 3; i++) fw_frame();           /* el reloj nulo avanza de verdad: esperar */
+    double hasta = fw_time() + 0.15;
+    while (fw_time() < hasta) fw_frame();
+    fw_frame();
+    CHECK(!fw_post_is_flashing());
+
+    /* errores */
+    fw_post_set_dither(-1);
+    CHECK(strstr(fw_last_error(), "fw_post_set_dither") != NULL);
+    fw_post_flash(FW_WHITE, 0);
+    CHECK(strstr(fw_last_error(), "fw_post_flash") != NULL);
+    fw_shutdown();
+}
+
 static void test_capas_y_regiones(void)
 {
     CHECK(fw_init("CR", 320, 200, FW_INIT_HEADLESS));
@@ -516,6 +566,48 @@ static void test_capas_y_regiones(void)
     fw_iso_draw_block(pared, 3, 3, 0);
     fw_iso_flush();
     CHECK(st->last_tint == FW_WHITE);
+    /* -1 en una lista: esa pieza no se dibuja */
+    {
+        FwGrid muro = fw_grid_from_text("....\n.##.\n.##.\n....");
+        fw_grid_set_cell_size(muro, 16, 16);
+        fw_tileset_set_autotile_list(ts, "#", "-1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,-1", FW_AUTOTILE_EDGES, "#");
+        CHECK(fw_tileset_frame(ts, muro, 1, 1) == 6);        /* vecinas E y S */
+        fw_tileset_set_autotile_list(ts, "#", "-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1",
+                                     FW_AUTOTILE_EDGES, "#");
+        CHECK(fw_tileset_frame(ts, muro, 1, 1) == -1);
+        fw_tileset_clear(ts, ".");                          /* solo la pared */
+        int antes = st->draw_calls;
+        fw_tileset_draw(ts, muro);
+        CHECK(st->draw_calls == antes);
+        fw_tileset_set_autotile_list(ts, "#", "-2,1", FW_AUTOTILE_EDGES, "#");
+        CHECK(strstr(fw_last_error(), "fw_tileset_set_autotile_list") != NULL);
+        fw_grid_free(muro);
+    }
+
+    /* vista de arriba con fw_sort: lo alto se ordena con los personajes */
+    {
+        FwGrid sala = fw_grid_from_text("C\n.");
+        fw_grid_set_cell_size(sala, 16, 16);
+        FwTileset piezas = fw_tileset_create(hoja, 16, 16);     /* hoja de 64 de ancho */
+        fw_tileset_set_tile(piezas, ".", 0);
+        fw_tileset_set_tile(piezas, "C", 1);
+        fw_tileset_set_raised(piezas, "C", FW_TRUE);
+        FwTexture muneco = fw_texture_create(32, 32);
+        for (int caso = 0; caso < 2; caso++) {
+            fw_sort_begin();
+            fw_sort_depth(caso == 0 ? 8.0f : 40.0f);       /* detras o delante de la columna (borde: 16) */
+            fw_draw_texture(muneco, 0, 0);
+            fw_tileset_draw(piezas, sala);
+            st->tex_log_n = 0;
+            fw_sort_end();
+            CHECK(st->tex_log_n == 3 && st->tex_log[0] == 64);     /* el piso primero */
+            if (caso == 0) CHECK(st->tex_log[1] == 32 && st->tex_log[2] == 64);
+            else           CHECK(st->tex_log[1] == 64 && st->tex_log[2] == 32);
+        }
+        fw_texture_free(muneco);
+        fw_tileset_free(piezas);
+        fw_grid_free(sala);
+    }
 }
 
 static void test_replay(void)
@@ -3923,6 +4015,7 @@ int main(void)
     RUN(test_tileset);
     RUN(test_capas_y_regiones);
     RUN(test_replay);
+    RUN(test_post);
     RUN(test_crowd);
     RUN(test_production_and_buildings);
     RUN(test_turns);

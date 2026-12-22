@@ -67,6 +67,7 @@ const
   FW_SCALE_LETTERBOX = 1;
   FW_SCALE_INTEGER = 2;
   FW_SCALE_OVERSCAN = 3;
+  FW_SCALE_PIXEL = 4;
   { fw_graphics.h }
   FW_BLACK = $000000FF;
   FW_WHITE = $FFFFFFFF;
@@ -1282,6 +1283,16 @@ function fw_replay_finished(): FwBool; cdecl; external FWLIB;
 function fw_replay_frame(): Int64; cdecl; external FWLIB;
 function fw_replay_length(): Int64; cdecl; external FWLIB;
 function fw_replay_live_key(): LongInt; cdecl; external FWLIB;
+{ fw_post.h }
+procedure fw_post_set_vignette(strength: Single; color: FwColor); cdecl; external FWLIB;
+procedure fw_post_set_vignette_size(inner: Single); cdecl; external FWLIB;
+procedure fw_post_set_dither(steps: LongInt); cdecl; external FWLIB;
+procedure fw_post_set_grain(amount: Single); cdecl; external FWLIB;
+procedure fw_post_set_tint(color: FwColor); cdecl; external FWLIB;
+procedure fw_post_flash(color: FwColor; seconds: Single); cdecl; external FWLIB;
+function fw_post_is_flashing(): FwBool; cdecl; external FWLIB;
+procedure fw_post_draw(); cdecl; external FWLIB;
+procedure fw_post_reset(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
