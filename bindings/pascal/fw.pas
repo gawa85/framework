@@ -533,6 +533,7 @@ procedure fw_iso_draw_floor(tex: FwTexture; col: Single; row: Single); cdecl; ex
 procedure fw_iso_draw_block(tex: FwTexture; col: Single; row: Single; z: Single); cdecl; external FWLIB;
 procedure fw_iso_draw_sprite(tex: FwTexture; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
 procedure fw_iso_draw_frame(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt; frame: LongInt; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_iso_draw_anim(anim: FwAnimator; col: Single; row: Single; z: Single; flip: LongInt); cdecl; external FWLIB;
 procedure fw_iso_draw_diamond(col: Single; row: Single; z: Single; color: FwColor; filled: FwBool); cdecl; external FWLIB;
 procedure fw_iso_draw_box(col: Single; row: Single; z: Single; size: Single; height: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_iso_flush(); cdecl; external FWLIB;
@@ -743,6 +744,22 @@ function fw_anim_current(anim: FwAnimator): UTF8String;
 function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
 function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
 procedure fw_anim_draw(anim: FwAnimator; x: Single; y: Single; flip: LongInt); cdecl; external FWLIB;
+procedure fw_anim_set_origin(anim: FwAnimator; x: Single; y: Single); cdecl; external FWLIB;
+function fw_anim_origin_x(anim: FwAnimator): Single; cdecl; external FWLIB;
+function fw_anim_origin_y(anim: FwAnimator): Single; cdecl; external FWLIB;
+function fw_anim_frame_width(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+function fw_anim_frame_height(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+procedure fw_anim_set_loop(anim: FwAnimator; const name: UTF8String; loop: FwBool);
+function fw_anim_frame_index(anim: FwAnimator): LongInt; cdecl; external FWLIB;
+function fw_anim_frame_changed(anim: FwAnimator): FwBool; cdecl; external FWLIB;
+function fw_anim_load_aseprite(const json_path: UTF8String): FwAnimator;
+function fw_anim_create_from_data(sheet: FwTexture; data: FwData; const path: UTF8String): FwAnimator;
+function fw_anim_copy(anim: FwAnimator): FwAnimator; cdecl; external FWLIB;
+function fw_anim_slice_has(anim: FwAnimator; const name: UTF8String): FwBool;
+function fw_anim_slice_x(anim: FwAnimator; const name: UTF8String): Single;
+function fw_anim_slice_y(anim: FwAnimator; const name: UTF8String): Single;
+function fw_anim_slice_w(anim: FwAnimator; const name: UTF8String): Single;
+function fw_anim_slice_h(anim: FwAnimator; const name: UTF8String): Single;
 procedure fw_anim_set_directions(anim: FwAnimator; const row_order: UTF8String);
 procedure fw_anim_add_directional(anim: FwAnimator; const name: UTF8String; first_row: LongInt; first_col: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
 procedure fw_anim_face(anim: FwAnimator; dx: Single; dy: Single); cdecl; external FWLIB;
@@ -1416,6 +1433,38 @@ begin _fw_anim_play(anim, PAnsiChar(name)); end;
 function _fw_anim_current(anim: FwAnimator): PAnsiChar; cdecl; external FWLIB name 'fw_anim_current';
 function fw_anim_current(anim: FwAnimator): UTF8String;
 begin Result := _fw_str(_fw_anim_current(anim)); end;
+
+procedure _fw_anim_set_loop(anim: FwAnimator; name: PAnsiChar; loop: FwBool); cdecl; external FWLIB name 'fw_anim_set_loop';
+procedure fw_anim_set_loop(anim: FwAnimator; const name: UTF8String; loop: FwBool);
+begin _fw_anim_set_loop(anim, PAnsiChar(name), loop); end;
+
+function _fw_anim_load_aseprite(json_path: PAnsiChar): FwAnimator; cdecl; external FWLIB name 'fw_anim_load_aseprite';
+function fw_anim_load_aseprite(const json_path: UTF8String): FwAnimator;
+begin Result := _fw_anim_load_aseprite(PAnsiChar(json_path)); end;
+
+function _fw_anim_create_from_data(sheet: FwTexture; data: FwData; path: PAnsiChar): FwAnimator; cdecl; external FWLIB name 'fw_anim_create_from_data';
+function fw_anim_create_from_data(sheet: FwTexture; data: FwData; const path: UTF8String): FwAnimator;
+begin Result := _fw_anim_create_from_data(sheet, data, PAnsiChar(path)); end;
+
+function _fw_anim_slice_has(anim: FwAnimator; name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_anim_slice_has';
+function fw_anim_slice_has(anim: FwAnimator; const name: UTF8String): FwBool;
+begin Result := _fw_anim_slice_has(anim, PAnsiChar(name)); end;
+
+function _fw_anim_slice_x(anim: FwAnimator; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_anim_slice_x';
+function fw_anim_slice_x(anim: FwAnimator; const name: UTF8String): Single;
+begin Result := _fw_anim_slice_x(anim, PAnsiChar(name)); end;
+
+function _fw_anim_slice_y(anim: FwAnimator; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_anim_slice_y';
+function fw_anim_slice_y(anim: FwAnimator; const name: UTF8String): Single;
+begin Result := _fw_anim_slice_y(anim, PAnsiChar(name)); end;
+
+function _fw_anim_slice_w(anim: FwAnimator; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_anim_slice_w';
+function fw_anim_slice_w(anim: FwAnimator; const name: UTF8String): Single;
+begin Result := _fw_anim_slice_w(anim, PAnsiChar(name)); end;
+
+function _fw_anim_slice_h(anim: FwAnimator; name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_anim_slice_h';
+function fw_anim_slice_h(anim: FwAnimator; const name: UTF8String): Single;
+begin Result := _fw_anim_slice_h(anim, PAnsiChar(name)); end;
 
 procedure _fw_anim_set_directions(anim: FwAnimator; row_order: PAnsiChar); cdecl; external FWLIB name 'fw_anim_set_directions';
 procedure fw_anim_set_directions(anim: FwAnimator; const row_order: UTF8String);

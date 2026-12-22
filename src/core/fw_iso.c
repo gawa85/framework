@@ -156,6 +156,24 @@ FW_API void FW_CALL fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t 
     it->frame_w = frame_w; it->frame_h = frame_h; it->frame = frame; it->flip = flip;
 }
 
+bool fw__anim_region(FwAnimator h, bool feet, int32_t extra_flip, FwTexture *tex,
+                     float *sx, float *sy, float *sw, float *sh, float *dx, float *dy, int32_t *flip);
+
+FW_API void FW_CALL fw_iso_draw_anim(FwAnimator anim, float col, float row, float z, int32_t flip)
+{
+    FW_CHECK_INIT_VOID();
+    FwTexture tex;
+    float sx, sy, sw, sh, dx, dy;
+    int32_t fl;
+    if (!fw__anim_region(anim, true, flip, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) return;
+    Item *it = push(L_OBJECTS, K_REGION, PRIO_SPRITE, col + row + 1.0f);
+    if (!it) return;
+    it->tex = tex; it->flip = fl;
+    it->sx = sx; it->sy = sy; it->sw = sw; it->sh = sh;
+    it->x = fw_iso_to_world_x(col + 0.5f, row + 0.5f, z) + dx;
+    it->y = fw_iso_to_world_y(col + 0.5f, row + 0.5f, z) + dy;
+}
+
 FW_API void FW_CALL fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled)
 {
     FW_CHECK_INIT_VOID();

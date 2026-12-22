@@ -377,6 +377,8 @@ static int l_fw_iso_draw_sprite(lua_State *L)
 { fw_iso_draw_sprite((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
 static int l_fw_iso_draw_frame(lua_State *L)
 { fw_iso_draw_frame((FwTexture)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (int32_t)luaL_checkinteger(L, 8)); return 0; }
+static int l_fw_iso_draw_anim(lua_State *L)
+{ fw_iso_draw_anim((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
 static int l_fw_iso_draw_diamond(lua_State *L)
 { fw_iso_draw_diamond((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwColor)luaL_checkinteger(L, 4), arg_bool(L, 5)); return 0; }
 static int l_fw_iso_draw_box(lua_State *L)
@@ -779,6 +781,38 @@ static int l_fw_anim_frame(lua_State *L)
 { int32_t r = fw_anim_frame((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_anim_draw(lua_State *L)
 { fw_anim_draw((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (int32_t)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_anim_set_origin(lua_State *L)
+{ fw_anim_set_origin((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_anim_origin_x(lua_State *L)
+{ float r = fw_anim_origin_x((FwAnimator)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_origin_y(lua_State *L)
+{ float r = fw_anim_origin_y((FwAnimator)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_frame_width(lua_State *L)
+{ int32_t r = fw_anim_frame_width((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_frame_height(lua_State *L)
+{ int32_t r = fw_anim_frame_height((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_set_loop(lua_State *L)
+{ fw_anim_set_loop((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), arg_bool(L, 3)); return 0; }
+static int l_fw_anim_frame_index(lua_State *L)
+{ int32_t r = fw_anim_frame_index((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_frame_changed(lua_State *L)
+{ FwBool r = fw_anim_frame_changed((FwAnimator)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_anim_load_aseprite(lua_State *L)
+{ FwAnimator r = fw_anim_load_aseprite(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_create_from_data(lua_State *L)
+{ FwAnimator r = fw_anim_create_from_data((FwTexture)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_copy(lua_State *L)
+{ FwAnimator r = fw_anim_copy((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_anim_slice_has(lua_State *L)
+{ FwBool r = fw_anim_slice_has((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_anim_slice_x(lua_State *L)
+{ float r = fw_anim_slice_x((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_slice_y(lua_State *L)
+{ float r = fw_anim_slice_y((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_slice_w(lua_State *L)
+{ float r = fw_anim_slice_w((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_slice_h(lua_State *L)
+{ float r = fw_anim_slice_h((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
 static int l_fw_anim_set_directions(lua_State *L)
 { fw_anim_set_directions((FwAnimator)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
 static int l_fw_anim_add_directional(lua_State *L)
@@ -1650,6 +1684,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_iso_draw_block", l_fw_iso_draw_block },
     { "fw_iso_draw_sprite", l_fw_iso_draw_sprite },
     { "fw_iso_draw_frame", l_fw_iso_draw_frame },
+    { "fw_iso_draw_anim", l_fw_iso_draw_anim },
     { "fw_iso_draw_diamond", l_fw_iso_draw_diamond },
     { "fw_iso_draw_box", l_fw_iso_draw_box },
     { "fw_iso_flush", l_fw_iso_flush },
@@ -1851,6 +1886,22 @@ static const luaL_Reg k_funcs[] = {
     { "fw_anim_finished", l_fw_anim_finished },
     { "fw_anim_frame", l_fw_anim_frame },
     { "fw_anim_draw", l_fw_anim_draw },
+    { "fw_anim_set_origin", l_fw_anim_set_origin },
+    { "fw_anim_origin_x", l_fw_anim_origin_x },
+    { "fw_anim_origin_y", l_fw_anim_origin_y },
+    { "fw_anim_frame_width", l_fw_anim_frame_width },
+    { "fw_anim_frame_height", l_fw_anim_frame_height },
+    { "fw_anim_set_loop", l_fw_anim_set_loop },
+    { "fw_anim_frame_index", l_fw_anim_frame_index },
+    { "fw_anim_frame_changed", l_fw_anim_frame_changed },
+    { "fw_anim_load_aseprite", l_fw_anim_load_aseprite },
+    { "fw_anim_create_from_data", l_fw_anim_create_from_data },
+    { "fw_anim_copy", l_fw_anim_copy },
+    { "fw_anim_slice_has", l_fw_anim_slice_has },
+    { "fw_anim_slice_x", l_fw_anim_slice_x },
+    { "fw_anim_slice_y", l_fw_anim_slice_y },
+    { "fw_anim_slice_w", l_fw_anim_slice_w },
+    { "fw_anim_slice_h", l_fw_anim_slice_h },
     { "fw_anim_set_directions", l_fw_anim_set_directions },
     { "fw_anim_add_directional", l_fw_anim_add_directional },
     { "fw_anim_face", l_fw_anim_face },

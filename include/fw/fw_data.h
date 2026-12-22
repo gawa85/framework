@@ -12,6 +12,8 @@
  *   FwData d = fw_data_load("partida.json");
  *   float x = fw_data_get_number(d, "jugador.x", 0);  // 0 si no esta
  *   for (int i = 0; i < fw_data_count(d, "monedas"); i++) ...  // "monedas[2]"
+ *   fw_data_get_number(d, "cuadros[3].duracion", 0);  // en un objeto, [3] = la clave numero 3
+ *                                                     // (sirve si la clave tiene puntos)
  *
  * Contenido del juego (unidades, objetos, niveles) en archivos .json que se
  * pueden editar a mano o con cualquier herramienta, sin recompilar.

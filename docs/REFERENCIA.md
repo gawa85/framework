@@ -36,7 +36,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
-- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 15 funciones
+- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 16 funciones
 - [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 60 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
@@ -45,7 +45,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 18 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 34 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
@@ -663,9 +663,10 @@ del frame. No hace falta ordenar nada a mano.
 - `void fw_iso_draw_block(FwTexture tex, float col, float row, float z)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_anim(FwAnimator anim, float col, float row, float z, int32_t flip)` · [ej. 38](../examples/38_aseprite)
 - `void fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color)` · [ej. 33](../examples/33_mazmorra)
-- `void fw_iso_flush(void)`
+- `void fw_iso_flush(void)` · [ej. 38](../examples/38_aseprite)
 
 
 ---
@@ -1196,17 +1197,69 @@ Con 4 direcciones ("S,W,E,N") elige la mas parecida. Si faltan las del
 lado derecho ("S,SW,W,NW,N") las dibuja espejando las del izquierdo.
 Con vista isometrica, pasar el movimiento EN PANTALLA (no en casillas).
 
+ASEPRITE (Archivo > Exportar hoja de sprites, con datos JSON y etiquetas):
+
+
+```c
+FwAnimator heroe = fw_anim_load_aseprite("assets/heroe.json");  // y su .png al lado
+fw_anim_play(heroe, "caminar");     // una etiqueta de Aseprite
+fw_anim_draw(heroe, x, y, FW_FLIP_NONE);
+```
+
+- Cada etiqueta es una animacion, con la duracion de cada cuadro y su
+
+```c
+sentido (adelante, al reves, ida y vuelta). Con "repeat" no se repite.
+```
+
+- Etiquetas con sufijo de direccion (caminar_S, caminar_SW, ... o _O, _SO)
+
+```c
+forman la animacion "caminar" de varias direcciones: fw_anim_face elige
+y las que faltan del lado derecho se espejan.
+```
+
+- Cuadros recortados y empaquetados: se dibujan en su lugar, sin saltar.
+- Slices: la primera con pivote es el origen (los pies). Las demas son
+
+```c
+rectangulos por cuadro, por ejemplo "golpe" solo en los cuadros que
+lastiman: fw_anim_slice_has(heroe, "golpe") y su rectangulo relativo
+al origen (espejado si la direccion se espeja).
+```
+
+Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
+
 - `FwAnimator fw_anim_create(FwTexture sheet, int32_t frame_w, int32_t frame_h)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_free(FwAnimator anim)`
 - `void fw_anim_add(FwAnimator anim, const char *name, int32_t first_frame, int32_t frame_count, float fps, FwBool loop)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_add_frames(FwAnimator anim, const char *name, const char *frames, float fps, FwBool loop)`
 - `void fw_anim_play(FwAnimator anim, const char *name)` — si ya esta, sigue · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_restart(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
-- `void fw_anim_set_speed(FwAnimator anim, float multiplier)`
+- `void fw_anim_set_speed(FwAnimator anim, float multiplier)` · [ej. 38](../examples/38_aseprite)
 - `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_anim_set_origin(FwAnimator anim, float x, float y)` — en pixeles del cuadro
+- `float fw_anim_origin_x(FwAnimator anim)`
+- `float fw_anim_origin_y(FwAnimator anim)`
+- `int32_t fw_anim_frame_width(FwAnimator anim)`
+- `int32_t fw_anim_frame_height(FwAnimator anim)`
+- `void fw_anim_set_loop(FwAnimator anim, const char *name, FwBool loop)`
+- `int32_t fw_anim_frame_index(FwAnimator anim)` · [ej. 38](../examples/38_aseprite)
+- `FwBool fw_anim_frame_changed(FwAnimator anim)` · [ej. 38](../examples/38_aseprite)
+
+**Aseprite y otros atlas**
+
+- `FwAnimator fw_anim_load_aseprite(const char *json_path)` · [ej. 38](../examples/38_aseprite)
+- `FwAnimator fw_anim_create_from_data(FwTexture sheet, FwData data, const char *path)`
+- `FwAnimator fw_anim_copy(FwAnimator anim)` — misma hoja y animaciones, su propio tiempo · [ej. 38](../examples/38_aseprite)
+- `FwBool fw_anim_slice_has(FwAnimator anim, const char *name)` — en el cuadro actual · [ej. 38](../examples/38_aseprite)
+- `float fw_anim_slice_x(FwAnimator anim, const char *name)` — relativo al origen · [ej. 38](../examples/38_aseprite)
+- `float fw_anim_slice_y(FwAnimator anim, const char *name)` · [ej. 38](../examples/38_aseprite)
+- `float fw_anim_slice_w(FwAnimator anim, const char *name)` · [ej. 38](../examples/38_aseprite)
+- `float fw_anim_slice_h(FwAnimator anim, const char *name)` · [ej. 38](../examples/38_aseprite)
 
 **Direcciones**
 
@@ -1396,6 +1449,8 @@ fw_data_save(p, "partida.json");
 FwData d = fw_data_load("partida.json");
 float x = fw_data_get_number(d, "jugador.x", 0);  // 0 si no esta
 for (int i = 0; i < fw_data_count(d, "monedas"); i++) ...  // "monedas[2]"
+fw_data_get_number(d, "cuadros[3].duracion", 0);  // en un objeto, [3] = la clave numero 3
+                                                  // (sirve si la clave tiene puntos)
 ```
 
 Contenido del juego (unidades, objetos, niveles) en archivos .json que se

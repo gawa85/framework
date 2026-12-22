@@ -47,6 +47,8 @@ FW_API void FW_CALL fw_iso_draw_block(FwTexture tex, float col, float row, float
 FW_API void FW_CALL fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip);
 FW_API void FW_CALL fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame,
                                       float col, float row, float z, int32_t flip);
+/* Un animador parado en la casilla: su origen (o los pies) en el centro */
+FW_API void FW_CALL fw_iso_draw_anim(FwAnimator anim, float col, float row, float z, int32_t flip);
 FW_API void FW_CALL fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled);
 /* box: caja de color, sin imagenes (prototipos: paredes, cofres, personajes).
  *   size: lado en casillas (1 = la casilla entera, 0.4 = un pilar fino),
