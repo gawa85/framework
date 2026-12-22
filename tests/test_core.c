@@ -2112,6 +2112,124 @@ static void test_anim_aseprite(void)
     fw_shutdown();
 }
 
+static void test_tileset(void)
+{
+    CHECK(fw_init("TS", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwNullStats *st = (FwNullStats *)stats();
+    FwGrid mapa = fw_grid_from_text(
+        "....T\n"
+        ".~~..\n"
+        ".~~~.\n"
+        "....#");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    FwTexture hoja = fw_texture_create(16 * 16, 16 * 8);   /* 16 columnas de tiles */
+    FwTileset ts = fw_tileset_create(hoja, 16, 16);
+    CHECK(ts != FW_NONE);
+    fw_tileset_set_variants(ts, ".", 0, 4);
+    fw_tileset_set_autotile(ts, "~", 16, FW_AUTOTILE_EDGES, "~");
+    fw_tileset_set_autotile(ts, "#", 32, FW_AUTOTILE_BLOB, NULL);   /* NULL: se une consigo mismo */
+    fw_tileset_set_tile(ts, "T", 100);
+    fw_tileset_set_under(ts, "T", '.');
+    fw_tileset_set_raised(ts, "T", FW_TRUE);
+
+    /* bordes: N=1 E=2 S=4 O=8 */
+    CHECK(fw_tileset_frame(ts, mapa, 1, 1) == 16 + 2 + 4);           /* agua a la derecha y abajo */
+    CHECK(fw_tileset_frame(ts, mapa, 2, 1) == 16 + 4 + 8);
+    CHECK(fw_tileset_frame(ts, mapa, 2, 2) == 16 + 1 + 2 + 8);
+    CHECK(fw_tileset_frame(ts, mapa, 3, 2) == 16 + 8);
+    CHECK(fw_autotile_index(mapa, 3, 2, FW_AUTOTILE_EDGES, "~") == 8);
+    CHECK(fw_autotile_index(mapa, 0, 0, FW_AUTOTILE_EDGES, ".T") == 15);   /* afuera cuenta */
+    CHECK(fw_autotile_index(mapa, 0, 1, FW_AUTOTILE_EDGES, ".T") == 1 + 4 + 8);
+
+    /* blob: 47 tiles, del 0 (sola) al 46 (rodeada) */
+    int distintos = 0, anterior = -1;
+    for (int i = 0; i < 47; i++) {
+        int m = fw_autotile_blob_mask(i);
+        if (m > anterior) distintos++;
+        anterior = m;
+    }
+    CHECK(distintos == 47 && fw_autotile_blob_mask(0) == 0 && fw_autotile_blob_mask(46) == 255);
+    CHECK(fw_autotile_blob_mask(47) == -1);
+    /* '#' en la esquina: afuera abajo y a la derecha cuenta como pared -> E, SE, S */
+    int esquina = fw_autotile_index(mapa, 4, 3, FW_AUTOTILE_BLOB, "#");
+    CHECK(fw_autotile_blob_mask(esquina) == (4 | 8 | 16));
+    CHECK(fw_tileset_frame(ts, mapa, 4, 3) == 32 + esquina);
+    /* una esquina sin sus dos lados no cuenta */
+    FwGrid suelta = fw_grid_from_text("#.\n.#");
+    CHECK(fw_autotile_blob_mask(fw_autotile_index(suelta, 0, 0, FW_AUTOTILE_BLOB, "#")) == (1 | 64 | 128));
+
+    /* variantes: siempre la misma por casilla, y no todas iguales */
+    bool vista[4] = { false };
+    for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 5; c++) {
+            if (fw_grid_get(mapa, c, r) != '.') continue;
+            int f = fw_tileset_frame(ts, mapa, c, r);
+            CHECK(f >= 0 && f < 4 && f == fw_tileset_frame(ts, mapa, c, r));
+            vista[f] = true;
+        }
+    }
+    CHECK(vista[0] + vista[1] + vista[2] + vista[3] >= 2);
+    CHECK(fw_tileset_frame(ts, mapa, 9, 9) == -1);
+
+    /* animacion: el agua salta 64 cuadros (otra tanda de 16 x 4) */
+    fw_tileset_set_animation(ts, "~", 2, 50, 64);
+    int antes = fw_tileset_frame(ts, mapa, 1, 1);
+    bool cambio = false;
+    for (int i = 0; i < 30 && !cambio; i++) {
+        fw_sleep_ms(3);
+        CHECK(fw_frame());
+        int ahora = fw_tileset_frame(ts, mapa, 1, 1);
+        cambio = ahora != antes;
+        if (cambio) CHECK(ahora - antes == 64 || antes - ahora == 64);
+    }
+    CHECK(cambio);
+
+    /* dibujo cuadrado: 20 casillas + el pasto debajo del arbol; el arbol al final */
+    int llamadas = st->draw_calls;
+    fw_tileset_draw(ts, mapa);
+    CHECK(st->draw_calls - llamadas == 21);
+    CHECK(st->last_src[0] == (100 % 16) * 16 && st->last_src[1] == (100 / 16) * 16);
+    CHECK(st->last_dst[0] == 4 * 16 && st->last_dst[1] == 0);
+    /* un tile mas alto que la casilla crece hacia arriba */
+    FwTileset altos = fw_tileset_create(hoja, 16, 32);
+    fw_tileset_set_tile(altos, "#", 0);
+    fw_tileset_draw(altos, mapa);
+    CHECK(st->last_dst[1] == 3 * 16 + 16 - 32);
+
+    /* isometrico: entran en la cola de fw_iso */
+    fw_grid_set_shape(mapa, FW_GRID_ISO);
+    fw_grid_set_cell_size(mapa, 32, 16);
+    fw_grid_set_origin(mapa, 160, 20);
+    FwTileset rombos = fw_tileset_create(hoja, 32, 16);
+    fw_tileset_set_tile(rombos, ".~#T", 0);
+    fw_tileset_set_raised(rombos, "T", FW_TRUE);
+    llamadas = st->draw_calls;
+    fw_tileset_draw(rombos, mapa);
+    CHECK(st->draw_calls == llamadas);                               /* encolados, no dibujados */
+    fw_iso_flush();
+    CHECK(st->draw_calls - llamadas == 20);
+
+    /* hexagonos: tiles fijos si, autotiling no */
+    fw_grid_set_shape(mapa, FW_GRID_HEX);
+    fw_clear_error();
+    fw_tileset_draw(ts, mapa);
+    CHECK(strstr(fw_last_error(), "autotiling") != NULL);
+
+    /* errores y limpiar */
+    fw_tileset_set_autotile(ts, "~", 0, 7, "~");
+    CHECK(strstr(fw_last_error(), "modo invalido") != NULL);
+    CHECK(fw_tileset_create(hoja, 0, 16) == FW_NONE);
+    fw_tileset_clear(ts, "~");
+    CHECK(fw_tileset_frame(ts, mapa, 1, 1) == -1);
+    fw_tileset_free(ts);
+    fw_tileset_set_tile(ts, ".", 0);
+    CHECK(strstr(fw_last_error(), "tileset invalido") != NULL);
+    fw_grid_free(suelta);
+    fw_grid_free(mapa);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -3164,6 +3282,7 @@ int main(void)
     RUN(test_dialog_and_quests);
     RUN(test_world_zones);
     RUN(test_anim_aseprite);
+    RUN(test_tileset);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

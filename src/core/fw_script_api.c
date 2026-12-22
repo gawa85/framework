@@ -1465,6 +1465,32 @@ static int l_fw_world_store(lua_State *L)
 { fw_world_store((FwWorld)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_world_restore(lua_State *L)
 { FwBool r = fw_world_restore((FwWorld)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_tileset_create(lua_State *L)
+{ FwTileset r = fw_tileset_create((FwTexture)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_tileset_free(lua_State *L)
+{ fw_tileset_free((FwTileset)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_tileset_set_tile(lua_State *L)
+{ fw_tileset_set_tile((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_tileset_set_variants(lua_State *L)
+{ fw_tileset_set_variants((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_tileset_set_autotile(lua_State *L)
+{ fw_tileset_set_autotile((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL)); return 0; }
+static int l_fw_tileset_set_animation(lua_State *L)
+{ fw_tileset_set_animation((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
+static int l_fw_tileset_set_under(lua_State *L)
+{ fw_tileset_set_under((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_tileset_set_raised(lua_State *L)
+{ fw_tileset_set_raised((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), arg_bool(L, 3)); return 0; }
+static int l_fw_tileset_clear(lua_State *L)
+{ fw_tileset_clear((FwTileset)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_tileset_draw(lua_State *L)
+{ fw_tileset_draw((FwTileset)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_tileset_frame(lua_State *L)
+{ int32_t r = fw_tileset_frame((FwTileset)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_autotile_index(lua_State *L)
+{ int32_t r = fw_autotile_index((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_autotile_blob_mask(lua_State *L)
+{ int32_t r = fw_autotile_blob_mask((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2228,6 +2254,19 @@ static const luaL_Reg k_funcs[] = {
     { "fw_world_is_marked", l_fw_world_is_marked },
     { "fw_world_store", l_fw_world_store },
     { "fw_world_restore", l_fw_world_restore },
+    { "fw_tileset_create", l_fw_tileset_create },
+    { "fw_tileset_free", l_fw_tileset_free },
+    { "fw_tileset_set_tile", l_fw_tileset_set_tile },
+    { "fw_tileset_set_variants", l_fw_tileset_set_variants },
+    { "fw_tileset_set_autotile", l_fw_tileset_set_autotile },
+    { "fw_tileset_set_animation", l_fw_tileset_set_animation },
+    { "fw_tileset_set_under", l_fw_tileset_set_under },
+    { "fw_tileset_set_raised", l_fw_tileset_set_raised },
+    { "fw_tileset_clear", l_fw_tileset_clear },
+    { "fw_tileset_draw", l_fw_tileset_draw },
+    { "fw_tileset_frame", l_fw_tileset_frame },
+    { "fw_autotile_index", l_fw_autotile_index },
+    { "fw_autotile_blob_mask", l_fw_autotile_blob_mask },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -2519,6 +2558,8 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_QUEST_READY", 2 },
     { "FW_QUEST_DONE", 3 },
     { "FW_QUEST_FAILED", 4 },
+    { "FW_AUTOTILE_EDGES", 0 },
+    { "FW_AUTOTILE_BLOB", 1 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
