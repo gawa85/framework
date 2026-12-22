@@ -13,6 +13,11 @@ FW_API int32_t FW_CALL fw_fps(void);              /* FPS medidos                
 FW_API int64_t FW_CALL fw_frame_count(void);
 FW_API void    FW_CALL fw_set_target_fps(int32_t fps);  /* 0 = sin limite (o vsync)        */
 FW_API void    FW_CALL fw_set_time_scale(float scale);  /* camara lenta / pausa (0)        */
+/* Impacto (hit-stop): el juego queda quieto unos segundos REALES (fw_delta
+ * da 0; fw_delta_unscaled no). Un golpe fuerte se siente mas:
+ *   if (critico) fw_time_freeze(0.08f);                                    */
+FW_API void    FW_CALL fw_time_freeze(float seconds);
+FW_API FwBool  FW_CALL fw_time_is_frozen(void);
 FW_API void    FW_CALL fw_sleep_ms(int32_t ms);
 
 /* Tiempo fijo: la logica avanza en pasos iguales (p. ej. 30 por segundo) aunque

@@ -52,6 +52,10 @@ set(FW_SOURCES
     src/core/fw_inventory.c
     src/core/fw_inventory_ui.c
     src/core/fw_combat.c
+    src/core/fw_stats.c
+    src/core/fw_dialog.c
+    src/core/fw_dialog_ui.c
+    src/core/fw_quest.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

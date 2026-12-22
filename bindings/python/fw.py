@@ -308,6 +308,12 @@ FW_HIT_BLOCKED = 3
 FW_HIT_TAKEN = 4
 FW_HIT_STAGGERED = 5
 FW_HIT_KILLED = 6
+# fw_quest.h
+FW_QUEST_NONE = 0
+FW_QUEST_ACTIVE = 1
+FW_QUEST_READY = 2
+FW_QUEST_DONE = 3
+FW_QUEST_FAILED = 4
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -712,6 +718,12 @@ def fw_set_target_fps(fps): return _lib.fw_set_target_fps(fps)
 _lib.fw_set_time_scale.argtypes = [ctypes.c_float]
 _lib.fw_set_time_scale.restype = None
 def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
+_lib.fw_time_freeze.argtypes = [ctypes.c_float]
+_lib.fw_time_freeze.restype = None
+def fw_time_freeze(seconds): return _lib.fw_time_freeze(seconds)
+_lib.fw_time_is_frozen.argtypes = []
+_lib.fw_time_is_frozen.restype = ctypes.c_int32
+def fw_time_is_frozen(): return _lib.fw_time_is_frozen()
 _lib.fw_sleep_ms.argtypes = [ctypes.c_int32]
 _lib.fw_sleep_ms.restype = None
 def fw_sleep_ms(ms): return _lib.fw_sleep_ms(ms)
@@ -2198,6 +2210,213 @@ def fw_fighter_last_damage(fighter): return _lib.fw_fighter_last_damage(fighter)
 _lib.fw_fighter_last_multiplier.argtypes = [ctypes.c_uint32]
 _lib.fw_fighter_last_multiplier.restype = ctypes.c_float
 def fw_fighter_last_multiplier(fighter): return _lib.fw_fighter_last_multiplier(fighter)
+_lib.fw_move_set_cooldown.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_move_set_cooldown.restype = None
+def fw_move_set_cooldown(move, seconds): return _lib.fw_move_set_cooldown(move, seconds)
+_lib.fw_fighter_cooldown.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_fighter_cooldown.restype = ctypes.c_float
+def fw_fighter_cooldown(fighter, move): return _lib.fw_fighter_cooldown(fighter, move)
+_lib.fw_move_set_knockback.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_move_set_knockback.restype = None
+def fw_move_set_knockback(move, distance): return _lib.fw_move_set_knockback(move, distance)
+_lib.fw_fighter_push.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_fighter_push.restype = None
+def fw_fighter_push(fighter, dir_x, dir_y, distance): return _lib.fw_fighter_push(fighter, dir_x, dir_y, distance)
+_lib.fw_fighter_push_x.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_push_x.restype = ctypes.c_float
+def fw_fighter_push_x(fighter): return _lib.fw_fighter_push_x(fighter)
+_lib.fw_fighter_push_y.argtypes = [ctypes.c_uint32]
+_lib.fw_fighter_push_y.restype = ctypes.c_float
+def fw_fighter_push_y(fighter): return _lib.fw_fighter_push_y(fighter)
+_lib.fw_fighter_set_attack_multiplier.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_set_attack_multiplier.restype = None
+def fw_fighter_set_attack_multiplier(fighter, multiplier): return _lib.fw_fighter_set_attack_multiplier(fighter, multiplier)
+_lib.fw_fighter_set_armor.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_fighter_set_armor.restype = None
+def fw_fighter_set_armor(fighter, reduction): return _lib.fw_fighter_set_armor(fighter, reduction)
+# fw_stats.h
+_lib.fw_stats_create.argtypes = []
+_lib.fw_stats_create.restype = ctypes.c_uint32
+def fw_stats_create(): return _lib.fw_stats_create()
+_lib.fw_stats_free.argtypes = [ctypes.c_uint32]
+_lib.fw_stats_free.restype = None
+def fw_stats_free(stats): return _lib.fw_stats_free(stats)
+_lib.fw_stats_set_base.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_stats_set_base.restype = None
+def fw_stats_set_base(stats, stat, value): return _lib.fw_stats_set_base(stats, _s(stat), value)
+_lib.fw_stats_base.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_base.restype = ctypes.c_float
+def fw_stats_base(stats, stat): return _lib.fw_stats_base(stats, _s(stat))
+_lib.fw_stats_get.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_get.restype = ctypes.c_float
+def fw_stats_get(stats, stat): return _lib.fw_stats_get(stats, _s(stat))
+_lib.fw_stats_add.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_stats_add.restype = None
+def fw_stats_add(stats, source, stat, add, percent, seconds): return _lib.fw_stats_add(stats, _s(source), _s(stat), add, percent, seconds)
+_lib.fw_stats_remove.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_remove.restype = None
+def fw_stats_remove(stats, source): return _lib.fw_stats_remove(stats, _s(source))
+_lib.fw_stats_has.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_has.restype = ctypes.c_int32
+def fw_stats_has(stats, source): return _lib.fw_stats_has(stats, _s(source))
+_lib.fw_stats_time_left.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_time_left.restype = ctypes.c_float
+def fw_stats_time_left(stats, source): return _lib.fw_stats_time_left(stats, _s(source))
+_lib.fw_stats_source_count.argtypes = [ctypes.c_uint32]
+_lib.fw_stats_source_count.restype = ctypes.c_int32
+def fw_stats_source_count(stats): return _lib.fw_stats_source_count(stats)
+_lib.fw_stats_source_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stats_source_name.restype = ctypes.c_char_p
+def fw_stats_source_name(stats, index): return (_lib.fw_stats_source_name(stats, index) or b'').decode('utf-8')
+_lib.fw_stats_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_to_data.restype = ctypes.c_int32
+def fw_stats_to_data(stats, data, path): return _lib.fw_stats_to_data(stats, data, _s(path))
+_lib.fw_stats_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stats_from_data.restype = ctypes.c_int32
+def fw_stats_from_data(stats, data, path): return _lib.fw_stats_from_data(stats, data, _s(path))
+# fw_dialog.h
+_lib.fw_dialog_create.argtypes = []
+_lib.fw_dialog_create.restype = ctypes.c_uint32
+def fw_dialog_create(): return _lib.fw_dialog_create()
+_lib.fw_dialog_free.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_free.restype = None
+def fw_dialog_free(dialog): return _lib.fw_dialog_free(dialog)
+_lib.fw_dialog_load.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_dialog_load.restype = ctypes.c_int32
+def fw_dialog_load(dialog, data, path): return _lib.fw_dialog_load(dialog, data, _s(path))
+_lib.fw_dialog_add_node.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_dialog_add_node.restype = None
+def fw_dialog_add_node(dialog, node, speaker, text): return _lib.fw_dialog_add_node(dialog, _s(node), _s(speaker), _s(text))
+_lib.fw_dialog_add_choice.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_dialog_add_choice.restype = None
+def fw_dialog_add_choice(dialog, node, text, to, condition, actions): return _lib.fw_dialog_add_choice(dialog, _s(node), _s(text), _s(to), _s(condition), _s(actions))
+_lib.fw_dialog_add_next.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_dialog_add_next.restype = None
+def fw_dialog_add_next(dialog, node, to, condition): return _lib.fw_dialog_add_next(dialog, _s(node), _s(to), _s(condition))
+_lib.fw_dialog_set_actions.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_dialog_set_actions.restype = None
+def fw_dialog_set_actions(dialog, node, actions): return _lib.fw_dialog_set_actions(dialog, _s(node), _s(actions))
+_lib.fw_dialog_has_node.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_dialog_has_node.restype = ctypes.c_int32
+def fw_dialog_has_node(dialog, node): return _lib.fw_dialog_has_node(dialog, _s(node))
+_lib.fw_dialog_check_all.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_check_all.restype = ctypes.c_int32
+def fw_dialog_check_all(dialog): return _lib.fw_dialog_check_all(dialog)
+_lib.fw_dialog_variables.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_variables.restype = ctypes.c_uint32
+def fw_dialog_variables(dialog): return _lib.fw_dialog_variables(dialog)
+_lib.fw_dialog_set_variables.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_dialog_set_variables.restype = None
+def fw_dialog_set_variables(dialog, variables): return _lib.fw_dialog_set_variables(dialog, variables)
+_lib.fw_dialog_test.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_dialog_test.restype = ctypes.c_int32
+def fw_dialog_test(dialog, condition): return _lib.fw_dialog_test(dialog, _s(condition))
+_lib.fw_dialog_run.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_dialog_run.restype = None
+def fw_dialog_run(dialog, actions): return _lib.fw_dialog_run(dialog, _s(actions))
+_lib.fw_dialog_start.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_dialog_start.restype = ctypes.c_int32
+def fw_dialog_start(dialog, node): return _lib.fw_dialog_start(dialog, _s(node))
+_lib.fw_dialog_end.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_end.restype = None
+def fw_dialog_end(dialog): return _lib.fw_dialog_end(dialog)
+_lib.fw_dialog_is_active.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_is_active.restype = ctypes.c_int32
+def fw_dialog_is_active(dialog): return _lib.fw_dialog_is_active(dialog)
+_lib.fw_dialog_node.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_node.restype = ctypes.c_char_p
+def fw_dialog_node(dialog): return (_lib.fw_dialog_node(dialog) or b'').decode('utf-8')
+_lib.fw_dialog_speaker.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_speaker.restype = ctypes.c_char_p
+def fw_dialog_speaker(dialog): return (_lib.fw_dialog_speaker(dialog) or b'').decode('utf-8')
+_lib.fw_dialog_text.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_text.restype = ctypes.c_char_p
+def fw_dialog_text(dialog): return (_lib.fw_dialog_text(dialog) or b'').decode('utf-8')
+_lib.fw_dialog_choice_count.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_choice_count.restype = ctypes.c_int32
+def fw_dialog_choice_count(dialog): return _lib.fw_dialog_choice_count(dialog)
+_lib.fw_dialog_choice_text.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_dialog_choice_text.restype = ctypes.c_char_p
+def fw_dialog_choice_text(dialog, index): return (_lib.fw_dialog_choice_text(dialog, index) or b'').decode('utf-8')
+_lib.fw_dialog_choose.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_dialog_choose.restype = ctypes.c_int32
+def fw_dialog_choose(dialog, index): return _lib.fw_dialog_choose(dialog, index)
+_lib.fw_dialog_advance.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_advance.restype = ctypes.c_int32
+def fw_dialog_advance(dialog): return _lib.fw_dialog_advance(dialog)
+_lib.fw_dialog_next_event.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_next_event.restype = ctypes.c_char_p
+def fw_dialog_next_event(dialog): return (_lib.fw_dialog_next_event(dialog) or b'').decode('utf-8')
+_lib.fw_dialog_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_dialog_set_speed.restype = None
+def fw_dialog_set_speed(dialog, letters_per_second): return _lib.fw_dialog_set_speed(dialog, letters_per_second)
+_lib.fw_dialog_is_typing.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_is_typing.restype = ctypes.c_int32
+def fw_dialog_is_typing(dialog): return _lib.fw_dialog_is_typing(dialog)
+_lib.fw_dialog_visible_text.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_visible_text.restype = ctypes.c_char_p
+def fw_dialog_visible_text(dialog): return (_lib.fw_dialog_visible_text(dialog) or b'').decode('utf-8')
+_lib.fw_dialog_update.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_update.restype = ctypes.c_int32
+def fw_dialog_update(dialog): return _lib.fw_dialog_update(dialog)
+_lib.fw_dialog_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_dialog_draw.restype = None
+def fw_dialog_draw(dialog, font, x, y, width, height): return _lib.fw_dialog_draw(dialog, font, x, y, width, height)
+_lib.fw_dialog_selected.argtypes = [ctypes.c_uint32]
+_lib.fw_dialog_selected.restype = ctypes.c_int32
+def fw_dialog_selected(dialog): return _lib.fw_dialog_selected(dialog)
+_lib.fw_dialog_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_dialog_set_colors.restype = None
+def fw_dialog_set_colors(box, text, speaker, selected): return _lib.fw_dialog_set_colors(box, text, speaker, selected)
+# fw_quest.h
+_lib.fw_quests_create.argtypes = [ctypes.c_uint32]
+_lib.fw_quests_create.restype = ctypes.c_uint32
+def fw_quests_create(state): return _lib.fw_quests_create(state)
+_lib.fw_quests_free.argtypes = [ctypes.c_uint32]
+_lib.fw_quests_free.restype = None
+def fw_quests_free(quests): return _lib.fw_quests_free(quests)
+_lib.fw_quests_data.argtypes = [ctypes.c_uint32]
+_lib.fw_quests_data.restype = ctypes.c_uint32
+def fw_quests_data(quests): return _lib.fw_quests_data(quests)
+_lib.fw_quest_define.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_quest_define.restype = None
+def fw_quest_define(quests, id, title, description, goal): return _lib.fw_quest_define(quests, _s(id), _s(title), _s(description), goal)
+_lib.fw_quest_start.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_start.restype = ctypes.c_int32
+def fw_quest_start(quests, id): return _lib.fw_quest_start(quests, _s(id))
+_lib.fw_quest_advance.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_quest_advance.restype = None
+def fw_quest_advance(quests, id, amount): return _lib.fw_quest_advance(quests, _s(id), amount)
+_lib.fw_quest_complete.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_complete.restype = ctypes.c_int32
+def fw_quest_complete(quests, id): return _lib.fw_quest_complete(quests, _s(id))
+_lib.fw_quest_fail.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_fail.restype = None
+def fw_quest_fail(quests, id): return _lib.fw_quest_fail(quests, _s(id))
+_lib.fw_quest_state.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_state.restype = ctypes.c_int32
+def fw_quest_state(quests, id): return _lib.fw_quest_state(quests, _s(id))
+_lib.fw_quest_progress.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_progress.restype = ctypes.c_int32
+def fw_quest_progress(quests, id): return _lib.fw_quest_progress(quests, _s(id))
+_lib.fw_quest_goal.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_goal.restype = ctypes.c_int32
+def fw_quest_goal(quests, id): return _lib.fw_quest_goal(quests, _s(id))
+_lib.fw_quest_title.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_title.restype = ctypes.c_char_p
+def fw_quest_title(quests, id): return (_lib.fw_quest_title(quests, _s(id)) or b'').decode('utf-8')
+_lib.fw_quest_description.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_quest_description.restype = ctypes.c_char_p
+def fw_quest_description(quests, id): return (_lib.fw_quest_description(quests, _s(id)) or b'').decode('utf-8')
+_lib.fw_quest_count.argtypes = [ctypes.c_uint32]
+_lib.fw_quest_count.restype = ctypes.c_int32
+def fw_quest_count(quests): return _lib.fw_quest_count(quests)
+_lib.fw_quest_id.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_quest_id.restype = ctypes.c_char_p
+def fw_quest_id(quests, index): return (_lib.fw_quest_id(quests, index) or b'').decode('utf-8')
+_lib.fw_quests_next_change.argtypes = [ctypes.c_uint32]
+_lib.fw_quests_next_change.restype = ctypes.c_char_p
+def fw_quests_next_change(quests): return (_lib.fw_quests_next_change(quests) or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

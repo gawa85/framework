@@ -35,6 +35,9 @@ extern const FwSubsystem fw__light_subsystem;
 extern const FwSubsystem fw__popup_subsystem;
 extern const FwSubsystem fw__inventory_subsystem;
 extern const FwSubsystem fw__combat_subsystem;
+extern const FwSubsystem fw__stats_subsystem;
+extern const FwSubsystem fw__dialog_subsystem;
+extern const FwSubsystem fw__quest_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -71,6 +74,9 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__popup_subsystem,
     &fw__inventory_subsystem,
     &fw__combat_subsystem,
+    &fw__stats_subsystem,
+    &fw__dialog_subsystem,
+    &fw__quest_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

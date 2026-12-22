@@ -11,6 +11,7 @@ static struct {
     int32_t  fps_frames, fps, target_fps;
     int64_t  frame_count;
     float    delta, scale, raw;
+    float    freeze;                /* segundos reales que el juego queda quieto (impacto) */
     bool     first;
 } T;
 
@@ -59,6 +60,7 @@ static bool time_init(void)
     T.frame_count = 0;
     T.delta = T.raw = 0.0f;
     T.scale = 1.0f;
+    T.freeze = 0.0f;
     T.target_fps = 0;
     T.first = true;
     return true;
@@ -81,6 +83,10 @@ static void time_begin_frame(void)
     float raw = T.first ? 0.0f : (float)((double)(now - T.last_ns) / (double)NS_PER_SEC);
     if (raw > MAX_DELTA) raw = MAX_DELTA;
     T.delta = raw * T.scale;
+    if (T.freeze > 0.0f) {                     /* congelado: el juego no avanza, el reloj real si */
+        T.freeze -= raw;
+        T.delta = 0.0f;
+    }
     T.raw = raw;
     T.last_ns = now;
     T.first = false;
@@ -133,6 +139,14 @@ FW_API void FW_CALL fw_set_time_scale(float scale)
     FW_CHECK_INIT_VOID();
     T.scale = scale > 0.0f ? scale : 0.0f;
 }
+
+FW_API void FW_CALL fw_time_freeze(float seconds)
+{
+    FW_CHECK_INIT_VOID();
+    if (seconds > T.freeze) T.freeze = seconds;   /* dos impactos juntos: el mas largo */
+}
+
+FW_API FwBool FW_CALL fw_time_is_frozen(void) { FW_CHECK_INIT(FW_FALSE); return T.freeze > 0.0f; }
 
 FW_API void FW_CALL fw_set_fixed_step(int32_t steps_per_second)
 {

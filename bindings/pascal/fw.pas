@@ -29,6 +29,9 @@ type
   FwFlow = LongWord;
   FwInventory = LongWord;
   FwFighter = LongWord;
+  FwStats = LongWord;
+  FwDialog = LongWord;
+  FwQuests = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -316,6 +319,12 @@ const
   FW_HIT_TAKEN = 4;
   FW_HIT_STAGGERED = 5;
   FW_HIT_KILLED = 6;
+  { fw_quest.h }
+  FW_QUEST_NONE = 0;
+  FW_QUEST_ACTIVE = 1;
+  FW_QUEST_READY = 2;
+  FW_QUEST_DONE = 3;
+  FW_QUEST_FAILED = 4;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -461,6 +470,8 @@ function fw_fps(): LongInt; cdecl; external FWLIB;
 function fw_frame_count(): Int64; cdecl; external FWLIB;
 procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
 procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
+procedure fw_time_freeze(seconds: Single); cdecl; external FWLIB;
+function fw_time_is_frozen(): FwBool; cdecl; external FWLIB;
 procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
 procedure fw_set_fixed_step(steps_per_second: LongInt); cdecl; external FWLIB;
 function fw_fixed_update(): FwBool; cdecl; external FWLIB;
@@ -973,6 +984,77 @@ function fw_fighter_hit(attacker: FwFighter; target: FwFighter): LongInt; cdecl;
 function fw_fighter_damage(target: FwFighter; from_x: Single; from_y: Single; damage: Single; poise_damage: Single; low: FwBool): LongInt; cdecl; external FWLIB;
 function fw_fighter_last_damage(fighter: FwFighter): Single; cdecl; external FWLIB;
 function fw_fighter_last_multiplier(fighter: FwFighter): Single; cdecl; external FWLIB;
+procedure fw_move_set_cooldown(move: LongInt; seconds: Single); cdecl; external FWLIB;
+function fw_fighter_cooldown(fighter: FwFighter; move: LongInt): Single; cdecl; external FWLIB;
+procedure fw_move_set_knockback(move: LongInt; distance: Single); cdecl; external FWLIB;
+procedure fw_fighter_push(fighter: FwFighter; dir_x: Single; dir_y: Single; distance: Single); cdecl; external FWLIB;
+function fw_fighter_push_x(fighter: FwFighter): Single; cdecl; external FWLIB;
+function fw_fighter_push_y(fighter: FwFighter): Single; cdecl; external FWLIB;
+procedure fw_fighter_set_attack_multiplier(fighter: FwFighter; multiplier: Single); cdecl; external FWLIB;
+procedure fw_fighter_set_armor(fighter: FwFighter; reduction: Single); cdecl; external FWLIB;
+{ fw_stats.h }
+function fw_stats_create(): FwStats; cdecl; external FWLIB;
+procedure fw_stats_free(stats: FwStats); cdecl; external FWLIB;
+procedure fw_stats_set_base(stats: FwStats; const stat: UTF8String; value: Single);
+function fw_stats_base(stats: FwStats; const stat: UTF8String): Single;
+function fw_stats_get(stats: FwStats; const stat: UTF8String): Single;
+procedure fw_stats_add(stats: FwStats; const source: UTF8String; const stat: UTF8String; add: Single; percent: Single; seconds: Single);
+procedure fw_stats_remove(stats: FwStats; const source: UTF8String);
+function fw_stats_has(stats: FwStats; const source: UTF8String): FwBool;
+function fw_stats_time_left(stats: FwStats; const source: UTF8String): Single;
+function fw_stats_source_count(stats: FwStats): LongInt; cdecl; external FWLIB;
+function fw_stats_source_name(stats: FwStats; index: LongInt): UTF8String;
+function fw_stats_to_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+function fw_stats_from_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+{ fw_dialog.h }
+function fw_dialog_create(): FwDialog; cdecl; external FWLIB;
+procedure fw_dialog_free(dialog: FwDialog); cdecl; external FWLIB;
+function fw_dialog_load(dialog: FwDialog; data: FwData; const path: UTF8String): FwBool;
+procedure fw_dialog_add_node(dialog: FwDialog; const node: UTF8String; const speaker: UTF8String; const text: UTF8String);
+procedure fw_dialog_add_choice(dialog: FwDialog; const node: UTF8String; const text: UTF8String; const to_: UTF8String; const condition: UTF8String; const actions: UTF8String);
+procedure fw_dialog_add_next(dialog: FwDialog; const node: UTF8String; const to_: UTF8String; const condition: UTF8String);
+procedure fw_dialog_set_actions(dialog: FwDialog; const node: UTF8String; const actions: UTF8String);
+function fw_dialog_has_node(dialog: FwDialog; const node: UTF8String): FwBool;
+function fw_dialog_check_all(dialog: FwDialog): LongInt; cdecl; external FWLIB;
+function fw_dialog_variables(dialog: FwDialog): FwData; cdecl; external FWLIB;
+procedure fw_dialog_set_variables(dialog: FwDialog; variables: FwData); cdecl; external FWLIB;
+function fw_dialog_test(dialog: FwDialog; const condition: UTF8String): FwBool;
+procedure fw_dialog_run(dialog: FwDialog; const actions: UTF8String);
+function fw_dialog_start(dialog: FwDialog; const node: UTF8String): FwBool;
+procedure fw_dialog_end(dialog: FwDialog); cdecl; external FWLIB;
+function fw_dialog_is_active(dialog: FwDialog): FwBool; cdecl; external FWLIB;
+function fw_dialog_node(dialog: FwDialog): UTF8String;
+function fw_dialog_speaker(dialog: FwDialog): UTF8String;
+function fw_dialog_text(dialog: FwDialog): UTF8String;
+function fw_dialog_choice_count(dialog: FwDialog): LongInt; cdecl; external FWLIB;
+function fw_dialog_choice_text(dialog: FwDialog; index: LongInt): UTF8String;
+function fw_dialog_choose(dialog: FwDialog; index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_dialog_advance(dialog: FwDialog): FwBool; cdecl; external FWLIB;
+function fw_dialog_next_event(dialog: FwDialog): UTF8String;
+procedure fw_dialog_set_speed(dialog: FwDialog; letters_per_second: Single); cdecl; external FWLIB;
+function fw_dialog_is_typing(dialog: FwDialog): FwBool; cdecl; external FWLIB;
+function fw_dialog_visible_text(dialog: FwDialog): UTF8String;
+function fw_dialog_update(dialog: FwDialog): FwBool; cdecl; external FWLIB;
+procedure fw_dialog_draw(dialog: FwDialog; font: FwFont; x: Single; y: Single; width: Single; height: Single); cdecl; external FWLIB;
+function fw_dialog_selected(dialog: FwDialog): LongInt; cdecl; external FWLIB;
+procedure fw_dialog_set_colors(box: FwColor; text: FwColor; speaker: FwColor; selected: FwColor); cdecl; external FWLIB;
+{ fw_quest.h }
+function fw_quests_create(state: FwData): FwQuests; cdecl; external FWLIB;
+procedure fw_quests_free(quests: FwQuests); cdecl; external FWLIB;
+function fw_quests_data(quests: FwQuests): FwData; cdecl; external FWLIB;
+procedure fw_quest_define(quests: FwQuests; const id: UTF8String; const title: UTF8String; const description: UTF8String; goal: LongInt);
+function fw_quest_start(quests: FwQuests; const id: UTF8String): FwBool;
+procedure fw_quest_advance(quests: FwQuests; const id: UTF8String; amount: LongInt);
+function fw_quest_complete(quests: FwQuests; const id: UTF8String): FwBool;
+procedure fw_quest_fail(quests: FwQuests; const id: UTF8String);
+function fw_quest_state(quests: FwQuests; const id: UTF8String): LongInt;
+function fw_quest_progress(quests: FwQuests; const id: UTF8String): LongInt;
+function fw_quest_goal(quests: FwQuests; const id: UTF8String): LongInt;
+function fw_quest_title(quests: FwQuests; const id: UTF8String): UTF8String;
+function fw_quest_description(quests: FwQuests; const id: UTF8String): UTF8String;
+function fw_quest_count(quests: FwQuests): LongInt; cdecl; external FWLIB;
+function fw_quest_id(quests: FwQuests; index: LongInt): UTF8String;
+function fw_quests_next_change(quests: FwQuests): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1543,6 +1625,154 @@ begin Result := _fw_inv_to_data(inv, data, PAnsiChar(path)); end;
 function _fw_inv_from_data(inv: FwInventory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_inv_from_data';
 function fw_inv_from_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_inv_from_data(inv, data, PAnsiChar(path)); end;
+
+procedure _fw_stats_set_base(stats: FwStats; stat: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_stats_set_base';
+procedure fw_stats_set_base(stats: FwStats; const stat: UTF8String; value: Single);
+begin _fw_stats_set_base(stats, PAnsiChar(stat), value); end;
+
+function _fw_stats_base(stats: FwStats; stat: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_base';
+function fw_stats_base(stats: FwStats; const stat: UTF8String): Single;
+begin Result := _fw_stats_base(stats, PAnsiChar(stat)); end;
+
+function _fw_stats_get(stats: FwStats; stat: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_get';
+function fw_stats_get(stats: FwStats; const stat: UTF8String): Single;
+begin Result := _fw_stats_get(stats, PAnsiChar(stat)); end;
+
+procedure _fw_stats_add(stats: FwStats; source: PAnsiChar; stat: PAnsiChar; add: Single; percent: Single; seconds: Single); cdecl; external FWLIB name 'fw_stats_add';
+procedure fw_stats_add(stats: FwStats; const source: UTF8String; const stat: UTF8String; add: Single; percent: Single; seconds: Single);
+begin _fw_stats_add(stats, PAnsiChar(source), PAnsiChar(stat), add, percent, seconds); end;
+
+procedure _fw_stats_remove(stats: FwStats; source: PAnsiChar); cdecl; external FWLIB name 'fw_stats_remove';
+procedure fw_stats_remove(stats: FwStats; const source: UTF8String);
+begin _fw_stats_remove(stats, PAnsiChar(source)); end;
+
+function _fw_stats_has(stats: FwStats; source: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_has';
+function fw_stats_has(stats: FwStats; const source: UTF8String): FwBool;
+begin Result := _fw_stats_has(stats, PAnsiChar(source)); end;
+
+function _fw_stats_time_left(stats: FwStats; source: PAnsiChar): Single; cdecl; external FWLIB name 'fw_stats_time_left';
+function fw_stats_time_left(stats: FwStats; const source: UTF8String): Single;
+begin Result := _fw_stats_time_left(stats, PAnsiChar(source)); end;
+
+function _fw_stats_source_name(stats: FwStats; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_stats_source_name';
+function fw_stats_source_name(stats: FwStats; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_stats_source_name(stats, index)); end;
+
+function _fw_stats_to_data(stats: FwStats; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_to_data';
+function fw_stats_to_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_stats_to_data(stats, data, PAnsiChar(path)); end;
+
+function _fw_stats_from_data(stats: FwStats; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_stats_from_data';
+function fw_stats_from_data(stats: FwStats; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_stats_from_data(stats, data, PAnsiChar(path)); end;
+
+function _fw_dialog_load(dialog: FwDialog; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_dialog_load';
+function fw_dialog_load(dialog: FwDialog; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_dialog_load(dialog, data, PAnsiChar(path)); end;
+
+procedure _fw_dialog_add_node(dialog: FwDialog; node: PAnsiChar; speaker: PAnsiChar; text: PAnsiChar); cdecl; external FWLIB name 'fw_dialog_add_node';
+procedure fw_dialog_add_node(dialog: FwDialog; const node: UTF8String; const speaker: UTF8String; const text: UTF8String);
+begin _fw_dialog_add_node(dialog, PAnsiChar(node), PAnsiChar(speaker), PAnsiChar(text)); end;
+
+procedure _fw_dialog_add_choice(dialog: FwDialog; node: PAnsiChar; text: PAnsiChar; to_: PAnsiChar; condition: PAnsiChar; actions: PAnsiChar); cdecl; external FWLIB name 'fw_dialog_add_choice';
+procedure fw_dialog_add_choice(dialog: FwDialog; const node: UTF8String; const text: UTF8String; const to_: UTF8String; const condition: UTF8String; const actions: UTF8String);
+begin _fw_dialog_add_choice(dialog, PAnsiChar(node), PAnsiChar(text), PAnsiChar(to_), PAnsiChar(condition), PAnsiChar(actions)); end;
+
+procedure _fw_dialog_add_next(dialog: FwDialog; node: PAnsiChar; to_: PAnsiChar; condition: PAnsiChar); cdecl; external FWLIB name 'fw_dialog_add_next';
+procedure fw_dialog_add_next(dialog: FwDialog; const node: UTF8String; const to_: UTF8String; const condition: UTF8String);
+begin _fw_dialog_add_next(dialog, PAnsiChar(node), PAnsiChar(to_), PAnsiChar(condition)); end;
+
+procedure _fw_dialog_set_actions(dialog: FwDialog; node: PAnsiChar; actions: PAnsiChar); cdecl; external FWLIB name 'fw_dialog_set_actions';
+procedure fw_dialog_set_actions(dialog: FwDialog; const node: UTF8String; const actions: UTF8String);
+begin _fw_dialog_set_actions(dialog, PAnsiChar(node), PAnsiChar(actions)); end;
+
+function _fw_dialog_has_node(dialog: FwDialog; node: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_dialog_has_node';
+function fw_dialog_has_node(dialog: FwDialog; const node: UTF8String): FwBool;
+begin Result := _fw_dialog_has_node(dialog, PAnsiChar(node)); end;
+
+function _fw_dialog_test(dialog: FwDialog; condition: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_dialog_test';
+function fw_dialog_test(dialog: FwDialog; const condition: UTF8String): FwBool;
+begin Result := _fw_dialog_test(dialog, PAnsiChar(condition)); end;
+
+procedure _fw_dialog_run(dialog: FwDialog; actions: PAnsiChar); cdecl; external FWLIB name 'fw_dialog_run';
+procedure fw_dialog_run(dialog: FwDialog; const actions: UTF8String);
+begin _fw_dialog_run(dialog, PAnsiChar(actions)); end;
+
+function _fw_dialog_start(dialog: FwDialog; node: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_dialog_start';
+function fw_dialog_start(dialog: FwDialog; const node: UTF8String): FwBool;
+begin Result := _fw_dialog_start(dialog, PAnsiChar(node)); end;
+
+function _fw_dialog_node(dialog: FwDialog): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_node';
+function fw_dialog_node(dialog: FwDialog): UTF8String;
+begin Result := _fw_str(_fw_dialog_node(dialog)); end;
+
+function _fw_dialog_speaker(dialog: FwDialog): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_speaker';
+function fw_dialog_speaker(dialog: FwDialog): UTF8String;
+begin Result := _fw_str(_fw_dialog_speaker(dialog)); end;
+
+function _fw_dialog_text(dialog: FwDialog): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_text';
+function fw_dialog_text(dialog: FwDialog): UTF8String;
+begin Result := _fw_str(_fw_dialog_text(dialog)); end;
+
+function _fw_dialog_choice_text(dialog: FwDialog; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_choice_text';
+function fw_dialog_choice_text(dialog: FwDialog; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_dialog_choice_text(dialog, index)); end;
+
+function _fw_dialog_next_event(dialog: FwDialog): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_next_event';
+function fw_dialog_next_event(dialog: FwDialog): UTF8String;
+begin Result := _fw_str(_fw_dialog_next_event(dialog)); end;
+
+function _fw_dialog_visible_text(dialog: FwDialog): PAnsiChar; cdecl; external FWLIB name 'fw_dialog_visible_text';
+function fw_dialog_visible_text(dialog: FwDialog): UTF8String;
+begin Result := _fw_str(_fw_dialog_visible_text(dialog)); end;
+
+procedure _fw_quest_define(quests: FwQuests; id: PAnsiChar; title: PAnsiChar; description: PAnsiChar; goal: LongInt); cdecl; external FWLIB name 'fw_quest_define';
+procedure fw_quest_define(quests: FwQuests; const id: UTF8String; const title: UTF8String; const description: UTF8String; goal: LongInt);
+begin _fw_quest_define(quests, PAnsiChar(id), PAnsiChar(title), PAnsiChar(description), goal); end;
+
+function _fw_quest_start(quests: FwQuests; id: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_quest_start';
+function fw_quest_start(quests: FwQuests; const id: UTF8String): FwBool;
+begin Result := _fw_quest_start(quests, PAnsiChar(id)); end;
+
+procedure _fw_quest_advance(quests: FwQuests; id: PAnsiChar; amount: LongInt); cdecl; external FWLIB name 'fw_quest_advance';
+procedure fw_quest_advance(quests: FwQuests; const id: UTF8String; amount: LongInt);
+begin _fw_quest_advance(quests, PAnsiChar(id), amount); end;
+
+function _fw_quest_complete(quests: FwQuests; id: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_quest_complete';
+function fw_quest_complete(quests: FwQuests; const id: UTF8String): FwBool;
+begin Result := _fw_quest_complete(quests, PAnsiChar(id)); end;
+
+procedure _fw_quest_fail(quests: FwQuests; id: PAnsiChar); cdecl; external FWLIB name 'fw_quest_fail';
+procedure fw_quest_fail(quests: FwQuests; const id: UTF8String);
+begin _fw_quest_fail(quests, PAnsiChar(id)); end;
+
+function _fw_quest_state(quests: FwQuests; id: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_quest_state';
+function fw_quest_state(quests: FwQuests; const id: UTF8String): LongInt;
+begin Result := _fw_quest_state(quests, PAnsiChar(id)); end;
+
+function _fw_quest_progress(quests: FwQuests; id: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_quest_progress';
+function fw_quest_progress(quests: FwQuests; const id: UTF8String): LongInt;
+begin Result := _fw_quest_progress(quests, PAnsiChar(id)); end;
+
+function _fw_quest_goal(quests: FwQuests; id: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_quest_goal';
+function fw_quest_goal(quests: FwQuests; const id: UTF8String): LongInt;
+begin Result := _fw_quest_goal(quests, PAnsiChar(id)); end;
+
+function _fw_quest_title(quests: FwQuests; id: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_quest_title';
+function fw_quest_title(quests: FwQuests; const id: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_quest_title(quests, PAnsiChar(id))); end;
+
+function _fw_quest_description(quests: FwQuests; id: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_quest_description';
+function fw_quest_description(quests: FwQuests; const id: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_quest_description(quests, PAnsiChar(id))); end;
+
+function _fw_quest_id(quests: FwQuests; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_quest_id';
+function fw_quest_id(quests: FwQuests; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_quest_id(quests, index)); end;
+
+function _fw_quests_next_change(quests: FwQuests): PAnsiChar; cdecl; external FWLIB name 'fw_quests_next_change';
+function fw_quests_next_change(quests: FwQuests): UTF8String;
+begin Result := _fw_str(_fw_quests_next_change(quests)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
