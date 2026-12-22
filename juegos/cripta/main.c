@@ -1,36 +1,39 @@
 /*
- * La cripta - prueba de concepto de un juego de accion en una mazmorra
+ * La cripta de los ahogados - prueba de concepto de un juego de accion oscuro
  *
- * Bajas a una cripta llena de muertos que se levantan. Pixel art crudo y
- * oscuro, vista de arriba: se juega como un clasico de mazmorras con click,
- * pero el combate es exigente: cada golpe cuesta aguante, los enemigos
- * avisan antes de pegar y morir tiene precio.
+ * Hubo una Llama que ardia sobre el valle. El ultimo rey bebio del agua negra
+ * para no morir, la Llama se apago y desde entonces llueve y los muertos
+ * caminan. Sos el ultimo de la Orden de la Ceniza: cruzas el patio inundado,
+ * bajas a la cripta y buscas al Rey Ahogado.
  *
- *   Click izquierdo     caminar / atacar al enemigo marcado
- *   Shift + click       atacar ahi mismo, hacia el mouse
- *   WASD                caminar (tambien)
- *   Click derecho       guardia (mantener)
- *   Q                   desviar justo antes del golpe (lo deja aturdido)
- *   Espacio             rodar hacia el mouse (nada te toca)
- *   R                   golpe fuerte (rompe el equilibrio)
- *   1                   tomar un frasco
- *   E                   descansar en el altar (cura y revive a los muertos)
- *   U                   en el altar: subir de nivel con ecos
- *   Enter               empezar de nuevo (al final)
+ * Pixel art crudo, vista de arriba, combate exigente: cada golpe cuesta
+ * aguante, los enemigos avisan antes de pegar y morir tiene precio.
+ *
+ *   Click izquierdo       caminar / atacar al enemigo marcado (mantener: seguir)
+ *   Doble click           rodar hacia el mouse (nada te toca)
+ *   Shift + click         tajo ahi mismo; mantenido, golpe cargado
+ *   Click derecho         guardia (mantener)
+ *   Click de la rueda, Q  desviar justo antes del golpe (lo deja aturdido)
+ *   Boton atras, 1        tomar un frasco
+ *   WASD                  caminar (tambien)    Espacio  rodar    R  golpe fuerte
+ *   E                     descansar en el altar (cura y revive a los muertos)
+ *   U                     en el altar: subir de nivel con ecos
+ *   Esc                   pausa
  *
  * Al morir dejas tus ecos en el piso y volves al ultimo altar: si llegas de
  * nuevo hasta la mancha, los recuperas; si moris antes, se pierden. Los
  * enemigos se iluminan antes de atacar: amarillo se bloquea o se desvia,
  * rojo hay que esquivarlo. Por la espalda, el dano es doble.
  *
- * Usa del motor: fw_set_logical_size con FW_SCALE_PIXEL (lienzo chico,
- * pixeles gordos), fw_post_* (vineta tramada, grano, tinte, destellos),
- * fw_tileset_load con autotile de 47 piezas, fw_sort con las paredes,
- * fw_light_* con sombras de las paredes, fw_fighter_*, fw_grid_find_path,
- * fw_popup_*, fw_emitter_* y fw_camera_follow.
+ * Usa del motor: FW_SCALE_PIXEL y fw_post (pixel art oscuro), fw_tileset en
+ * dos partes con fw_sort, fw_decal (sangre y barro que quedan), fw_water
+ * (charcos que reflejan), fw_weather (lluvia, niebla y tormenta que cambia),
+ * fw_light con sombras, fw_action con tiempos y mouse (doble click,
+ * mantener), fw_dialog (la historia), fw_fighter, fw_grid_find_path,
+ * fw_popup, fw_emitter y fw_camera_follow.
  *
- * Arte: 0x72, "16x16 DungeonTileset II" (CC0). Letra: Press Start 2P (OFL).
- * Ver CREDITOS.txt.
+ * Arte: 0x72, "16x16 DungeonTileset II" (CC0), oscurecido con
+ * herramientas/empaquetar_0x72.ps1. Letra: Press Start 2P (OFL). Ver CREDITOS.txt.
  */
 #include <fw/fw.h>
 #include <math.h>
@@ -42,7 +45,7 @@
 #define ALTO_PANTALLA      216
 #define ZOOM_VENTANA       3
 #define CASILLA            16      /* pixeles */
-#define CAMINABLE          ".xP"   /* piso, huesos y la salida */
+#define CAMINABLE          ".xP~," /* piso, huesos, la salida, agua y barro */
 #define PAREDES            "#wv "  /* se unen entre si y tapan la luz */
 #define VELOCIDAD_HEROE    4.2f    /* casillas por segundo */
 #define VELOCIDAD_GUARDIA  1.8f
@@ -60,16 +63,24 @@
 #define DESTELLO           0.12f   /* segundos que brilla alguien al recibir un golpe */
 #define COSTO_NIVEL        150     /* ecos por nivel, por el nivel que se tiene */
 #define ARCO_GOLPE         120     /* grados a cada lado que barre el arma */
+#define FRENO_AGUA         0.7f    /* el agua y el barro frenan */
+#define FRENO_BARRO        0.6f
+#define PISADA             0.3f    /* segundos entre huellas u ondas */
+#define TOQUE              0.3f    /* segundos: soltar antes es un tajo; despues, cargado */
+#define DOBLE_CLICK        0.3f
+#define MAX_MANCHAS_ALTAS  64      /* sangre en paredes y columnas */
+#define MAX_NIVELES        2
 
 /* Movimientos: el numero es del juego, de 0 a 63 */
 enum {
     TAJO, FUERTE, RODAR, DESVIAR,                           /* del heroe */
-    ZOMBI_GOLPE, ESQUELETO_GOLPE, GUARDIAN_TAJO, GUARDIAN_MAZAZO
+    AHOGADO_GOLPE, HUECO_GOLPE, PESTE_GOLPE,
+    CARCELERO_TAJO, CARCELERO_MAZAZO, REY_TAJO, REY_BARRIDA
 };
 
-enum { ZOMBI, ESQUELETO, GUARDIAN, HEROE };
-enum { JUGANDO, CAIDO, VICTORIA };
-enum { SIN_ARMA = -1, ESPADA, CUCHILLO, MAZO };
+enum { AHOGADO, HUECO, PESTE, CARCELERO, REY, HEROE, FIGURAS };
+enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES };
+enum { SIN_ARMA = -1, ESPADA, CUCHILLO, MAZO, ESPADON, CUCHILLA, HACHA };
 
 /* Una hoja de personaje: cuadros seguidos del mismo tamano */
 typedef struct {
@@ -86,6 +97,9 @@ static const Arma ARMAS[] = {
     { 0, 10, 21 },     /* espada oxidada */
     { 10, 6, 13 },     /* cuchillo */
     { 16, 10, 37 },    /* mazo */
+    { 58, 12, 30 },    /* el espadon del portador */
+    { 70, 9, 19 },     /* cuchilla */
+    { 79, 12, 23 },    /* hacha */
 };
 #define FRASCO_X  26    /* objetos de armas.png */
 #define CALAVERA_X 42
@@ -109,58 +123,135 @@ typedef struct {
     float vida, velocidad, alcance;
     int   ecos;
     int   arma;
+    bool  jefe;
+    FwColor sangre;
 } TipoEnemigo;
 
 static const TipoEnemigo TIPOS[] = {
-    /* nombre                     vida  velocidad alcance ecos  arma */
-    { "Muerto que camina",        70,   1.3f,     1.3f,   40,   SIN_ARMA },
-    { "Esqueleto de la guardia",  50,   2.3f,     1.4f,   60,   CUCHILLO },
-    { "El Guardian de la cripta", 420,  1.7f,     2.0f,   600,  MAZO },
+    /* nombre                       vida velocidad alcance ecos arma       jefe  sangre */
+    { "Ahogado",                    70,  1.3f,     1.3f,   40,  SIN_ARMA,  false, 0x3A1C22E6 },
+    { "Hueco de la guardia",        50,  2.3f,     1.4f,   60,  CUCHILLO,  false, 0x5A5048C8 },
+    { "Medico de la peste",         90,  1.9f,     1.5f,   90,  HACHA,     false, 0x6E0A10E6 },
+    { "El Carcelero de las puertas", 380, 1.7f,    2.0f,   500, MAZO,      true,  0x6E0A10E6 },
+    { "Aldric, el Rey Ahogado",     620, 1.8f,     2.1f,   1200, CUCHILLA, true,  0x1E3A2CF0 },
 };
 
-static const char *MAPA[] = {
+/* Un nivel: su mapa y su clima */
+typedef struct {
+    const char  *titulo;
+    const char **mapa;
+    int          filas;
+    bool         afuera;          /* a cielo abierto: llueve */
+    FwColor      ambiente;
+} Nivel;
+
+static const char *PATIO[] = {
+    "########################################",
+    "#,,,....~~~.......######.......,,,,....#",
+    "#,,.....~~~~..x...######........,,,....#",
+    "#.......~~~.......b....b.....Z.........#",
+    "#..H..........Z..........~~~~..........#",
+    "#.A.............,,,.....~~~~~~.....E...#",
+    "#..........b....,,,,.....~~~~..........#",
+    "#...~~~.........,,,....................#",
+    "#..~~~~~...E.........#####....M........#",
+    "#...~~~.............######.............#",
+    "#.......x...........######.....~~~.....#",
+    "#.....Z.......,,....######....~~~~~....#",
+    "#............,,,,..............~~~.....#",
+    "######.....######......Z.......b.....###",
+    "######.....######..........,,,.......###",
+    "#..........#####.........,,,,,,..x...###",
+    "#...~~~~...........M.....,,,,........###",
+    "#..~~~~~~......b.....................###",
+    "#...~~~~..............~~~~.......C...###",
+    "#.....E...x..........~~~~~~..........###",
+    "#.....................~~~~........P..###",
+    "########################################",
+};
+
+static const char *CRIPTA[] = {
     "##################################",
     "#........####..............#######",
     "#......B.####............Z.#######",
-    "#.................Z........#######",
-    "#...A...........#......#...#######",
-    "#..H.....####.......B......#######",
-    "#........####..............#######",
-    "#.x......####...#......#...#######",
-    "#############........Z.....#######",
+    "#..~~~............Z........#######",
+    "#.~~~~..........#......#...#######",
+    "#..~~....####.......B......#######",
+    "#..H.....####..~~~.........#######",
+    "#.x...A..####.~~~~~#...#...#######",
+    "#############..~~~...Z.....#######",
     "#############.x.........x..#######",
-    "#############..............#######",
+    "#############......M.......#######",
     "###################..#############",
-    "###################..#############",
-    "###################..#############",
+    "###################~~#############",
+    "###################~~#############",
     "###################..#############",
     "###################..#############",
     "############..................####",
     "############.B......B.......Z.####",
-    "############...#..........#...####",
-    "############.....E............####",
-    "############............E.....####",
+    "############...#....~~~...#...####",
+    "############.....E.~~~~~......####",
+    "############........~~~.E.....####",
     "############...#..........#...####",
     "############.........E........####",
     "############.................x####",
     "#############..###################",
-    "#############..###################",
+    "#############~~###################",
     "#############..###################",
     "###....................###########",
-    "###.B................B.###########",
-    "###......x.............###########",
-    "###P........G..........###########",
+    "###.B.~~~~.....,,,...B.###########",
+    "###..~~~~~~x....,,.....###########",
+    "###P..~~~~...R.........###########",
     "###..............x.....###########",
     "###.B................B.###########",
     "##################################",
 };
 
+static const Nivel NIVELES[MAX_NIVELES] = {
+    { "I. El patio de los ahogados", PATIO, (int)(sizeof PATIO / sizeof PATIO[0]), true,
+      0x464A62FF },
+    { "II. La cripta inundada", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
+      0x100C16FF },
+};
+
+/* La historia: se cuenta con fw_dialog, una pagina por nodo */
+static const char *HISTORIA_TEXTO[] = {
+    "Hubo un tiempo en que la Llama de Vhal ardia sobre el valle, y los muertos dormian.",
+    "Aldric, el ultimo rey, le temio a su propia muerte. Bajo a la cripta con su guardia "
+    "y bebio del agua negra que brota bajo el altar.",
+    "No murio. Pero la Llama se apago, y desde esa noche llueve sin parar. "
+    "Los ahogados se levantan del barro.",
+    "Sos el ultimo de la Orden de la Ceniza. Te marcaron con el sello y te dejaron "
+    "frente a las puertas del cementerio.",
+    "Cruza el patio. Baja a la cripta. Encontra al Rey Ahogado... y devolvele el fuego "
+    "al mundo, o hundite con el.",
+};
+#define PAGINAS(relato) ((int)(sizeof relato / sizeof relato[0]))
+static const char *EPILOGO_TEXTO[] = {
+    "El Rey Ahogado cae de rodillas. El agua negra se vuelve ceniza entre tus dedos.",
+    "Arriba, por primera vez en cien anos, deja de llover.",
+    "La Llama vuelve a arder... por ahora.",
+};
+
 static FwGrid     mapa;
+static int        nivel_actual;
+static FwDialog   relato;
+static int        relato_siguiente;          /* estado al terminar de contar */
+static int        menu_elegido;
+static bool       hay_partida;
+static FwTexture  manchas[3];                /* sangre suelta para paredes y columnas */
+static float      altas_x[MAX_MANCHAS_ALTAS], altas_y[MAX_MANCHAS_ALTAS];
+static float      altas_fondo[MAX_MANCHAS_ALTAS];
+static int        altas_tex[MAX_MANCHAS_ALTAS];
+static int        cantidad_altas;
+static float      hasta_la_pisada;
+static float      hasta_la_gota;
+static bool       tormenta_fuerte;
 static FwTileset  baldosas;
 static FwTexture  armas;
 static FwFont     letra;
 static FwFont     letra_grande;
-static Figura     figuras[4];
+static Figura     figuras[FIGURAS];
 static FwAnimator heroe_anim;
 static FwFighter  heroe;
 static float      heroe_col, heroe_fila;
@@ -180,13 +271,13 @@ static int        salida_col, salida_fila;
 static int        inicio_col, inicio_fila;
 static int        frascos;
 static int        ecos;
-static int        nivel;
+static int        nivel;                     /* del heroe (ecos) */
 static bool       hay_mancha;
 static float      mancha_col, mancha_fila;
 static int        mancha_ecos;
 static int        estado;
 static float      tiempo_caido;
-static char       aviso[64];
+static char       aviso[80];
 static float      aviso_tiempo;
 
 /* ---- Preparar --------------------------------------------------------------------- */
@@ -205,15 +296,22 @@ static void preparar_movimientos(void)
     fw_move_set_damage(TAJO, 18, 15);          /* dano y dano al equilibrio */
     fw_move_set_damage(FUERTE, 40, 50);
 
-    fw_move_set(ZOMBI_GOLPE,     FW_MOVE_ATTACK, 0.70f, 0.15f, 0.70f);
-    fw_move_set(ESQUELETO_GOLPE, FW_MOVE_ATTACK, 0.45f, 0.12f, 0.50f);
-    fw_move_set(GUARDIAN_TAJO,   FW_MOVE_ATTACK, 0.60f, 0.15f, 0.55f);
-    fw_move_set(GUARDIAN_MAZAZO, FW_MOVE_ATTACK, 1.00f, 0.20f, 0.90f);
-    fw_move_set_damage(ZOMBI_GOLPE, 16, 20);
-    fw_move_set_damage(ESQUELETO_GOLPE, 13, 15);
-    fw_move_set_damage(GUARDIAN_TAJO, 24, 25);
-    fw_move_set_damage(GUARDIAN_MAZAZO, 42, 45);
-    fw_move_set_unblockable(GUARDIAN_MAZAZO, FW_TRUE);
+    fw_move_set(AHOGADO_GOLPE,    FW_MOVE_ATTACK, 0.70f, 0.15f, 0.70f);
+    fw_move_set(HUECO_GOLPE,      FW_MOVE_ATTACK, 0.45f, 0.12f, 0.50f);
+    fw_move_set(PESTE_GOLPE,      FW_MOVE_ATTACK, 0.55f, 0.15f, 0.60f);
+    fw_move_set(CARCELERO_TAJO,   FW_MOVE_ATTACK, 0.60f, 0.15f, 0.55f);
+    fw_move_set(CARCELERO_MAZAZO, FW_MOVE_ATTACK, 1.00f, 0.20f, 0.90f);
+    fw_move_set(REY_TAJO,         FW_MOVE_ATTACK, 0.50f, 0.15f, 0.50f);
+    fw_move_set(REY_BARRIDA,      FW_MOVE_ATTACK, 0.95f, 0.25f, 0.80f);
+    fw_move_set_damage(AHOGADO_GOLPE, 16, 20);
+    fw_move_set_damage(HUECO_GOLPE, 13, 15);
+    fw_move_set_damage(PESTE_GOLPE, 22, 25);
+    fw_move_set_damage(CARCELERO_TAJO, 24, 25);
+    fw_move_set_damage(CARCELERO_MAZAZO, 42, 45);
+    fw_move_set_damage(REY_TAJO, 28, 30);
+    fw_move_set_damage(REY_BARRIDA, 50, 60);
+    fw_move_set_unblockable(CARCELERO_MAZAZO, FW_TRUE);
+    fw_move_set_unblockable(REY_BARRIDA, FW_TRUE);
 }
 
 /* Que pieza de pared va segun sus 8 vecinas (bit prendido = vecina pared):
@@ -238,7 +336,7 @@ static void preparar_baldosas(void)
         largo += snprintf(lista + largo, sizeof lista - (size_t)largo, "%s%d", i ? "," : "",
                           pieza_de_pared(fw_autotile_blob_mask(i)));
     baldosas = fw_tileset_load("assets/mazmorra.json");
-    fw_tileset_set_variant_list(baldosas, ".", "0,0,0,0,0,0,0,1,2,3,4,5,6,7");   /* casi liso */
+    fw_tileset_set_variant_list(baldosas, ".~,", "0,0,0,0,0,0,0,1,2,3,4,5,6,7");  /* casi liso */
     fw_tileset_set_tile(baldosas, "x", 12);         /* huesos */
     fw_tileset_set_tile(baldosas, "P", 13);         /* escalera de salida */
     fw_tileset_set_tile(baldosas, "b", 14);         /* columna con brasero */
@@ -262,7 +360,7 @@ static void agregar_enemigo(int tipo, int col, int fila)
     e->inicio_fila = fila + 0.5f;
     const Figura *f = &figuras[tipo];
     e->anim = fw_anim_create(f->hoja, f->ancho, f->alto);
-    if (tipo == ZOMBI) {                            /* una sola animacion: camina y espera igual */
+    if (tipo == AHOGADO) {                          /* una sola animacion: camina y espera igual */
         fw_anim_add(e->anim, "quieto", 0, 4, 4, FW_TRUE);
         fw_anim_add(e->anim, "correr", 0, 4, 7, FW_TRUE);
     } else {
@@ -288,20 +386,22 @@ static void romper_paredes(void)
 }
 
 /* Lee el mapa: las letras de cosas se cambian por lo que va en la casilla */
-static void preparar_mapa(void)
+static void preparar_mapa(const Nivel *n)
 {
-    int filas = (int)(sizeof MAPA / sizeof MAPA[0]);
-    int columnas = (int)strlen(MAPA[0]);
+    int filas = n->filas;
+    int columnas = (int)strlen(n->mapa[0]);
     mapa = fw_grid_create(columnas, filas, '#');
     fw_grid_set_cell_size(mapa, CASILLA, CASILLA);
     for (int fila = 0; fila < filas; fila++) {
         for (int col = 0; col < columnas; col++) {
-            char letra_mapa = MAPA[fila][col];
+            char letra_mapa = n->mapa[fila][col];
             char casilla = letra_mapa;
             if (letra_mapa == 'H') { inicio_col = col; inicio_fila = fila; casilla = '.'; }
-            if (letra_mapa == 'Z') { agregar_enemigo(ZOMBI, col, fila); casilla = '.'; }
-            if (letra_mapa == 'E') { agregar_enemigo(ESQUELETO, col, fila); casilla = '.'; }
-            if (letra_mapa == 'G') { agregar_enemigo(GUARDIAN, col, fila); casilla = '.'; }
+            if (letra_mapa == 'Z') { agregar_enemigo(AHOGADO, col, fila); casilla = '.'; }
+            if (letra_mapa == 'E') { agregar_enemigo(HUECO, col, fila); casilla = '.'; }
+            if (letra_mapa == 'M') { agregar_enemigo(PESTE, col, fila); casilla = '.'; }
+            if (letra_mapa == 'C') { agregar_enemigo(CARCELERO, col, fila); casilla = '.'; }
+            if (letra_mapa == 'R') { agregar_enemigo(REY, col, fila); casilla = '.'; }
             if (letra_mapa == 'A') { altar_col = col; altar_fila = fila; casilla = 'a'; }
             if (letra_mapa == 'P') { salida_col = col; salida_fila = fila; }
             if (letra_mapa == 'B') {
@@ -373,7 +473,7 @@ static void revivir_enemigos(void)
 {
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *e = &enemigos[i];
-        if (e->tipo == GUARDIAN && e->luchador && fw_fighter_is_dead(e->luchador))
+        if (TIPOS[e->tipo].jefe && e->luchador && fw_fighter_is_dead(e->luchador))
             continue;
         if (e->luchador)
             fw_fighter_free(e->luchador);
@@ -405,27 +505,114 @@ static void descansar(void)
     revivir_enemigos();
 }
 
+/* ---- Niveles ---------------------------------------------------------------------- */
+
+/* Lo de un nivel se suelta antes de armar el proximo */
+static void liberar_nivel(void)
+{
+    for (int i = 0; i < cantidad_enemigos; i++) {
+        if (enemigos[i].luchador)
+            fw_fighter_free(enemigos[i].luchador);
+        fw_anim_free(enemigos[i].anim);
+    }
+    cantidad_enemigos = 0;
+    for (int i = 0; i < cantidad_braseros; i++)
+        fw_emitter_free(fuegos[i]);
+    cantidad_braseros = 0;
+    if (brillos_altar)
+        fw_emitter_free(brillos_altar);
+    brillos_altar = FW_NONE;
+    if (mapa)
+        fw_grid_free(mapa);
+    mapa = FW_NONE;
+    cantidad_altas = 0;
+    hay_mancha = false;
+}
+
+/* Mugre de entrada: el barro en su lugar, manchas viejas y sangre junto a los huesos */
+static void ensuciar(void)
+{
+    for (int fila = 0; fila < fw_grid_rows(mapa); fila++) {
+        for (int col = 0; col < fw_grid_cols(mapa); col++) {
+            float x = (col + 0.5f) * CASILLA;
+            float y = (fila + 0.5f) * CASILLA;
+            if (fw_grid_is(mapa, col, fila, ",")) {
+                for (int i = 0; i < 3; i++)
+                    fw_decal_splat(x + fw_random_float(-5, 5), y + fw_random_float(-5, 5),
+                                   fw_random_float(4, 6), fw_rgba(44, 32, 20, 235));
+            } else if (fw_grid_is(mapa, col, fila, "x")) {
+                fw_decal_splat(x + fw_random_float(-4, 4), y + fw_random_float(-4, 4),
+                               fw_random_float(3, 5), fw_rgba(60, 10, 12, 170));
+            } else if (fw_grid_is(mapa, col, fila, ".") && fw_random_int(0, 99) < 14) {
+                fw_decal_splat(x + fw_random_float(-6, 6), y + fw_random_float(-6, 6),
+                               fw_random_float(2, 5), fw_rgba(10, 8, 8, 110));
+            }
+        }
+    }
+}
+
+/* El clima de cada nivel: afuera llueve; abajo, una niebla verdosa */
+static void poner_clima(bool afuera, bool fuerte)
+{
+    if (afuera) {
+        fw_weather_set_rain(fuerte ? 1.0f : 0.7f);
+        fw_weather_set_wind(fuerte ? -0.7f : -0.35f);
+        fw_weather_set_fog(fuerte ? 0.45f : 0.3f, fw_rgb(58, 64, 82));
+        fw_weather_set_storm(fuerte ? 14 : 4);
+    } else {
+        fw_weather_set_rain(0);
+        fw_weather_set_wind(fuerte ? 0.2f : 0.05f);
+        fw_weather_set_fog(fuerte ? 0.5f : 0.25f, fw_rgb(26, 42, 36));
+        fw_weather_set_storm(0);
+    }
+}
+
+static void cargar_nivel(int numero)
+{
+    liberar_nivel();
+    nivel_actual = numero;
+    const Nivel *n = &NIVELES[numero];
+    preparar_mapa(n);
+    preparar_fuegos();
+    fw_decal_setup(0, 0, fw_grid_cols(mapa) * CASILLA, fw_grid_rows(mapa) * CASILLA);
+    ensuciar();
+    fw_water_setup(mapa, "~");
+    fw_light_set_ambient(n->ambiente);
+    fw_weather_set_transition(0);
+    tormenta_fuerte = false;
+    poner_clima(n->afuera, false);
+    fw_weather_set_transition(6);                   /* lo que cambie despues, de a poco */
+    revivir_enemigos();
+    heroe_col = inicio_col + 0.5f;
+    heroe_fila = inicio_fila + 0.5f;
+    camino_largo = 0;
+    objetivo = -1;
+    fw_popup_clear();
+}
+
+/* Cuando despierta un jefe, el cielo (o la cripta) se pone peor */
+static void empeorar_clima(void)
+{
+    if (tormenta_fuerte)
+        return;
+    tormenta_fuerte = true;
+    poner_clima(NIVELES[nivel_actual].afuera, true);
+}
+
 static void empezar_partida(void)
 {
     if (heroe)
         fw_fighter_free(heroe);
-    for (int i = 0; i < cantidad_enemigos; i++) {
-        if (enemigos[i].luchador)
-            fw_fighter_free(enemigos[i].luchador);
-        enemigos[i].luchador = FW_NONE;
-    }
     preparar_heroe();
     nivel = 0;
     ecos = 0;
-    hay_mancha = false;
+    frascos = FRASCOS;
     aplicar_nivel();
-    descansar();
-    heroe_col = inicio_col + 0.5f;
-    heroe_fila = inicio_fila + 0.5f;
+    cargar_nivel(0);
     estado = JUGANDO;
-    fw_popup_clear();
+    hay_partida = true;
     fw_post_flash(FW_BLACK, 1.5f);                  /* se abre desde lo oscuro */
-    avisar("La cripta");
+    avisar(NIVELES[0].titulo);
 }
 
 /* ---- Utilidades ------------------------------------------------------------------- */
@@ -507,6 +694,87 @@ static bool alcanza(float col, float fila, FwFighter atacante, float otro_col, f
     return fabsf(desvio) <= FRENTE;
 }
 
+/* ---- Sangre y barro ---------------------------------------------------------------- */
+
+/* Una mancha pegada en el frente de una pared o en una columna (se dibuja con fw_sort) */
+static void agregar_mancha_alta(float x, float y, float fondo)
+{
+    int i = cantidad_altas % MAX_MANCHAS_ALTAS;       /* si se llena, pisa las viejas */
+    altas_x[i] = x;
+    altas_y[i] = y;
+    altas_fondo[i] = fondo;
+    altas_tex[i] = fw_random_int(0, 2);
+    cantidad_altas++;
+}
+
+/* Si quien sangra esta pegado a una pared (arriba) o a una columna, salpica ahi tambien */
+static void manchar_alrededor(float col, float fila)
+{
+    int c = (int)floorf(col);
+    int f = (int)floorf(fila);
+    if (fila - f < 0.6f && fw_grid_is(mapa, c, f - 1, PAREDES)) {
+        float x = mundo_x(col) + fw_random_float(-5, 5);
+        agregar_mancha_alta(x, f * CASILLA - fw_random_float(3, 13), f * CASILLA);
+        return;
+    }
+    for (int df = -1; df <= 0; df++) {
+        for (int dc = -1; dc <= 1; dc++) {
+            if (!fw_grid_is(mapa, c + dc, f + df, "b"))
+                continue;
+            if (fw_distance(col, fila, c + dc + 0.5f, f + df + 0.5f) > 1.3f)
+                continue;
+            float abajo = (f + df + 1) * CASILLA;
+            agregar_mancha_alta((c + dc + 0.5f) * CASILLA + fw_random_float(-3, 3),
+                                abajo - fw_random_float(8, 30), abajo);
+            return;
+        }
+    }
+}
+
+static void sangrar(float col, float fila, FwColor color, float radio)
+{
+    float x = mundo_x(col);
+    float y = mundo_y(fila);
+    fw_decal_splat(x + fw_random_float(-3, 3), y + fw_random_float(-2, 2), radio, color);
+    if (fw_water_is_at(x, y))
+        fw_water_ripple(x, y);
+    if (fw_random_int(0, 1) == 0)
+        manchar_alrededor(col, fila);
+}
+
+/* Al caminar: ondas en el agua, huellas en el barro y, herido, un rastro de sangre */
+static void pisar(float col, float fila, float dt, bool herido)
+{
+    float x = mundo_x(col);
+    float y = mundo_y(fila);
+    hasta_la_pisada -= dt;
+    if (hasta_la_pisada <= 0) {
+        hasta_la_pisada = PISADA;
+        if (fw_water_is_at(x, y))
+            fw_water_ripple(x, y);
+        else if (fw_grid_is(mapa, (int)floorf(col), (int)floorf(fila), ","))
+            fw_decal_splat(x + fw_random_float(-2, 2), y, 1, fw_rgba(24, 16, 10, 220));
+    }
+    hasta_la_gota -= dt;
+    if (herido && hasta_la_gota <= 0) {
+        hasta_la_gota = 0.35f;
+        fw_decal_splat(x + fw_random_float(-3, 3), y + fw_random_float(-1, 1), 1,
+                       fw_rgba(110, 8, 12, 220));
+    }
+}
+
+/* El agua y el barro frenan */
+static float freno(float col, float fila)
+{
+    int c = (int)floorf(col);
+    int f = (int)floorf(fila);
+    if (fw_grid_is(mapa, c, f, "~"))
+        return FRENO_AGUA;
+    if (fw_grid_is(mapa, c, f, ","))
+        return FRENO_BARRO;
+    return 1;
+}
+
 /* El enemigo vivo que esta debajo del mouse (su cuerpo, no solo los pies) */
 static int enemigo_bajo_mouse(float mouse_x, float mouse_y)
 {
@@ -585,44 +853,83 @@ static void subir_nivel(void)
     avisar("Mas fuerte y con mas aguante");
 }
 
+/* Los controles son acciones: el juego pregunta por "guardia", no por el boton */
+static void preparar_acciones(void)
+{
+    fw_action_bind_mouse("pisar", FW_MOUSE_LEFT);
+    fw_action_bind_mouse_mod("tajo_aqui", FW_MOUSE_LEFT, FW_KEY_LSHIFT);
+    fw_action_bind_mouse_mod("tajo_aqui", FW_MOUSE_LEFT, FW_KEY_RSHIFT);
+    fw_action_bind_mouse("guardia", FW_MOUSE_RIGHT);
+    fw_action_bind_mouse("desviar", FW_MOUSE_MIDDLE);
+    fw_action_bind_key("desviar", FW_KEY_Q);
+    fw_action_bind_key("rodar", FW_KEY_SPACE);
+    fw_action_bind_key("fuerte", FW_KEY_R);
+    fw_action_bind_mouse("frasco", FW_MOUSE_X1);
+    fw_action_bind_key("frasco", FW_KEY_1);
+    fw_action_bind_key("altar", FW_KEY_E);
+    fw_action_bind_key("subir", FW_KEY_U);
+    fw_action_bind_key("pausa", FW_KEY_ESCAPE);
+    fw_action_bind_key("menu_arriba", FW_KEY_UP);
+    fw_action_bind_key("menu_arriba", FW_KEY_W);
+    fw_action_bind_wheel("menu_arriba", 1);
+    fw_action_bind_key("menu_abajo", FW_KEY_DOWN);
+    fw_action_bind_key("menu_abajo", FW_KEY_S);
+    fw_action_bind_wheel("menu_abajo", -1);
+    fw_action_bind_key("menu_aceptar", FW_KEY_ENTER);
+    fw_action_bind_key("menu_aceptar", FW_KEY_SPACE);
+}
+
+static void rodar_hacia(float col, float fila)
+{
+    if (!fw_fighter_start(heroe, RODAR))
+        return;
+    float hacia = fw_angle_to(heroe_col, heroe_fila, col, fila);
+    rodar_col = fw_dir_x(hacia);
+    rodar_fila = fw_dir_y(hacia);
+    fw_fighter_set_facing(heroe, hacia);
+    camino_largo = 0;
+    objetivo = -1;
+}
+
 static void entrada_heroe(void)
 {
     float mouse_x = fw_screen_to_world_x(fw_mouse_x(), fw_mouse_y());
     float mouse_y = fw_screen_to_world_y(fw_mouse_x(), fw_mouse_y());
     float mouse_col = mouse_x / CASILLA;
     float mouse_fila = mouse_y / CASILLA;
-    bool shift = fw_is_key_down(FW_KEY_LSHIFT) || fw_is_key_down(FW_KEY_RSHIFT);
+    bool con_shift = fw_action_down("tajo_aqui") || fw_action_released("tajo_aqui");
 
-    if (fw_was_mouse_pressed(FW_MOUSE_LEFT)) {
+    /* shift + click: tocar es un tajo; mantener, un golpe cargado */
+    if (fw_action_held("tajo_aqui", TOQUE))
+        atacar(FUERTE, mouse_col, mouse_fila);
+    if (fw_action_tapped("tajo_aqui", TOQUE))
+        atacar(TAJO, mouse_col, mouse_fila);
+
+    if (!con_shift && fw_action_double("pisar", DOBLE_CLICK)) {
+        rodar_hacia(mouse_col, mouse_fila);
+    } else if (!con_shift && fw_action_pressed("pisar")) {
         int bajo_mouse = enemigo_bajo_mouse(mouse_x, mouse_y);
         objetivo = -1;
-        if (shift)
-            atacar(TAJO, mouse_col, mouse_fila);
-        else if (bajo_mouse >= 0)
+        if (bajo_mouse >= 0)
             objetivo = bajo_mouse;
         else
             ir_a((int)floorf(mouse_col), (int)floorf(mouse_fila));
-    } else if (fw_is_mouse_down(FW_MOUSE_LEFT) && !shift && objetivo < 0 && camino_largo == 0) {
+    } else if (!con_shift && fw_action_down("pisar") && objetivo < 0 && camino_largo == 0) {
         ir_a((int)floorf(mouse_col), (int)floorf(mouse_fila));   /* mantener: sigue el mouse */
     }
-    if (fw_was_key_pressed(FW_KEY_R))
+    if (fw_action_pressed("fuerte"))
         atacar(FUERTE, mouse_col, mouse_fila);
-    if (fw_was_key_pressed(FW_KEY_Q) && fw_fighter_is_free(heroe)) {
+    if (fw_action_pressed("desviar") && fw_fighter_is_free(heroe)) {
         fw_fighter_set_facing(heroe, fw_angle_to(heroe_col, heroe_fila, mouse_col, mouse_fila));
         fw_fighter_start(heroe, DESVIAR);
     }
-    if (fw_was_key_pressed(FW_KEY_SPACE) && fw_fighter_start(heroe, RODAR)) {
-        float hacia = fw_angle_to(heroe_col, heroe_fila, mouse_col, mouse_fila);
-        rodar_col = fw_dir_x(hacia);
-        rodar_fila = fw_dir_y(hacia);
-        fw_fighter_set_facing(heroe, hacia);
-        camino_largo = 0;
-    }
-    if (fw_was_key_pressed(FW_KEY_1)) tomar_frasco();
-    if (fw_was_key_pressed(FW_KEY_E)) usar_altar();
-    if (fw_was_key_pressed(FW_KEY_U)) subir_nivel();
+    if (fw_action_pressed("rodar"))
+        rodar_hacia(mouse_col, mouse_fila);
+    if (fw_action_pressed("frasco")) tomar_frasco();
+    if (fw_action_pressed("altar")) usar_altar();
+    if (fw_action_pressed("subir")) subir_nivel();
 
-    bool guardia = fw_is_mouse_down(FW_MOUSE_RIGHT);
+    bool guardia = fw_action_down("guardia");
     fw_fighter_set_blocking(heroe, guardia);
     if (guardia && fw_fighter_is_free(heroe)) {
         fw_fighter_set_facing(heroe, fw_angle_to(heroe_col, heroe_fila, mouse_col, mouse_fila));
@@ -641,6 +948,7 @@ static bool mover_heroe(float dt)
     if (!fw_fighter_is_free(heroe) && !fw_fighter_is_blocking(heroe))
         return false;
     float velocidad = fw_fighter_is_blocking(heroe) ? VELOCIDAD_GUARDIA : VELOCIDAD_HEROE;
+    velocidad *= freno(heroe_col, heroe_fila);
 
     /* el teclado manda */
     float hacia_col = fw_axis_x();
@@ -689,7 +997,7 @@ static void golpes_del_heroe(void)
 {
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *e = &enemigos[i];
-        float alcance = ALCANCE_HEROE + (e->tipo == GUARDIAN ? 0.4f : 0);
+        float alcance = ALCANCE_HEROE + (TIPOS[e->tipo].jefe ? 0.4f : 0);
         if (!alcanza(heroe_col, heroe_fila, heroe, e->col, e->fila, alcance))
             continue;
         int resultado = fw_fighter_hit(heroe, e->luchador);   /* nada si no esta pegando */
@@ -699,6 +1007,8 @@ static void golpes_del_heroe(void)
         if (resultado >= FW_HIT_TAKEN) {
             e->destello = DESTELLO;
             e->despierto = true;
+            float radio = 2 + fw_fighter_last_damage(e->luchador) / 15;
+            sangrar(e->col, e->fila, TIPOS[e->tipo].sangre, radio);
         }
     }
 }
@@ -719,17 +1029,19 @@ static void animar_heroe(bool caminando)
 
 static int elegir_ataque(const Enemigo *e)
 {
-    if (e->tipo == ZOMBI)
-        return ZOMBI_GOLPE;
-    if (e->tipo == ESQUELETO)
-        return ESQUELETO_GOLPE;
-    return fw_random_pick("60,40") == 0 ? GUARDIAN_TAJO : GUARDIAN_MAZAZO;
+    switch (e->tipo) {
+    case AHOGADO:   return AHOGADO_GOLPE;
+    case HUECO:     return HUECO_GOLPE;
+    case PESTE:     return PESTE_GOLPE;
+    case CARCELERO: return fw_random_pick("60,40") == 0 ? CARCELERO_TAJO : CARCELERO_MAZAZO;
+    default:        return fw_random_pick("55,45") == 0 ? REY_TAJO : REY_BARRIDA;
+    }
 }
 
 /* Hacia donde camina: derecho si esta cerca; si no, por el camino mas corto */
 static void perseguir(Enemigo *e, float dt)
 {
-    float velocidad = TIPOS[e->tipo].velocidad;
+    float velocidad = TIPOS[e->tipo].velocidad * freno(e->col, e->fila);
     float destino_col = heroe_col;
     float destino_fila = heroe_fila;
     e->buscar -= dt;
@@ -762,8 +1074,10 @@ static void pensar_enemigo(Enemigo *e, float dt)
         if (distancia > VISTA_ENEMIGO)
             return;
         e->despierto = true;
-        if (e->tipo == GUARDIAN)
-            avisar("El Guardian de la cripta");
+        if (TIPOS[e->tipo].jefe) {
+            avisar(TIPOS[e->tipo].nombre);
+            empeorar_clima();
+        }
     }
     float hacia_heroe = fw_angle_to(e->col, e->fila, heroe_col, heroe_fila);
     if (fw_fighter_phase(yo) == FW_PHASE_WINDUP) {       /* prepara: sigue girando, despacio */
@@ -795,8 +1109,11 @@ static void golpes_del_enemigo(Enemigo *e)
     mostrar_golpe(resultado, heroe, heroe_col, heroe_fila, true);
     if (resultado == FW_HIT_PARRIED)
         mostrar(e->col, e->fila, "aturdido", fw_rgb(200, 200, 255), 1);
-    if (resultado >= FW_HIT_TAKEN)
+    if (resultado >= FW_HIT_TAKEN) {
         heroe_destello = DESTELLO;
+        float radio = 2 + fw_fighter_last_damage(heroe) / 15;
+        sangrar(heroe_col, heroe_fila, fw_rgba(110, 8, 12, 230), radio);
+    }
 }
 
 /* Al morir deja sus ecos */
@@ -806,11 +1123,20 @@ static void cobrar(Enemigo *e)
         return;
     e->dio_ecos = true;
     ecos += TIPOS[e->tipo].ecos;
+    for (int i = 0; i < 3; i++)                      /* cae en un charco propio */
+        fw_decal_splat(mundo_x(e->col) + fw_random_float(-6, 6),
+                       mundo_y(e->fila) + fw_random_float(-3, 3), fw_random_float(3, 6),
+                       TIPOS[e->tipo].sangre);
+    fw_post_flash(fw_rgba(255, 230, 200, 40), 0.15f);
     char texto[32];
     snprintf(texto, sizeof texto, "+%d ecos", TIPOS[e->tipo].ecos);
     mostrar(e->col, e->fila - 0.4f, texto, fw_rgb(160, 230, 255), 1);
-    if (e->tipo == GUARDIAN)
-        avisar("La escalera quedo libre");
+    if (TIPOS[e->tipo].jefe) {
+        avisar(nivel_actual == 0 ? "Las puertas de la cripta se abren"
+                                 : "El agua negra se aquieta");
+        tormenta_fuerte = false;
+        poner_clima(NIVELES[nivel_actual].afuera, false);
+    }
 }
 
 /* El color avisa que prepara: amarillo se bloquea, rojo hay que esquivar */
@@ -825,7 +1151,8 @@ static FwColor tinte_enemigo(const Enemigo *e)
         return fw_rgb(160, 160, 255);
     if (fw_fighter_phase(yo) != FW_PHASE_WINDUP)
         return FW_WHITE;
-    FwColor aviso_color = fw_fighter_move(yo) == GUARDIAN_MAZAZO ? FW_RED : FW_YELLOW;
+    int ataque = fw_fighter_move(yo);
+    FwColor aviso_color = ataque == CARCELERO_MAZAZO || ataque == REY_BARRIDA ? FW_RED : FW_YELLOW;
     return fw_color_lerp(FW_WHITE, aviso_color, fw_fighter_phase_progress(yo));
 }
 
@@ -843,6 +1170,9 @@ static void actualizar_enemigos(float dt)
             e->destello -= dt;
         bool caminando = antes_col != e->col || antes_fila != e->fila;
         fw_anim_play(e->anim, caminando ? "correr" : "quieto");
+        bool en_agua = fw_water_is_at(mundo_x(e->col), mundo_y(e->fila));
+        if (caminando && en_agua && fw_random_int(0, 20) == 0)
+            fw_water_ripple(mundo_x(e->col), mundo_y(e->fila));
     }
 }
 
@@ -889,6 +1219,10 @@ static void revisar_muerte(float dt)
         mancha_ecos = ecos;
         ecos = 0;
         fw_post_flash(fw_rgba(120, 0, 0, 160), 1.2f);
+        for (int i = 0; i < 4; i++)
+            fw_decal_splat(mundo_x(heroe_col) + fw_random_float(-7, 7),
+                           mundo_y(heroe_fila) + fw_random_float(-3, 3), fw_random_float(3, 6),
+                           fw_rgba(110, 8, 12, 235));
         return;
     }
     if (estado != CAIDO)
@@ -917,21 +1251,33 @@ static void revisar_mancha(void)
     avisar(texto);
 }
 
-static bool guardian_muerto(void)
+static bool jefes_muertos(void)
 {
     for (int i = 0; i < cantidad_enemigos; i++) {
-        if (enemigos[i].tipo == GUARDIAN)
-            return fw_fighter_is_dead(enemigos[i].luchador);
+        if (TIPOS[enemigos[i].tipo].jefe && !fw_fighter_is_dead(enemigos[i].luchador))
+            return false;
     }
     return true;
 }
 
+static void contar(const char **paginas, int cantidad, int despues);
+
+/* La salida lleva al nivel siguiente; la ultima, al final de la historia */
 static void revisar_salida(void)
 {
-    if (estado != JUGANDO || !guardian_muerto())
+    if (estado != JUGANDO || !jefes_muertos())
         return;
-    if ((int)heroe_col == salida_col && (int)heroe_fila == salida_fila)
-        estado = VICTORIA;
+    if ((int)heroe_col != salida_col || (int)heroe_fila != salida_fila)
+        return;
+    if (nivel_actual + 1 < MAX_NIVELES) {
+        cargar_nivel(nivel_actual + 1);
+        fw_post_flash(FW_BLACK, 2.0f);
+        avisar(NIVELES[nivel_actual].titulo);
+        return;
+    }
+    hay_partida = false;
+    contar(EPILOGO_TEXTO, PAGINAS(EPILOGO_TEXTO), MENU);
+    estado = EPILOGO;
 }
 
 /* ---- Dibujo ----------------------------------------------------------------------- */
@@ -944,7 +1290,8 @@ static void dibujar_figura(const Figura *f, int cuadro, float x, float y, bool e
     float alto = (float)f->alto;
     int espejo_flag = espejo ? FW_FLIP_H : FW_FLIP_NONE;
     fw_draw_texture_ex(f->hoja, cuadro * ancho, 0, ancho, alto, floorf(x - ancho / 2),
-                       floorf(y - alto), ancho, alto, ancho / 2, alto / 2, giro, espejo_flag, tinte);
+                       floorf(y - alto), ancho, alto, ancho / 2, alto / 2, giro, espejo_flag,
+                       tinte);
 }
 
 /* El arma con la empunadura en la mano, apuntando hacia angulo */
@@ -1029,7 +1376,7 @@ static void dibujar_heroe(void)
     if (heroe_destello > 0)
         tinte = fw_rgb(255, 110, 110);
     fw_sort_depth(y);
-    dibujar_luchador(&figuras[HEROE], heroe_anim, heroe, ESPADA, x, y, giro, tinte);
+    dibujar_luchador(&figuras[HEROE], heroe_anim, heroe, ESPADON, x, y, giro, tinte);
 }
 
 static void dibujar_enemigos(void)
@@ -1049,11 +1396,81 @@ static void dibujar_enemigos(void)
     }
 }
 
+/* El agua es piso oscuro y transparente; arriba, un borde que brilla */
+static void dibujar_agua(void)
+{
+    int col0 = (int)floorf(fw_screen_to_world_x(0, 0) / CASILLA) - 1;
+    int fila0 = (int)floorf(fw_screen_to_world_y(0, 0) / CASILLA) - 1;
+    int col1 = col0 + ANCHO_PANTALLA / CASILLA + 3;
+    int fila1 = fila0 + ALTO_PANTALLA / CASILLA + 3;
+    for (int fila = fila0; fila <= fila1; fila++) {
+        for (int col = col0; col <= col1; col++) {
+            if (!fw_grid_is(mapa, col, fila, "~"))
+                continue;
+            fw_fill_rect(col * CASILLA, fila * CASILLA, CASILLA, CASILLA, fw_rgba(22, 36, 52, 175));
+            if (!fw_grid_is(mapa, col, fila - 1, "~"))
+                fw_fill_rect(col * CASILLA, fila * CASILLA, CASILLA, 1, fw_rgba(70, 90, 110, 140));
+        }
+    }
+}
+
+/* Un cuadro de la figura espejado en el agua, con los pies en (x, y) */
+static void reflejar_figura(const Figura *f, int cuadro, float x, float y, bool espejo,
+                            FwColor tinte)
+{
+    float ancho = (float)f->ancho;
+    float alto = (float)f->alto;
+    fw_water_reflect(f->hoja, cuadro * ancho, 0, ancho, alto, floorf(x - ancho / 2),
+                     floorf(y - alto), ancho, alto, espejo ? FW_FLIP_H : FW_FLIP_NONE, tinte);
+}
+
+/* Lo que se ve en los charcos: los que estan de pie y el fuego de las columnas */
+static void dibujar_reflejos(void)
+{
+    fw_water_begin();
+    for (int i = 0; i < cantidad_enemigos; i++) {
+        Enemigo *e = &enemigos[i];
+        if (fw_fighter_is_dead(e->luchador))
+            continue;
+        bool espejo = mira_a_la_izquierda(fw_fighter_facing(e->luchador));
+        reflejar_figura(&figuras[e->tipo], fw_anim_frame(e->anim), mundo_x(e->col),
+                        mundo_y(e->fila), espejo, tinte_enemigo(e));
+    }
+    if (!fw_fighter_is_dead(heroe)) {
+        bool espejo = mira_a_la_izquierda(fw_fighter_facing(heroe));
+        reflejar_figura(&figuras[HEROE], fw_anim_frame(heroe_anim), mundo_x(heroe_col),
+                        mundo_y(heroe_fila), espejo, FW_WHITE);
+    }
+    for (int i = 0; i < cantidad_braseros; i++) {
+        float abajo = (braseros_fila[i] + 1) * CASILLA;
+        float x = (braseros_col[i] + 0.5f) * CASILLA - 2;
+        fw_fill_rect(x, abajo + 42, 5, 4, fw_rgba(255, 150, 60, 200));     /* la llama, al reves */
+    }
+    fw_water_end();
+}
+
+/* La sangre en paredes y columnas va a la misma altura que la pieza */
+static void dibujar_manchas_altas(void)
+{
+    int cantidad = cantidad_altas < MAX_MANCHAS_ALTAS ? cantidad_altas : MAX_MANCHAS_ALTAS;
+    for (int i = 0; i < cantidad; i++) {
+        FwTexture t = manchas[altas_tex[i]];
+        float lado = (float)fw_texture_width(t);
+        fw_sort_depth(altas_fondo[i] + 0.5f);
+        fw_draw_texture(t, floorf(altas_x[i] - lado / 2), floorf(altas_y[i] - lado / 2));
+    }
+}
+
 static void dibujar_mundo(void)
 {
     fw_clear(fw_rgb(6, 4, 8));
+    fw_tileset_draw_part(baldosas, mapa, FW_TILESET_FLOOR);   /* primero el piso */
+    dibujar_agua();
+    fw_decal_draw();                                           /* sangre y barro que quedaron */
+    dibujar_reflejos();
     fw_sort_begin();
-    fw_tileset_draw(baldosas, mapa);
+    fw_tileset_draw_part(baldosas, mapa, FW_TILESET_RAISED);  /* paredes y columnas, ordenadas */
+    dibujar_manchas_altas();
     if (hay_mancha) {                                   /* tus ecos: una calavera que brilla */
         float brillo = 0.6f + 0.4f * sinf((float)fw_time() * 4);
         fw_sort_depth(mundo_y(mancha_fila) - CASILLA);
@@ -1072,6 +1489,11 @@ static void dibujar_mundo(void)
 static void dibujar_luces(void)
 {
     float tiempo = (float)fw_time();
+    float relampago = fw_weather_lightning_level();       /* el relampago aclara todo un instante */
+    fw_light_set_ambient(fw_color_lerp(NIVELES[nivel_actual].ambiente, fw_rgb(190, 196, 230),
+                                       relampago * 0.8f));
+    if (fw_weather_lightning_started())
+        fw_camera_shake(1.5f, 0.4f);
     fw_light_add(mundo_x(heroe_col), mundo_y(heroe_fila) - 8, 95, fw_rgba(255, 210, 160, 200));
     for (int i = 0; i < cantidad_braseros; i++) {
         float x = (braseros_col[i] + 0.5f) * CASILLA;
@@ -1083,7 +1505,7 @@ static void dibujar_luces(void)
                  fw_rgba(120, 160, 255, 230));
     if (hay_mancha)
         fw_light_add(mundo_x(mancha_col), mundo_y(mancha_fila), 36, fw_rgba(90, 220, 200, 220));
-    if (guardian_muerto())
+    if (jefes_muertos())
         fw_light_add((salida_col + 0.5f) * CASILLA, (salida_fila + 0.5f) * CASILLA, 90,
                      fw_rgba(200, 140, 255, 230));
     fw_light_add_occluder_grid(mapa, PAREDES);
@@ -1114,7 +1536,7 @@ static void dibujar_enemigo_marcado(void)
     int marcado = -1;
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *e = &enemigos[i];
-        if (e->tipo == GUARDIAN && e->despierto && !fw_fighter_is_dead(e->luchador))
+        if (TIPOS[e->tipo].jefe && e->despierto && !fw_fighter_is_dead(e->luchador))
             marcado = i;
     }
     if (marcado < 0)
@@ -1156,83 +1578,298 @@ static void dibujar_interfaz(float dt)
     if (aviso_tiempo > 0) {
         aviso_tiempo -= dt;
         float alfa = aviso_tiempo > 1 ? 1 : aviso_tiempo;
-        texto_centrado(letra_grande, aviso, 52, fw_rgba(220, 200, 160, (int)(alfa * 255)));
+        bool cabe = fw_text_width(letra_grande, aviso) < ANCHO_PANTALLA - 16;
+        FwColor color = fw_rgba(220, 200, 160, (int)(alfa * 255));
+        texto_centrado(cabe ? letra_grande : letra, aviso, 52, color);
     }
     if (estado == CAIDO)
         texto_centrado(letra_grande, "HAS CAIDO", ALTO_PANTALLA / 2 - 8, fw_rgb(160, 16, 16));
-    if (estado == VICTORIA) {
-        fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 170));
-        texto_centrado(letra_grande, "Silencio en la cripta", ALTO_PANTALLA / 2 - 20,
-                       fw_rgb(220, 200, 160));
-        texto_centrado(letra, "Enter: jugar de nuevo", ALTO_PANTALLA / 2 + 10, FW_WHITE);
+
+    /* golpe cargado: una barrita que se llena manteniendo shift + click */
+    float carga = fw_action_held_time("tajo_aqui") / TOQUE;
+    if (carga > 0 && estado == JUGANDO) {
+        float x = fw_mouse_x() - 8;
+        float y = fw_mouse_y() + 10;
+        fw_fill_rect(x, y, 16, 2, fw_rgb(30, 20, 20));
+        fw_fill_rect(x, y, floorf(16 * fw_clamp(carga, 0, 1)), 2, fw_rgb(220, 70, 50));
     }
 }
 
-int main(void)
+/* ---- Menu, pausa y relato ---------------------------------------------------------- */
+
+/* Una lista de opciones: mouse (marca y click), flechas o rueda y Enter.
+ * Devuelve la elegida en este frame, o -1 */
+static int menu(const char **opciones, int cantidad, float arriba)
 {
-    if (!fw_init("La cripta", ANCHO_PANTALLA * ZOOM_VENTANA, ALTO_PANTALLA * ZOOM_VENTANA, 0))
-        return 1;
-    fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
-    fw_light_set_ambient(fw_rgb(16, 12, 22));
-    fw_post_set_vignette(0.9f, fw_rgb(4, 2, 6));
-    fw_post_set_vignette_size(0.25f);
-    fw_post_set_grain(0.07f);
-    fw_post_set_tint(fw_rgb(240, 226, 210));        /* calido y gastado */
-    fw_popup_set_motion(0.9f, 18, 6, 0);
+    if (fw_action_pressed("menu_arriba")) menu_elegido = (menu_elegido + cantidad - 1) % cantidad;
+    if (fw_action_pressed("menu_abajo")) menu_elegido = (menu_elegido + 1) % cantidad;
+    int elegida = -1;
+    for (int i = 0; i < cantidad; i++) {
+        float y = arriba + i * 16;
+        float ancho = (float)fw_text_width(letra, opciones[i]);
+        float x = floorf((ANCHO_PANTALLA - ancho) / 2);
+        bool encima = fw_mouse_x() > x - 10 && fw_mouse_x() < x + ancho + 10 &&
+                      fw_mouse_y() > y - 4 && fw_mouse_y() < y + 12;
+        if (encima && (fw_mouse_dx() != 0 || fw_mouse_dy() != 0))
+            menu_elegido = i;
+        if (encima && fw_was_mouse_pressed(FW_MOUSE_LEFT))
+            elegida = i;
+        bool marcada = i == menu_elegido;
+        if (marcada) {                                   /* dos gotas de sangre a los costados */
+            fw_fill_rect(x - 10, y + 2, 3, 4, fw_rgb(140, 14, 18));
+            fw_fill_rect(x + ancho + 7, y + 2, 3, 4, fw_rgb(140, 14, 18));
+        }
+        FwColor color = marcada ? fw_rgb(232, 206, 150) : fw_rgb(110, 100, 92);
+        fw_draw_text(letra, opciones[i], x, y, color);
+    }
+    if (fw_action_pressed("menu_aceptar"))
+        elegida = menu_elegido;
+    return elegida;
+}
+
+/* El titulo con su sombra, en grande */
+static void dibujar_titulo(void)
+{
+    texto_centrado(letra_grande, "LA CRIPTA", 41, fw_rgb(20, 0, 0));
+    texto_centrado(letra_grande, "LA CRIPTA", 40, fw_rgb(150, 18, 20));
+    texto_centrado(letra, "de los ahogados", 62, fw_rgb(150, 140, 130));
+}
+
+static void menu_principal(void)
+{
+    const char *opciones[] = { hay_partida ? "Seguir" : "Nueva partida", "La historia", "Controles",
+                               "Salir" };
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 60));
+    dibujar_titulo();
+    switch (menu(opciones, 4, 104)) {
+    case 0:
+        if (hay_partida) {
+            estado = JUGANDO;
+        } else {
+            contar(HISTORIA_TEXTO, PAGINAS(HISTORIA_TEXTO), JUGANDO);
+            estado = HISTORIA;
+        }
+        break;
+    case 1:
+        contar(HISTORIA_TEXTO, PAGINAS(HISTORIA_TEXTO), MENU);
+        estado = HISTORIA;
+        break;
+    case 2:
+        estado = CONTROLES;
+        break;
+    case 3:
+        fw_quit();
+        break;
+    default:
+        break;
+    }
+}
+
+static void menu_pausa(void)
+{
+    const char *opciones[] = { "Seguir", "Menu principal", "Salir" };
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 150));
+    texto_centrado(letra_grande, "PAUSA", 60, fw_rgb(200, 180, 150));
+    int elegida = menu(opciones, 3, 104);
+    if (elegida == 0)
+        estado = JUGANDO;
+    if (elegida == 1) {
+        estado = MENU;
+        menu_elegido = 0;
+    }
+    if (elegida == 2)
+        fw_quit();
+    if (estado != PAUSA)
+        fw_set_time_scale(1);
+}
+
+static void pantalla_controles(void)
+{
+    static const char *lineas[] = {
+        "Click izquierdo   caminar / atacar",
+        "Doble click       rodar",
+        "Shift + click     tajo (mantener: cargado)",
+        "Click derecho     guardia",
+        "Rueda (click), Q  desviar",
+        "Boton atras, 1    frasco",
+        "WASD  Espacio  R  E altar  U nivel",
+    };
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 190));
+    texto_centrado(letra_grande, "CONTROLES", 24, fw_rgb(200, 180, 150));
+    for (int i = 0; i < (int)(sizeof lineas / sizeof lineas[0]); i++)
+        fw_draw_text(letra, lineas[i], 40, 58 + i * 16, fw_rgb(170, 160, 150));
+    texto_centrado(letra, "click para volver", ALTO_PANTALLA - 20, fw_rgb(90, 80, 80));
+    if (fw_action_pressed("pausa") || fw_action_pressed("menu_aceptar") ||
+        fw_was_mouse_pressed(FW_MOUSE_LEFT))
+        estado = MENU;
+}
+
+/* Un relato: una pagina por nodo de fw_dialog, que se escribe sola */
+static void contar(const char **paginas, int cantidad, int despues)
+{
+    char nodo[8];
+    char siguiente[8];
+    if (relato)
+        fw_dialog_free(relato);
+    relato = fw_dialog_create();
+    for (int i = 0; i < cantidad; i++) {
+        snprintf(nodo, sizeof nodo, "p%d", i);
+        fw_dialog_add_node(relato, nodo, "", paginas[i]);
+        if (i + 1 < cantidad) {
+            snprintf(siguiente, sizeof siguiente, "p%d", i + 1);
+            fw_dialog_add_next(relato, nodo, siguiente, "");
+        }
+    }
+    fw_dialog_set_speed(relato, 40);
+    fw_dialog_start(relato, "p0");
+    relato_siguiente = despues;
+}
+
+static void terminar_relato(void)
+{
+    if (relato_siguiente == JUGANDO) {
+        empezar_partida();
+    } else {
+        estado = MENU;
+        menu_elegido = 0;
+    }
+}
+
+static void pantalla_relato(void)
+{
+    bool pasar = fw_action_pressed("menu_aceptar") || fw_was_mouse_pressed(FW_MOUSE_LEFT);
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 200));
+    fw_draw_text_wrapped(letra, fw_dialog_visible_text(relato), 40, 70, ANCHO_PANTALLA - 80,
+                         FW_ALIGN_CENTER, fw_rgb(214, 198, 172));
+    bool parpadeo = fmodf((float)fw_time(), 1.0f) < 0.6f;
+    if (!fw_dialog_is_typing(relato) && parpadeo)
+        texto_centrado(letra, "click", ALTO_PANTALLA - 34, fw_rgb(120, 100, 90));
+    fw_draw_text(letra, "Esc: saltar", ANCHO_PANTALLA - 100, ALTO_PANTALLA - 14,
+                 fw_rgb(70, 64, 60));
+    if (fw_action_pressed("pausa")) {
+        fw_dialog_end(relato);
+        terminar_relato();
+    } else if (pasar && !fw_dialog_advance(relato)) {
+        terminar_relato();
+    }
+}
+
+/* Una partida: entrada, logica y lo que pasa al morir o al llegar a la salida */
+static void jugar(float dt)
+{
+    if (estado == JUGANDO)
+        entrada_heroe();
+    bool caminando = false;
+    if (estado == JUGANDO)
+        caminando = mover_heroe(dt);
+    if (caminando) {
+        bool herido = fw_fighter_health(heroe) < fw_fighter_max_health(heroe) * 0.35f;
+        pisar(heroe_col, heroe_fila, dt, herido);
+    }
+    fw_fighter_set_position(heroe, heroe_col, heroe_fila);
+    golpes_del_heroe();
+    actualizar_enemigos(dt);
+    separar_todos();
+    if (heroe_destello > 0)
+        heroe_destello -= dt;
+    animar_heroe(caminando);
+    revisar_muerte(dt);
+    revisar_mancha();
+    revisar_salida();
+}
+
+/* Detras del menu y del relato, el patio de noche, con la camara que pasea */
+static void pasear_camara(void)
+{
+    float t = (float)fw_time();
+    float centro_x = fw_grid_cols(mapa) * CASILLA * 0.5f;
+    float centro_y = fw_grid_rows(mapa) * CASILLA * 0.5f;
+    fw_camera_set(centro_x + sinf(t * 0.07f) * 150, centro_y + sinf(t * 0.05f) * 50, 1, 0);
+}
+
+static void cargar_arte(void)
+{
     letra = fw_font_load("assets/PressStart2P.ttf", 8);
     letra_grande = fw_font_load("assets/PressStart2P.ttf", 16);
     fw_popup_set_font(letra);
     armas = fw_texture_load("assets/armas.png");
     cargar_figura(HEROE, "assets/heroe.png", 16, 28);
-    cargar_figura(ZOMBI, "assets/zombi.png", 16, 16);
-    cargar_figura(ESQUELETO, "assets/esqueleto.png", 16, 16);
-    cargar_figura(GUARDIAN, "assets/guardian.png", 32, 36);
+    cargar_figura(AHOGADO, "assets/zombi.png", 16, 16);
+    cargar_figura(HUECO, "assets/esqueleto.png", 16, 16);
+    cargar_figura(PESTE, "assets/peste.png", 16, 23);
+    cargar_figura(CARCELERO, "assets/guardian.png", 32, 36);
+    cargar_figura(REY, "assets/rey.png", 32, 36);
     heroe_anim = fw_anim_create(figuras[HEROE].hoja, 16, 28);
     fw_anim_add(heroe_anim, "quieto", 0, 4, 6, FW_TRUE);
     fw_anim_add(heroe_anim, "correr", 4, 4, 12, FW_TRUE);
     fw_anim_add(heroe_anim, "herido", 8, 1, 1, FW_TRUE);
+    for (int i = 0; i < 3; i++)                          /* blancas: se tinen al dibujarlas */
+        manchas[i] = fw_decal_make(2.0f + i, fw_rgba(110, 8, 12, 235));
+}
+
+int main(void)
+{
+    if (!fw_init("La cripta de los ahogados", ANCHO_PANTALLA * ZOOM_VENTANA,
+                 ALTO_PANTALLA * ZOOM_VENTANA, 0))
+        return 1;
+    fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
+    fw_post_set_vignette(0.92f, fw_rgb(4, 2, 6));
+    fw_post_set_vignette_size(0.22f);
+    fw_post_set_grain(0.06f);
+    fw_post_set_tint(fw_rgb(226, 214, 204));        /* frio, sucio y gastado */
+    fw_popup_set_motion(0.9f, 18, 6, 0);
+    fw_water_set_color(fw_rgba(130, 150, 170, 170));
+    fw_water_set_waves(1, 7, 3);
+    cargar_arte();
     fw_random_randomize();
     preparar_movimientos();
+    preparar_acciones();
     preparar_baldosas();
-    preparar_mapa();
-    preparar_fuegos();
-    empezar_partida();
+    preparar_heroe();
+    aplicar_nivel();
+    cargar_nivel(0);                                /* el fondo del menu */
+    estado = MENU;
 
     while (fw_frame()) {
         float dt = fw_delta();
-        fw_camera_follow(mundo_x(heroe_col), mundo_y(heroe_fila) - 10, 8);
 
-        /* entrada */
-        if (fw_was_key_pressed(FW_KEY_ESCAPE))
+        /* entrada y logica */
+        if (estado == JUGANDO && fw_action_pressed("pausa")) {
+            estado = PAUSA;
+            menu_elegido = 0;
+            fw_set_time_scale(0);
+        } else if (estado == PAUSA && fw_action_pressed("pausa")) {
+            estado = JUGANDO;
+            fw_set_time_scale(1);
+        } else if (estado == MENU && fw_action_pressed("pausa")) {
             fw_quit();
-        if (estado == VICTORIA && fw_was_key_pressed(FW_KEY_ENTER))
-            empezar_partida();
-        if (estado == JUGANDO)
-            entrada_heroe();
-
-        /* logica */
-        bool caminando = false;
-        if (estado == JUGANDO)
-            caminando = mover_heroe(dt);
-        fw_fighter_set_position(heroe, heroe_col, heroe_fila);
-        golpes_del_heroe();
-        actualizar_enemigos(dt);
-        separar_todos();
-        if (heroe_destello > 0)
-            heroe_destello -= dt;
-        animar_heroe(caminando);
-        revisar_muerte(dt);
-        revisar_mancha();
-        revisar_salida();
+        } else if (estado == JUGANDO || estado == CAIDO) {
+            jugar(dt);
+        }
 
         /* dibujo */
+        bool en_juego = estado == JUGANDO || estado == CAIDO || estado == PAUSA ||
+                        (estado == EPILOGO);
+        if (en_juego)
+            fw_camera_follow(mundo_x(heroe_col), mundo_y(heroe_fila) - 10, 8);
+        else
+            pasear_camara();
         dibujar_mundo();
         dibujar_luces();
+        fw_weather_draw();
         fw_popup_draw();
         fw_post_draw();
 
         /* interfaz */
-        dibujar_interfaz(dt);
+        fw_camera_reset();
+        switch (estado) {
+        case MENU:      menu_principal(); break;
+        case CONTROLES: pantalla_controles(); break;
+        case HISTORIA:
+        case EPILOGO:   pantalla_relato(); break;
+        case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;
+        default:        dibujar_interfaz(dt); break;
+        }
     }
 
     fw_shutdown();

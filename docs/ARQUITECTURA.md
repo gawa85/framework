@@ -245,7 +245,8 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
 54. **Clima y agua** — atmósfera que cambia, sin shaders:
     - **`fw_weather`** (`fw_weather.c`): lluvia (segmentos y salpicaduras que se corren con la cámara, inclinados por el viento), niebla (ruido de valores que se repite sin costura, tramado en 4 niveles, en dos capas que se mueven distinto) y relámpagos (curva de luz con doble destello; `fw_weather_lightning_level` para aclarar el ambiente, `_started` para el trueno). `fw_weather_set_transition` hace que los cambios lleguen de a poco. Se dibuja antes de `fw_post`.
     - **`fw_water`** (`fw_water.c`): el agua son casillas de un `FwGrid`. Lo dibujado entre `fw_water_begin` y `_end` va a una capa del tamaño de la pantalla; al cerrar se borra lo que no es agua (rectángulos sin mezcla), se dibuja fila por fila corrida por una onda anclada al mundo y teñida, y encima van ondas (`fw_water_ripple`) y brillos. `fw_water_reflect` espeja un cuadro hacia abajo desde los pies.
-    ✅ (ejemplo 48)
+    - **`fw_tileset_draw_part`**: el tileset en dos partes (`FW_TILESET_FLOOR` y `FW_TILESET_RAISED`) para meter entre el piso y lo alto el agua, las marcas y los reflejos; lo alto va con `fw_sort` como siempre.
+    ✅ (ejemplo 48 y `juegos/cripta`, que suma menú, historia con `fw_dialog`, un patio con tormenta y una cripta inundada)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

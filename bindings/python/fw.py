@@ -320,6 +320,9 @@ FW_QUEST_FAILED = 4
 # fw_tileset.h
 FW_AUTOTILE_EDGES = 0
 FW_AUTOTILE_BLOB = 1
+FW_TILESET_ALL = 0
+FW_TILESET_FLOOR = 1
+FW_TILESET_RAISED = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -2650,6 +2653,9 @@ def fw_tileset_clear(tileset, chars): return _lib.fw_tileset_clear(tileset, _s(c
 _lib.fw_tileset_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_tileset_draw.restype = None
 def fw_tileset_draw(tileset, grid): return _lib.fw_tileset_draw(tileset, grid)
+_lib.fw_tileset_draw_part.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_tileset_draw_part.restype = None
+def fw_tileset_draw_part(tileset, grid, part): return _lib.fw_tileset_draw_part(tileset, grid, part)
 _lib.fw_tileset_frame.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_tileset_frame.restype = ctypes.c_int32
 def fw_tileset_frame(tileset, grid, col, row): return _lib.fw_tileset_frame(tileset, grid, col, row)

@@ -63,7 +63,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
-- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 17 funciones
+- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 18 funciones
 - [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 25 funciones
 - [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
@@ -2241,6 +2241,10 @@ Donde cae la imagen: centrada en la casilla y apoyada en su borde de abajo
 - `void fw_tileset_set_raised(FwTileset tileset, const char *chars, FwBool raised)` · [ej. 39](../examples/39_tilesets)
 - `void fw_tileset_clear(FwTileset tileset, const char *chars)` — sin regla: no se dibuja
 - `void fw_tileset_draw(FwTileset tileset, FwGrid grid)` · [ej. 39](../examples/39_tilesets)
+- `FW_TILESET_ALL = 0`
+- `FW_TILESET_FLOOR = 1` — pisos y lo que va debajo de lo alto
+- `FW_TILESET_RAISED = 2` — solo lo alto (set_raised)
+- `void fw_tileset_draw_part(FwTileset tileset, FwGrid grid, int32_t part)`
 - `int32_t fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row)` — -1: nada · [ej. 39](../examples/39_tilesets)
 - `int32_t fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins)`
 - `int32_t fw_autotile_blob_mask(int32_t index)` — 0..46 -> vecinas (para dibujar el tileset) · [ej. 39](../examples/39_tilesets)

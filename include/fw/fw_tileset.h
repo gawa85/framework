@@ -75,6 +75,12 @@ FW_API void FW_CALL fw_tileset_clear(FwTileset tileset, const char *chars);   /*
 
 /* Dibujo y consultas */
 FW_API void    FW_CALL fw_tileset_draw(FwTileset tileset, FwGrid grid);
+/* En dos partes (mapas cuadrados): primero los pisos, despues el agua, las
+ * marcas o los reflejos, y despues lo alto (paredes, columnas) con fw_sort */
+#define FW_TILESET_ALL    0
+#define FW_TILESET_FLOOR  1   /* pisos y lo que va debajo de lo alto */
+#define FW_TILESET_RAISED 2   /* solo lo alto (set_raised) */
+FW_API void    FW_CALL fw_tileset_draw_part(FwTileset tileset, FwGrid grid, int32_t part);
 FW_API int32_t FW_CALL fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row);  /* -1: nada */
 FW_API int32_t FW_CALL fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins);
 FW_API int32_t FW_CALL fw_autotile_blob_mask(int32_t index);   /* 0..46 -> vecinas (para dibujar el tileset) */

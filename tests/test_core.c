@@ -807,6 +807,17 @@ static void test_capas_y_regiones(void)
             if (caso == 0) CHECK(st->tex_log[1] == 32 && st->tex_log[2] == 64);
             else           CHECK(st->tex_log[1] == 64 && st->tex_log[2] == 32);
         }
+        /* en dos partes: el piso solo, despues lo alto solo */
+        st->tex_log_n = 0;
+        fw_tileset_draw_part(piezas, sala, FW_TILESET_FLOOR);
+        int pisos = st->tex_log_n;
+        fw_tileset_draw_part(piezas, sala, FW_TILESET_RAISED);
+        int altos = st->tex_log_n - pisos;
+        st->tex_log_n = 0;
+        fw_tileset_draw(piezas, sala);
+        CHECK(pisos > 0 && altos > 0 && pisos + altos == st->tex_log_n);
+        fw_tileset_draw_part(piezas, sala, 7);
+        CHECK(strstr(fw_last_error(), "fw_tileset_draw_part") != NULL);
         fw_texture_free(muneco);
         fw_tileset_free(piezas);
         fw_grid_free(sala);

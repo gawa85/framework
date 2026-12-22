@@ -69,25 +69,80 @@ $texto = "{" + $NL + "  " + $Q + "image" + $Q + ": " + $Q + "mazmorra.png" + $Q 
          $NL + "  ]" + $NL + "}" + $NL
 [System.IO.File]::WriteAllText((Join-Path $salida "mazmorra.json"), $texto)
 
+# ---- Tono: el pack es colorido; el juego lo quiere sucio y oscuro ------------------
+# Cada regla cambia los colores de un rango de tono (0..360) que tengan algo de color:
+# (una sola regla va con coma: @(, @(...)), si no PowerShell la desarma)
+#   @(desde, hasta, tono nuevo (-1 = igual), saturacion nueva (-1 = igual), brillo x)
+# Despues todo pierde color (saturacion x) y se oscurece (brillo x).
+function Tenir($bmp, $reglas, $saturacion, $brillo) {
+    for ($y = 0; $y -lt $bmp.Height; $y++) {
+        for ($x = 0; $x -lt $bmp.Width; $x++) {
+            $c = $bmp.GetPixel($x, $y)
+            if ($c.A -eq 0) { continue }
+            $h = $c.GetHue(); $s = $c.GetSaturation(); $l = $c.GetBrightness()
+            foreach ($r in $reglas) {
+                $dentro = if ($r[0] -le $r[1]) { $h -ge $r[0] -and $h -le $r[1] } else { $h -ge $r[0] -or $h -le $r[1] }
+                if ($dentro -and $s -gt 0.12) {
+                    if ($r[2] -ge 0) { $h = $r[2] }
+                    if ($r[3] -ge 0) { $s = $r[3] }
+                    $l = $l * $r[4]
+                    break
+                }
+            }
+            $s = [math]::Min(1.0, [double]($s * $saturacion)); $l = [math]::Min(1.0, [double]($l * $brillo))
+            # de HSL a RGB
+            $q2 = if ($l -lt 0.5) { $l * (1 + $s) } else { $l + $s - $l * $s }
+            $p2 = 2 * $l - $q2
+            $tonos = @(($h / 360 + 1 / 3), ($h / 360), ($h / 360 - 1 / 3))
+            $rgb = @(0, 0, 0)
+            for ($k = 0; $k -lt 3; $k++) {
+                $t = [double]$tonos[$k]
+                if ($t -lt 0) { $t += 1 }
+                if ($t -gt 1) { $t -= 1 }
+                if ($t -lt 1 / 6) { $v = $p2 + ($q2 - $p2) * 6 * $t }
+                elseif ($t -lt 0.5) { $v = $q2 }
+                elseif ($t -lt 2 / 3) { $v = $p2 + ($q2 - $p2) * (2 / 3 - $t) * 6 }
+                else { $v = $p2 }
+                $rgb[$k] = [int][math]::Round([math]::Max(0.0, [math]::Min(1.0, [double]$v)) * 255)
+            }
+            $bmp.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($c.A, $rgb[0], $rgb[1], $rgb[2]))
+        }
+    }
+}
+
 # ---- Personajes: los cuadros seguidos en una fila -----------------------------------
-function Fila($archivo, $nombres) {
+function Fila($archivo, $nombres, $reglas = @(), $saturacion = 1, $brillo = 1) {
     $imgs = @($nombres | ForEach-Object { Abrir $_ })
     $w = $imgs[0].Width; $h = $imgs[0].Height
     $b = New-Object System.Drawing.Bitmap ($w * $imgs.Count), $h
     $g = [System.Drawing.Graphics]::FromImage($b)
     for ($i = 0; $i -lt $imgs.Count; $i++) { $g.DrawImage($imgs[$i], $i * $w, 0, $w, $h); $imgs[$i].Dispose() }
-    $g.Dispose(); $b.Save((Join-Path $salida $archivo)); $b.Dispose()
+    $g.Dispose()
+    Tenir $b $reglas $saturacion $brillo
+    $b.Save((Join-Path $salida $archivo)); $b.Dispose()
     "$archivo  $($nombres.Count) cuadros de $w x $h"
 }
 function Anim($base, $n) { 0..($n - 1) | ForEach-Object { "$($base)_f$_" } }
-Fila "heroe.png" (@(Anim "knight_m_idle_anim" 4) + @(Anim "knight_m_run_anim" 4) + @("knight_m_hit_anim_f0"))
-Fila "esqueleto.png" (@(Anim "skelet_idle_anim" 4) + @(Anim "skelet_run_anim" 4))
-Fila "zombi.png" @(Anim "zombie_anim" 4)
-Fila "guardian.png" (@(Anim "big_zombie_idle_anim" 4) + @(Anim "big_zombie_run_anim" 4))
+# el portador: hierro negro y un penacho de sangre seca
+Fila "heroe.png" (@(Anim "knight_m_idle_anim" 4) + @(Anim "knight_m_run_anim" 4) + @("knight_m_hit_anim_f0")) `
+     @(@(150, 230, 215, 0.10, 0.62), @(0, 60, 356, 0.75, 0.55)) 0.9 0.95
+# el ahogado: piel azulada y lavada
+Fila "zombi.png" @(Anim "zombie_anim" 4) @(, @(40, 170, 190, 0.22, 0.95)) 0.8 0.9
+# el hueco: huesos amarillentos y sucios
+Fila "esqueleto.png" (@(Anim "skelet_idle_anim" 4) + @(Anim "skelet_run_anim" 4)) @() 1 0.82
+# el carcelero: sin el brote verde, todo mas apagado
+Fila "guardian.png" (@(Anim "big_zombie_idle_anim" 4) + @(Anim "big_zombie_run_anim" 4)) `
+     @(, @(60, 170, 25, 0.35, 0.45)) 0.6 0.85
+# el medico de la peste
+Fila "peste.png" (@(Anim "doc_idle_anim" 4) + @(Anim "doc_run_anim" 4)) @() 0.7 0.85
+# el rey ahogado: un demonio verdoso, como podrido bajo el agua
+Fila "rey.png" (@(Anim "big_demon_idle_anim" 4) + @(Anim "big_demon_run_anim" 4)) `
+     @(, @(320, 30, 165, 0.35, 0.7)) 0.8 0.85
 
 # ---- Armas y objetos: en fila, arriba de todo ----------------------------------------
-$sueltos = @("weapon_rusty_sword", "weapon_knife", "weapon_big_hammer", "flask_big_red", "skull")
-$b = New-Object System.Drawing.Bitmap 64, 40
+$sueltos = @("weapon_rusty_sword", "weapon_knife", "weapon_big_hammer", "flask_big_red", "skull",
+             "weapon_anime_sword", "weapon_cleaver", "weapon_waraxe")
+$b = New-Object System.Drawing.Bitmap 96, 40
 $g = [System.Drawing.Graphics]::FromImage($b)
 $x = 0
 foreach ($n in $sueltos) {
@@ -96,4 +151,6 @@ foreach ($n in $sueltos) {
     "armas.png  $n  x=$x  $($i.Width) x $($i.Height)"
     $x += $i.Width; $i.Dispose()
 }
-$g.Dispose(); $b.Save((Join-Path $salida "armas.png")); $b.Dispose()
+$g.Dispose()
+Tenir $b @() 0.55 0.9                              # hierro gastado
+$b.Save((Join-Path $salida "armas.png")); $b.Dispose()

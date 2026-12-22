@@ -338,6 +338,9 @@ const
   { fw_tileset.h }
   FW_AUTOTILE_EDGES = 0;
   FW_AUTOTILE_BLOB = 1;
+  FW_TILESET_ALL = 0;
+  FW_TILESET_FLOOR = 1;
+  FW_TILESET_RAISED = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1145,6 +1148,7 @@ procedure fw_tileset_set_under(tileset: FwTileset; const chars: UTF8String; unde
 procedure fw_tileset_set_raised(tileset: FwTileset; const chars: UTF8String; raised: FwBool);
 procedure fw_tileset_clear(tileset: FwTileset; const chars: UTF8String);
 procedure fw_tileset_draw(tileset: FwTileset; grid: FwGrid); cdecl; external FWLIB;
+procedure fw_tileset_draw_part(tileset: FwTileset; grid: FwGrid; part: LongInt); cdecl; external FWLIB;
 function fw_tileset_frame(tileset: FwTileset; grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
 function fw_autotile_blob_mask(index: LongInt): LongInt; cdecl; external FWLIB;
