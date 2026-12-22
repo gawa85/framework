@@ -38,6 +38,9 @@ typedef struct SdlState {
     TTF_TextEngine *engine;
     CachedText      texts[TEXT_CACHE];
     uint64_t        frame;
+    /* FW_SCALE_PIXEL: se dibuja en este lienzo y se agranda al presentar */
+    SDL_Texture    *canvas;
+    int             canvas_w, canvas_h;
 } SdlState;
 
 /* SDL usa ids de instancia que cambian al reconectar; fw expone slots 0..3. */
@@ -101,6 +104,7 @@ static void p_close(void *self)
     if (TTF_WasInit()) TTF_Quit();
     for (int i = 0; i < MAX_PADS; i++)
         if (S->pads[i]) { SDL_CloseGamepad(S->pads[i]); S->pads[i] = NULL; }
+    if (S->canvas) { SDL_DestroyTexture(S->canvas); S->canvas = NULL; }
     if (S->renderer) SDL_DestroyRenderer(S->renderer);
     if (S->window)   SDL_DestroyWindow(S->window);
     S->renderer = NULL;
@@ -112,7 +116,14 @@ static void p_close(void *self)
 static bool translate(void *self, SDL_Event *e, FwEvent *out)
 {
     memset(out, 0, sizeof *out);
-    SDL_ConvertEventToRenderCoordinates(S->renderer, e);   /* mouse en coords logicas */
+    if (S->canvas) {                                       /* la conversion es de la ventana */
+        SDL_Texture *target = SDL_GetRenderTarget(S->renderer);
+        SDL_SetRenderTarget(S->renderer, NULL);
+        SDL_ConvertEventToRenderCoordinates(S->renderer, e);
+        SDL_SetRenderTarget(S->renderer, target);
+    } else {
+        SDL_ConvertEventToRenderCoordinates(S->renderer, e);   /* mouse en coords logicas */
+    }
     switch (e->type) {
     case SDL_EVENT_QUIT:
         out->type = FW_EV_QUIT; return true;
@@ -273,8 +284,27 @@ static const FwPlatformApi k_platform = {
 };
 
 /* ==== Render ============================================================== */
-static FwBool r_begin(void *self)   { (void)self; return FW_TRUE; }
-static void   r_present(void *self) { SDL_RenderPresent(S->renderer); S->frame++; }
+static FwBool r_begin(void *self)
+{
+    if (S->canvas) SDL_SetRenderTarget(S->renderer, S->canvas);
+    return FW_TRUE;
+}
+
+/* Con lienzo: se pasa a la ventana agrandado (la presentacion logica pone la escala entera) */
+static void r_present(void *self)
+{
+    if (S->canvas) {
+        SDL_FRect all = { 0, 0, (float)S->canvas_w, (float)S->canvas_h };
+        SDL_SetRenderTarget(S->renderer, NULL);
+        SDL_SetRenderClipRect(S->renderer, NULL);
+        SDL_SetRenderDrawColor(S->renderer, 0, 0, 0, 255);
+        SDL_RenderClear(S->renderer);
+        SDL_RenderTexture(S->renderer, S->canvas, NULL, &all);
+    }
+    SDL_RenderPresent(S->renderer);
+    if (S->canvas) SDL_SetRenderTarget(S->renderer, S->canvas);
+    S->frame++;
+}
 static void   r_clear(void *self, FwColor c) { draw_color(self, c); SDL_RenderClear(S->renderer); }
 
 static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
@@ -284,10 +314,25 @@ static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
     case FW_SCALE_STRETCH:  m = SDL_LOGICAL_PRESENTATION_STRETCH; break;
     case FW_SCALE_INTEGER:  m = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE; break;
     case FW_SCALE_OVERSCAN: m = SDL_LOGICAL_PRESENTATION_OVERSCAN; break;
+    case FW_SCALE_PIXEL:    m = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE; break;
     default: break;
     }
     if (w <= 0 || h <= 0) { w = h = 0; m = SDL_LOGICAL_PRESENTATION_DISABLED; }
+    if (S->canvas) {
+        SDL_SetRenderTarget(S->renderer, NULL);
+        SDL_DestroyTexture(S->canvas);
+        S->canvas = NULL;
+    }
     SDL_SetRenderLogicalPresentation(S->renderer, w, h, m);
+    if (mode == FW_SCALE_PIXEL && w > 0) {
+        S->canvas = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+        if (!S->canvas) { sdl_fail("fw_set_logical_size (lienzo)"); return; }
+        SDL_SetTextureScaleMode(S->canvas, SDL_SCALEMODE_NEAREST);
+        SDL_SetTextureBlendMode(S->canvas, SDL_BLENDMODE_NONE);
+        S->canvas_w = w;
+        S->canvas_h = h;
+        SDL_SetRenderTarget(S->renderer, S->canvas);
+    }
 }
 
 static void r_blend(void *self, int32_t mode)
@@ -382,7 +427,7 @@ static void r_tex_draw(void *self, void *tex, const float src[4], const float ds
     SDL_SetTextureAlphaMod(tex, (Uint8)tint);
     SDL_RenderTextureRotated(S->renderer, tex, &s, &d, angle, &center, (SDL_FlipMode)f);
 }
-static void r_target(void *self, void *tex) { SDL_SetRenderTarget(S->renderer, tex); }
+static void r_target(void *self, void *tex) { SDL_SetRenderTarget(S->renderer, tex ? tex : S->canvas); }
 
 static void r_debug_text(void *self, const char *t, float x, float y, FwColor c)
 {

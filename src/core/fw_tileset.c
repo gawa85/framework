@@ -183,10 +183,16 @@ static int32_t parse_frames(const char *text, int32_t *out, int32_t max)
     while (*s) {
         while (*s == ' ' || *s == ',') s++;
         if (!*s) break;
-        if (*s < '0' || *s > '9' || n == max) return -1;
-        int32_t v = 0;
-        while (*s >= '0' && *s <= '9') v = v * 10 + (*s++ - '0');
-        out[n++] = v;
+        if (n == max) return -1;
+        if (s[0] == '-' && s[1] == '1' && (s[2] < '0' || s[2] > '9')) {   /* -1: no se dibuja nada */
+            out[n++] = -1;
+            s += 2;
+        } else {
+            if (*s < '0' || *s > '9') return -1;
+            int32_t v = 0;
+            while (*s >= '0' && *s <= '9') v = v * 10 + (*s++ - '0');
+            out[n++] = v;
+        }
         while (*s == ' ') s++;
         if (*s && *s != ',') return -1;
     }
@@ -235,7 +241,7 @@ FW_API void FW_CALL fw_tileset_set_autotile_list(FwTileset h, const char *chars,
     int32_t need = mode == FW_AUTOTILE_EDGES ? 16 : 47;
     if (mode != FW_AUTOTILE_EDGES && mode != FW_AUTOTILE_BLOB) { fw__set_error("fw_tileset_set_autotile_list: modo invalido (%d)", (int)mode); return; }
     if (n != need) { fw__set_error("fw_tileset_set_autotile_list: hacen falta %d cuadros y hay %d", (int)need, (int)n); return; }
-    fw_tileset_set_autotile(h, chars, list[0], mode, joins);
+    fw_tileset_set_autotile(h, chars, list[0] < 0 ? 0 : list[0], mode, joins);   /* -1 vale en la lista */
     EACH_CHAR(chars) {
         memcpy(t->rules[*p_].list, list, sizeof list);
         t->rules[*p_].nlist = (int8_t)n;
@@ -395,6 +401,7 @@ static void draw_frame(const Tileset *t, const Grid *g, int32_t frame, int32_t c
         float cx, cy;
         g->shape->center(g, c, r, &cx, &cy);
         float x = cx - rg->ax, y = cy - rg->ay;
+        if (raised && !iso && fw_sort_is_active()) fw_sort_depth(cy + g->ch * 0.5f);   /* con los personajes */
         if (iso) fw__iso_queue_region(t->sheet, rg->sx, rg->sy, rg->sw, rg->sh, x, y, FW_FLIP_NONE, (float)(c + r + 1), !raised);
         else fw_draw_texture_ex(t->sheet, rg->sx, rg->sy, rg->sw, rg->sh, x, y, rg->sw, rg->sh, 0, 0, 0, FW_FLIP_NONE, FW_WHITE);
         return;
@@ -407,6 +414,7 @@ static void draw_frame(const Tileset *t, const Grid *g, int32_t frame, int32_t c
     g->shape->center(g, c, r, &cx, &cy);
     float x = cx - (float)t->tw * 0.5f;
     float y = cy + g->ch * 0.5f - (float)t->th;          /* apoyada en el borde de abajo */
+    if (raised && !iso && fw_sort_is_active()) fw_sort_depth(cy + g->ch * 0.5f);
     if (iso) fw__iso_queue_region(t->sheet, sx, sy, (float)t->tw, (float)t->th, x, y, FW_FLIP_NONE,
                                   (float)(c + r + 1), !raised);
     else fw_draw_texture_ex(t->sheet, sx, sy, (float)t->tw, (float)t->th, x, y, (float)t->tw, (float)t->th,
@@ -430,7 +438,9 @@ FW_API void FW_CALL fw_tileset_draw(FwTileset h, FwGrid grid)
     if (r1 >= g->rows) r1 = g->rows - 1;
     if (iso) { c1 += 2; if (c1 >= g->cols) c1 = g->cols - 1; }
     /* en cuadrado: primero los pisos de todo y despues los altos, fila por fila */
-    for (int pass = 0; pass < (iso ? 1 : 2); pass++)
+    bool sorting = !iso && fw_sort_is_active();
+    for (int pass = 0; pass < (iso ? 1 : 2); pass++) {
+        if (sorting && pass == 0) fw_sort_depth(-1e30f);     /* los pisos, debajo de todo */
         for (int32_t r = r0; r <= r1; r++)
             for (int32_t c = c0; c <= c1; c++) {
                 int32_t v = g->cells[r * g->cols + c];
@@ -443,4 +453,5 @@ FW_API void FW_CALL fw_tileset_draw(FwTileset h, FwGrid grid)
                 if (iso || rule->raised == (pass == 1))
                     draw_frame(t, g, frame_for(t, g, v, c, r), c, r, rule->raised, iso);
             }
+    }
 }

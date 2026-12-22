@@ -55,7 +55,12 @@ FW_API void FW_CALL fw_tileset_set_variants(FwTileset tileset, const char *chars
 FW_API FwTileset FW_CALL fw_tileset_load(const char *json_path);
 FW_API void FW_CALL fw_tileset_set_region(FwTileset tileset, int32_t frame, float sx, float sy, float sw, float sh,
                                           float anchor_x, float anchor_y);
-/* Como set_variants y set_autotile, pero con los cuadros en una lista ("16,17,36"):
+/* En vista de arriba, si se dibuja entre fw_sort_begin y fw_sort_end, lo alto
+ * (set_raised) se ordena con los personajes por el borde de abajo de su casilla
+ * y los pisos quedan debajo de todo: se puede pasar por detras de una columna.
+ *
+ * Como set_variants y set_autotile, pero con los cuadros en una lista ("16,17,36";
+ * -1 = no dibujar nada, para el relleno de una pared gruesa, por ejemplo):
  * para hojas donde las piezas no estan seguidas. El autotile pide 16 o 47. */
 FW_API void FW_CALL fw_tileset_set_variant_list(FwTileset tileset, const char *chars, const char *frames);
 FW_API void FW_CALL fw_tileset_set_autotile_list(FwTileset tileset, const char *chars, const char *frames,

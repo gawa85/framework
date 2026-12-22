@@ -1793,6 +1793,24 @@ static int l_fw_replay_length(lua_State *L)
 { int64_t r = fw_replay_length(); lua_pushinteger(L, r); return 1; }
 static int l_fw_replay_live_key(lua_State *L)
 { int32_t r = fw_replay_live_key(); lua_pushinteger(L, r); return 1; }
+static int l_fw_post_set_vignette(lua_State *L)
+{ fw_post_set_vignette((float)luaL_checknumber(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_post_set_vignette_size(lua_State *L)
+{ fw_post_set_vignette_size((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_post_set_dither(lua_State *L)
+{ fw_post_set_dither((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_post_set_grain(lua_State *L)
+{ fw_post_set_grain((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_post_set_tint(lua_State *L)
+{ fw_post_set_tint((FwColor)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_post_flash(lua_State *L)
+{ fw_post_flash((FwColor)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_post_is_flashing(lua_State *L)
+{ FwBool r = fw_post_is_flashing(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_post_draw(lua_State *L)
+{ (void)L; fw_post_draw(); return 0; }
+static int l_fw_post_reset(lua_State *L)
+{ (void)L; fw_post_reset(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2720,6 +2738,15 @@ static const luaL_Reg k_funcs[] = {
     { "fw_replay_frame", l_fw_replay_frame },
     { "fw_replay_length", l_fw_replay_length },
     { "fw_replay_live_key", l_fw_replay_live_key },
+    { "fw_post_set_vignette", l_fw_post_set_vignette },
+    { "fw_post_set_vignette_size", l_fw_post_set_vignette_size },
+    { "fw_post_set_dither", l_fw_post_set_dither },
+    { "fw_post_set_grain", l_fw_post_set_grain },
+    { "fw_post_set_tint", l_fw_post_set_tint },
+    { "fw_post_flash", l_fw_post_flash },
+    { "fw_post_is_flashing", l_fw_post_is_flashing },
+    { "fw_post_draw", l_fw_post_draw },
+    { "fw_post_reset", l_fw_post_reset },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -2763,6 +2790,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_SCALE_LETTERBOX", 1 },
     { "FW_SCALE_INTEGER", 2 },
     { "FW_SCALE_OVERSCAN", 3 },
+    { "FW_SCALE_PIXEL", 4 },
     { "FW_BLACK", 0x000000FFu },
     { "FW_WHITE", 0xFFFFFFFFu },
     { "FW_GRAY", 0x808080FFu },

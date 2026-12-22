@@ -69,6 +69,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
 - [fw_territory.h](#fw_territoryh---territorio-de-quien-es-cada-casilla-y-que-rinde) — 30 funciones
 - [fw_replay.h](#fw_replayh---entrada-simulada-y-partidas-grabadas) — 21 funciones
+- [fw_post.h](#fw_posth---retoque-final-de-la-imagen-el-look-del-juego) — 9 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -166,6 +167,7 @@ en, por ej., 320x180 y fw escala/letterboxea a la ventana real.
 - `FW_SCALE_LETTERBOX = 1` — mantiene aspecto, bandas negras (default)
 - `FW_SCALE_INTEGER = 2` — solo multiplos enteros (pixel art)
 - `FW_SCALE_OVERSCAN = 3` — mantiene aspecto, recorta bordes
+- `FW_SCALE_PIXEL = 4`
 - `void fw_window_set_title(const char *title)`
 - `void fw_window_set_size(int32_t width, int32_t height)`
 - `int32_t fw_window_width(void)`
@@ -257,8 +259,8 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 
 **Propiedades**
 
-- `int32_t fw_texture_width(FwTexture tex)`
-- `int32_t fw_texture_height(FwTexture tex)`
+- `int32_t fw_texture_width(FwTexture tex)` · [ej. 46](../examples/46_pixel_y_retoque)
+- `int32_t fw_texture_height(FwTexture tex)` · [ej. 46](../examples/46_pixel_y_retoque)
 - `void fw_texture_set_filter(FwTexture tex, int32_t filter)`
 
 **Dibujo**
@@ -1256,7 +1258,7 @@ Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
 - `FwColor fw_anim_tint(FwAnimator anim)`
 - `void fw_anim_set_scale(FwAnimator anim, float scale)` · [ej. 44](../examples/44_capas_y_paredes)
 - `float fw_anim_scale(FwAnimator anim)` · [ej. 44](../examples/44_capas_y_paredes)
-- `void fw_anim_set_origin(FwAnimator anim, float x, float y)` — en pixeles del cuadro
+- `void fw_anim_set_origin(FwAnimator anim, float x, float y)` — en pixeles del cuadro · [ej. 46](../examples/46_pixel_y_retoque)
 - `float fw_anim_origin_x(FwAnimator anim)`
 - `float fw_anim_origin_y(FwAnimator anim)`
 - `int32_t fw_anim_frame_width(FwAnimator anim)`
@@ -2548,6 +2550,43 @@ de los fw_delta sin escala), no el del reloj.
 - `int64_t fw_replay_frame(void)` — frame actual, desde 0 · [ej. 45](../examples/45_grabar_partidas)
 - `int64_t fw_replay_length(void)` — frames de la grabacion · [ej. 45](../examples/45_grabar_partidas)
 - `int32_t fw_replay_live_key(void)` · [ej. 45](../examples/45_grabar_partidas)
+
+
+---
+
+## fw_post.h - Retoque final de la imagen: el "look" del juego.
+
+Sobre todo para pixel art oscuro: una vineta que se cierra en escalones
+tramados (como en una paleta corta), grano de pelicula, un tinte que tiñe
+toda la escena y destellos de pantalla (un golpe, morir, curarse).
+
+
+```c
+fw_post_set_vignette(0.8f, fw_rgb(8, 4, 10));   // bordes casi negros
+fw_post_set_grain(0.08f);
+fw_post_set_tint(fw_rgb(235, 220, 200));        // calido, gastado
+while (fw_frame()) {
+    ...mundo, luces...
+    fw_post_draw();                 // retoca lo dibujado hasta aca
+    ...interfaz (queda limpia)...
+    if (me_pegaron) fw_post_flash(fw_rgba(255, 0, 0, 120), 0.2f);
+}
+```
+
+Si no se llama a fw_post_draw, el retoque se aplica solo al final del
+frame (sobre todo, interfaz incluida). Trabaja a la resolucion logica:
+con fw_set_logical_size chica, la vineta y el grano son de pixeles gordos.
+El grano usa su propio azar: no cambia fw_random ni las repeticiones.
+
+- `void fw_post_set_vignette(float strength, FwColor color)` — 0 = sin, 1 = bordes llenos · [ej. 46](../examples/46_pixel_y_retoque)
+- `void fw_post_set_vignette_size(float inner)` — 0..1: donde empieza a oscurecer (0.35)
+- `void fw_post_set_dither(int32_t steps)` — escalones de la vineta; 0 = suave (4)
+- `void fw_post_set_grain(float amount)` — 0 = sin, 1 = mucho · [ej. 46](../examples/46_pixel_y_retoque)
+- `void fw_post_set_tint(FwColor color)` — multiplica la escena; FW_WHITE = sin · [ej. 46](../examples/46_pixel_y_retoque)
+- `void fw_post_flash(FwColor color, float seconds)` — el alfa del color, apagandose · [ej. 46](../examples/46_pixel_y_retoque)
+- `FwBool fw_post_is_flashing(void)`
+- `void fw_post_draw(void)` — aplica ya; despues de esto, el resto del frame queda limpio · [ej. 46](../examples/46_pixel_y_retoque)
+- `void fw_post_reset(void)` — todo apagado
 
 
 ---
