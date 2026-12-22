@@ -85,12 +85,19 @@ FW_API int32_t FW_CALL fw_path_row(int32_t step);
 /* Forma de las casillas ------------------------------------------------------ */
 #define FW_GRID_SQUARE 0   /* cuadradas (por defecto)                         */
 #define FW_GRID_HEX    1   /* hexagonos con punta arriba, filas impares corridas */
+#define FW_GRID_ISO    2   /* rombos isometricos, alineados con fw_iso (32x16) */
+/* Isometrica: columnas hacia abajo a la derecha, filas hacia abajo a la
+ * izquierda, igual que fw_iso. Con el mismo tamano de casilla y el mismo
+ * origen (fw_iso_setup / fw_iso_set_origin), el piso del mapa, la niebla, el
+ * minimapa y fw_iso_draw_* caen en el mismo lugar. Caminos y niebla son los
+ * de la cuadrada (8 vecinos).                                                */
 FW_API void    FW_CALL fw_grid_set_shape(FwGrid grid, int32_t shape);
 FW_API int32_t FW_CALL fw_grid_shape(FwGrid grid);
 
 /* Donde esta en el mundo ------------------------------------------------------- *
  * Tamano de casilla por defecto: 32x32 (hexagonos 28x32; uno regular tiene
- * alto = ancho * 1.1547). El origen es la esquina de arriba a la izquierda.  */
+ * alto = ancho * 1.1547; isometricas 32x16). El origen es la esquina de
+ * arriba a la izquierda (en isometricas, el vertice de arriba de la (0,0)).  */
 FW_API void    FW_CALL fw_grid_set_cell_size(FwGrid grid, float width, float height);
 FW_API void    FW_CALL fw_grid_set_origin(FwGrid grid, float x, float y);
 FW_API float   FW_CALL fw_grid_cell_x(FwGrid grid, int32_t col, int32_t row);   /* centro */
@@ -109,6 +116,11 @@ FW_API int32_t FW_CALL fw_grid_directions(FwGrid grid);
 FW_API int32_t FW_CALL fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir);
 FW_API int32_t FW_CALL fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir);
 FW_API int32_t FW_CALL fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2);
+/* Linea de vista: verdadero si ninguna casilla entre las dos (sin contar las
+ * puntas) es de blockers. Para que un monstruo vea al jugador:
+ *   if (fw_grid_can_see(mapa, mc, mf, jc, jf, "#")) perseguir();          */
+FW_API FwBool  FW_CALL fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1,
+                                       int32_t col2, int32_t row2, const char *blockers);
 
 /* Costos de terreno y alcance --------------------------------------------------- *
  * Entrar a una casilla cuesta su costo (1 si no se dijo otra cosa; las
@@ -150,6 +162,23 @@ FW_API float FW_CALL fw_grid_world_height(FwGrid grid);
  * (0.45 va bien); steps: pasadas de suavizado (4-5). El borde queda pared. */
 FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars);
 FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps);
+
+/* fw_grid_dungeon: mazmorra de salas unidas por pasillos. Hasta 'rooms' salas
+ * (de min_size a max_size casillas de lado) separadas por pared; devuelve
+ * cuantas entraron. Las salas quedan en cadena: la 0 cerca de la esquina de
+ * arriba y la ultima lejos (entrada y salida). El borde del mapa queda pared.
+ *   int n = fw_grid_dungeon(mapa, semilla, 10, 4, 9, "#", ".");
+ *   int col = fw_room_center_col(0), fila = fw_room_center_row(0);  // entrada
+ * fw_room_*: las salas del ultimo fw_grid_dungeon (-1 / 0 fuera de rango). */
+FW_API int32_t FW_CALL fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size,
+                                       int32_t max_size, const char *wall, const char *floor_);
+FW_API int32_t FW_CALL fw_room_count(void);
+FW_API int32_t FW_CALL fw_room_col(int32_t index);          /* esquina de arriba a la izquierda */
+FW_API int32_t FW_CALL fw_room_row(int32_t index);
+FW_API int32_t FW_CALL fw_room_cols(int32_t index);         /* tamano en casillas */
+FW_API int32_t FW_CALL fw_room_rows(int32_t index);
+FW_API int32_t FW_CALL fw_room_center_col(int32_t index);
+FW_API int32_t FW_CALL fw_room_center_row(int32_t index);
 
 FW_EXTERN_C_END
 #endif /* FW_GRID_H */

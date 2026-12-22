@@ -43,6 +43,10 @@ static inline FwColor fw__grid_color(const Grid *g, int32_t value) { return valu
 
 struct FwGridShape {
     const char *name;
+    int32_t     id;                                       /* FW_GRID_SQUARE, FW_GRID_HEX... */
+    float       default_w, default_h;                     /* casilla si el juego no la cambia */
+    float       row_height;                               /* alto de una fila / alto de casilla;
+                                                           * 0 = las filas no son horizontales */
     int32_t (*directions)(bool diagonal);                 /* vecinos que usa A* */
     void    (*neighbor)(int32_t c, int32_t r, int32_t dir, int32_t *nc, int32_t *nr);
     int32_t (*step_cost)(int32_t dir);                    /* x10: recto 10, diagonal 14 */
@@ -58,6 +62,11 @@ struct FwGridShape {
 
 extern const FwGridShape fw__grid_square;
 extern const FwGridShape fw__grid_hex;
+extern const FwGridShape fw__grid_iso;
+
+/* La forma de cada FW_GRID_* (NULL si no existe). Una forma nueva se suma
+ * aca y en fw_grid_shapes.c: el resto del mapa no cambia. */
+const FwGridShape *fw__grid_shape_by_id(int32_t id);
 
 Grid *fw__grid_peek(FwGrid grid);                 /* sin error si no existe */
 bool  fw__grid_inside(const Grid *g, int32_t c, int32_t r);

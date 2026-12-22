@@ -281,6 +281,8 @@ static int l_fw_random_int(lua_State *L)
 { int32_t r = fw_random_int((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_random_float(lua_State *L)
 { float r = fw_random_float((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_random_pick(lua_State *L)
+{ int32_t r = fw_random_pick(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_noise_seed(lua_State *L)
 { fw_noise_seed((uint32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_noise(lua_State *L)
@@ -369,6 +371,8 @@ static int l_fw_iso_draw_frame(lua_State *L)
 { fw_iso_draw_frame((FwTexture)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (int32_t)luaL_checkinteger(L, 8)); return 0; }
 static int l_fw_iso_draw_diamond(lua_State *L)
 { fw_iso_draw_diamond((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwColor)luaL_checkinteger(L, 4), arg_bool(L, 5)); return 0; }
+static int l_fw_iso_draw_box(lua_State *L)
+{ fw_iso_draw_box((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (FwColor)luaL_checkinteger(L, 6)); return 0; }
 static int l_fw_iso_flush(lua_State *L)
 { (void)L; fw_iso_flush(); return 0; }
 static int l_fw_grid_create(lua_State *L)
@@ -441,6 +445,8 @@ static int l_fw_grid_neighbor_row(lua_State *L)
 { int32_t r = fw_grid_neighbor_row((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
 static int l_fw_grid_distance(lua_State *L)
 { int32_t r = fw_grid_distance((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_grid_can_see(lua_State *L)
+{ FwBool r = fw_grid_can_see((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), luaL_optstring(L, 6, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_grid_set_cost(lua_State *L)
 { fw_grid_set_cost((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_grid_cost(lua_State *L)
@@ -473,6 +479,22 @@ static int l_fw_grid_generate(lua_State *L)
 { fw_grid_generate((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL)); return 0; }
 static int l_fw_grid_cave(lua_State *L)
 { fw_grid_cave((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL), luaL_optstring(L, 5, NULL), (int32_t)luaL_checkinteger(L, 6)); return 0; }
+static int l_fw_grid_dungeon(lua_State *L)
+{ int32_t r = fw_grid_dungeon((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), luaL_optstring(L, 6, NULL), luaL_optstring(L, 7, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_count(lua_State *L)
+{ int32_t r = fw_room_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_col(lua_State *L)
+{ int32_t r = fw_room_col((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_row(lua_State *L)
+{ int32_t r = fw_room_row((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_cols(lua_State *L)
+{ int32_t r = fw_room_cols((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_rows(lua_State *L)
+{ int32_t r = fw_room_rows((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_center_col(lua_State *L)
+{ int32_t r = fw_room_center_col((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_center_row(lua_State *L)
+{ int32_t r = fw_room_center_row((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_scene_go(lua_State *L)
 { fw_scene_go((int32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_scene_current(lua_State *L)
@@ -1310,6 +1332,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_random_state", l_fw_random_state },
     { "fw_random_int", l_fw_random_int },
     { "fw_random_float", l_fw_random_float },
+    { "fw_random_pick", l_fw_random_pick },
     { "fw_noise_seed", l_fw_noise_seed },
     { "fw_noise", l_fw_noise },
     { "fw_noise_fractal", l_fw_noise_fractal },
@@ -1354,6 +1377,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_iso_draw_sprite", l_fw_iso_draw_sprite },
     { "fw_iso_draw_frame", l_fw_iso_draw_frame },
     { "fw_iso_draw_diamond", l_fw_iso_draw_diamond },
+    { "fw_iso_draw_box", l_fw_iso_draw_box },
     { "fw_iso_flush", l_fw_iso_flush },
     { "fw_grid_create", l_fw_grid_create },
     { "fw_grid_load", l_fw_grid_load },
@@ -1390,6 +1414,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_neighbor_col", l_fw_grid_neighbor_col },
     { "fw_grid_neighbor_row", l_fw_grid_neighbor_row },
     { "fw_grid_distance", l_fw_grid_distance },
+    { "fw_grid_can_see", l_fw_grid_can_see },
     { "fw_grid_set_cost", l_fw_grid_set_cost },
     { "fw_grid_cost", l_fw_grid_cost },
     { "fw_path_cost", l_fw_path_cost },
@@ -1406,6 +1431,14 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_world_height", l_fw_grid_world_height },
     { "fw_grid_generate", l_fw_grid_generate },
     { "fw_grid_cave", l_fw_grid_cave },
+    { "fw_grid_dungeon", l_fw_grid_dungeon },
+    { "fw_room_count", l_fw_room_count },
+    { "fw_room_col", l_fw_room_col },
+    { "fw_room_row", l_fw_room_row },
+    { "fw_room_cols", l_fw_room_cols },
+    { "fw_room_rows", l_fw_room_rows },
+    { "fw_room_center_col", l_fw_room_center_col },
+    { "fw_room_center_row", l_fw_room_center_row },
     { "fw_scene_go", l_fw_scene_go },
     { "fw_scene_current", l_fw_scene_current },
     { "fw_scene_previous", l_fw_scene_previous },
@@ -1933,6 +1966,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_ALIGN_RIGHT", 2 },
     { "FW_GRID_SQUARE", 0 },
     { "FW_GRID_HEX", 1 },
+    { "FW_GRID_ISO", 2 },
     { "FW_PARTICLES_BASIC", 0 },
     { "FW_PARTICLES_EXPLOSION", 1 },
     { "FW_PARTICLES_SMOKE", 2 },

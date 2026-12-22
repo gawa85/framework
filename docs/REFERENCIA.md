@@ -34,10 +34,10 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 13 funciones
-- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 17 funciones
+- [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 19 funciones
-- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 14 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 51 funciones
+- [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 15 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 60 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -573,6 +573,7 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `uint32_t fw_random_state(void)` · [ej. 31](../examples/31_partidas)
 - `int32_t fw_random_int(int32_t min, int32_t max)` — inclusivo · [ej. 11](../examples/11_escenas_y_particulas)
 - `float fw_random_float(float min, float max)` · [ej. 06](../examples/06_sonido)
+- `int32_t fw_random_pick(const char *weights)`
 - `void fw_noise_seed(uint32_t seed)`
 - `float fw_noise(float x, float y)` · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_noise_fractal(float x, float y, int32_t octaves)`
@@ -654,6 +655,7 @@ del frame. No hace falta ordenar nada a mano.
 - `void fw_iso_draw_sprite(FwTexture tex, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_frame(FwTexture sheet, int32_t frame_w, int32_t frame_h, int32_t frame, float col, float row, float z, int32_t flip)` · [ej. 09](../examples/09_isometrico)
 - `void fw_iso_draw_diamond(float col, float row, float z, FwColor color, FwBool filled)` · [ej. 09](../examples/09_isometrico)
+- `void fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color)`
 - `void fw_iso_flush(void)`
 
 
@@ -724,6 +726,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 
 - `FW_GRID_SQUARE = 0` — cuadradas (por defecto)
 - `FW_GRID_HEX = 1` — hexagonos con punta arriba, filas impares corridas
+- `FW_GRID_ISO = 2` — rombos isometricos, alineados con fw_iso (32x16)
 - `void fw_grid_set_shape(FwGrid grid, int32_t shape)` · [ej. 21](../examples/21_hexagonos_y_niebla)
 - `int32_t fw_grid_shape(FwGrid grid)`
 - `void fw_grid_set_cell_size(FwGrid grid, float width, float height)` · [ej. 21](../examples/21_hexagonos_y_niebla)
@@ -739,6 +742,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `int32_t fw_grid_neighbor_col(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
 - `int32_t fw_grid_neighbor_row(FwGrid grid, int32_t col, int32_t row, int32_t dir)`
 - `int32_t fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `FwBool fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1, int32_t col2, int32_t row2, const char *blockers)`
 - `void fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost)` — 1..1000 · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_grid_cost(FwGrid grid, int32_t col, int32_t row)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_path_cost(void)` — del ultimo camino · [ej. 22](../examples/22_mapa_generado_y_alcance)
@@ -758,6 +762,14 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `float fw_grid_world_height(FwGrid grid)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `int32_t fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size, int32_t max_size, const char *wall, const char *floor_)`
+- `int32_t fw_room_count(void)`
+- `int32_t fw_room_col(int32_t index)` — esquina de arriba a la izquierda
+- `int32_t fw_room_row(int32_t index)`
+- `int32_t fw_room_cols(int32_t index)` — tamano en casillas
+- `int32_t fw_room_rows(int32_t index)`
+- `int32_t fw_room_center_col(int32_t index)`
+- `int32_t fw_room_center_row(int32_t index)`
 
 
 ---

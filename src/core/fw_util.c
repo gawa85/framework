@@ -1,6 +1,7 @@
 /* fw_util.c - Utilidades puras: azar reproducible y colisiones.
  * (No requieren fw_init: se pueden usar en cualquier momento.) */
 #include "fw_internal.h"
+#include <stdlib.h>
 #include <time.h>
 
 /* ==== Azar: xorshift32, reproducible con fw_random_seed ================== */
@@ -40,6 +41,35 @@ FW_API float FW_CALL fw_random_float(float min, float max)
 {
     float t = (float)(next_u32() >> 8) / 16777216.0f;   /* [0, 1) con 24 bits */
     return min + (max - min) * t;
+}
+
+/* Con pesos: "60,30,10" -> 0 seis veces de cada diez, 1 tres, 2 una.
+ * Los pesos no tienen que sumar nada en especial. -1 si el texto esta mal. */
+FW_API int32_t FW_CALL fw_random_pick(const char *weights)
+{
+    enum { MAX_PESOS = 64 };
+    double peso[MAX_PESOS], total = 0;
+    int32_t n = 0;
+    const char *p = weights;
+    while (p && *p) {
+        char *fin;
+        double w = strtod(p, &fin);
+        if (fin == p || w < 0 || n == MAX_PESOS) { fw__set_error("fw_random_pick: pesos invalidos '%s'", weights); return -1; }
+        peso[n++] = w;
+        total += w;
+        p = fin;
+        while (*p == ' ') p++;
+        if (*p == ',') p++;
+        else if (*p) { fw__set_error("fw_random_pick: pesos invalidos '%s'", weights); return -1; }
+    }
+    if (total <= 0) { fw__set_error("fw_random_pick: hace falta algun peso mayor que 0"); return -1; }
+    double x = (double)(next_u32() >> 8) / 16777216.0 * total;
+    for (int32_t i = 0; i < n; i++) {
+        if (x < peso[i]) return i;
+        x -= peso[i];
+    }
+    for (int32_t i = n - 1; i >= 0; i--) if (peso[i] > 0) return i;     /* redondeo */
+    return -1;
 }
 
 /* ==== Colisiones ========================================================== */

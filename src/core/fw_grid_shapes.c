@@ -1,4 +1,4 @@
-/* fw_grid_shapes.c - Las formas de casilla: cuadrada y hexagonal.
+/* fw_grid_shapes.c - Las formas de casilla: cuadrada, hexagonal e isometrica.
  *
  * Hexagonos con punta arriba en coordenadas "offset": las filas impares
  * estan corridas media casilla a la derecha. Asi un mapa hexagonal se guarda
@@ -65,7 +65,7 @@ static int32_t sq_corners(const Grid *g, int32_t c, int32_t r, float *xy)
 }
 
 const FwGridShape fw__grid_square = {
-    .name = "cuadrada",
+    .name = "cuadrada", .id = FW_GRID_SQUARE, .default_w = 32, .default_h = 32, .row_height = 1,
     .directions = sq_directions, .neighbor = sq_neighbor, .step_cost = sq_step_cost,
     .corner_cut = sq_corner_cut, .estimate = sq_estimate, .distance = sq_distance,
     .radius_distance = sq_radius_distance, .line = sq_line,
@@ -148,9 +148,61 @@ static int32_t hx_corners(const Grid *g, int32_t c, int32_t r, float *xy)
 }
 
 const FwGridShape fw__grid_hex = {
-    .name = "hexagonal",
+    .name = "hexagonal", .id = FW_GRID_HEX, .default_w = 28, .default_h = 32, .row_height = 0.75f,
     .directions = hx_directions, .neighbor = hx_neighbor, .step_cost = hx_step_cost,
     .corner_cut = hx_corner_cut, .estimate = hx_estimate, .distance = hx_distance,
     .radius_distance = hx_radius_distance, .line = hx_line,
     .center = hx_center, .cell_at = hx_cell_at, .corners = hx_corners,
 };
+
+/* ==== Isometrica (rombos) ================================================== *
+ * Misma vecindad que la cuadrada (es una cuadrada girada 45 grados y
+ * aplastada), asi que caminos, niebla y alcance son los de la cuadrada; solo
+ * cambia donde cae cada casilla en el mundo. La cuenta es la de fw_iso: el
+ * vertice de arriba de la casilla (c, r) esta en
+ *   x = origen_x + (c - r) * ancho/2,   y = origen_y + (c + r) * alto/2
+ * asi un mapa isometrico y fw_iso_draw_* con el mismo tamano y origen se
+ * dibujan uno encima del otro. Columnas: abajo a la derecha; filas: abajo a
+ * la izquierda. */
+static void iso_point(const Grid *g, float c, float r, float *x, float *y)
+{
+    *x = g->ox + (c - r) * g->cw * 0.5f;
+    *y = g->oy + (c + r) * g->ch * 0.5f;
+}
+static void iso_center(const Grid *g, int32_t c, int32_t r, float *x, float *y)
+{
+    iso_point(g, (float)c + 0.5f, (float)r + 0.5f, x, y);
+}
+static void iso_cell_at(const Grid *g, float x, float y, int32_t *c, int32_t *r)
+{
+    float u = (x - g->ox) / (g->cw * 0.5f), v = (y - g->oy) / (g->ch * 0.5f);
+    *c = (int32_t)floorf((u + v) * 0.5f);
+    *r = (int32_t)floorf((v - u) * 0.5f);
+}
+static int32_t iso_corners(const Grid *g, int32_t c, int32_t r, float *xy)
+{
+    float fc = (float)c, fr = (float)r;
+    iso_point(g, fc, fr, &xy[0], &xy[1]);               /* arriba */
+    iso_point(g, fc + 1, fr, &xy[2], &xy[3]);           /* derecha */
+    iso_point(g, fc + 1, fr + 1, &xy[4], &xy[5]);       /* abajo */
+    iso_point(g, fc, fr + 1, &xy[6], &xy[7]);           /* izquierda */
+    return 4;
+}
+
+const FwGridShape fw__grid_iso = {
+    .name = "isometrica", .id = FW_GRID_ISO, .default_w = 32, .default_h = 16, .row_height = 0,
+    .directions = sq_directions, .neighbor = sq_neighbor, .step_cost = sq_step_cost,
+    .corner_cut = sq_corner_cut, .estimate = sq_estimate, .distance = sq_distance,
+    .radius_distance = sq_radius_distance, .line = sq_line,
+    .center = iso_center, .cell_at = iso_cell_at, .corners = iso_corners,
+};
+
+/* ==== Tabla de formas ====================================================== */
+static const FwGridShape *const k_shapes[] = { &fw__grid_square, &fw__grid_hex, &fw__grid_iso };
+
+const FwGridShape *fw__grid_shape_by_id(int32_t id)
+{
+    for (size_t i = 0; i < sizeof k_shapes / sizeof k_shapes[0]; i++)
+        if (k_shapes[i]->id == id) return k_shapes[i];
+    return NULL;
+}

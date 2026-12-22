@@ -361,7 +361,7 @@ FW_API FwBool FW_CALL fw_grid_to_data(FwGrid grid, FwData data, const char *path
     char k[320];
     key(k, sizeof k, path, "cols");     fw_data_set_number(data, k, g->cols);
     key(k, sizeof k, path, "rows");     fw_data_set_number(data, k, g->rows);
-    key(k, sizeof k, path, "shape");    fw_data_set_number(data, k, g->shape == &fw__grid_hex ? FW_GRID_HEX : FW_GRID_SQUARE);
+    key(k, sizeof k, path, "shape");    fw_data_set_number(data, k, g->shape->id);
     key(k, sizeof k, path, "cell_w");   fw_data_set_number(data, k, g->cw);
     key(k, sizeof k, path, "cell_h");   fw_data_set_number(data, k, g->ch);
     key(k, sizeof k, path, "origin_x"); fw_data_set_number(data, k, g->ox);
@@ -403,7 +403,8 @@ FW_API FwGrid FW_CALL fw_grid_from_data(FwData data, const char *path)
     if (fw__rle_decode(fw_data_get_text(data, k, ""), costs, 256) == 256)
         for (int32_t i = 0; i < 256; i++) g->cost[i] = (uint16_t)(costs[i] < 0 ? 0 : costs[i] > 1000 ? 1000 : costs[i]);
     key(k, sizeof k, path, "shape");
-    if ((int32_t)fw_data_get_number(data, k, FW_GRID_SQUARE) == FW_GRID_HEX) { g->shape = &fw__grid_hex; g->cw = 28; }
+    const FwGridShape *shape = fw__grid_shape_by_id((int32_t)fw_data_get_number(data, k, FW_GRID_SQUARE));
+    if (shape) { g->shape = shape; g->cw = shape->default_w; g->ch = shape->default_h; }
     key(k, sizeof k, path, "cell_w"); float cw = (float)fw_data_get_number(data, k, 0);
     key(k, sizeof k, path, "cell_h"); float ch = (float)fw_data_get_number(data, k, 0);
     if (cw > 0 && ch > 0) { g->cw = cw; g->ch = ch; g->size_set = true; }
@@ -488,16 +489,17 @@ FW_API void FW_CALL fw_grid_set_shape(FwGrid grid, int32_t shape)
 {
     Grid *g = get(grid, "fw_grid_set_shape");
     if (!g) return;
-    if (shape != FW_GRID_SQUARE && shape != FW_GRID_HEX) { fw__set_error("fw_grid_set_shape: forma invalida (%d)", (int)shape); return; }
-    g->shape = shape == FW_GRID_HEX ? &fw__grid_hex : &fw__grid_square;
+    const FwGridShape *s = fw__grid_shape_by_id(shape);
+    if (!s) { fw__set_error("fw_grid_set_shape: forma invalida (%d): FW_GRID_SQUARE, FW_GRID_HEX o FW_GRID_ISO", (int)shape); return; }
+    g->shape = s;
     fw__hpa_free(g->hpa); g->hpa = NULL;          /* otros vecinos: los caminos rapidos se rehacen */
-    if (!g->size_set) { g->cw = shape == FW_GRID_HEX ? 28.0f : 32.0f; g->ch = 32; }
+    if (!g->size_set) { g->cw = s->default_w; g->ch = s->default_h; }
 }
 
 FW_API int32_t FW_CALL fw_grid_shape(FwGrid grid)
 {
     Grid *g = get(grid, "fw_grid_shape");
-    return g && g->shape == &fw__grid_hex ? FW_GRID_HEX : FW_GRID_SQUARE;
+    return g ? g->shape->id : FW_GRID_SQUARE;
 }
 
 FW_API void FW_CALL fw_grid_set_cell_size(FwGrid grid, float w, float h)
@@ -577,6 +579,28 @@ FW_API int32_t FW_CALL fw_grid_distance(FwGrid grid, int32_t col1, int32_t row1,
 {
     Grid *g = get(grid, "fw_grid_distance");
     return g ? g->shape->distance(col1, row1, col2, row2) : 0;
+}
+
+/* Linea recta de casilla a casilla (la de la forma del mapa): se ve si
+ * ninguna casilla del medio tapa. Las puntas no cuentan: un monstruo parado
+ * en una puerta ve al jugador. */
+FW_API FwBool FW_CALL fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1,
+                                      int32_t col2, int32_t row2, const char *blockers)
+{
+    Grid *g = get(grid, "fw_grid_can_see");
+    if (!g) return FW_FALSE;
+    if (!fw__grid_inside(g, col1, row1) || !fw__grid_inside(g, col2, row2)) return FW_FALSE;
+    int32_t n = g->shape->distance(col1, row1, col2, row2) + 1;
+    int32_t local[2 * 256], *line = n <= 256 ? local : malloc((size_t)n * 2 * sizeof *line);
+    if (!line) { fw__set_error("fw_grid_can_see: sin memoria"); return FW_FALSE; }
+    int32_t k = g->shape->line(col1, row1, col2, row2, line, n);
+    bool ve = true;
+    for (int32_t i = 1; i + 1 < k && ve; i++) {
+        int32_t c = line[2 * i], r = line[2 * i + 1];
+        ve = fw__grid_inside(g, c, r) && !fw__grid_in_chars(g->cells[r * g->cols + c], blockers);
+    }
+    if (line != local) free(line);
+    return ve;
 }
 
 /* ==== Dibujo ================================================================== */
@@ -712,7 +736,7 @@ FW_API void FW_CALL fw_grid_draw(FwGrid grid)
     }
 }
 
-float fw__grid_row_height(const Grid *g) { return g->shape == &fw__grid_hex ? g->ch * 0.75f : g->ch; }
+float fw__grid_row_height(const Grid *g) { return g->ch * g->shape->row_height; }
 
 void fw__grid_bounds(const Grid *g, float *x, float *y, float *w, float *h)
 {

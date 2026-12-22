@@ -10,7 +10,7 @@
 #include <stdlib.h>
 
 enum { L_FLOOR = 0, L_OBJECTS = 1 };          /* capas: piso siempre detras */
-enum { K_TEXTURE, K_FRAME, K_DIAMOND, K_REGION };
+enum { K_TEXTURE, K_FRAME, K_DIAMOND, K_REGION, K_BOX };
 enum { PRIO_BLOCK = 0, PRIO_SPRITE = 1 };     /* empate: el bloque antes que el sprite */
 
 typedef struct Item {
@@ -21,7 +21,8 @@ typedef struct Item {
     float     x, y;                           /* esquina sup-izq en el mundo */
     int32_t   frame_w, frame_h, frame, flip;
     float     sx, sy, sw, sh;                 /* K_REGION: parte de la textura (tilesets) */
-    float     col, row, z;                    /* para rombos */
+    float     col, row, z;                    /* para rombos y cajas */
+    float     size, height;                   /* cajas: lado (en casillas) y alto (pixeles) */
     FwColor   color;
     FwBool    filled;
 } Item;
@@ -163,6 +164,18 @@ FW_API void FW_CALL fw_iso_draw_diamond(float col, float row, float z, FwColor c
     it->col = col; it->row = row; it->z = z; it->color = color; it->filled = filled;
 }
 
+/* Caja de color: el centro de la base en el centro de la casilla, como los
+ * pies de un sprite. Las chicas se ordenan como sprites y las de una casilla
+ * entera como bloques. */
+FW_API void FW_CALL fw_iso_draw_box(float col, float row, float z, float size, float height, FwColor color)
+{
+    FW_CHECK_INIT_VOID();
+    if (size <= 0 || height < 0) { fw__set_error("fw_iso_draw_box: tamano invalido"); return; }
+    Item *it = push(L_OBJECTS, K_BOX, size >= 1 ? PRIO_BLOCK : PRIO_SPRITE, col + row + 1.0f);
+    if (!it) return;
+    it->col = col; it->row = row; it->z = z; it->size = size; it->height = height; it->color = color;
+}
+
 /* Para fw_tilemap: un tile de un tileset, ya ubicado en el mundo. */
 void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
                           float x, float y, int32_t flip, float depth, bool floor)
@@ -201,6 +214,35 @@ static void draw_diamond(const Item *it)
     }
 }
 
+static FwColor shade(FwColor c, float f)          /* mas oscuro, mismo alfa */
+{
+    uint32_t r = (uint32_t)((float)((c >> 24) & 255) * f), g = (uint32_t)((float)((c >> 16) & 255) * f);
+    uint32_t b = (uint32_t)((float)((c >> 8) & 255) * f);
+    return (r << 24) | (g << 16) | (b << 8) | (c & 255);
+}
+
+/* Tres caras: arriba el color, los costados de adelante mas oscuros
+ * (la luz viene de arriba a la izquierda). */
+static void draw_box(const Item *it)
+{
+    float h = it->size * 0.5f, cc = it->col + 0.5f, rr = it->row + 0.5f;
+    const float oc[4] = { -h, h, h, -h }, orr[4] = { -h, -h, h, h };     /* arriba, der, abajo, izq */
+    float bx[4], by[4], tx[4], ty[4];
+    for (int i = 0; i < 4; i++) {
+        bx[i] = fw_iso_to_world_x(cc + oc[i], rr + orr[i], it->z);
+        by[i] = fw_iso_to_world_y(cc + oc[i], rr + orr[i], it->z);
+        tx[i] = bx[i];
+        ty[i] = fw_iso_to_world_y(cc + oc[i], rr + orr[i], it->z + it->height);
+    }
+    FwColor izq = shade(it->color, 0.72f), der = shade(it->color, 0.55f);
+    fw_fill_triangle(bx[3], by[3], bx[2], by[2], tx[2], ty[2], izq);            /* izquierda-adelante */
+    fw_fill_triangle(bx[3], by[3], tx[2], ty[2], tx[3], ty[3], izq);
+    fw_fill_triangle(bx[2], by[2], bx[1], by[1], tx[1], ty[1], der);            /* derecha-adelante */
+    fw_fill_triangle(bx[2], by[2], tx[1], ty[1], tx[2], ty[2], der);
+    fw_fill_triangle(tx[0], ty[0], tx[1], ty[1], tx[2], ty[2], it->color);      /* tapa */
+    fw_fill_triangle(tx[0], ty[0], tx[2], ty[2], tx[3], ty[3], it->color);
+}
+
 void fw__iso_flush(void)
 {
     if (!fw__iso_pending || !fw__ctx.initialized) return;
@@ -216,7 +258,7 @@ void fw__iso_flush(void)
         if (it->kind == K_TEXTURE) { w = (float)fw_texture_width(it->tex); h = (float)fw_texture_height(it->tex); }
         else if (it->kind == K_FRAME) { w = (float)it->frame_w; h = (float)it->frame_h; }
         else if (it->kind == K_REGION) { w = it->sw; h = it->sh; }
-        if (it->kind != K_DIAMOND && (it->x > vx1 || it->y > vy1 || it->x + w < vx0 || it->y + h < vy0)) continue;
+        if (it->kind != K_DIAMOND && it->kind != K_BOX && (it->x > vx1 || it->y > vy1 || it->x + w < vx0 || it->y + h < vy0)) continue;
         switch (it->kind) {
         case K_REGION:
             fw_draw_texture_ex(it->tex, it->sx, it->sy, it->sw, it->sh, it->x, it->y, it->sw, it->sh, 0, 0, 0, it->flip, FW_WHITE);
@@ -226,6 +268,9 @@ void fw__iso_flush(void)
             break;
         case K_FRAME:
             fw_draw_frame(it->tex, it->frame_w, it->frame_h, it->frame, it->x, it->y, it->flip);
+            break;
+        case K_BOX:
+            draw_box(it);
             break;
         default:
             draw_diamond(it);
