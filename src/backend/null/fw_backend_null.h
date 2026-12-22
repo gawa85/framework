@@ -25,6 +25,7 @@ typedef struct FwNullStats {
     int32_t target_switches, last_tex_blend;
     float   last_src[4], last_dst[4];   /* ultimo dibujo de textura: recorte y destino */
     int32_t last_flip;
+    FwColor last_tint;                  /* tinte del ultimo dibujo de textura */
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

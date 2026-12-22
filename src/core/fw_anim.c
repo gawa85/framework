@@ -57,6 +57,8 @@ typedef struct Anim {
     int32_t   dir;                   /* hacia donde mira (0 este .. 7 noreste) */
     float     origin_x, origin_y;
     bool      has_origin, changed;
+    FwColor   tint;                  /* se multiplica al dibujar; FW_WHITE = tal cual */
+    float     scale;
 } Anim;
 
 static FwPool g_pool;
@@ -160,6 +162,7 @@ FW_API FwAnimator FW_CALL fw_anim_create(FwTexture sheet, int32_t frame_w, int32
     Anim *a = calloc(1, sizeof *a);
     if (!a) { fw__set_error("fw_anim_create: sin memoria"); return FW_NONE; }
     a->sheet = sheet; a->fw_ = frame_w; a->fh = frame_h; a->cur = -1; a->speed = 1; a->dir = FW_DIR_SOUTH;
+    a->tint = FW_WHITE; a->scale = 1;
     return add_anim(a, "fw_anim_create");
 }
 
@@ -258,6 +261,26 @@ FW_API void FW_CALL fw_anim_play(FwAnimator h, const char *name)
     a->cur = i;
     a->t = 0;
     a->changed = true;
+}
+
+/* Capas de un mismo personaje (cuerpo, armadura, espada): la que sigue usa la
+ * misma animacion, el mismo momento y la misma direccion que la que manda */
+FW_API void FW_CALL fw_anim_sync(FwAnimator follower, FwAnimator leader)
+{
+    Anim *f = get(follower, "fw_anim_sync"), *l = get(leader, "fw_anim_sync");
+    if (!f || !l || f == l) return;
+    if (l->cur >= 0) {
+        const char *name = l->clips[l->cur].name;
+        if (f->cur < 0 || strcmp(f->clips[f->cur].name, name) != 0) {
+            int32_t i = find_clip(f, name);
+            if (i < 0) { fw__set_error("fw_anim_sync: la capa no tiene la animacion '%s'", name); return; }
+            f->cur = i;
+        }
+    }
+    f->t = l->t;
+    f->speed = l->speed;
+    f->dir = l->dir;
+    f->changed = l->changed;
 }
 
 FW_API void FW_CALL fw_anim_restart(FwAnimator h) { Anim *a = get(h, "fw_anim_restart"); if (a) { a->t = 0; a->changed = true; } }
@@ -365,18 +388,54 @@ bool fw__anim_region(FwAnimator h, bool feet, int32_t extra_flip, FwTexture *tex
     else if (feet) { ax = (float)a->fw_ * 0.5f; ay = (float)a->fh; }
     if (*flip & FW_FLIP_H) { ox = (float)a->fw_ - ox - w; if (a->has_origin || feet) ax = (float)a->fw_ - ax; }
     if (*flip & FW_FLIP_V) { oy = (float)a->fh - oy - hgt; if (a->has_origin || feet) ay = (float)a->fh - ay; }
-    *dx = ox - ax;
-    *dy = oy - ay;
+    *dx = (ox - ax) * a->scale;
+    *dy = (oy - ay) * a->scale;
     return true;
+}
+
+/* Color y escala con los que se dibuja (para fw_iso_draw_anim) */
+void fw__anim_look(FwAnimator h, FwColor *tint, float *scale)
+{
+    Anim *a = fw__pool_get(&g_pool, h);
+    *tint = a ? a->tint : FW_WHITE;
+    *scale = a ? a->scale : 1;
 }
 
 FW_API void FW_CALL fw_anim_draw(FwAnimator h, float x, float y, int32_t flip)
 {
     FwTexture tex;
-    float sx, sy, sw, sh, dx, dy;
+    float sx, sy, sw, sh, dx, dy, scale;
     int32_t fl;
-    if (fw__anim_region(h, false, flip, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl))
-        fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y + dy, sw, sh, 0, 0, 0, fl, FW_WHITE);
+    FwColor tint;
+    if (!fw__anim_region(h, false, flip, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) return;
+    fw__anim_look(h, &tint, &scale);
+    fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y + dy, sw * scale, sh * scale, 0, 0, 0, fl, tint);
+}
+
+FW_API void FW_CALL fw_anim_set_tint(FwAnimator h, FwColor color)
+{
+    Anim *a = get(h, "fw_anim_set_tint");
+    if (a) a->tint = color;
+}
+
+FW_API FwColor FW_CALL fw_anim_tint(FwAnimator h)
+{
+    Anim *a = get(h, "fw_anim_tint");
+    return a ? a->tint : FW_WHITE;
+}
+
+FW_API void FW_CALL fw_anim_set_scale(FwAnimator h, float scale)
+{
+    Anim *a = get(h, "fw_anim_set_scale");
+    if (!a) return;
+    if (scale <= 0) { fw__set_error("fw_anim_set_scale: escala invalida (%g)", (double)scale); return; }
+    a->scale = scale;
+}
+
+FW_API float FW_CALL fw_anim_scale(FwAnimator h)
+{
+    Anim *a = get(h, "fw_anim_scale");
+    return a ? a->scale : 1;
 }
 
 FW_API void FW_CALL fw_anim_set_origin(FwAnimator h, float x, float y)
@@ -530,6 +589,7 @@ FW_API FwAnimator FW_CALL fw_anim_create_from_data(FwTexture sheet, FwData data,
     at->nframes = nframes;
     a->atlas = at;
     a->sheet = sheet; a->cur = -1; a->speed = 1; a->dir = FW_DIR_SOUTH;
+    a->tint = FW_WHITE; a->scale = 1;
     for (int32_t i = 0; i < nframes; i++) {             /* lista u objeto: [i] sirve para los dos */
         snprintf(fr, sizeof fr, "%sframes[%d]", root, (int)i);
         if (fw_data_get_bool(data, K("%s.rotated", fr), FW_FALSE)) {

@@ -219,6 +219,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Rendimientos**: `fw_territory_set_yield(".", "comida:2")` por terreno, con el mismo formato de texto que los costos de `fw_production`. El centro siempre se trabaja; las demás casillas las elige el juego (`fw_territory_set_worked`) o `fw_territory_work_best` con pesos. Si una casilla trabajada deja de ser de esa ciudad (otra frontera, se inundó), se deja de trabajar sola.
     - **Captura y partidas**: `fw_territory_set_source_owner` (la ciudad cambia de manos con su territorio) y `fw_territory_to_data/from_data`.
     ✅ (ejemplo 43)
+50. **Arte de verdad en isométrico** (`fw_tileset`, `fw_anim`, `fw_iso`) — lo que pidió usar arte bajado (Flare, CC-BY-SA) en un juego tipo Diablo:
+    - **Baldosas con recorte propio**: `fw_tileset_set_region` da a un cuadro su rectángulo en la hoja y el punto que va en el centro de la casilla, así conviven pisos de 96x48 y paredes de 96x200 en la misma hoja empaquetada. `fw_tileset_load` lee esa hoja desde un JSON (`image`, `tile_w/h`, `tiles[{id,x,y,w,h,ox,oy}]`) y es dueño de la imagen. `fw_tileset_set_variant_list` / `fw_tileset_set_autotile_list` toman los cuadros de una lista ("16,17,36") cuando no están seguidos en la hoja.
+    - **Personajes por capas**: `fw_anim_sync(capa, lider)` copia animación, momento, velocidad y dirección; el héroe se arma con botas, pecho, cabeza, escudo y espada que se cambian por separado. Las capas en el mismo lugar se dibujan en el orden pedido (desempate por secuencia en la cola isométrica), así el juego decide si la espada va detrás según la dirección.
+    - **Tinte y escala** de un animador (`fw_anim_set_tint`, `fw_anim_set_scale`): destello al recibir un golpe, aviso de ataque, un jefe más grande con el mismo arte. Valen para `fw_anim_draw` y `fw_iso_draw_anim`.
+    - **Paredes que se aclaran** (`fw_iso_set_reveal`): al vaciar la cola, los bloques y tiles altos que están delante de un punto y lo tapan se dibujan con otra opacidad. Es una regla de dibujo, no del mapa: el juego solo dice dónde está el héroe.
+    - Herramienta: `juegos/cripta/herramientas/convertir_flare.ps1` pasa animaciones y baldosas de Flare a los formatos que lee fw (Aseprite JSON y el JSON de regiones).
+    ✅ (ejemplo 44 y `juegos/cripta`)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

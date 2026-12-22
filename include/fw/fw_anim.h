@@ -58,6 +58,9 @@ FW_API void FW_CALL fw_anim_add_frames(FwAnimator anim, const char *name, const 
 
 FW_API void        FW_CALL fw_anim_play(FwAnimator anim, const char *name);   /* si ya esta, sigue */
 FW_API void        FW_CALL fw_anim_restart(FwAnimator anim);
+/* Personajes por capas (cuerpo, armadura, arma): cada frame, despues de
+ * mover al que manda, las demas capas copian su animacion, momento y direccion */
+FW_API void        FW_CALL fw_anim_sync(FwAnimator follower, FwAnimator leader);
 FW_API void        FW_CALL fw_anim_set_speed(FwAnimator anim, float multiplier);
 FW_API const char *FW_CALL fw_anim_current(FwAnimator anim);
 FW_API FwBool      FW_CALL fw_anim_finished(FwAnimator anim);   /* animacion sin loop que termino */
@@ -65,6 +68,13 @@ FW_API int32_t     FW_CALL fw_anim_frame(FwAnimator anim);      /* cuadro de la 
 
 /* Dibuja con el origen en (x, y); sin origen, (x, y) es la esquina de arriba a la izquierda */
 FW_API void FW_CALL fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip);
+/* Tinte (se multiplica: FW_WHITE = sin cambio; el alfa hace transparente) y
+ * escala, alrededor del ancla. Valen para fw_anim_draw y fw_iso_draw_anim:
+ * un golpe que destella, un enemigo que avisa, un jefe mas grande. */
+FW_API void    FW_CALL fw_anim_set_tint(FwAnimator anim, FwColor color);
+FW_API FwColor FW_CALL fw_anim_tint(FwAnimator anim);
+FW_API void    FW_CALL fw_anim_set_scale(FwAnimator anim, float scale);
+FW_API float   FW_CALL fw_anim_scale(FwAnimator anim);
 FW_API void    FW_CALL fw_anim_set_origin(FwAnimator anim, float x, float y);   /* en pixeles del cuadro */
 FW_API float   FW_CALL fw_anim_origin_x(FwAnimator anim);
 FW_API float   FW_CALL fw_anim_origin_y(FwAnimator anim);

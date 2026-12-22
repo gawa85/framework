@@ -871,6 +871,9 @@ def fw_iso_setup(tile_w, tile_h): return _lib.fw_iso_setup(tile_w, tile_h)
 _lib.fw_iso_set_origin.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_iso_set_origin.restype = None
 def fw_iso_set_origin(x, y): return _lib.fw_iso_set_origin(x, y)
+_lib.fw_iso_set_reveal.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_iso_set_reveal.restype = None
+def fw_iso_set_reveal(col, row, z, radius, alpha): return _lib.fw_iso_set_reveal(col, row, z, radius, alpha)
 _lib.fw_iso_to_world_x.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
 _lib.fw_iso_to_world_x.restype = ctypes.c_float
 def fw_iso_to_world_x(col, row, z): return _lib.fw_iso_to_world_x(col, row, z)
@@ -1510,6 +1513,9 @@ def fw_anim_play(anim, name): return _lib.fw_anim_play(anim, _s(name))
 _lib.fw_anim_restart.argtypes = [ctypes.c_uint32]
 _lib.fw_anim_restart.restype = None
 def fw_anim_restart(anim): return _lib.fw_anim_restart(anim)
+_lib.fw_anim_sync.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_anim_sync.restype = None
+def fw_anim_sync(follower, leader): return _lib.fw_anim_sync(follower, leader)
 _lib.fw_anim_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
 _lib.fw_anim_set_speed.restype = None
 def fw_anim_set_speed(anim, multiplier): return _lib.fw_anim_set_speed(anim, multiplier)
@@ -1525,6 +1531,18 @@ def fw_anim_frame(anim): return _lib.fw_anim_frame(anim)
 _lib.fw_anim_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_anim_draw.restype = None
 def fw_anim_draw(anim, x, y, flip): return _lib.fw_anim_draw(anim, x, y, flip)
+_lib.fw_anim_set_tint.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_anim_set_tint.restype = None
+def fw_anim_set_tint(anim, color): return _lib.fw_anim_set_tint(anim, color)
+_lib.fw_anim_tint.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_tint.restype = ctypes.c_uint32
+def fw_anim_tint(anim): return _lib.fw_anim_tint(anim)
+_lib.fw_anim_set_scale.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_anim_set_scale.restype = None
+def fw_anim_set_scale(anim, scale): return _lib.fw_anim_set_scale(anim, scale)
+_lib.fw_anim_scale.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_scale.restype = ctypes.c_float
+def fw_anim_scale(anim): return _lib.fw_anim_scale(anim)
 _lib.fw_anim_set_origin.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
 _lib.fw_anim_set_origin.restype = None
 def fw_anim_set_origin(anim, x, y): return _lib.fw_anim_set_origin(anim, x, y)
@@ -2581,6 +2599,18 @@ def fw_tileset_set_tile(tileset, chars, frame): return _lib.fw_tileset_set_tile(
 _lib.fw_tileset_set_variants.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_tileset_set_variants.restype = None
 def fw_tileset_set_variants(tileset, chars, first_frame, count): return _lib.fw_tileset_set_variants(tileset, _s(chars), first_frame, count)
+_lib.fw_tileset_load.argtypes = [ctypes.c_char_p]
+_lib.fw_tileset_load.restype = ctypes.c_uint32
+def fw_tileset_load(json_path): return _lib.fw_tileset_load(_s(json_path))
+_lib.fw_tileset_set_region.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_tileset_set_region.restype = None
+def fw_tileset_set_region(tileset, frame, sx, sy, sw, sh, anchor_x, anchor_y): return _lib.fw_tileset_set_region(tileset, frame, sx, sy, sw, sh, anchor_x, anchor_y)
+_lib.fw_tileset_set_variant_list.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_tileset_set_variant_list.restype = None
+def fw_tileset_set_variant_list(tileset, chars, frames): return _lib.fw_tileset_set_variant_list(tileset, _s(chars), _s(frames))
+_lib.fw_tileset_set_autotile_list.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tileset_set_autotile_list.restype = None
+def fw_tileset_set_autotile_list(tileset, chars, frames, mode, joins): return _lib.fw_tileset_set_autotile_list(tileset, _s(chars), _s(frames), mode, _s(joins))
 _lib.fw_tileset_set_autotile.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
 _lib.fw_tileset_set_autotile.restype = None
 def fw_tileset_set_autotile(tileset, chars, first_frame, mode, joins): return _lib.fw_tileset_set_autotile(tileset, _s(chars), first_frame, mode, _s(joins))
