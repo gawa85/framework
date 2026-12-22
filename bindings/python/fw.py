@@ -2993,6 +2993,70 @@ def fw_territory_to_data(territory, data, path): return _lib.fw_territory_to_dat
 _lib.fw_territory_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_territory_from_data.restype = ctypes.c_int32
 def fw_territory_from_data(territory, data, path): return _lib.fw_territory_from_data(territory, data, _s(path))
+# fw_replay.h
+_lib.fw_input_simulate_key.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_input_simulate_key.restype = None
+def fw_input_simulate_key(key, down): return _lib.fw_input_simulate_key(key, down)
+_lib.fw_input_simulate_key_tap.argtypes = [ctypes.c_int32]
+_lib.fw_input_simulate_key_tap.restype = None
+def fw_input_simulate_key_tap(key): return _lib.fw_input_simulate_key_tap(key)
+_lib.fw_input_simulate_mouse_move.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_input_simulate_mouse_move.restype = None
+def fw_input_simulate_mouse_move(x, y): return _lib.fw_input_simulate_mouse_move(x, y)
+_lib.fw_input_simulate_mouse_button.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_input_simulate_mouse_button.restype = None
+def fw_input_simulate_mouse_button(button, down): return _lib.fw_input_simulate_mouse_button(button, down)
+_lib.fw_input_simulate_click.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_input_simulate_click.restype = None
+def fw_input_simulate_click(x, y, button): return _lib.fw_input_simulate_click(x, y, button)
+_lib.fw_input_simulate_wheel.argtypes = [ctypes.c_float]
+_lib.fw_input_simulate_wheel.restype = None
+def fw_input_simulate_wheel(amount): return _lib.fw_input_simulate_wheel(amount)
+_lib.fw_input_simulate_text.argtypes = [ctypes.c_char_p]
+_lib.fw_input_simulate_text.restype = None
+def fw_input_simulate_text(text): return _lib.fw_input_simulate_text(_s(text))
+_lib.fw_input_simulate_pad_button.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_input_simulate_pad_button.restype = None
+def fw_input_simulate_pad_button(pad, button, down): return _lib.fw_input_simulate_pad_button(pad, button, down)
+_lib.fw_input_simulate_pad_axis.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_input_simulate_pad_axis.restype = None
+def fw_input_simulate_pad_axis(pad, axis, value): return _lib.fw_input_simulate_pad_axis(pad, axis, value)
+_lib.fw_input_simulate_pending.argtypes = []
+_lib.fw_input_simulate_pending.restype = ctypes.c_int32
+def fw_input_simulate_pending(): return _lib.fw_input_simulate_pending()
+_lib.fw_record_start.argtypes = [ctypes.c_char_p]
+_lib.fw_record_start.restype = ctypes.c_int32
+def fw_record_start(path): return _lib.fw_record_start(_s(path))
+_lib.fw_record_stop.argtypes = []
+_lib.fw_record_stop.restype = ctypes.c_int32
+def fw_record_stop(): return _lib.fw_record_stop()
+_lib.fw_record_is_active.argtypes = []
+_lib.fw_record_is_active.restype = ctypes.c_int32
+def fw_record_is_active(): return _lib.fw_record_is_active()
+_lib.fw_record_frames.argtypes = []
+_lib.fw_record_frames.restype = ctypes.c_int64
+def fw_record_frames(): return _lib.fw_record_frames()
+_lib.fw_replay_start.argtypes = [ctypes.c_char_p]
+_lib.fw_replay_start.restype = ctypes.c_int32
+def fw_replay_start(path): return _lib.fw_replay_start(_s(path))
+_lib.fw_replay_stop.argtypes = []
+_lib.fw_replay_stop.restype = None
+def fw_replay_stop(): return _lib.fw_replay_stop()
+_lib.fw_replay_is_active.argtypes = []
+_lib.fw_replay_is_active.restype = ctypes.c_int32
+def fw_replay_is_active(): return _lib.fw_replay_is_active()
+_lib.fw_replay_finished.argtypes = []
+_lib.fw_replay_finished.restype = ctypes.c_int32
+def fw_replay_finished(): return _lib.fw_replay_finished()
+_lib.fw_replay_frame.argtypes = []
+_lib.fw_replay_frame.restype = ctypes.c_int64
+def fw_replay_frame(): return _lib.fw_replay_frame()
+_lib.fw_replay_length.argtypes = []
+_lib.fw_replay_length.restype = ctypes.c_int64
+def fw_replay_length(): return _lib.fw_replay_length()
+_lib.fw_replay_live_key.argtypes = []
+_lib.fw_replay_live_key.restype = ctypes.c_int32
+def fw_replay_live_key(): return _lib.fw_replay_live_key()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

@@ -82,6 +82,7 @@ static void time_begin_frame(void)
 
     float raw = T.first ? 0.0f : (float)((double)(now - T.last_ns) / (double)NS_PER_SEC);
     if (raw > MAX_DELTA) raw = MAX_DELTA;
+    raw = fw__replay_delta(raw);               /* grabando: se anota; repitiendo: el grabado */
     T.delta = raw * T.scale;
     if (T.freeze > 0.0f) {                     /* congelado: el juego no avanza, el reloj real si */
         T.freeze -= raw;
@@ -122,6 +123,8 @@ FW_API float FW_CALL fw_delta_unscaled(void) { FW_CHECK_INIT(0.0f); return T.raw
 FW_API double FW_CALL fw_time(void)
 {
     FW_CHECK_INIT(0.0);
+    double game;
+    if (fw__replay_clock(&game)) return game;   /* grabando o repitiendo: tiempo del juego */
     return (double)(now_ns() - T.start_ns) / (double)NS_PER_SEC;
 }
 

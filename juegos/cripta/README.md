@@ -12,12 +12,17 @@ que se aclaran (`fw_iso_set_reveal`). Ver el ejemplo 44.
 
 ## Compilar y jugar
 
+Desde la raíz del repo, en cualquier terminal (PowerShell, cmd, Git Bash):
+
 ```sh
-cmake -S . -B build && cmake --build build     # genera build/cripta(.exe)
-cd juegos/cripta && ../../build/cripta          # se corre desde su carpeta (lee assets/)
+make juego                            # compila (con el cmake de MSYS2) y lo corre desde su carpeta
+FW_REPLAY=demo.rec make juego         # mira una partida grabada (sale solo al terminar)
+FW_RECORD=mi_partida.rec make juego   # graba la tuya, para repetirla con FW_REPLAY
 ```
 
-En Windows, `fw.dll` tiene que estar en el PATH o al lado del .exe.
+En PowerShell las variables van antes: `$env:FW_REPLAY='demo.rec'; make juego`.
+No hace falta tener `cmake` en el PATH: el Makefile se vuelve a llamar dentro de
+MSYS2 UCRT64, que es donde están gcc, cmake y SDL3.
 
 ## Controles
 

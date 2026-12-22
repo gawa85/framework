@@ -226,6 +226,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Paredes que se aclaran** (`fw_iso_set_reveal`): al vaciar la cola, los bloques y tiles altos que están delante de un punto y lo tapan se dibujan con otra opacidad. Es una regla de dibujo, no del mapa: el juego solo dice dónde está el héroe.
     - Herramienta: `juegos/cripta/herramientas/convertir_flare.ps1` pasa animaciones y baldosas de Flare a los formatos que lee fw (Aseprite JSON y el JSON de regiones).
     ✅ (ejemplo 44 y `juegos/cripta`)
+51. **Entrada simulada y partidas grabadas** (`fw_replay.c`) — probar un juego sin manos, reproducir un error, demostraciones:
+    - **Un solo punto de paso**: `fw_frame` entrega los eventos reales por `fw__replay_live` y después los simulados y los de una repetición por `fw__replay_inject`. Ahí se graban, se descartan o se agregan; `fw_input`, `fw_action` y el juego no saben de dónde vino cada evento (Liskov: un evento simulado es un evento).
+    - **Simular** (`fw_input_simulate_key/_key_tap/_click/_mouse_move/_wheel/_text/_pad_button/_pad_axis`): entra en el próximo frame; los "tap" y "click" sueltan un frame después. Un joystick simulado se conecta solo.
+    - **Grabar y repetir** (`fw_record_start/stop`, `fw_replay_start/stop`): el archivo (texto) guarda por frame el delta y los eventos de entrada, más el estado del azar y cada semilla de `fw_random_randomize`. Repitiendo, el reloj usa los deltas grabados y `fw_time` cuenta el tiempo del juego, así sale la misma partida aunque la PC sea más rápida o más lenta. La entrada real no llega al juego; `fw_replay_live_key` deja ver la tecla real para cortar.
+    - **Sin tocar el juego**: `FW_RECORD=archivo` graba desde `fw_init` y guarda al cerrar; `FW_REPLAY=archivo` repite y sale solo al final (con `FW_SCREENSHOT`, captura). `juegos/cripta/demo.rec` es una partida armada a mano.
+    - Lo que queda fuera: el render (GPU) puede variar en ±1 de color entre corridas; la lógica es la misma.
+    ✅ (ejemplo 45)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

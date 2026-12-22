@@ -7,6 +7,7 @@
 #   make test            tests del nucleo + chequeo de nombres
 #   make run EJ=01       corre el ejemplo 01 en los 3 lenguajes
 #   make run-c EJ=01     ...solo en C   (tambien run-py, run-pas)
+#   make juego           compila y corre juegos/cripta (JUEGO=otro para otro)
 #   make dist EJ=05      carpeta lista para otra PC en dist/05_.../{c,pascal,python}
 #   make dist-all        lo mismo para todos los ejemplos
 #   make linux           todo lo anterior en Linux (Arch, con Docker)
@@ -33,7 +34,7 @@ ifeq ($(FW_DELEGAR),1)
 .PHONY: fw-delegar $(MAKECMDGOALS)
 # Variables de fw que se reenvian explicitamente (desde Git Bash el entorno
 # no siempre llega a MSYS2).
-FW_VARS := $(foreach v,FW_MAX_FRAMES FW_SCREENSHOT FW_BACKEND FW_LIB FW_DLL_PATH,$(if $($(v)),$(v)=$($(v))))
+FW_VARS := $(foreach v,FW_MAX_FRAMES FW_SCREENSHOT FW_BACKEND FW_LIB FW_DLL_PATH FW_RECORD FW_REPLAY,$(if $($(v)),$(v)=$($(v))))
 # env.exe arma el entorno de MSYS2; bash -l carga /ucrt64/bin en el PATH y
 # CHERE_INVOKING mantiene la carpeta actual. Se reenvian objetivos y variables (EJ=13...).
 fw-delegar:
@@ -75,7 +76,7 @@ endif
 PAS_EXAMPLES := $(sort $(patsubst examples/%/,%,$(dir $(wildcard examples/[0-9]*/main.pas))))
 EJ_DIR       = $(firstword $(patsubst examples/%/,%,$(dir $(wildcard examples/$(EJ)_*/main.*))))
 
-.PHONY: all lib bindings docs c python pascal test run run-c run-py run-pas dist dist-all clean linux
+.PHONY: all lib bindings docs c python pascal test run run-c run-py run-pas juego dist dist-all clean linux
 
 all: c python pascal
 
@@ -138,6 +139,13 @@ run-pas: pascal
 	@echo "== Pascal: $(EJ_DIR) =="
 	@if [ -f $(BUILD)/$(EJ_DIR)_pas$(EXE) ]; then cd examples/$(EJ_DIR) && "$(ABS_BUILD)/$(EJ_DIR)_pas$(EXE)"; \
 	else echo "(sin fpc: omitido)"; fi
+
+# ---- Juegos de prueba (juegos/<nombre>, en C) ---------------------------
+JUEGO ?= cripta
+
+juego: c
+	@echo "== Juego: $(JUEGO) =="
+	cd juegos/$(JUEGO) && "$(ABS_BUILD)/$(JUEGO)$(EXE)"
 
 # ---- Distribucion -------------------------------------------------------
 # Compila en Release en una carpeta aparte y empaqueta con tools/dist.py.

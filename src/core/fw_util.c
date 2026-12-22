@@ -26,6 +26,7 @@ FW_API uint32_t FW_CALL fw_random_randomize(void)
     if (fw__ctx.backend) t ^= fw__ctx.backend->platform->ticks_ns(fw__ctx.backend->self) * 0x9E3779B97F4A7C15ull;
     uint32_t s = (uint32_t)(t ^ (t >> 32));
     s ^= s >> 16; s *= 0x7FEB352Du; s ^= s >> 15;               /* mezclar bien los bits */
+    s = fw__replay_seed(s);                                      /* partida grabada: la misma */
     fw_random_seed(s);
     return g_seed;
 }

@@ -518,6 +518,93 @@ static void test_capas_y_regiones(void)
     CHECK(st->last_tint == FW_WHITE);
 }
 
+static void test_replay(void)
+{
+    CHECK(fw_init("RP", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+
+    /* simular: llega en el proximo frame, por el mismo camino que lo real */
+    fw_input_simulate_key_tap(FW_KEY_SPACE);
+    CHECK(fw_input_simulate_pending() == 2 && !fw_is_key_down(FW_KEY_SPACE));
+    CHECK(fw_frame());
+    CHECK(fw_is_key_down(FW_KEY_SPACE) && fw_was_key_pressed(FW_KEY_SPACE) && fw_input_simulate_pending() == 1);
+    CHECK(fw_frame());
+    CHECK(!fw_is_key_down(FW_KEY_SPACE) && fw_was_key_released(FW_KEY_SPACE) && fw_input_simulate_pending() == 0);
+    fw_input_simulate_click(40, 30, FW_MOUSE_LEFT);
+    fw_input_simulate_wheel(2);
+    fw_input_simulate_text("hola");
+    CHECK(fw_frame());
+    CHECK(fw_mouse_x() == 40 && fw_mouse_y() == 30 && fw_was_mouse_pressed(FW_MOUSE_LEFT));
+    CHECK(fw_mouse_wheel() == 2 && strcmp(fw_text_input_get(), "hola") == 0);
+    CHECK(fw_frame());
+    CHECK(fw_was_mouse_released(FW_MOUSE_LEFT));
+    fw_input_simulate_pad_button(1, 2, FW_TRUE);                 /* se conecta solo */
+    fw_input_simulate_pad_axis(1, 0, 0.75f);
+    CHECK(fw_frame());
+    CHECK(fw_pad_is_connected(1) && fw_is_pad_down(1, 2) && fw_pad_axis(1, 0) > 0.5f);
+    fw_input_simulate_key(0, FW_TRUE);
+    CHECK(strstr(fw_last_error(), "tecla invalida") != NULL);
+    fw_input_simulate_pad_button(99, 0, FW_TRUE);
+    CHECK(strstr(fw_last_error(), "joystick invalido") != NULL);
+
+    /* grabar: semillas, tiempo de cada frame y entrada (real y simulada) */
+    CHECK(fw_record_start("partida_test.rec") && fw_record_is_active());
+    uint32_t semilla = fw_random_randomize();
+    int32_t sorteo = fw_random_int(0, 1000000);
+    float deltas[12];
+    bool espacio[12];
+    FwEvent tecla = { .type = FW_EV_KEY, .a = FW_KEY_A, .b = 1 };
+    for (int i = 0; i < 12; i++) {
+        if (i == 3) fw_input_simulate_key(FW_KEY_SPACE, FW_TRUE);
+        if (i == 7) fw_input_simulate_key(FW_KEY_SPACE, FW_FALSE);
+        if (i == 5) push(tecla);                                   /* una tecla "real" */
+        fw_sleep_ms(1 + i % 3);
+        CHECK(fw_frame());
+        deltas[i] = fw_delta();
+        espacio[i] = fw_is_key_down(FW_KEY_SPACE);
+    }
+    double reloj = fw_time();
+    CHECK(fw_record_frames() == 12 && fw_is_key_down(FW_KEY_A));
+    CHECK(fw_replay_start("partida_test.rec") == FW_FALSE);       /* no mientras graba */
+    CHECK(fw_record_stop() && !fw_record_is_active());
+    CHECK(fw_record_stop() == FW_FALSE);
+    fw_shutdown();
+
+    /* repetir en otra sesion: lo mismo, aunque los frames tarden otra cosa */
+    CHECK(fw_init("RP2", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    CHECK(fw_replay_start("partida_test.rec") && fw_replay_is_active() && fw_replay_length() == 12);
+    CHECK(fw_record_start("otra.rec") == FW_FALSE);               /* no mientras repite */
+    CHECK(fw_random_randomize() == semilla && fw_random_int(0, 1000000) == sorteo);
+    FwEvent intruso = { .type = FW_EV_KEY, .a = FW_KEY_B, .b = 1 };
+    push(intruso);                                                 /* la entrada real se ignora */
+    bool igual = true;
+    bool vio_intruso = false;
+    for (int i = 0; i < 12; i++) {
+        CHECK(fw_frame());
+        igual = igual && fw_delta() == deltas[i] && fw_is_key_down(FW_KEY_SPACE) == espacio[i];
+        CHECK(fw_replay_frame() == i);
+        if (i == 0) vio_intruso = fw_replay_live_key() == FW_KEY_B;   /* se ve, pero no llega */
+        if (i == 1) CHECK(fw_replay_live_key() == FW_KEY_UNKNOWN);
+    }
+    CHECK(igual && vio_intruso && fw_is_key_down(FW_KEY_A) && !fw_is_key_down(FW_KEY_B));
+    CHECK(fabs(fw_time() - reloj) < 1e-6);
+    CHECK(!fw_replay_finished());
+    CHECK(fw_frame());                                             /* un frame mas: termino */
+    CHECK(fw_replay_finished() && !fw_replay_is_active() && fw_replay_live_key() == FW_KEY_UNKNOWN);
+    push(intruso);                                                 /* vuelve la entrada real */
+    CHECK(fw_frame());
+    CHECK(fw_is_key_down(FW_KEY_B));
+    CHECK(fw_time() > reloj);                                      /* el reloj del juego sigue */
+
+    CHECK(fw_replay_start("no_existe.rec") == FW_FALSE);
+    CHECK(fw_data_save(fw_data_create(), "no_es_partida.rec"));
+    CHECK(fw_replay_start("no_es_partida.rec") == FW_FALSE);
+    CHECK(strstr(fw_last_error(), "no es una partida") != NULL);
+    remove("no_es_partida.rec");
+    remove("partida_test.rec");
+}
+
 static void test_grid(void)
 {
     CHECK(fw_init("G", 320, 200, FW_INIT_HEADLESS));
@@ -3835,6 +3922,7 @@ int main(void)
     RUN(test_anim_aseprite);
     RUN(test_tileset);
     RUN(test_capas_y_regiones);
+    RUN(test_replay);
     RUN(test_crowd);
     RUN(test_production_and_buildings);
     RUN(test_turns);

@@ -62,6 +62,13 @@ int32_t fw__blend_mode(void);
 void    fw__draw_fade(float alpha, FwColor color);   /* fw_scene.c: tapa la pantalla */
 extern int32_t fw__iso_pending;
 void fw__iso_flush(void);
+
+/* fw_replay: entrada simulada y partidas grabadas (ver fw_replay.c) */
+float    fw__replay_delta(float raw);
+bool     fw__replay_clock(double *t);
+uint32_t fw__replay_seed(uint32_t seed);
+bool     fw__replay_live(const FwEvent *ev);
+void     fw__replay_inject(void (*dispatch)(const FwEvent *));
 void fw__iso_queue_region(FwTexture tex, float sx, float sy, float sw, float sh,
                           float x, float y, int32_t flip, float depth, bool floor);
 /* Rectangulo del mundo que se ve en pantalla (con camara, zoom y rotacion). */

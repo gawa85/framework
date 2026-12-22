@@ -44,6 +44,7 @@ extern const FwSubsystem fw__crowd_subsystem;
 extern const FwSubsystem fw__production_subsystem;
 extern const FwSubsystem fw__turns_subsystem;
 extern const FwSubsystem fw__territory_subsystem;
+extern const FwSubsystem fw__replay_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -89,6 +90,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__production_subsystem,
     &fw__turns_subsystem,
     &fw__territory_subsystem,
+    &fw__replay_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,
@@ -195,6 +197,14 @@ FW_API void FW_CALL fw_shutdown(void)
 
 FW_API FwBool FW_CALL fw_is_initialized(void) { return fw__ctx.initialized ? FW_TRUE : FW_FALSE; }
 
+/* Un evento a todos los subsistemas que escuchan */
+static void dispatch_event(const FwEvent *ev)
+{
+    if (ev->type == FW_EV_QUIT) fw__ctx.quit_requested = true;
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+        if (k_subsystems[i]->on_event) { fw__prof_push(i); k_subsystems[i]->on_event(ev); fw__prof_pop(); }
+}
+
 FW_API FwBool FW_CALL fw_frame(void)
 {
     FW_CHECK_INIT(FW_FALSE);
@@ -219,12 +229,12 @@ FW_API FwBool FW_CALL fw_frame(void)
     for (int i = 0; i < SUBSYSTEM_COUNT; i++)
         if (k_subsystems[i]->begin_frame) { fw__prof_push(i); k_subsystems[i]->begin_frame(); fw__prof_pop(); }
 
+    /* los reales (se graban, o se ignoran si se repite una partida), despues
+       los simulados y los de la repeticion: todos por el mismo camino */
     FwEvent ev;
-    while (b->platform->poll_event(b->self, &ev)) {
-        if (ev.type == FW_EV_QUIT) fw__ctx.quit_requested = true;
-        for (int i = 0; i < SUBSYSTEM_COUNT; i++)
-            if (k_subsystems[i]->on_event) { fw__prof_push(i); k_subsystems[i]->on_event(&ev); fw__prof_pop(); }
-    }
+    while (b->platform->poll_event(b->self, &ev))
+        if (fw__replay_live(&ev)) dispatch_event(&ev);
+    fw__replay_inject(dispatch_event);
     if (fw__ctx.quit_requested) return FW_FALSE;
     for (int i = 0; i < SUBSYSTEM_COUNT; i++)
         if (k_subsystems[i]->after_events) { fw__prof_push(i); k_subsystems[i]->after_events(); fw__prof_pop(); }

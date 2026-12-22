@@ -1260,6 +1260,28 @@ procedure fw_territory_draw(territory: FwTerritory); cdecl; external FWLIB;
 procedure fw_territory_draw_worked(territory: FwTerritory; source: LongInt; color: FwColor); cdecl; external FWLIB;
 function fw_territory_to_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
 function fw_territory_from_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
+{ fw_replay.h }
+procedure fw_input_simulate_key(key: LongInt; down: FwBool); cdecl; external FWLIB;
+procedure fw_input_simulate_key_tap(key: LongInt); cdecl; external FWLIB;
+procedure fw_input_simulate_mouse_move(x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_input_simulate_mouse_button(button: LongInt; down: FwBool); cdecl; external FWLIB;
+procedure fw_input_simulate_click(x: Single; y: Single; button: LongInt); cdecl; external FWLIB;
+procedure fw_input_simulate_wheel(amount: Single); cdecl; external FWLIB;
+procedure fw_input_simulate_text(const text: UTF8String);
+procedure fw_input_simulate_pad_button(pad: LongInt; button: LongInt; down: FwBool); cdecl; external FWLIB;
+procedure fw_input_simulate_pad_axis(pad: LongInt; axis: LongInt; value: Single); cdecl; external FWLIB;
+function fw_input_simulate_pending(): LongInt; cdecl; external FWLIB;
+function fw_record_start(const path: UTF8String): FwBool;
+function fw_record_stop(): FwBool; cdecl; external FWLIB;
+function fw_record_is_active(): FwBool; cdecl; external FWLIB;
+function fw_record_frames(): Int64; cdecl; external FWLIB;
+function fw_replay_start(const path: UTF8String): FwBool;
+procedure fw_replay_stop(); cdecl; external FWLIB;
+function fw_replay_is_active(): FwBool; cdecl; external FWLIB;
+function fw_replay_finished(): FwBool; cdecl; external FWLIB;
+function fw_replay_frame(): Int64; cdecl; external FWLIB;
+function fw_replay_length(): Int64; cdecl; external FWLIB;
+function fw_replay_live_key(): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2242,6 +2264,18 @@ begin Result := _fw_territory_to_data(territory, data, PAnsiChar(path)); end;
 function _fw_territory_from_data(territory: FwTerritory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_territory_from_data';
 function fw_territory_from_data(territory: FwTerritory; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_territory_from_data(territory, data, PAnsiChar(path)); end;
+
+procedure _fw_input_simulate_text(text: PAnsiChar); cdecl; external FWLIB name 'fw_input_simulate_text';
+procedure fw_input_simulate_text(const text: UTF8String);
+begin _fw_input_simulate_text(PAnsiChar(text)); end;
+
+function _fw_record_start(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_record_start';
+function fw_record_start(const path: UTF8String): FwBool;
+begin Result := _fw_record_start(PAnsiChar(path)); end;
+
+function _fw_replay_start(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_replay_start';
+function fw_replay_start(const path: UTF8String): FwBool;
+begin Result := _fw_replay_start(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

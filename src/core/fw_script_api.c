@@ -1751,6 +1751,48 @@ static int l_fw_territory_to_data(lua_State *L)
 { FwBool r = fw_territory_to_data((FwTerritory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_territory_from_data(lua_State *L)
 { FwBool r = fw_territory_from_data((FwTerritory)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_input_simulate_key(lua_State *L)
+{ fw_input_simulate_key((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_input_simulate_key_tap(lua_State *L)
+{ fw_input_simulate_key_tap((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_input_simulate_mouse_move(lua_State *L)
+{ fw_input_simulate_mouse_move((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_input_simulate_mouse_button(lua_State *L)
+{ fw_input_simulate_mouse_button((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_input_simulate_click(lua_State *L)
+{ fw_input_simulate_click((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_input_simulate_wheel(lua_State *L)
+{ fw_input_simulate_wheel((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_input_simulate_text(lua_State *L)
+{ fw_input_simulate_text(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_input_simulate_pad_button(lua_State *L)
+{ fw_input_simulate_pad_button((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), arg_bool(L, 3)); return 0; }
+static int l_fw_input_simulate_pad_axis(lua_State *L)
+{ fw_input_simulate_pad_axis((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_input_simulate_pending(lua_State *L)
+{ int32_t r = fw_input_simulate_pending(); lua_pushinteger(L, r); return 1; }
+static int l_fw_record_start(lua_State *L)
+{ FwBool r = fw_record_start(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_record_stop(lua_State *L)
+{ FwBool r = fw_record_stop(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_record_is_active(lua_State *L)
+{ FwBool r = fw_record_is_active(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_record_frames(lua_State *L)
+{ int64_t r = fw_record_frames(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replay_start(lua_State *L)
+{ FwBool r = fw_replay_start(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_replay_stop(lua_State *L)
+{ (void)L; fw_replay_stop(); return 0; }
+static int l_fw_replay_is_active(lua_State *L)
+{ FwBool r = fw_replay_is_active(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_replay_finished(lua_State *L)
+{ FwBool r = fw_replay_finished(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_replay_frame(lua_State *L)
+{ int64_t r = fw_replay_frame(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replay_length(lua_State *L)
+{ int64_t r = fw_replay_length(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replay_live_key(lua_State *L)
+{ int32_t r = fw_replay_live_key(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2657,6 +2699,27 @@ static const luaL_Reg k_funcs[] = {
     { "fw_territory_draw_worked", l_fw_territory_draw_worked },
     { "fw_territory_to_data", l_fw_territory_to_data },
     { "fw_territory_from_data", l_fw_territory_from_data },
+    { "fw_input_simulate_key", l_fw_input_simulate_key },
+    { "fw_input_simulate_key_tap", l_fw_input_simulate_key_tap },
+    { "fw_input_simulate_mouse_move", l_fw_input_simulate_mouse_move },
+    { "fw_input_simulate_mouse_button", l_fw_input_simulate_mouse_button },
+    { "fw_input_simulate_click", l_fw_input_simulate_click },
+    { "fw_input_simulate_wheel", l_fw_input_simulate_wheel },
+    { "fw_input_simulate_text", l_fw_input_simulate_text },
+    { "fw_input_simulate_pad_button", l_fw_input_simulate_pad_button },
+    { "fw_input_simulate_pad_axis", l_fw_input_simulate_pad_axis },
+    { "fw_input_simulate_pending", l_fw_input_simulate_pending },
+    { "fw_record_start", l_fw_record_start },
+    { "fw_record_stop", l_fw_record_stop },
+    { "fw_record_is_active", l_fw_record_is_active },
+    { "fw_record_frames", l_fw_record_frames },
+    { "fw_replay_start", l_fw_replay_start },
+    { "fw_replay_stop", l_fw_replay_stop },
+    { "fw_replay_is_active", l_fw_replay_is_active },
+    { "fw_replay_finished", l_fw_replay_finished },
+    { "fw_replay_frame", l_fw_replay_frame },
+    { "fw_replay_length", l_fw_replay_length },
+    { "fw_replay_live_key", l_fw_replay_live_key },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
