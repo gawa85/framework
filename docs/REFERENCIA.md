@@ -60,6 +60,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
 - [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 42 funciones
 - [fw_stats.h](#fw_statsh---estadisticas-con-modificadores-equipo-mejoras-maldiciones) — 13 funciones
+- [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
+- [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1419,7 +1421,7 @@ pueden editar a mano o con cualquier herramienta, sin recompilar.
 - `void fw_data_remove(FwData data, const char *path)`
 - `double fw_data_get_number(FwData data, const char *path, double default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `const char *fw_data_get_text(FwData data, const char *path, const char *default_value)` · [ej. 20](../examples/20_datos_y_profundidad)
-- `FwBool fw_data_get_bool(FwData data, const char *path, FwBool default_value)`
+- `FwBool fw_data_get_bool(FwData data, const char *path, FwBool default_value)` · [ej. 36](../examples/36_pueblo)
 - `FwBool fw_data_has(FwData data, const char *path)`
 - `int32_t fw_data_type(FwData data, const char *path)`
 - `int32_t fw_data_count(FwData data, const char *path)` — elementos de lista o claves de objeto · [ej. 20](../examples/20_datos_y_profundidad)
@@ -1875,6 +1877,148 @@ tiempo). Los tiempos corren con fw_delta (respetan pausa y camara lenta).
 - `const char *fw_stats_source_name(FwStats stats, int32_t index)` — "" fuera de rango · [ej. 35](../examples/35_equipo_y_habilidades)
 - `FwBool fw_stats_to_data(FwStats stats, FwData data, const char *path)`
 - `FwBool fw_stats_from_data(FwStats stats, FwData data, const char *path)`
+
+
+---
+
+## fw_dialog.h - Conversaciones con opciones, condiciones y variables.
+
+Una conversacion es un grafo de NODOS. Cada nodo tiene quien habla, un
+texto y, o bien opciones para elegir, o bien a donde sigue. Se escriben
+en un .json que se edita sin recompilar:
+
+
+```c
+"curandera": { "speaker": "Curandera", "text": "Me faltan {faltan} hierbas.",
+               "choices": [
+                  { "text": "Te ayudo", "to": "acepta", "do": "hierbas = 0" },
+                  { "text": "Tengo oro", "if": "oro >= 10", "to": "compra" },
+                  { "text": "Chau" } ] },          // sin "to": termina
+"saludo":    { "next": [ { "if": "ayudo", "to": "gracias" },
+                         { "to": "curandera" } ] }  // sin texto: solo elige camino
+```
+
+Condiciones ("if"): comparaciones (== != < <= > >=) entre variables,
+numeros, 'textos', true y false, unidas con && y ||, con ! y parentesis.
+Una variable sola vale si no es 0, false ni vacia.
+Acciones ("do", al entrar a un nodo o elegir una opcion), separadas con ;
+
+```c
+x = 5      x = 'listo'      x += 1      x -= 10      emit abrir_tienda
+```
+
+'emit' deja un evento que el juego lee con fw_dialog_next_event (para lo
+que el dialogo no sabe hacer: abrir una tienda, dar un objeto).
+En los textos, {x} se reemplaza por el valor de la variable x.
+
+Las variables son un FwData: se pueden compartir entre conversaciones y
+con las misiones (fw_quest.h), y se guardan con la partida.
+
+
+```c
+FwDialog charla = fw_dialog_create();
+fw_dialog_load(charla, fw_data_load("dialogos.json"), "curandera");
+fw_dialog_start(charla, "saludo");
+while (fw_dialog_is_active(charla)) ... fw_dialog_update(charla); fw_dialog_draw(charla, ...);
+```
+
+- `FwDialog fw_dialog_create(void)` · [ej. 36](../examples/36_pueblo)
+- `void fw_dialog_free(FwDialog dialog)`
+
+**Contenido**
+
+- `FwBool fw_dialog_load(FwDialog dialog, FwData data, const char *path)` · [ej. 36](../examples/36_pueblo)
+- `void fw_dialog_add_node(FwDialog dialog, const char *node, const char *speaker, const char *text)`
+- `void fw_dialog_add_choice(FwDialog dialog, const char *node, const char *text, const char *to, const char *condition, const char *actions)`
+- `void fw_dialog_add_next(FwDialog dialog, const char *node, const char *to, const char *condition)` — el primero que se cumple
+- `void fw_dialog_set_actions(FwDialog dialog, const char *node, const char *actions)`
+- `FwBool fw_dialog_has_node(FwDialog dialog, const char *node)`
+- `int32_t fw_dialog_check_all(FwDialog dialog)` · [ej. 36](../examples/36_pueblo)
+
+**Variables**
+
+- `FwData fw_dialog_variables(FwDialog dialog)`
+- `void fw_dialog_set_variables(FwDialog dialog, FwData variables)` — compartidas: no las libera · [ej. 36](../examples/36_pueblo)
+- `FwBool fw_dialog_test(FwDialog dialog, const char *condition)` — para usar desde el juego
+- `void fw_dialog_run(FwDialog dialog, const char *actions)`
+
+**Conversacion en curso**
+
+- `FwBool fw_dialog_start(FwDialog dialog, const char *node)` · [ej. 36](../examples/36_pueblo)
+- `void fw_dialog_end(FwDialog dialog)`
+- `FwBool fw_dialog_is_active(FwDialog dialog)` · [ej. 36](../examples/36_pueblo)
+- `const char *fw_dialog_node(FwDialog dialog)` — "" si no hay
+- `const char *fw_dialog_speaker(FwDialog dialog)`
+- `const char *fw_dialog_text(FwDialog dialog)` — completo, con {x} reemplazadas
+- `int32_t fw_dialog_choice_count(FwDialog dialog)`
+- `const char *fw_dialog_choice_text(FwDialog dialog, int32_t index)`
+- `FwBool fw_dialog_choose(FwDialog dialog, int32_t index)`
+- `FwBool fw_dialog_advance(FwDialog dialog)`
+- `const char *fw_dialog_next_event(FwDialog dialog)` — "" si no hay mas · [ej. 36](../examples/36_pueblo)
+
+**Texto que se va escribiendo**
+
+- `void fw_dialog_set_speed(FwDialog dialog, float letters_per_second)` — 0 = de una
+- `FwBool fw_dialog_is_typing(FwDialog dialog)`
+- `const char *fw_dialog_visible_text(FwDialog dialog)` — lo que ya se escribio
+- `FwBool fw_dialog_update(FwDialog dialog)` · [ej. 36](../examples/36_pueblo)
+- `void fw_dialog_draw(FwDialog dialog, FwFont font, float x, float y, float width, float height)` · [ej. 36](../examples/36_pueblo)
+- `int32_t fw_dialog_selected(FwDialog dialog)` — opcion marcada
+- `void fw_dialog_set_colors(FwColor box, FwColor text, FwColor speaker, FwColor selected)`
+
+
+---
+
+## fw_quest.h - Misiones: titulo, objetivo con contador y estado.
+
+El estado vive en un FwData (el mismo de los dialogos y la partida), en
+
+```c
+quests.<id>.state     "active", "ready" (objetivo cumplido), "done", "failed"
+quests.<id>.progress  cuanto lleva
+```
+
+asi un dialogo la puede empezar o preguntar por ella:
+
+```c
+"do": "quests.hierbas.state = 'active'"
+"if": "quests.hierbas.state == 'ready'"
+```
+
+y al guardar la partida se guardan las misiones.
+
+
+```c
+FwQuests misiones = fw_quests_create(estado);            // 0: datos propios
+fw_quest_define(misiones, "hierbas", "Hierbas", "Junta hierbas del bosque", 3);
+fw_quest_advance(misiones, "hierbas", 1);                // 3 de 3: queda "ready"
+const char *cambio = fw_quests_next_change(misiones);    // "hierbas" (para avisar)
+```
+
+Los cambios (desde el juego o desde un dialogo) se notan al empezar el
+frame siguiente: ahi el contador lleno pasa a "ready" y se avisa.
+
+- `FW_QUEST_NONE = 0` — no empezo
+- `FW_QUEST_ACTIVE = 1`
+- `FW_QUEST_READY = 2` — objetivo cumplido: falta entregarla
+- `FW_QUEST_DONE = 3`
+- `FW_QUEST_FAILED = 4`
+- `FwQuests fw_quests_create(FwData state)` · [ej. 36](../examples/36_pueblo)
+- `void fw_quests_free(FwQuests quests)`
+- `FwData fw_quests_data(FwQuests quests)`
+- `void fw_quest_define(FwQuests quests, const char *id, const char *title, const char *description, int32_t goal)` · [ej. 36](../examples/36_pueblo)
+- `FwBool fw_quest_start(FwQuests quests, const char *id)` — de nuevo si fallo
+- `void fw_quest_advance(FwQuests quests, const char *id, int32_t amount)` — solo activa · [ej. 36](../examples/36_pueblo)
+- `FwBool fw_quest_complete(FwQuests quests, const char *id)` — activa o lista
+- `void fw_quest_fail(FwQuests quests, const char *id)`
+- `int32_t fw_quest_state(FwQuests quests, const char *id)` · [ej. 36](../examples/36_pueblo)
+- `int32_t fw_quest_progress(FwQuests quests, const char *id)` · [ej. 36](../examples/36_pueblo)
+- `int32_t fw_quest_goal(FwQuests quests, const char *id)` · [ej. 36](../examples/36_pueblo)
+- `const char *fw_quest_title(FwQuests quests, const char *id)` · [ej. 36](../examples/36_pueblo)
+- `const char *fw_quest_description(FwQuests quests, const char *id)` · [ej. 36](../examples/36_pueblo)
+- `int32_t fw_quest_count(FwQuests quests)` · [ej. 36](../examples/36_pueblo)
+- `const char *fw_quest_id(FwQuests quests, int32_t index)` · [ej. 36](../examples/36_pueblo)
+- `const char *fw_quests_next_change(FwQuests quests)` — "" si no hay mas · [ej. 36](../examples/36_pueblo)
 
 
 ---

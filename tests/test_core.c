@@ -1738,6 +1738,139 @@ static void test_stats_and_skills(void)
     fw_shutdown();
 }
 
+static void test_dialog_and_quests(void)
+{
+    CHECK(fw_init("DQ", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    FwData libro = fw_data_parse(
+        "{\"pueblo\": {"
+        " \"saludo\": {\"next\": [{\"if\": \"quests.hierbas.state == 'ready'\", \"to\": \"entrega\"},"
+        "                        {\"if\": \"visitas > 1 && !enojada\", \"to\": \"otra_vez\"},"
+        "                        {\"to\": \"hola\"}], \"do\": \"visitas += 1\"},"
+        " \"hola\": {\"speaker\": \"Curandera\", \"text\": \"Hola {nombre}, tengo {oro} de oro.\","
+        "   \"choices\": [{\"text\": \"Te ayudo\", \"to\": \"acepta\", \"do\": \"quests.hierbas.state = 'active'\"},"
+        "               {\"text\": \"Compro ({oro})\", \"if\": \"oro >= 10\", \"do\": \"oro -= 10; emit vender\"},"
+        "               {\"text\": \"Sos rara\", \"to\": \"hola\", \"do\": \"enojada = true\"},"
+        "               {\"text\": \"Chau\"}]},"
+        " \"acepta\": {\"speaker\": \"Curandera\", \"text\": \"Gracias\", \"next\": \"fin\"},"
+        " \"fin\": {\"text\": \"...\"},"
+        " \"otra_vez\": {\"text\": \"Volviste\"},"
+        " \"entrega\": {\"text\": \"Las trajiste!\", \"do\": \"oro += 50; emit dar_pocion; emit cerrar\"}"
+        "}}");
+    CHECK(libro);
+    FwData estado = fw_data_create();
+    fw_data_set_text(estado, "nombre", "Ana");
+    fw_data_set_number(estado, "oro", 12);
+    FwDialog charla = fw_dialog_create();
+    fw_dialog_set_variables(charla, estado);
+    CHECK(fw_dialog_variables(charla) == estado);
+    CHECK(fw_dialog_load(charla, libro, "pueblo") && fw_dialog_has_node(charla, "entrega"));
+    CHECK(fw_dialog_check_all(charla) == 0);
+    FwQuests misiones = fw_quests_create(estado);
+    fw_quest_define(misiones, "hierbas", "Hierbas", "Junta tres", 3);
+    CHECK(fw_quest_count(misiones) == 1 && strcmp(fw_quest_id(misiones, 0), "hierbas") == 0);
+    CHECK(fw_quest_state(misiones, "hierbas") == FW_QUEST_NONE);
+
+    /* condiciones y acciones desde el juego */
+    CHECK(fw_dialog_test(charla, "oro > 5 && nombre == 'Ana'") && !fw_dialog_test(charla, "!(oro == 12)"));
+    CHECK(fw_dialog_test(charla, "falta == 0 || false") && !fw_dialog_test(charla, "falta"));
+    CHECK(!fw_dialog_test(charla, "oro >") && strstr(fw_last_error(), "se esperaba un valor"));
+    fw_clear_error();
+
+    /* primera visita: el nodo sin texto elige camino */
+    fw_dialog_set_speed(charla, 0);
+    CHECK(fw_dialog_start(charla, "saludo") && fw_dialog_is_active(charla));
+    CHECK(strcmp(fw_dialog_node(charla), "hola") == 0 && strcmp(fw_dialog_speaker(charla), "Curandera") == 0);
+    CHECK(strcmp(fw_dialog_text(charla), "Hola Ana, tengo 12 de oro.") == 0);
+    CHECK(fw_dialog_choice_count(charla) == 4 && strcmp(fw_dialog_choice_text(charla, 1), "Compro (12)") == 0);
+    CHECK(fw_dialog_choose(charla, 1) && !fw_dialog_is_active(charla));      /* sin "to": termina */
+    CHECK(fw_data_get_number(estado, "oro", 0) == 2);
+    CHECK(strcmp(fw_dialog_next_event(charla), "vender") == 0 && strcmp(fw_dialog_next_event(charla), "") == 0);
+    /* segunda: ya no le alcanza para comprar, y "visitas" cambia el camino */
+    CHECK(fw_dialog_start(charla, "saludo") && strcmp(fw_dialog_node(charla), "otra_vez") == 0);
+    CHECK(fw_dialog_choice_count(charla) == 0 && !fw_dialog_advance(charla));
+    fw_data_set_number(estado, "visitas", 0);
+    CHECK(fw_dialog_start(charla, "saludo") && fw_dialog_choice_count(charla) == 3);
+    CHECK(fw_dialog_choose(charla, 0) && strcmp(fw_dialog_node(charla), "acepta") == 0);
+    CHECK(fw_dialog_advance(charla) && strcmp(fw_dialog_node(charla), "fin") == 0);
+    CHECK(!fw_dialog_advance(charla) && !fw_dialog_choose(charla, 0));
+
+    /* la mision la empezo el dialogo: se nota al frame siguiente */
+    CHECK(fw_quest_state(misiones, "hierbas") == FW_QUEST_ACTIVE);
+    CHECK(fw_frame() && strcmp(fw_quests_next_change(misiones), "hierbas") == 0);
+    CHECK(strcmp(fw_quests_next_change(misiones), "") == 0);
+    fw_quest_advance(misiones, "hierbas", 5);                    /* tope: 3 */
+    CHECK(fw_quest_progress(misiones, "hierbas") == 3 && fw_quest_state(misiones, "hierbas") == FW_QUEST_READY);
+    CHECK(fw_frame() && strcmp(fw_data_get_text(estado, "quests.hierbas.state", ""), "ready") == 0);
+    CHECK(strcmp(fw_quests_next_change(misiones), "hierbas") == 0);
+    CHECK(fw_dialog_start(charla, "saludo") && strcmp(fw_dialog_node(charla), "entrega") == 0);
+    CHECK(strcmp(fw_dialog_next_event(charla), "dar_pocion") == 0 && strcmp(fw_dialog_next_event(charla), "cerrar") == 0);
+    CHECK(fw_quest_complete(misiones, "hierbas") && fw_quest_state(misiones, "hierbas") == FW_QUEST_DONE);
+    CHECK(!fw_quest_start(misiones, "hierbas") && !fw_quest_complete(misiones, "hierbas"));
+    fw_dialog_end(charla);
+    CHECK(!fw_dialog_is_active(charla) && strcmp(fw_dialog_text(charla), "") == 0);
+
+    /* texto que se escribe solo, y la caja por defecto */
+    fw_dialog_set_speed(charla, 100);
+    fw_data_set_number(estado, "visitas", 0);
+    fw_data_set_bool(estado, "enojada", FW_FALSE);
+    fw_data_remove(estado, "quests");
+    CHECK(fw_dialog_start(charla, "saludo") && fw_dialog_is_typing(charla));
+    CHECK(strcmp(fw_dialog_visible_text(charla), "") == 0);
+    fw_set_time_scale(20);
+    fw_sleep_ms(2);
+    CHECK(fw_frame());
+    size_t escrito = strlen(fw_dialog_visible_text(charla));
+    CHECK(escrito > 0 && escrito <= strlen(fw_dialog_text(charla)));
+    fw_set_time_scale(1);
+    CHECK(fw_dialog_update(charla));                             /* sin teclas: nada */
+    push(key(FW_KEY_ENTER, 1)); push(key(FW_KEY_ENTER, 0));
+    CHECK(fw_frame() && fw_dialog_update(charla) && !fw_dialog_is_typing(charla));   /* lo muestra entero */
+    fw_dialog_draw(charla, FW_NONE, 10, 120, 300, 70);
+    CHECK(fw_dialog_selected(charla) == 0);
+    push(key(FW_KEY_DOWN, 1)); push(key(FW_KEY_DOWN, 0));
+    CHECK(fw_frame() && fw_dialog_update(charla) && fw_dialog_selected(charla) == 1);
+    push(key(FW_KEY_3, 1)); push(key(FW_KEY_3, 0));              /* "Sos rara" (no puede comprar) */
+    CHECK(fw_frame() && fw_dialog_update(charla) && fw_data_get_bool(estado, "enojada", FW_FALSE));
+    CHECK(strcmp(fw_dialog_node(charla), "hola") == 0);
+    fw_dialog_end(charla);
+    /* la tecla que empieza la charla no la avanza */
+    fw_dialog_set_speed(charla, 0);
+    push(key(FW_KEY_E, 1)); push(key(FW_KEY_E, 0));
+    CHECK(fw_frame() && fw_dialog_start(charla, "acepta"));
+    CHECK(fw_dialog_update(charla) && strcmp(fw_dialog_node(charla), "acepta") == 0);
+    CHECK(!fw_dialog_update(fw_dialog_create()));                /* sin charla: no usa la entrada */
+
+    /* problemas en el contenido */
+    fw_dialog_add_node(charla, "roto", "", "x");
+    fw_dialog_add_choice(charla, "roto", "a", "nadie", "oro >", "oro =");
+    fw_dialog_add_next(charla, "roto", "tampoco", "");
+    CHECK(fw_dialog_check_all(charla) == 4 && strstr(fw_last_error(), "'tampoco', que no existe"));
+    fw_dialog_add_node(charla, "a", "", "");
+    fw_dialog_add_next(charla, "a", "b", "");
+    fw_dialog_add_node(charla, "b", "", "");
+    fw_dialog_add_next(charla, "b", "a", "");
+    CHECK(!fw_dialog_start(charla, "a") && strstr(fw_last_error(), "en circulo"));
+    fw_dialog_run(charla, "oro = 'mucho' x");
+    CHECK(strstr(fw_last_error(), "falta ';'") && fw_data_get_number(estado, "oro", -1) == 52);   /* no hizo nada */
+    fw_dialog_run(charla, "oro = 'mucho'; nivel = 2.5");
+    CHECK(fw_dialog_test(charla, "oro == 'mucho' && nivel > 2"));
+    CHECK(!fw_dialog_load(charla, libro, "nada") && !fw_dialog_start(charla, "nada"));
+    fw_quest_define(misiones, "mal id", "", "", 0);
+    CHECK(strstr(fw_last_error(), "el id va con letras"));
+    CHECK(fw_quest_state(misiones, "otra") == FW_QUEST_NONE && strstr(fw_last_error(), "no hay una mision"));
+    fw_quest_define(misiones, "jefe", "El jefe", "Vencelo", 0);
+    CHECK(fw_quest_start(misiones, "jefe"));
+    fw_quest_fail(misiones, "jefe");
+    CHECK(fw_quest_state(misiones, "jefe") == FW_QUEST_FAILED && fw_quest_start(misiones, "jefe"));
+    fw_quests_free(misiones);
+    CHECK(fw_quest_count(misiones) == 0 && fw_last_error()[0]);
+    CHECK(fw_data_type(estado, "oro") == FW_DATA_TEXT);          /* los datos compartidos siguen vivos */
+    fw_dialog_free(charla);
+    fw_data_free(libro);
+    fw_shutdown();
+}
+
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
@@ -2787,6 +2920,7 @@ int main(void)
     RUN(test_dungeon_iso);
     RUN(test_combat);
     RUN(test_stats_and_skills);
+    RUN(test_dialog_and_quests);
     printf("%d verificaciones, %d fallidas\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

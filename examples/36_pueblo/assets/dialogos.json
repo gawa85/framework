@@ -1,0 +1,184 @@
+{
+  "nodos": {
+    "curandera": {
+      "next": [
+        {
+          "if": "quests.hierbas.state == 'ready'",
+          "to": "curandera_entrega"
+        },
+        {
+          "if": "quests.hierbas.state == 'active'",
+          "to": "curandera_espera"
+        },
+        {
+          "if": "quests.hierbas.state == 'done'",
+          "to": "curandera_gracias"
+        },
+        {
+          "to": "curandera_pide"
+        }
+      ]
+    },
+    "curandera_pide": {
+      "speaker": "Curandera",
+      "text": "Hola, viajero. El invierno viene duro y me faltan hierbas para los remedios.",
+      "choices": [
+        {
+          "text": "Te traigo las hierbas",
+          "to": "curandera_acepta",
+          "do": "quests.hierbas.state = 'active'"
+        },
+        {
+          "text": "Donde crecen?",
+          "to": "curandera_donde"
+        },
+        {
+          "text": "Ahora no puedo"
+        }
+      ]
+    },
+    "curandera_donde": {
+      "speaker": "Curandera",
+      "text": "En el prado del sur, entre los arboles. Son verdes con flores blancas.",
+      "next": "curandera_pide"
+    },
+    "curandera_acepta": {
+      "speaker": "Curandera",
+      "text": "Gracias! Con tres me alcanza."
+    },
+    "curandera_espera": {
+      "speaker": "Curandera",
+      "text": "Llevas {quests.hierbas.progress} de 3. El prado esta al sur."
+    },
+    "curandera_entrega": {
+      "speaker": "Curandera",
+      "text": "Las tres hierbas! Toma, 20 monedas por la ayuda.",
+      "do": "quests.hierbas.state = 'done'; oro += 20"
+    },
+    "curandera_gracias": {
+      "speaker": "Curandera",
+      "text": "Gracias a vos el pueblo va a pasar el invierno."
+    },
+    "herrero": {
+      "next": [
+        {
+          "if": "espada",
+          "to": "herrero_cliente"
+        },
+        {
+          "to": "herrero_vende"
+        }
+      ]
+    },
+    "herrero_vende": {
+      "speaker": "Herrero",
+      "text": "Espadas de buen acero, a 20 monedas. Tenes {oro}.",
+      "choices": [
+        {
+          "text": "Compro una",
+          "if": "oro >= 20",
+          "to": "herrero_compra",
+          "do": "oro -= 20; espada = true"
+        },
+        {
+          "text": "Por que tan cara?",
+          "to": "herrero_caro"
+        },
+        {
+          "text": "Chau"
+        }
+      ]
+    },
+    "herrero_caro": {
+      "speaker": "Herrero",
+      "text": "El hierro viene del otro lado del rio, y el guardia no deja pasar a nadie desarmado.",
+      "next": "herrero_vende"
+    },
+    "herrero_compra": {
+      "speaker": "Herrero",
+      "text": "Que te sirva bien."
+    },
+    "herrero_cliente": {
+      "speaker": "Herrero",
+      "text": "Cuida esa espada."
+    },
+    "guardia": {
+      "next": [
+        {
+          "if": "puente_abierto",
+          "to": "guardia_paso"
+        },
+        {
+          "if": "espada",
+          "to": "guardia_deja"
+        },
+        {
+          "to": "guardia_no"
+        }
+      ]
+    },
+    "guardia_no": {
+      "speaker": "Guardia",
+      "text": "Del otro lado hay lobos. Sin un arma no cruzas."
+    },
+    "guardia_deja": {
+      "speaker": "Guardia",
+      "text": "Veo que estas armado. Adelante, y cuidado.",
+      "do": "puente_abierto = true; emit abrir_puente"
+    },
+    "guardia_paso": {
+      "speaker": "Guardia",
+      "text": "Suerte del otro lado."
+    },
+    "alcalde": {
+      "next": [
+        {
+          "if": "quests.gema.state == 'ready'",
+          "to": "alcalde_entrega"
+        },
+        {
+          "if": "quests.gema.state == 'done'",
+          "to": "alcalde_gracias"
+        },
+        {
+          "if": "quests.gema.state == 'active'",
+          "to": "alcalde_espera"
+        },
+        {
+          "to": "alcalde_pide"
+        }
+      ]
+    },
+    "alcalde_pide": {
+      "speaker": "Alcalde",
+      "text": "La gema del pueblo quedo en un cofre del otro lado del rio. Me la traes?",
+      "choices": [
+        {
+          "text": "Si, voy",
+          "to": "alcalde_acepta",
+          "do": "quests.gema.state = 'active'"
+        },
+        {
+          "text": "Mas tarde"
+        }
+      ]
+    },
+    "alcalde_acepta": {
+      "speaker": "Alcalde",
+      "text": "Habla con el guardia del puente."
+    },
+    "alcalde_espera": {
+      "speaker": "Alcalde",
+      "text": "El cofre esta en el claro del este, pasando el puente."
+    },
+    "alcalde_entrega": {
+      "speaker": "Alcalde",
+      "text": "La gema! El pueblo te debe una. Toma 50 monedas.",
+      "do": "quests.gema.state = 'done'; oro += 50; emit fiesta"
+    },
+    "alcalde_gracias": {
+      "speaker": "Alcalde",
+      "text": "En este pueblo siempre vas a ser bienvenido."
+    }
+  }
+}

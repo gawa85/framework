@@ -19,6 +19,7 @@
 #ifndef FW_STATS_H
 #define FW_STATS_H
 #include "fw_types.h"
+FW_EXTERN_C_BEGIN
 
 FW_API FwStats FW_CALL fw_stats_create(void);
 FW_API void    FW_CALL fw_stats_free(FwStats stats);
@@ -41,4 +42,5 @@ FW_API const char *FW_CALL fw_stats_source_name(FwStats stats, int32_t index);  
 FW_API FwBool FW_CALL fw_stats_to_data(FwStats stats, FwData data, const char *path);
 FW_API FwBool FW_CALL fw_stats_from_data(FwStats stats, FwData data, const char *path);
 
+FW_EXTERN_C_END
 #endif /* FW_STATS_H */

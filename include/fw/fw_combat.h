@@ -21,6 +21,7 @@
 #ifndef FW_COMBAT_H
 #define FW_COMBAT_H
 #include "fw_types.h"
+FW_EXTERN_C_BEGIN
 
 /* Fases */
 #define FW_PHASE_NONE     0   /* libre */
@@ -132,4 +133,5 @@ FW_API float FW_CALL fw_fighter_push_y(FwFighter fighter);
 FW_API void FW_CALL fw_fighter_set_attack_multiplier(FwFighter fighter, float multiplier);
 FW_API void FW_CALL fw_fighter_set_armor(FwFighter fighter, float reduction);
 
+FW_EXTERN_C_END
 #endif /* FW_COMBAT_H */
