@@ -187,6 +187,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Compartir**: la imagen y los cuadros son inmutables y se comparten con un contador entre copias (`fw_anim_copy`); cada copia tiene su propio tiempo. La API vieja de grilla (`fw_anim_add`, `fw_anim_add_directional`) no cambió.
     - En `fw_data`, `[i]` sobre un objeto da la clave número i: así se recorren objetos con claves que tienen puntos (`"heroe 0.aseprite"`).
     ✅ (ejemplo 38)
+45. **Tilesets y autotiling** (`fw_tileset.c`) — que los mapas generados o editados se dibujen con arte, no con colores:
+    - **El mapa y su aspecto, separados**: `FwGrid` dice qué hay en cada casilla y `FwTileset` cómo se ve (como `fw_ui` y su skin). Un mapa se puede dibujar con varios tilesets (suelo y objetos encima, cuadrado o isométrico) y un tileset sirve para muchos mapas. El tileset no guarda casillas: lee el mapa al dibujar, así pintar o cargar una partida se ve enseguida.
+    - **Reglas por valor de casilla**: tile fijo, variantes (una por casilla, siempre la misma, para que el pasto no sea un patrón repetido), tile animado (agua) y lo que va abajo de otro (`fw_tileset_set_under`).
+    - **Autotiling**: `FW_AUTOTILE_EDGES` (16 tiles, los 4 lados) y `FW_AUTOTILE_BLOB` (47 tiles, con esquinas: costas, paredes). "joins" dice qué valores cuentan como iguales (el bosque se une con el pasto) y el borde del mapa no corta. `fw_autotile_index` y `fw_autotile_blob_mask` sirven para dibujar a mano o armar la hoja.
+    - **La forma del mapa ubica cada tile**: el mismo código sirve en cuadrado e isométrico. En isométrico los tiles entran en la cola ordenada de `fw_iso`: el piso primero y los altos (`fw_tileset_set_raised`: árboles, paredes) ordenados con los sprites. En cuadrado se dibujan primero todos los pisos y después los altos, fila por fila. Solo se dibuja lo que se ve.
+    ✅ (ejemplo 39)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

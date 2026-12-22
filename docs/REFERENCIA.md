@@ -63,6 +63,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
+- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 13 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2141,6 +2142,70 @@ lo leido al mismo FwData y fw_world_restore.
 - `FwBool fw_world_is_marked(FwWorld world, const char *key)` · [ej. 37](../examples/37_zonas)
 - `void fw_world_store(FwWorld world)` · [ej. 37](../examples/37_zonas)
 - `FwBool fw_world_restore(FwWorld world)` · [ej. 37](../examples/37_zonas)
+
+
+---
+
+## fw_tileset.h - Dibujar un FwGrid con imagenes: tiles, variantes y autotiling.
+
+El mapa (FwGrid) dice QUE hay en cada casilla; el tileset dice COMO se ve.
+Un mismo mapa puede dibujarse con distintos tilesets (cuadrado, isometrico,
+de invierno...), y un tileset sirve para muchos mapas.
+
+
+```c
+FwTileset terreno = fw_tileset_create(fw_texture_load("tiles.png"), 16, 16);
+fw_tileset_set_tile(terreno, ".", 0);                 // pasto: cuadro 0
+fw_tileset_set_variants(terreno, ",", 1, 3);           // cuadros 1..3, uno por casilla
+fw_tileset_set_autotile(terreno, "~", 16, FW_AUTOTILE_EDGES, "~");  // agua con orilla
+fw_tileset_set_animation(terreno, "~", 2, 3, 16);      // 2 pasos, 3 por segundo
+fw_tileset_set_under(terreno, "T", '.');               // el arbol, sobre pasto
+fw_tileset_set_raised(terreno, "T#", FW_TRUE);         // altos: se ordenan con los sprites
+...
+fw_tileset_draw(terreno, mapa);                        // solo lo que se ve
+```
+
+Los cuadros se numeran como en fw_draw_frame: de izquierda a derecha y de
+arriba a abajo, en una hoja de tiles del mismo tamano.
+
+AUTOTILING: el tile de cada casilla depende de sus vecinas. "joins" son los
+valores que cuentan como iguales (las de afuera del mapa, tambien).
+ - FW_AUTOTILE_EDGES: 16 tiles, uno por cada combinacion de los 4 lados.
+
+```c
+ Tile = primero + N*1 + E*2 + S*4 + O*8 (1 si ese vecino es igual).
+ N es la fila de arriba (en isometrico, arriba a la derecha) y E la
+ columna siguiente.
+```
+
+ - FW_AUTOTILE_BLOB: 47 tiles con esquinas (paredes, costas redondeadas).
+
+```c
+ Las 8 vecinas forman un numero (N=1, NE=2, E=4, SE=8, S=16, SO=32,
+ O=64, NO=128); una esquina solo cuenta si sus dos lados tambien. Quedan
+ 47 numeros distintos: el tile i es fw_autotile_blob_mask(i), en orden.
+```
+
+Sirven para mapas cuadrados e isometricos (en hexagonos, solo tiles fijos).
+
+Donde cae la imagen: centrada en la casilla y apoyada en su borde de abajo
+(un arbol o una pared mas alta que la casilla crece hacia arriba).
+
+- `FW_AUTOTILE_EDGES = 0`
+- `FW_AUTOTILE_BLOB = 1`
+- `FwTileset fw_tileset_create(FwTexture sheet, int32_t tile_w, int32_t tile_h)` · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_free(FwTileset tileset)`
+- `void fw_tileset_set_tile(FwTileset tileset, const char *chars, int32_t frame)`
+- `void fw_tileset_set_variants(FwTileset tileset, const char *chars, int32_t first_frame, int32_t count)` · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_set_autotile(FwTileset tileset, const char *chars, int32_t first_frame, int32_t mode, const char *joins)` · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_set_animation(FwTileset tileset, const char *chars, int32_t steps, float fps, int32_t stride)` — stride: cuadros entre un paso y el otro · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_set_under(FwTileset tileset, const char *chars, int32_t under)` — -1 = nada
+- `void fw_tileset_set_raised(FwTileset tileset, const char *chars, FwBool raised)` · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_clear(FwTileset tileset, const char *chars)` — sin regla: no se dibuja
+- `void fw_tileset_draw(FwTileset tileset, FwGrid grid)` · [ej. 39](../examples/39_tilesets)
+- `int32_t fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row)` — -1: nada · [ej. 39](../examples/39_tilesets)
+- `int32_t fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins)`
+- `int32_t fw_autotile_blob_mask(int32_t index)` — 0..46 -> vecinas (para dibujar el tileset) · [ej. 39](../examples/39_tilesets)
 
 
 ---

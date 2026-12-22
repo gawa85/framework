@@ -33,6 +33,7 @@ type
   FwDialog = LongWord;
   FwQuests = LongWord;
   FwWorld = LongWord;
+  FwTileset = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -326,6 +327,9 @@ const
   FW_QUEST_READY = 2;
   FW_QUEST_DONE = 3;
   FW_QUEST_FAILED = 4;
+  { fw_tileset.h }
+  FW_AUTOTILE_EDGES = 0;
+  FW_AUTOTILE_BLOB = 1;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1103,6 +1107,20 @@ procedure fw_world_unmark(world: FwWorld; const key: UTF8String);
 function fw_world_is_marked(world: FwWorld; const key: UTF8String): FwBool;
 procedure fw_world_store(world: FwWorld); cdecl; external FWLIB;
 function fw_world_restore(world: FwWorld): FwBool; cdecl; external FWLIB;
+{ fw_tileset.h }
+function fw_tileset_create(sheet: FwTexture; tile_w: LongInt; tile_h: LongInt): FwTileset; cdecl; external FWLIB;
+procedure fw_tileset_free(tileset: FwTileset); cdecl; external FWLIB;
+procedure fw_tileset_set_tile(tileset: FwTileset; const chars: UTF8String; frame: LongInt);
+procedure fw_tileset_set_variants(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; count: LongInt);
+procedure fw_tileset_set_autotile(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; mode: LongInt; const joins: UTF8String);
+procedure fw_tileset_set_animation(tileset: FwTileset; const chars: UTF8String; steps: LongInt; fps: Single; stride: LongInt);
+procedure fw_tileset_set_under(tileset: FwTileset; const chars: UTF8String; under: LongInt);
+procedure fw_tileset_set_raised(tileset: FwTileset; const chars: UTF8String; raised: FwBool);
+procedure fw_tileset_clear(tileset: FwTileset; const chars: UTF8String);
+procedure fw_tileset_draw(tileset: FwTileset; grid: FwGrid); cdecl; external FWLIB;
+function fw_tileset_frame(tileset: FwTileset; grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
+function fw_autotile_blob_mask(index: LongInt): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1913,6 +1931,38 @@ begin _fw_world_unmark(world, PAnsiChar(key)); end;
 function _fw_world_is_marked(world: FwWorld; key: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_world_is_marked';
 function fw_world_is_marked(world: FwWorld; const key: UTF8String): FwBool;
 begin Result := _fw_world_is_marked(world, PAnsiChar(key)); end;
+
+procedure _fw_tileset_set_tile(tileset: FwTileset; chars: PAnsiChar; frame: LongInt); cdecl; external FWLIB name 'fw_tileset_set_tile';
+procedure fw_tileset_set_tile(tileset: FwTileset; const chars: UTF8String; frame: LongInt);
+begin _fw_tileset_set_tile(tileset, PAnsiChar(chars), frame); end;
+
+procedure _fw_tileset_set_variants(tileset: FwTileset; chars: PAnsiChar; first_frame: LongInt; count: LongInt); cdecl; external FWLIB name 'fw_tileset_set_variants';
+procedure fw_tileset_set_variants(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; count: LongInt);
+begin _fw_tileset_set_variants(tileset, PAnsiChar(chars), first_frame, count); end;
+
+procedure _fw_tileset_set_autotile(tileset: FwTileset; chars: PAnsiChar; first_frame: LongInt; mode: LongInt; joins: PAnsiChar); cdecl; external FWLIB name 'fw_tileset_set_autotile';
+procedure fw_tileset_set_autotile(tileset: FwTileset; const chars: UTF8String; first_frame: LongInt; mode: LongInt; const joins: UTF8String);
+begin _fw_tileset_set_autotile(tileset, PAnsiChar(chars), first_frame, mode, PAnsiChar(joins)); end;
+
+procedure _fw_tileset_set_animation(tileset: FwTileset; chars: PAnsiChar; steps: LongInt; fps: Single; stride: LongInt); cdecl; external FWLIB name 'fw_tileset_set_animation';
+procedure fw_tileset_set_animation(tileset: FwTileset; const chars: UTF8String; steps: LongInt; fps: Single; stride: LongInt);
+begin _fw_tileset_set_animation(tileset, PAnsiChar(chars), steps, fps, stride); end;
+
+procedure _fw_tileset_set_under(tileset: FwTileset; chars: PAnsiChar; under: LongInt); cdecl; external FWLIB name 'fw_tileset_set_under';
+procedure fw_tileset_set_under(tileset: FwTileset; const chars: UTF8String; under: LongInt);
+begin _fw_tileset_set_under(tileset, PAnsiChar(chars), under); end;
+
+procedure _fw_tileset_set_raised(tileset: FwTileset; chars: PAnsiChar; raised: FwBool); cdecl; external FWLIB name 'fw_tileset_set_raised';
+procedure fw_tileset_set_raised(tileset: FwTileset; const chars: UTF8String; raised: FwBool);
+begin _fw_tileset_set_raised(tileset, PAnsiChar(chars), raised); end;
+
+procedure _fw_tileset_clear(tileset: FwTileset; chars: PAnsiChar); cdecl; external FWLIB name 'fw_tileset_clear';
+procedure fw_tileset_clear(tileset: FwTileset; const chars: UTF8String);
+begin _fw_tileset_clear(tileset, PAnsiChar(chars)); end;
+
+function _fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; joins: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_autotile_index';
+function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
+begin Result := _fw_autotile_index(grid, col, row, mode, PAnsiChar(joins)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

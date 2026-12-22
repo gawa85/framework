@@ -314,6 +314,9 @@ FW_QUEST_ACTIVE = 1
 FW_QUEST_READY = 2
 FW_QUEST_DONE = 3
 FW_QUEST_FAILED = 4
+# fw_tileset.h
+FW_AUTOTILE_EDGES = 0
+FW_AUTOTILE_BLOB = 1
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -2556,6 +2559,46 @@ def fw_world_store(world): return _lib.fw_world_store(world)
 _lib.fw_world_restore.argtypes = [ctypes.c_uint32]
 _lib.fw_world_restore.restype = ctypes.c_int32
 def fw_world_restore(world): return _lib.fw_world_restore(world)
+# fw_tileset.h
+_lib.fw_tileset_create.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tileset_create.restype = ctypes.c_uint32
+def fw_tileset_create(sheet, tile_w, tile_h): return _lib.fw_tileset_create(sheet, tile_w, tile_h)
+_lib.fw_tileset_free.argtypes = [ctypes.c_uint32]
+_lib.fw_tileset_free.restype = None
+def fw_tileset_free(tileset): return _lib.fw_tileset_free(tileset)
+_lib.fw_tileset_set_tile.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_tileset_set_tile.restype = None
+def fw_tileset_set_tile(tileset, chars, frame): return _lib.fw_tileset_set_tile(tileset, _s(chars), frame)
+_lib.fw_tileset_set_variants.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tileset_set_variants.restype = None
+def fw_tileset_set_variants(tileset, chars, first_frame, count): return _lib.fw_tileset_set_variants(tileset, _s(chars), first_frame, count)
+_lib.fw_tileset_set_autotile.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_tileset_set_autotile.restype = None
+def fw_tileset_set_autotile(tileset, chars, first_frame, mode, joins): return _lib.fw_tileset_set_autotile(tileset, _s(chars), first_frame, mode, _s(joins))
+_lib.fw_tileset_set_animation.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_tileset_set_animation.restype = None
+def fw_tileset_set_animation(tileset, chars, steps, fps, stride): return _lib.fw_tileset_set_animation(tileset, _s(chars), steps, fps, stride)
+_lib.fw_tileset_set_under.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_tileset_set_under.restype = None
+def fw_tileset_set_under(tileset, chars, under): return _lib.fw_tileset_set_under(tileset, _s(chars), under)
+_lib.fw_tileset_set_raised.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_tileset_set_raised.restype = None
+def fw_tileset_set_raised(tileset, chars, raised): return _lib.fw_tileset_set_raised(tileset, _s(chars), raised)
+_lib.fw_tileset_clear.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_tileset_clear.restype = None
+def fw_tileset_clear(tileset, chars): return _lib.fw_tileset_clear(tileset, _s(chars))
+_lib.fw_tileset_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_tileset_draw.restype = None
+def fw_tileset_draw(tileset, grid): return _lib.fw_tileset_draw(tileset, grid)
+_lib.fw_tileset_frame.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_tileset_frame.restype = ctypes.c_int32
+def fw_tileset_frame(tileset, grid, col, row): return _lib.fw_tileset_frame(tileset, grid, col, row)
+_lib.fw_autotile_index.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_autotile_index.restype = ctypes.c_int32
+def fw_autotile_index(grid, col, row, mode, joins): return _lib.fw_autotile_index(grid, col, row, mode, _s(joins))
+_lib.fw_autotile_blob_mask.argtypes = [ctypes.c_int32]
+_lib.fw_autotile_blob_mask.restype = ctypes.c_int32
+def fw_autotile_blob_mask(index): return _lib.fw_autotile_blob_mask(index)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
