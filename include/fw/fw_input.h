@@ -134,6 +134,8 @@ FW_API const char *FW_CALL fw_text_input_get(void);    /* "" si nada */
 #define FW_MOUSE_LEFT   1
 #define FW_MOUSE_MIDDLE 2
 #define FW_MOUSE_RIGHT  3
+#define FW_MOUSE_X1     4   /* botones del costado: atras */
+#define FW_MOUSE_X2     5   /* adelante */
 
 FW_API float  FW_CALL fw_mouse_x(void);          /* en coordenadas logicas */
 FW_API float  FW_CALL fw_mouse_y(void);

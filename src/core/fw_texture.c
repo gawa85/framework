@@ -56,6 +56,12 @@ static Tex *get(FwTexture tex, const char *fn)
     return t;
 }
 
+void *fw__texture_native(FwTexture tex)
+{
+    Tex *t = fw__pool_get(&g_pool, tex);
+    return t ? t->native : NULL;
+}
+
 FW_API FwTexture FW_CALL fw_texture_load_memory(const void *data, int32_t size)
 {
     FW_CHECK_INIT(FW_NONE);

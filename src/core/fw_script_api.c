@@ -753,6 +753,10 @@ static int l_fw_action_bind_pad(lua_State *L)
 { fw_action_bind_pad(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_action_bind_axis(lua_State *L)
 { fw_action_bind_axis(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_action_bind_wheel(lua_State *L)
+{ fw_action_bind_wheel(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_action_bind_mouse_mod(lua_State *L)
+{ fw_action_bind_mouse_mod(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_action_clear(lua_State *L)
 { fw_action_clear(luaL_optstring(L, 1, NULL)); return 0; }
 static int l_fw_action_binding_count(lua_State *L)
@@ -767,6 +771,14 @@ static int l_fw_action_value(lua_State *L)
 { float r = fw_action_value(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
 static int l_fw_action_axis(lua_State *L)
 { float r = fw_action_axis(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_action_held_time(lua_State *L)
+{ float r = fw_action_held_time(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_action_held(lua_State *L)
+{ FwBool r = fw_action_held(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_action_tapped(lua_State *L)
+{ FwBool r = fw_action_tapped(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_action_double(lua_State *L)
+{ FwBool r = fw_action_double(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_anim_create(lua_State *L)
 { FwAnimator r = fw_anim_create((FwTexture)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
 static int l_fw_anim_free(lua_State *L)
@@ -1811,6 +1823,62 @@ static int l_fw_post_draw(lua_State *L)
 { (void)L; fw_post_draw(); return 0; }
 static int l_fw_post_reset(lua_State *L)
 { (void)L; fw_post_reset(); return 0; }
+static int l_fw_decal_setup(lua_State *L)
+{ FwBool r = fw_decal_setup((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_decal_splat(lua_State *L)
+{ fw_decal_splat((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwColor)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_decal_stamp(lua_State *L)
+{ fw_decal_stamp((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (FwColor)luaL_checkinteger(L, 9)); return 0; }
+static int l_fw_decal_draw(lua_State *L)
+{ (void)L; fw_decal_draw(); return 0; }
+static int l_fw_decal_make(lua_State *L)
+{ FwTexture r = fw_decal_make((float)luaL_checknumber(L, 1), (FwColor)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_decal_clear(lua_State *L)
+{ (void)L; fw_decal_clear(); return 0; }
+static int l_fw_decal_count(lua_State *L)
+{ int32_t r = fw_decal_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_weather_set_rain(lua_State *L)
+{ fw_weather_set_rain((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_wind(lua_State *L)
+{ fw_weather_set_wind((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_fog(lua_State *L)
+{ fw_weather_set_fog((float)luaL_checknumber(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_weather_set_storm(lua_State *L)
+{ fw_weather_set_storm((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_transition(lua_State *L)
+{ fw_weather_set_transition((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_lightning(lua_State *L)
+{ (void)L; fw_weather_lightning(); return 0; }
+static int l_fw_weather_lightning_level(lua_State *L)
+{ float r = fw_weather_lightning_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_lightning_started(lua_State *L)
+{ FwBool r = fw_weather_lightning_started(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_weather_rain_level(lua_State *L)
+{ float r = fw_weather_rain_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_fog_level(lua_State *L)
+{ float r = fw_weather_fog_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_draw(lua_State *L)
+{ (void)L; fw_weather_draw(); return 0; }
+static int l_fw_weather_reset(lua_State *L)
+{ (void)L; fw_weather_reset(); return 0; }
+static int l_fw_water_setup(lua_State *L)
+{ FwBool r = fw_water_setup((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_water_set_color(lua_State *L)
+{ fw_water_set_color((FwColor)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_water_set_waves(lua_State *L)
+{ fw_water_set_waves((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_water_set_shimmer(lua_State *L)
+{ fw_water_set_shimmer((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_water_is_at(lua_State *L)
+{ FwBool r = fw_water_is_at((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_water_ripple(lua_State *L)
+{ fw_water_ripple((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_water_begin(lua_State *L)
+{ (void)L; fw_water_begin(); return 0; }
+static int l_fw_water_reflect(lua_State *L)
+{ fw_water_reflect((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (float)luaL_checknumber(L, 9), (int32_t)luaL_checkinteger(L, 10), (FwColor)luaL_checkinteger(L, 11)); return 0; }
+static int l_fw_water_end(lua_State *L)
+{ (void)L; fw_water_end(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2218,6 +2286,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_action_bind_mouse", l_fw_action_bind_mouse },
     { "fw_action_bind_pad", l_fw_action_bind_pad },
     { "fw_action_bind_axis", l_fw_action_bind_axis },
+    { "fw_action_bind_wheel", l_fw_action_bind_wheel },
+    { "fw_action_bind_mouse_mod", l_fw_action_bind_mouse_mod },
     { "fw_action_clear", l_fw_action_clear },
     { "fw_action_binding_count", l_fw_action_binding_count },
     { "fw_action_down", l_fw_action_down },
@@ -2225,6 +2295,10 @@ static const luaL_Reg k_funcs[] = {
     { "fw_action_released", l_fw_action_released },
     { "fw_action_value", l_fw_action_value },
     { "fw_action_axis", l_fw_action_axis },
+    { "fw_action_held_time", l_fw_action_held_time },
+    { "fw_action_held", l_fw_action_held },
+    { "fw_action_tapped", l_fw_action_tapped },
+    { "fw_action_double", l_fw_action_double },
     { "fw_anim_create", l_fw_anim_create },
     { "fw_anim_free", l_fw_anim_free },
     { "fw_anim_add", l_fw_anim_add },
@@ -2747,6 +2821,34 @@ static const luaL_Reg k_funcs[] = {
     { "fw_post_is_flashing", l_fw_post_is_flashing },
     { "fw_post_draw", l_fw_post_draw },
     { "fw_post_reset", l_fw_post_reset },
+    { "fw_decal_setup", l_fw_decal_setup },
+    { "fw_decal_splat", l_fw_decal_splat },
+    { "fw_decal_stamp", l_fw_decal_stamp },
+    { "fw_decal_draw", l_fw_decal_draw },
+    { "fw_decal_make", l_fw_decal_make },
+    { "fw_decal_clear", l_fw_decal_clear },
+    { "fw_decal_count", l_fw_decal_count },
+    { "fw_weather_set_rain", l_fw_weather_set_rain },
+    { "fw_weather_set_wind", l_fw_weather_set_wind },
+    { "fw_weather_set_fog", l_fw_weather_set_fog },
+    { "fw_weather_set_storm", l_fw_weather_set_storm },
+    { "fw_weather_set_transition", l_fw_weather_set_transition },
+    { "fw_weather_lightning", l_fw_weather_lightning },
+    { "fw_weather_lightning_level", l_fw_weather_lightning_level },
+    { "fw_weather_lightning_started", l_fw_weather_lightning_started },
+    { "fw_weather_rain_level", l_fw_weather_rain_level },
+    { "fw_weather_fog_level", l_fw_weather_fog_level },
+    { "fw_weather_draw", l_fw_weather_draw },
+    { "fw_weather_reset", l_fw_weather_reset },
+    { "fw_water_setup", l_fw_water_setup },
+    { "fw_water_set_color", l_fw_water_set_color },
+    { "fw_water_set_waves", l_fw_water_set_waves },
+    { "fw_water_set_shimmer", l_fw_water_set_shimmer },
+    { "fw_water_is_at", l_fw_water_is_at },
+    { "fw_water_ripple", l_fw_water_ripple },
+    { "fw_water_begin", l_fw_water_begin },
+    { "fw_water_reflect", l_fw_water_reflect },
+    { "fw_water_end", l_fw_water_end },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -2911,6 +3013,8 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_MOUSE_LEFT", 1 },
     { "FW_MOUSE_MIDDLE", 2 },
     { "FW_MOUSE_RIGHT", 3 },
+    { "FW_MOUSE_X1", 4 },
+    { "FW_MOUSE_X2", 5 },
     { "FW_PAD_A", 0 },
     { "FW_PAD_B", 1 },
     { "FW_PAD_X", 2 },

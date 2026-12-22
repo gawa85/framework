@@ -44,7 +44,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 37 funciones
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
-- [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 11 funciones
+- [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 17 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 39 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
@@ -70,6 +70,9 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_territory.h](#fw_territoryh---territorio-de-quien-es-cada-casilla-y-que-rinde) — 30 funciones
 - [fw_replay.h](#fw_replayh---entrada-simulada-y-partidas-grabadas) — 21 funciones
 - [fw_post.h](#fw_posth---retoque-final-de-la-imagen-el-look-del-juego) — 9 funciones
+- [fw_decal.h](#fw_decalh---marcas-que-quedan-en-el-piso-sangre-quemaduras-restos) — 7 funciones
+- [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 12 funciones
+- [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 9 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -411,6 +414,8 @@ constantes como FW_KEY_DOWN (Pascal ignora mayusculas).
 - `FW_MOUSE_LEFT = 1`
 - `FW_MOUSE_MIDDLE = 2`
 - `FW_MOUSE_RIGHT = 3`
+- `FW_MOUSE_X1 = 4` — botones del costado: atras
+- `FW_MOUSE_X2 = 5` — adelante
 - `float fw_mouse_x(void)` — en coordenadas logicas · [ej. 04](../examples/04_mover_con_teclado)
 - `float fw_mouse_y(void)` · [ej. 04](../examples/04_mover_con_teclado)
 - `float fw_mouse_dx(void)` — movimiento del frame · [ej. 07](../examples/07_texto_y_menu)
@@ -1154,14 +1159,23 @@ if (fw_action_pressed("saltar")) ...
 float mover = fw_action_axis("izquierda", "derecha");   // -1..1
 ```
 
+Con el mouse: botones (FW_MOUSE_LEFT... FW_MOUSE_X1/X2), la rueda y click
+con una tecla apretada (fw_action_bind_mouse_mod("fuerte", FW_MOUSE_LEFT,
+FW_KEY_LSHIFT)). Tocar o mantener: fw_action_tapped("atacar", 0.25f) es un
+toque corto (al soltar) y fw_action_held("atacar", 0.4f) avisa una vez
+cuando se mantuvo lo suficiente (golpe cargado); fw_action_double para el
+doble click o doble toque.
+
 Cambiar controles (menu de opciones): fw_action_clear("saltar") y volver a
 asignar con la tecla que devuelva fw_last_key_pressed().
 Los estados se calculan una vez por frame, despues de leer los eventos.
 
 - `void fw_action_bind_key(const char *action, int32_t key)` · [ej. 15](../examples/15_acciones_y_animaciones)
-- `void fw_action_bind_mouse(const char *action, int32_t button)`
+- `void fw_action_bind_mouse(const char *action, int32_t button)` · [ej. 47](../examples/47_sangre_y_mouse)
 - `void fw_action_bind_pad(const char *action, int32_t button)` — cualquier joystick · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_action_bind_axis(const char *action, int32_t axis, float direction)` — +1 o -1 · [ej. 15](../examples/15_acciones_y_animaciones)
+- `void fw_action_bind_wheel(const char *action, float direction)` — +1 arriba, -1 abajo · [ej. 47](../examples/47_sangre_y_mouse)
+- `void fw_action_bind_mouse_mod(const char *action, int32_t button, int32_t modifier_key)` · [ej. 47](../examples/47_sangre_y_mouse)
 - `void fw_action_clear(const char *action)` — sin asignaciones · [ej. 15](../examples/15_acciones_y_animaciones)
 - `int32_t fw_action_binding_count(const char *action)`
 - `FwBool fw_action_down(const char *action)` — apretada ahora
@@ -1169,6 +1183,10 @@ Los estados se calculan una vez por frame, despues de leer los eventos.
 - `FwBool fw_action_released(const char *action)` — recien soltada · [ej. 15](../examples/15_acciones_y_animaciones)
 - `float fw_action_value(const char *action)` — 0..1 (analogica con stick)
 - `float fw_action_axis(const char *negative, const char *positive)` — -1..1 · [ej. 15](../examples/15_acciones_y_animaciones)
+- `float fw_action_held_time(const char *action)` — segundos apretada, 0 si no · [ej. 47](../examples/47_sangre_y_mouse)
+- `FwBool fw_action_held(const char *action, float seconds)` — el frame en que llega a seconds · [ej. 47](../examples/47_sangre_y_mouse)
+- `FwBool fw_action_tapped(const char *action, float max_seconds)` — se solto antes de max · [ej. 47](../examples/47_sangre_y_mouse)
+- `FwBool fw_action_double(const char *action, float window_seconds)` — 2da vez en la ventana · [ej. 47](../examples/47_sangre_y_mouse)
 
 
 ---
@@ -1252,7 +1270,7 @@ Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
 - `void fw_anim_set_speed(FwAnimator anim, float multiplier)` · [ej. 38](../examples/38_aseprite)
 - `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
-- `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca
+- `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_set_tint(FwAnimator anim, FwColor color)` · [ej. 44](../examples/44_capas_y_paredes)
 - `FwColor fw_anim_tint(FwAnimator anim)`
@@ -2587,6 +2605,117 @@ El grano usa su propio azar: no cambia fw_random ni las repeticiones.
 - `FwBool fw_post_is_flashing(void)`
 - `void fw_post_draw(void)` — aplica ya; despues de esto, el resto del frame queda limpio · [ej. 46](../examples/46_pixel_y_retoque)
 - `void fw_post_reset(void)` — todo apagado
+
+
+---
+
+## fw_decal.h - Marcas que quedan en el piso: sangre, quemaduras, restos.
+
+Todo lo que se marca se pinta UNA vez en una capa del tamano de la zona del
+mundo (una textura) y despues se dibuja entera como un piso mas: mil
+manchas cuestan lo mismo que una. Las marcas no se borran solas.
+
+
+```c
+fw_decal_setup(0, 0, ancho_mapa, alto_mapa);     // zona en pixeles del mundo
+...al pegar:
+fw_decal_splat(x, y, 5, fw_rgba(90, 0, 0, 220));  // mancha irregular de pixeles
+fw_decal_stamp(hoja, 0, 0, 16, 16, x, y, 90, fw_rgb(60, 50, 50));   // un cuerpo tirado
+...cada frame, despues del piso y antes de los personajes:
+fw_decal_draw();
+```
+
+Para sangre en una pared, una columna o un objeto (que no son piso),
+fw_decal_make da una mancha suelta como textura: se dibuja encima de la
+pieza, a su misma profundidad con fw_sort.
+
+Las manchas son de pixeles enteros (sirven para pixel art) y su forma sale
+de un azar propio: no cambia fw_random ni las partidas grabadas. Dentro de
+fw_sort_begin/end quedan debajo de todo, como el piso.
+
+- `FwBool fw_decal_setup(float x, float y, float width, float height)` · [ej. 47](../examples/47_sangre_y_mouse)
+- `void fw_decal_splat(float x, float y, float radius, FwColor color)` · [ej. 47](../examples/47_sangre_y_mouse)
+- `void fw_decal_stamp(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float x, float y, float angle_deg, FwColor tint)` — centrada en x, y · [ej. 47](../examples/47_sangre_y_mouse)
+- `void fw_decal_draw(void)` · [ej. 47](../examples/47_sangre_y_mouse)
+- `FwTexture fw_decal_make(float radius, FwColor color)` — mancha suelta (centrada); la libera el juego · [ej. 47](../examples/47_sangre_y_mouse)
+- `void fw_decal_clear(void)` · [ej. 47](../examples/47_sangre_y_mouse)
+- `int32_t fw_decal_count(void)` — marcas desde el ultimo setup o clear · [ej. 47](../examples/47_sangre_y_mouse)
+
+
+---
+
+## fw_weather.h - Clima y atmosfera: lluvia, niebla, viento y tormenta.
+
+Se dibuja sobre el mundo, en coordenadas de pantalla, pero anclado al mundo:
+si la camara se mueve, la lluvia y la niebla no "viajan" con ella.
+
+
+```c
+fw_weather_set_rain(0.7f);                       // 0 nada .. 1 diluvio
+fw_weather_set_wind(-0.3f);                      // inclina la lluvia, corre la niebla
+fw_weather_set_fog(0.5f, fw_rgb(60, 66, 80));    // niebla tramada en bancos
+fw_weather_set_storm(6);                         // ~6 relampagos por minuto
+...cada frame, despues del mundo y antes de la interfaz:
+fw_weather_draw();
+if (fw_weather_lightning_started()) ...trueno (con demora)...
+luz = fw_weather_lightning_level();              // 0..1 para aclarar el ambiente
+```
+
+Atmosfera que cambia: fw_weather_set_transition(8) hace que los proximos
+cambios lleguen de a poco en 8 segundos (se nubla, para de llover...).
+El azar es propio: no cambia fw_random y se repite igual en partidas
+grabadas. Si el juego no llama a fw_weather_draw, se dibuja al final del
+frame (antes de fw_post).
+
+- `void fw_weather_set_rain(float amount)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_wind(float wind)` — -1..1 · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_fog(float amount, FwColor color)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_storm(float strikes_per_minute)` — 0 = sin relampagos · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_transition(float seconds)` — 0 = cambios de una · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_lightning(void)` — un relampago ahora · [ej. 48](../examples/48_clima_y_agua)
+- `float fw_weather_lightning_level(void)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
+- `FwBool fw_weather_lightning_started(void)` — este frame · [ej. 48](../examples/48_clima_y_agua)
+- `float fw_weather_rain_level(void)` — valor actual (en transicion)
+- `float fw_weather_fog_level(void)`
+- `void fw_weather_draw(void)` · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_reset(void)` — despejado
+
+
+---
+
+## fw_water.h - Agua en el piso: reflejos que ondulan, ondas y brillos.
+
+El agua son las casillas de un mapa (FwGrid cuadrado) con ciertos valores.
+Lo que se dibuja entre fw_water_begin y fw_water_end va a una capa de
+reflejos: al cerrar se recorta a las casillas de agua, se ondula por filas
+y se tine con el color del agua. El piso de agua lo dibuja el juego (con
+su tileset) antes; los personajes, despues.
+
+
+```c
+fw_water_setup(mapa, "~");                         // casillas de agua
+fw_water_set_color(fw_rgba(40, 60, 80, 170));      // tinte y fuerza del reflejo
+...cada frame, despues del piso:
+fw_water_begin();
+fw_water_reflect(hoja, sx, sy, 16, 28, x, y, 16, 28, flip, FW_WHITE);  // como se dibuja normal
+fw_water_end();
+...al pisar agua:
+if (fw_water_is_at(x, pies)) fw_water_ripple(x, pies);
+```
+
+fw_water_reflect espeja hacia abajo desde el borde de abajo del dibujo (los
+pies). Entre begin y end tambien se puede dibujar cualquier cosa (luces,
+fuego) y queda como reflejo. Usa la camara como todo lo demas.
+
+- `FwBool fw_water_setup(FwGrid grid, const char *chars)` — 0 = sin agua · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_set_color(FwColor color)` — alfa = fuerza del reflejo · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_set_waves(float amplitude, float wavelength, float speed)` — pixeles · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_set_shimmer(float amount)` — brillos sueltos 0..1
+- `FwBool fw_water_is_at(float x, float y)` · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_ripple(float x, float y)` — onda que se abre · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_begin(void)` · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_reflect(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float x, float y, float w, float h, int32_t flip, FwColor tint)` · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_end(void)` · [ej. 48](../examples/48_clima_y_agua)
 
 
 ---

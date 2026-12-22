@@ -1,0 +1,292 @@
+/* fw_weather.c - Lluvia, niebla, viento y relampagos.
+ *
+ * Lluvia: gotas (segmentos) en coordenadas de pantalla que se corren con la
+ * camara, y salpicaduras de un par de pixeles donde caen. Niebla: una textura
+ * de ruido que se repite sin costura, tramada en pocos niveles (pixel art),
+ * en dos capas que se mueven distinto. Relampago: una curva de luz con doble
+ * destello. Todo se dibuja con el contrato FwRenderApi. */
+#include "fw_internal.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_DROPS   700
+#define MAX_SPLASH  96
+#define FOG         128
+
+static const uint8_t BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+
+typedef struct { float x, y, len, speed; } Drop;
+typedef struct { float x, y, t; } Splash;
+
+static struct {
+    float   rain, rain_to, wind, wind_to, fog, fog_to, storm;
+    float   fog_rgb[3], fog_rgb_to[3];
+    float   transition;
+    float   strike_t;              /* segundos desde el ultimo relampago (<0 = ninguno) */
+    bool    started, drawn;
+    Drop    drop[MAX_DROPS];
+    int32_t ndrop;
+    Splash  splash[MAX_SPLASH];
+    float   splash_acc, time;
+    float   cam_x, cam_y;
+    bool    cam_known;
+    void   *fogtex;
+    uint32_t rng;
+} W;
+
+#define B (fw__ctx.backend)
+
+static uint32_t next_rand(void) { W.rng ^= W.rng << 13; W.rng ^= W.rng >> 17; W.rng ^= W.rng << 5; return W.rng; }
+static float rand01(void) { return (float)(next_rand() >> 8) / 16777216.0f; }
+static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+static void defaults(void)
+{
+    W.rain = W.rain_to = W.wind = W.wind_to = W.fog = W.fog_to = W.storm = 0;
+    W.fog_rgb[0] = W.fog_rgb_to[0] = 70; W.fog_rgb[1] = W.fog_rgb_to[1] = 74; W.fog_rgb[2] = W.fog_rgb_to[2] = 84;
+    W.transition = 0;
+    W.strike_t = -1;
+    W.ndrop = 0;
+    memset(W.splash, 0, sizeof W.splash);
+}
+
+static bool weather_init(void) { memset(&W, 0, sizeof W); defaults(); W.rng = 0x7F4A7C15u; return true; }
+static void weather_shutdown(void)
+{
+    if (B && W.fogtex) B->render->texture_free(B->self, W.fogtex);
+    memset(&W, 0, sizeof W);
+}
+
+/* Un valor se acerca a su destino: de una, o a la velocidad de la transicion */
+static float approach(float v, float to, float range, float dt)
+{
+    if (W.transition <= 0) return to;
+    float step = range * dt / W.transition;
+    return v < to ? fminf(v + step, to) : fmaxf(v - step, to);
+}
+
+static float strike_light(float t)          /* destello, apagon, destello, se va */
+{
+    if (t < 0) return 0;
+    if (t < 0.06f) return 1.0f;
+    if (t < 0.13f) return 0.15f;
+    if (t < 0.21f) return 0.8f;
+    float k = 1.0f - (t - 0.21f) / 0.7f;
+    return k > 0 ? 0.8f * k * k : 0;
+}
+
+static void respawn(Drop *d, int32_t w, int32_t h, bool anywhere)
+{
+    d->x = rand01() * (float)(w + 80) - 40;
+    d->y = anywhere ? rand01() * (float)h : -rand01() * 40 - 8;
+    d->len = 4 + floorf(rand01() * 5);
+    d->speed = 230 + rand01() * 120;
+}
+
+static void weather_begin_frame(void)
+{
+    float dt = fw_delta();
+    W.drawn = false;
+    W.started = false;
+    W.time += dt;
+    W.rain = approach(W.rain, W.rain_to, 1, dt);
+    W.fog = approach(W.fog, W.fog_to, 1, dt);
+    W.wind = approach(W.wind, W.wind_to, 2, dt);
+    for (int i = 0; i < 3; i++) W.fog_rgb[i] = approach(W.fog_rgb[i], W.fog_rgb_to[i], 255, dt);
+
+    if (W.strike_t >= 0) { W.strike_t += dt; if (W.strike_t > 3) W.strike_t = -1; }
+    if (W.storm > 0 && dt > 0 && rand01() < W.storm / 60.0f * dt) fw_weather_lightning();
+
+    /* gotas: tantas como pida la lluvia, para el tamano de la pantalla */
+    int32_t w = fw_screen_width(), h = fw_screen_height();
+    if (w <= 0 || h <= 0) return;
+    int32_t want = (int32_t)(W.rain * 260.0f * (float)w * (float)h / (384.0f * 216.0f));
+    if (want > MAX_DROPS) want = MAX_DROPS;
+    while (W.ndrop < want) respawn(&W.drop[W.ndrop++], w, h, true);
+    if (W.ndrop > want) W.ndrop = want;
+
+    /* la camara se movio: lo que cae queda en su lugar del mundo */
+    float cx = fw_camera_x(), cy = fw_camera_y(), z = fw_camera_zoom();
+    float mx = W.cam_known ? (cx - W.cam_x) * z : 0, my = W.cam_known ? (cy - W.cam_y) * z : 0;
+    if (fabsf(mx) > (float)w || fabsf(my) > (float)h) mx = my = 0;          /* salto: no arrastrar */
+    W.cam_x = cx; W.cam_y = cy; W.cam_known = true;
+
+    float vx = W.wind * 0.55f, vy = 1;
+    for (int32_t i = 0; i < W.ndrop; i++) {
+        Drop *d = &W.drop[i];
+        d->x += vx * d->speed * dt - mx;
+        d->y += vy * d->speed * dt - my;
+        if (d->y > (float)h || d->x < -60 || d->x > (float)w + 60) respawn(d, w, h, false);
+    }
+    for (int32_t i = 0; i < MAX_SPLASH; i++) if (W.splash[i].t > 0) {
+        W.splash[i].t -= dt; W.splash[i].x -= mx; W.splash[i].y -= my;
+    }
+    W.splash_acc += W.rain * 90.0f * dt;
+    for (int32_t i = 0; i < MAX_SPLASH && W.splash_acc >= 1; i++)
+        if (W.splash[i].t <= 0) {
+            W.splash[i] = (Splash){ floorf(rand01() * (float)w), floorf(rand01() * (float)h), 0.22f };
+            W.splash_acc -= 1;
+        }
+    if (W.splash_acc > 4) W.splash_acc = 0;
+}
+
+static void weather_end_frame(void)
+{
+    if (!W.drawn && (W.rain > 0 || W.fog > 0 || W.strike_t >= 0)) fw_weather_draw();
+}
+
+static void weather_debug_text(char *out, size_t size)
+{
+    snprintf(out, size, "clima: lluvia %.2f niebla %.2f gotas %d", (double)W.rain, (double)W.fog, (int)W.ndrop);
+}
+
+const FwSubsystem fw__weather_subsystem = {
+    .name = "weather",
+    .init = weather_init,
+    .shutdown = weather_shutdown,
+    .begin_frame = weather_begin_frame,
+    .end_frame = weather_end_frame,
+    .debug_text = weather_debug_text,
+};
+
+/* ---- Niebla: ruido de valores que se repite sin costura, tramado ---------- */
+static float lattice(uint32_t x, uint32_t y, uint32_t period)
+{
+    x %= period; y %= period;
+    uint32_t n = x * 374761393u + y * 668265263u + period * 2246822519u;
+    n = (n ^ (n >> 13)) * 1274126177u;
+    return (float)((n ^ (n >> 16)) & 0xFFFF) / 65535.0f;
+}
+
+static float smooth_noise(float x, float y, uint32_t period)
+{
+    uint32_t ix = (uint32_t)floorf(x), iy = (uint32_t)floorf(y);
+    float fx = x - floorf(x), fy = y - floorf(y);
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    float a = lattice(ix, iy, period), b = lattice(ix + 1, iy, period);
+    float c = lattice(ix, iy + 1, period), d = lattice(ix + 1, iy + 1, period);
+    return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+}
+
+static bool build_fog(void)
+{
+    if (W.fogtex) return true;
+    uint32_t *px = malloc((size_t)FOG * FOG * sizeof *px);
+    if (!px) return false;
+    const int steps = 4;
+    for (int y = 0; y < FOG; y++)
+        for (int x = 0; x < FOG; x++) {
+            float v = 0, amp = 0.55f, sum = 0;
+            for (uint32_t period = 4; period <= 16; period *= 2) {
+                float scale = (float)period / FOG;
+                v += smooth_noise((float)x * scale, (float)y * scale, period) * amp;
+                sum += amp; amp *= 0.5f;
+            }
+            v = clamp((v / sum - 0.35f) / 0.5f, 0, 1);                  /* bancos y huecos */
+            float level = v * steps, threshold = ((float)BAYER[y & 3][x & 3] + 0.5f) / 16.0f;
+            float q = (floorf(level) + (level - floorf(level) > threshold ? 1.0f : 0.0f)) / steps;
+            px[y * FOG + x] = 0xFFFFFF00u | (uint32_t)(q * 255.0f);
+        }
+    W.fogtex = B->render->texture_from_pixels(B->self, FOG, FOG, px);
+    free(px);
+    if (!W.fogtex) return false;
+    B->render->texture_filter(B->self, W.fogtex, FW_FILTER_NEAREST);
+    B->render->texture_blend(B->self, W.fogtex, FW_BLEND_ALPHA);
+    return true;
+}
+
+static void draw_fog_layer(int32_t w, int32_t h, float scale, float ox, float oy, float alpha, FwColor rgb)
+{
+    float tile = FOG * scale;
+    ox = fmodf(ox, tile); if (ox > 0) ox -= tile;
+    oy = fmodf(oy, tile); if (oy > 0) oy -= tile;
+    ox = floorf(ox); oy = floorf(oy);
+    float src[4] = { 0, 0, FOG, FOG };
+    FwColor tint = rgb | (uint32_t)clamp(alpha * 255.0f, 0, 255);
+    for (float y = oy; y < (float)h; y += tile)
+        for (float x = ox; x < (float)w; x += tile) {
+            float dst[4] = { x, y, tile, tile };
+            B->render->texture_draw(B->self, W.fogtex, src, dst, 0, 0, 0, FW_FLIP_NONE, tint);
+        }
+}
+
+FW_API void FW_CALL fw_weather_draw(void)
+{
+    FW_CHECK_INIT_VOID();
+    if (fw_sort_is_active()) fw_sort_end();
+    FW_BEFORE_DRAW();
+    W.drawn = true;
+    const FwRenderApi *R = B->render;
+    void *self = B->self;
+    int32_t w = fw_screen_width(), h = fw_screen_height();
+    if (w <= 0 || h <= 0) return;
+    float light = strike_light(W.strike_t);
+
+    if (W.fog > 0.001f && build_fog()) {
+        float z = fw_camera_zoom(), cx = fw_camera_x() * z, cy = fw_camera_y() * z;
+        FwColor rgb = ((uint32_t)W.fog_rgb[0] << 24) | ((uint32_t)W.fog_rgb[1] << 16) | ((uint32_t)W.fog_rgb[2] << 8);
+        draw_fog_layer(w, h, 3, -cx - W.time * (6 + 14 * W.wind), -cy - W.time * 2, W.fog * 0.55f, rgb);
+        draw_fog_layer(w, h, 2, -cx * 1.15f - W.time * (10 + 22 * W.wind), -cy * 1.15f + W.time * 3,
+                       W.fog * 0.45f, rgb);
+    }
+    if (W.ndrop > 0) {
+        uint32_t a = (uint32_t)clamp((90 + 120 * light) * (0.5f + 0.5f * W.rain), 0, 255);
+        FwColor c = 0xA8B8D000u | a;
+        R->set_blend(self, FW_BLEND_ALPHA);
+        float vx = W.wind * 0.55f;
+        float norm = 1.0f / sqrtf(1 + vx * vx);
+        for (int32_t i = 0; i < W.ndrop; i++) {
+            const Drop *d = &W.drop[i];
+            float x = floorf(d->x), y = floorf(d->y);
+            float p[4] = { x, y, floorf(x - vx * d->len * norm), floorf(y - d->len * norm) };
+            R->lines(self, p, 2, c);
+        }
+        for (int32_t i = 0; i < MAX_SPLASH; i++) {
+            const Splash *s = &W.splash[i];
+            if (s->t <= 0) continue;
+            if (s->t > 0.12f) R->fill_rect(self, s->x, s->y, 1, 1, c);
+            else {
+                R->fill_rect(self, s->x - 2, s->y, 1, 1, c);
+                R->fill_rect(self, s->x + 2, s->y, 1, 1, c);
+                R->fill_rect(self, s->x - 1, s->y - 1, 1, 1, c);
+                R->fill_rect(self, s->x + 1, s->y - 1, 1, 1, c);
+            }
+        }
+    }
+    if (light > 0) {
+        R->set_blend(self, FW_BLEND_ALPHA);
+        R->fill_rect(self, 0, 0, (float)w, (float)h, 0xDCE4FF00u | (uint32_t)(light * 110.0f));
+    }
+    R->set_blend(self, fw__blend_mode());
+}
+
+/* ---- API ------------------------------------------------------------------------ */
+FW_API void FW_CALL fw_weather_set_rain(float amount) { FW_CHECK_INIT_VOID(); W.rain_to = clamp(amount, 0, 1); if (W.transition <= 0) W.rain = W.rain_to; }
+FW_API void FW_CALL fw_weather_set_wind(float wind)   { FW_CHECK_INIT_VOID(); W.wind_to = clamp(wind, -1, 1); if (W.transition <= 0) W.wind = W.wind_to; }
+FW_API void FW_CALL fw_weather_set_fog(float amount, FwColor color)
+{
+    FW_CHECK_INIT_VOID();
+    W.fog_to = clamp(amount, 0, 1);
+    W.fog_rgb_to[0] = (float)(color >> 24); W.fog_rgb_to[1] = (float)((color >> 16) & 0xFF); W.fog_rgb_to[2] = (float)((color >> 8) & 0xFF);
+    if (W.transition <= 0) { W.fog = W.fog_to; memcpy(W.fog_rgb, W.fog_rgb_to, sizeof W.fog_rgb); }
+}
+FW_API void FW_CALL fw_weather_set_storm(float per_minute)
+{
+    FW_CHECK_INIT_VOID();
+    if (per_minute < 0) { fw__set_error("fw_weather_set_storm: no puede ser negativo"); return; }
+    W.storm = per_minute;
+}
+FW_API void FW_CALL fw_weather_set_transition(float seconds)
+{
+    FW_CHECK_INIT_VOID();
+    if (seconds < 0) { fw__set_error("fw_weather_set_transition: no puede ser negativo"); return; }
+    W.transition = seconds;
+}
+FW_API void   FW_CALL fw_weather_lightning(void)         { FW_CHECK_INIT_VOID(); W.strike_t = 0; W.started = true; }
+FW_API float  FW_CALL fw_weather_lightning_level(void)   { FW_CHECK_INIT(0.0f); return strike_light(W.strike_t); }
+FW_API FwBool FW_CALL fw_weather_lightning_started(void) { FW_CHECK_INIT(FW_FALSE); return W.started ? FW_TRUE : FW_FALSE; }
+FW_API float  FW_CALL fw_weather_rain_level(void)        { FW_CHECK_INIT(0.0f); return W.rain; }
+FW_API float  FW_CALL fw_weather_fog_level(void)         { FW_CHECK_INIT(0.0f); return W.fog; }
+FW_API void   FW_CALL fw_weather_reset(void)             { FW_CHECK_INIT_VOID(); defaults(); }

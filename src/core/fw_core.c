@@ -46,6 +46,9 @@ extern const FwSubsystem fw__turns_subsystem;
 extern const FwSubsystem fw__territory_subsystem;
 extern const FwSubsystem fw__replay_subsystem;
 extern const FwSubsystem fw__post_subsystem;
+extern const FwSubsystem fw__decal_subsystem;
+extern const FwSubsystem fw__weather_subsystem;
+extern const FwSubsystem fw__water_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -92,6 +95,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__turns_subsystem,
     &fw__territory_subsystem,
     &fw__replay_subsystem,
+    &fw__decal_subsystem,
+    &fw__water_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,
@@ -99,6 +104,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__ui_subsystem,
     &fw__scene_subsystem,
     &fw__profile_subsystem,
+    &fw__weather_subsystem,   /* clima sobre el mundo, antes del retoque */
     &fw__post_subsystem,      /* al final del frame retoca todo; antes del panel de depuracion */
     &fw__debug_subsystem,
 };

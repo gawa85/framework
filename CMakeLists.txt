@@ -64,6 +64,9 @@ set(FW_SOURCES
     src/core/fw_territory.c
     src/core/fw_replay.c
     src/core/fw_post.c
+    src/core/fw_decal.c
+    src/core/fw_weather.c
+    src/core/fw_water.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
