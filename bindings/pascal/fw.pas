@@ -37,6 +37,7 @@ type
   FwCrowd = LongWord;
   FwAgent = LongWord;
   FwProduction = LongWord;
+  FwTurns = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -584,6 +585,8 @@ function fw_grid_can_see(grid: FwGrid; col1: LongInt; row1: LongInt; col2: LongI
 procedure fw_grid_set_cost(grid: FwGrid; const chars: UTF8String; cost: LongInt);
 function fw_grid_cost(grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
 function fw_path_cost(): Single; cdecl; external FWLIB;
+function fw_path_step_cost(step: LongInt): Single; cdecl; external FWLIB;
+function fw_path_steps_within(points: Single): LongInt; cdecl; external FWLIB;
 function fw_grid_reach(grid: FwGrid; col: LongInt; row: LongInt; max_cost: Single; const walkable: UTF8String; diagonal: FwBool): LongInt;
 function fw_reach_col(index: LongInt): LongInt; cdecl; external FWLIB;
 function fw_reach_row(index: LongInt): LongInt; cdecl; external FWLIB;
@@ -1181,6 +1184,40 @@ function fw_production_poll(prod: FwProduction): UTF8String;
 function fw_production_poll_queue(prod: FwProduction): LongInt; cdecl; external FWLIB;
 function fw_production_to_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
 function fw_production_from_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
+{ fw_turns.h }
+function fw_turns_create(): FwTurns; cdecl; external FWLIB;
+procedure fw_turns_free(turns: FwTurns); cdecl; external FWLIB;
+function fw_turns_add_player(turns: FwTurns; const name: UTF8String): LongInt;
+function fw_turns_player_count(turns: FwTurns): LongInt; cdecl; external FWLIB;
+function fw_turns_player_name(turns: FwTurns; player: LongInt): UTF8String;
+procedure fw_turns_set_player_active(turns: FwTurns; player: LongInt; active: FwBool); cdecl; external FWLIB;
+function fw_turns_player_active(turns: FwTurns; player: LongInt): FwBool; cdecl; external FWLIB;
+function fw_turns_active_count(turns: FwTurns): LongInt; cdecl; external FWLIB;
+function fw_turns_current(turns: FwTurns): LongInt; cdecl; external FWLIB;
+function fw_turns_round(turns: FwTurns): LongInt; cdecl; external FWLIB;
+procedure fw_turns_end_turn(turns: FwTurns); cdecl; external FWLIB;
+function fw_turns_started(turns: FwTurns): FwBool; cdecl; external FWLIB;
+function fw_turns_add_unit(turns: FwTurns; player: LongInt; moves: Single): LongInt; cdecl; external FWLIB;
+procedure fw_turns_remove_unit(turns: FwTurns; unit_: LongInt); cdecl; external FWLIB;
+function fw_turns_unit_exists(turns: FwTurns; unit_: LongInt): FwBool; cdecl; external FWLIB;
+function fw_turns_unit_owner(turns: FwTurns; unit_: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_turns_set_unit_owner(turns: FwTurns; unit_: LongInt; player: LongInt); cdecl; external FWLIB;
+function fw_turns_unit_count(turns: FwTurns; player: LongInt): LongInt; cdecl; external FWLIB;
+function fw_turns_unit(turns: FwTurns; player: LongInt; index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_turns_moves(turns: FwTurns; unit_: LongInt): Single; cdecl; external FWLIB;
+function fw_turns_max_moves(turns: FwTurns; unit_: LongInt): Single; cdecl; external FWLIB;
+procedure fw_turns_set_moves(turns: FwTurns; unit_: LongInt; moves: Single); cdecl; external FWLIB;
+procedure fw_turns_set_max_moves(turns: FwTurns; unit_: LongInt; moves: Single); cdecl; external FWLIB;
+function fw_turns_spend(turns: FwTurns; unit_: LongInt; amount: Single): FwBool; cdecl; external FWLIB;
+procedure fw_turns_finish(turns: FwTurns; unit_: LongInt); cdecl; external FWLIB;
+function fw_turns_next_unit(turns: FwTurns): LongInt; cdecl; external FWLIB;
+function fw_turns_ready_count(turns: FwTurns): LongInt; cdecl; external FWLIB;
+function fw_turns_all_done(turns: FwTurns): FwBool; cdecl; external FWLIB;
+procedure fw_turns_wait(turns: FwTurns; unit_: LongInt); cdecl; external FWLIB;
+procedure fw_turns_set_sleeping(turns: FwTurns; unit_: LongInt; sleeping: FwBool); cdecl; external FWLIB;
+function fw_turns_sleeping(turns: FwTurns; unit_: LongInt): FwBool; cdecl; external FWLIB;
+function fw_turns_to_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
+function fw_turns_from_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2107,6 +2144,22 @@ begin Result := _fw_production_to_data(prod, data, PAnsiChar(path)); end;
 function _fw_production_from_data(prod: FwProduction; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_production_from_data';
 function fw_production_from_data(prod: FwProduction; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_production_from_data(prod, data, PAnsiChar(path)); end;
+
+function _fw_turns_add_player(turns: FwTurns; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_turns_add_player';
+function fw_turns_add_player(turns: FwTurns; const name: UTF8String): LongInt;
+begin Result := _fw_turns_add_player(turns, PAnsiChar(name)); end;
+
+function _fw_turns_player_name(turns: FwTurns; player: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_turns_player_name';
+function fw_turns_player_name(turns: FwTurns; player: LongInt): UTF8String;
+begin Result := _fw_str(_fw_turns_player_name(turns, player)); end;
+
+function _fw_turns_to_data(turns: FwTurns; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_turns_to_data';
+function fw_turns_to_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_turns_to_data(turns, data, PAnsiChar(path)); end;
+
+function _fw_turns_from_data(turns: FwTurns; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_turns_from_data';
+function fw_turns_from_data(turns: FwTurns; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_turns_from_data(turns, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

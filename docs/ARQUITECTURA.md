@@ -206,6 +206,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Colocar**: `fw_grid_draw_footprint` pinta la vista previa (verde lo que entra, rojo lo que no) y dice si entra entero. Al poner el edificio en el mapa la multitud se entera sola (versión de la grilla): las unidades que quedaron debajo salen a la casilla libre más cercana y las que caminaban buscan otro camino.
     - **Salir por la puerta**: `fw_crowd_find_spot` busca el lugar libre más cercano (pisable y sin tocar a nadie) para una unidad nueva; `fw_crowd_count_in_rect` sirve para no construir encima de tropas.
     ✅ (ejemplo 41)
+48. **Turnos y puntos de movimiento** (`fw_turns.c`, más `fw_grid`) — lo común de los juegos por turnos (Civilization, tácticos, de mesa):
+    - **Jugadores y rondas**: `fw_turns_add_player`, `fw_turns_end_turn` pasa al siguiente activo y sube la ronda al dar la vuelta. Los eliminados (`fw_turns_set_player_active`) se saltean, también si los eliminan en su propio turno. `fw_turns_started` es true el frame que sigue a un cambio de turno (como `fw_scene_entered`), para el cartel o la IA.
+    - **Piezas con puntos**: son números que el juego asocia con lo suyo (entidades, agentes). Recuperan sus puntos al empezar el turno de su dueño; `fw_turns_spend` no gasta si no alcanza. Se pueden capturar (`fw_turns_set_unit_owner`).
+    - **Quién espera órdenes**: `fw_turns_next_unit` da la siguiente en la fila; esperar la manda al final y dormir (fortificar, centinela) la saca hasta despertarla. `fw_turns_all_done` sirve para terminar el turno solo.
+    - **Caminos con puntos**: `fw_path_step_cost` (costo acumulado hasta cada paso, con el terreno y las diagonales, también en caminos de HPA*) y `fw_path_steps_within(puntos)` dicen hasta dónde llega una pieza este turno.
+    - **Partidas**: `fw_turns_to_data/from_data`, con el orden de la fila.
+    ✅ (ejemplo 42)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

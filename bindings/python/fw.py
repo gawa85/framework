@@ -1031,6 +1031,12 @@ def fw_grid_cost(grid, col, row): return _lib.fw_grid_cost(grid, col, row)
 _lib.fw_path_cost.argtypes = []
 _lib.fw_path_cost.restype = ctypes.c_float
 def fw_path_cost(): return _lib.fw_path_cost()
+_lib.fw_path_step_cost.argtypes = [ctypes.c_int32]
+_lib.fw_path_step_cost.restype = ctypes.c_float
+def fw_path_step_cost(step): return _lib.fw_path_step_cost(step)
+_lib.fw_path_steps_within.argtypes = [ctypes.c_float]
+_lib.fw_path_steps_within.restype = ctypes.c_int32
+def fw_path_steps_within(points): return _lib.fw_path_steps_within(points)
 _lib.fw_grid_reach.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_grid_reach.restype = ctypes.c_int32
 def fw_grid_reach(grid, col, row, max_cost, walkable, diagonal): return _lib.fw_grid_reach(grid, col, row, max_cost, _s(walkable), diagonal)
@@ -2766,6 +2772,106 @@ def fw_production_to_data(prod, data, path): return _lib.fw_production_to_data(p
 _lib.fw_production_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_production_from_data.restype = ctypes.c_int32
 def fw_production_from_data(prod, data, path): return _lib.fw_production_from_data(prod, data, _s(path))
+# fw_turns.h
+_lib.fw_turns_create.argtypes = []
+_lib.fw_turns_create.restype = ctypes.c_uint32
+def fw_turns_create(): return _lib.fw_turns_create()
+_lib.fw_turns_free.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_free.restype = None
+def fw_turns_free(turns): return _lib.fw_turns_free(turns)
+_lib.fw_turns_add_player.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_turns_add_player.restype = ctypes.c_int32
+def fw_turns_add_player(turns, name): return _lib.fw_turns_add_player(turns, _s(name))
+_lib.fw_turns_player_count.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_player_count.restype = ctypes.c_int32
+def fw_turns_player_count(turns): return _lib.fw_turns_player_count(turns)
+_lib.fw_turns_player_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_player_name.restype = ctypes.c_char_p
+def fw_turns_player_name(turns, player): return (_lib.fw_turns_player_name(turns, player) or b'').decode('utf-8')
+_lib.fw_turns_set_player_active.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_turns_set_player_active.restype = None
+def fw_turns_set_player_active(turns, player, active): return _lib.fw_turns_set_player_active(turns, player, active)
+_lib.fw_turns_player_active.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_player_active.restype = ctypes.c_int32
+def fw_turns_player_active(turns, player): return _lib.fw_turns_player_active(turns, player)
+_lib.fw_turns_active_count.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_active_count.restype = ctypes.c_int32
+def fw_turns_active_count(turns): return _lib.fw_turns_active_count(turns)
+_lib.fw_turns_current.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_current.restype = ctypes.c_int32
+def fw_turns_current(turns): return _lib.fw_turns_current(turns)
+_lib.fw_turns_round.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_round.restype = ctypes.c_int32
+def fw_turns_round(turns): return _lib.fw_turns_round(turns)
+_lib.fw_turns_end_turn.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_end_turn.restype = None
+def fw_turns_end_turn(turns): return _lib.fw_turns_end_turn(turns)
+_lib.fw_turns_started.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_started.restype = ctypes.c_int32
+def fw_turns_started(turns): return _lib.fw_turns_started(turns)
+_lib.fw_turns_add_unit.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_turns_add_unit.restype = ctypes.c_int32
+def fw_turns_add_unit(turns, player, moves): return _lib.fw_turns_add_unit(turns, player, moves)
+_lib.fw_turns_remove_unit.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_remove_unit.restype = None
+def fw_turns_remove_unit(turns, unit): return _lib.fw_turns_remove_unit(turns, unit)
+_lib.fw_turns_unit_exists.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_unit_exists.restype = ctypes.c_int32
+def fw_turns_unit_exists(turns, unit): return _lib.fw_turns_unit_exists(turns, unit)
+_lib.fw_turns_unit_owner.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_unit_owner.restype = ctypes.c_int32
+def fw_turns_unit_owner(turns, unit): return _lib.fw_turns_unit_owner(turns, unit)
+_lib.fw_turns_set_unit_owner.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_turns_set_unit_owner.restype = None
+def fw_turns_set_unit_owner(turns, unit, player): return _lib.fw_turns_set_unit_owner(turns, unit, player)
+_lib.fw_turns_unit_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_unit_count.restype = ctypes.c_int32
+def fw_turns_unit_count(turns, player): return _lib.fw_turns_unit_count(turns, player)
+_lib.fw_turns_unit.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_turns_unit.restype = ctypes.c_int32
+def fw_turns_unit(turns, player, index): return _lib.fw_turns_unit(turns, player, index)
+_lib.fw_turns_moves.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_moves.restype = ctypes.c_float
+def fw_turns_moves(turns, unit): return _lib.fw_turns_moves(turns, unit)
+_lib.fw_turns_max_moves.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_max_moves.restype = ctypes.c_float
+def fw_turns_max_moves(turns, unit): return _lib.fw_turns_max_moves(turns, unit)
+_lib.fw_turns_set_moves.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_turns_set_moves.restype = None
+def fw_turns_set_moves(turns, unit, moves): return _lib.fw_turns_set_moves(turns, unit, moves)
+_lib.fw_turns_set_max_moves.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_turns_set_max_moves.restype = None
+def fw_turns_set_max_moves(turns, unit, moves): return _lib.fw_turns_set_max_moves(turns, unit, moves)
+_lib.fw_turns_spend.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_turns_spend.restype = ctypes.c_int32
+def fw_turns_spend(turns, unit, amount): return _lib.fw_turns_spend(turns, unit, amount)
+_lib.fw_turns_finish.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_finish.restype = None
+def fw_turns_finish(turns, unit): return _lib.fw_turns_finish(turns, unit)
+_lib.fw_turns_next_unit.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_next_unit.restype = ctypes.c_int32
+def fw_turns_next_unit(turns): return _lib.fw_turns_next_unit(turns)
+_lib.fw_turns_ready_count.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_ready_count.restype = ctypes.c_int32
+def fw_turns_ready_count(turns): return _lib.fw_turns_ready_count(turns)
+_lib.fw_turns_all_done.argtypes = [ctypes.c_uint32]
+_lib.fw_turns_all_done.restype = ctypes.c_int32
+def fw_turns_all_done(turns): return _lib.fw_turns_all_done(turns)
+_lib.fw_turns_wait.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_wait.restype = None
+def fw_turns_wait(turns, unit): return _lib.fw_turns_wait(turns, unit)
+_lib.fw_turns_set_sleeping.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_turns_set_sleeping.restype = None
+def fw_turns_set_sleeping(turns, unit, sleeping): return _lib.fw_turns_set_sleeping(turns, unit, sleeping)
+_lib.fw_turns_sleeping.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_turns_sleeping.restype = ctypes.c_int32
+def fw_turns_sleeping(turns, unit): return _lib.fw_turns_sleeping(turns, unit)
+_lib.fw_turns_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_turns_to_data.restype = ctypes.c_int32
+def fw_turns_to_data(turns, data, path): return _lib.fw_turns_to_data(turns, data, _s(path))
+_lib.fw_turns_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_turns_from_data.restype = ctypes.c_int32
+def fw_turns_from_data(turns, data, path): return _lib.fw_turns_from_data(turns, data, _s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

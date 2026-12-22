@@ -134,6 +134,10 @@ FW_API FwBool  FW_CALL fw_grid_can_see(FwGrid grid, int32_t col1, int32_t row1,
 FW_API void    FW_CALL fw_grid_set_cost(FwGrid grid, const char *chars, int32_t cost);   /* 1..1000 */
 FW_API int32_t FW_CALL fw_grid_cost(FwGrid grid, int32_t col, int32_t row);
 FW_API float   FW_CALL fw_path_cost(void);                                               /* del ultimo camino */
+/* Juegos por turnos: lo que cuesta llegar hasta el paso "step" (acumulado) y
+ * cuantos pasos se pueden hacer con "points" puntos de movimiento */
+FW_API float   FW_CALL fw_path_step_cost(int32_t step);
+FW_API int32_t FW_CALL fw_path_steps_within(float points);
 FW_API int32_t FW_CALL fw_grid_reach(FwGrid grid, int32_t col, int32_t row, float max_cost,
                                      const char *walkable, FwBool diagonal);             /* sin el origen */
 FW_API int32_t FW_CALL fw_reach_col(int32_t index);
