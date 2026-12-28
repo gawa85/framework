@@ -111,6 +111,7 @@ set(FW_SOURCES
     src/core/fw_rollback.c
     src/core/fw_prompt.c
     src/core/fw_speech.c
+    src/core/fw_blackbox.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
@@ -135,6 +136,7 @@ if(FW_WITH_SDL3)
     list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
     if(WIN32)
         list(APPEND FW_SOURCES src/backend/win32/fw_speech_sapi.c)   # voz de Windows (fw_speech)
+        list(APPEND FW_SOURCES src/backend/win32/fw_crash_win32.c)   # cuelgues (fw_blackbox)
     endif()
 endif()
 
@@ -166,7 +168,7 @@ function(fw_setup target)
         target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer SDL3_ttf::SDL3_ttf)
     endif()
     if(WIN32)
-        target_link_libraries(${target} PRIVATE ws2_32 ole32)    # sockets (fw_net), voz (fw_speech)
+        target_link_libraries(${target} PRIVATE ws2_32 ole32 dbghelp)   # red, voz, pilas (fw_blackbox)
     else()
         target_link_libraries(${target} PRIVATE m)
     endif()

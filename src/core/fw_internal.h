@@ -97,6 +97,11 @@ void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.
 void  fw__lockstep_peer_gone(int32_t peer);
 void  fw__rollback_message(int32_t peer, const char *text);      /* fw_rollback.c: "\1R..." */
 void  fw__rollback_peer_gone(int32_t peer);
+bool  fw__record_dump(const char *path);                          /* fw_replay.c: caja negra */
+void  fw__record_discard(void);
+const char *fw__record_path(void);
+int32_t     fw__log_tail_count(void);                             /* fw_error.c: ultimos mensajes */
+const char *fw__log_tail(int32_t index);
 void  fw__speech_focus(const char *text);                        /* fw_speech.c: lo elegido en fw_ui */
 void  fw__speech_line(int32_t kind, const char *speaker, const char *text);   /* subtitulos, dialogos */
 

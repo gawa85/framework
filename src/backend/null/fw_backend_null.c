@@ -234,6 +234,29 @@ static const FwSpeechApi k_speech = {
     v_open, v_close, v_say, v_stop, v_speaking, v_rate, v_volume, v_count, v_name, v_lang, v_set_voice
 };
 
+#ifdef _WIN32
+#include <direct.h>
+#define MAKE_ONE(p) _mkdir(p)
+#else
+#include <sys/stat.h>
+#define MAKE_ONE(p) mkdir(p, 0755)
+#endif
+static FwBool p_make_dir(void *self, const char *path)
+{
+    (void)self;
+    char buf[1024];
+    snprintf(buf, sizeof buf, "%s", path);
+    for (char *p = buf + 1; *p; p++) {                 /* las de arriba primero */
+        if (*p != '/' && *p != '\\') continue;
+        char c = *p;
+        *p = 0;
+        MAKE_ONE(buf);
+        *p = c;
+    }
+    MAKE_ONE(buf);
+    return FW_TRUE;
+}
+
 static int32_t g_pad_type;
 void fw_backend_null_set_pad_type(int32_t type) { g_pad_type = type; }
 static int32_t p_pad_type(void *self, int32_t pad) { (void)self; (void)pad; return g_pad_type; }
@@ -244,7 +267,7 @@ static const FwPlatformApi k_platform = {
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
     p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    p_achievement, p_stat_store, p_dir_exists, p_pad_type
+    p_achievement, p_stat_store, p_dir_exists, p_pad_type, p_make_dir
 };
 
 /* ---- Render -------------------------------------------------------------- */

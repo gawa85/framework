@@ -6293,6 +6293,68 @@ static void test_speech(void)
     fw_shutdown();
 }
 
+static bool archivo_tiene(const char *path, const char *texto)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    static char buf[70000];
+    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    return strstr(buf, texto) != NULL;
+}
+
+static void test_blackbox(void)
+{
+    const char *carpeta = "caja_negra_prueba/";
+    remove("caja_negra_prueba/informe.txt");
+    remove("caja_negra_prueba/informe_visto.txt");
+    remove("caja_negra_prueba/partida.rec");
+    CHECK(fw_init("BX", 320, 200, FW_INIT_HEADLESS));
+    CHECK(!fw_blackbox_running() && !fw_record_is_active());
+    fw_blackbox_set_folder("caja_negra_prueba");
+    CHECK(!strcmp(fw_blackbox_folder(), carpeta) && !fw_blackbox_pending());
+    CHECK(fw_blackbox_start() && fw_blackbox_running() && fw_record_is_active());
+    fw_blackbox_note("nivel", "catacumbas 2");
+    fw_blackbox_note("version", "0.9");
+    fw_blackbox_note("nivel", "catacumbas 3");                  /* la misma nota se pisa */
+    fw_log(FW_LOG_WARN, "algo raro con la puerta");
+    for (int i = 0; i < 30; i++) CHECK(fw_frame());
+    CHECK(fw_blackbox_report("el jugador aviso un problema"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe.txt", "Motivo: el jugador aviso un problema"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe.txt", "nivel: catacumbas 3"));
+    CHECK(!archivo_tiene("caja_negra_prueba/informe.txt", "catacumbas 2"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe.txt", "algo raro con la puerta"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe.txt", "Frame: 30"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe.txt", "FW_REPLAY="));
+    CHECK(archivo_tiene("caja_negra_prueba/partida.rec", "fw-partida 1"));
+    fw_blackbox_stop();
+    CHECK(!fw_blackbox_running() && !fw_record_is_active());    /* termino bien: no queda grabando */
+    fw_shutdown();
+    /* la vez siguiente: hay un informe pendiente */
+    CHECK(fw_init("BX", 320, 200, FW_INIT_HEADLESS));
+    fw_blackbox_set_folder(carpeta);
+    CHECK(fw_blackbox_pending() && strstr(fw_blackbox_pending_text(), "aviso un problema") != NULL);
+    fw_blackbox_dismiss();
+    CHECK(!fw_blackbox_pending() && !archivo_tiene("caja_negra_prueba/informe.txt", "Motivo"));
+    CHECK(archivo_tiene("caja_negra_prueba/informe_visto.txt", "aviso un problema"));
+    fw_shutdown();
+    /* con FW_INIT_BLACKBOX graba desde el principio */
+    CHECK(fw_init("BX", 320, 200, FW_INIT_HEADLESS | FW_INIT_BLACKBOX));
+    CHECK(fw_blackbox_running() && fw_record_is_active());
+    fw_shutdown();
+    remove("caja_negra_prueba/informe_visto.txt");
+    remove("caja_negra_prueba/partida.rec");
+    remove("cajanegra/partida.rec");
+#ifdef _WIN32
+    _rmdir("caja_negra_prueba");
+    _rmdir("cajanegra");
+#else
+    rmdir("caja_negra_prueba");
+    rmdir("cajanegra");
+#endif
+}
+
 static void test_light_normals(void)
 {
     /* relieve desde el brillo */
@@ -7216,6 +7278,7 @@ int main(void)
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);
+    RUN(test_blackbox);
     RUN(test_speech);
     RUN(test_prompt);
     RUN(test_rollback);
