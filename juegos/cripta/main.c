@@ -30,7 +30,9 @@
  * (charcos que reflejan), fw_weather (lluvia, niebla y tormenta que cambia),
  * fw_light con sombras, fw_action con tiempos y mouse (doble click,
  * mantener), fw_dialog (la historia), fw_fighter, fw_grid_find_path,
- * fw_popup, fw_emitter y fw_camera_follow.
+ * fw_popup, fw_emitter, fw_camera_follow y fw_effects (bordes rojos con poca
+ * vida, colores corridos al recibir un golpe, la peste marea, gris al caer y
+ * pixelado al bajar de nivel).
  *
  * Arte: 0x72, "16x16 DungeonTileset II" (CC0), oscurecido con
  * herramientas/empaquetar_0x72.ps1. Letra: Press Start 2P (OFL). Ver CREDITOS.txt.
@@ -1350,6 +1352,9 @@ static void golpes_del_enemigo(Enemigo *e)
         mostrar(e->col, e->fila, fw_tr("aviso.aturdido"), fw_rgb(200, 200, 255), 1);
     if (resultado >= FW_HIT_TAKEN) {
         heroe_destello = DESTELLO;
+        fw_effects_pulse(FW_EFFECT_ABERRATION, 2.5f, 0.3f);    /* el golpe se siente */
+        if (e->tipo == PESTE)
+            fw_effects_pulse(FW_EFFECT_WAVE, 0.8f, 2.5f);      /* y la peste marea */
         float radio = 2 + fw_fighter_last_damage(heroe) / 15;
         sangrar(heroe_col, heroe_fila, fw_rgba(110, 8, 12, 230), radio);
     }
@@ -1516,6 +1521,7 @@ static void revisar_salida(void)
         cargar_nivel(nivel_actual + 1);
         guardar_partida();
         fw_post_flash(FW_BLACK, 2.0f);
+        fw_effects_pulse(FW_EFFECT_PIXELATE, 10, 1.2f);          /* se arma de a poco */
         avisar(fw_tr(NIVELES[nivel_actual].titulo));
         return;
     }
@@ -1705,6 +1711,18 @@ static void dibujar_manchas_altas(void)
         fw_sort_depth(altas_fondo[i] + 0.5f);
         fw_draw_texture(t, floorf(altas_x[i] - lado / 2), floorf(altas_y[i] - lado / 2));
     }
+}
+
+/* Lo fijo de los efectos de pantalla sale del estado del heroe */
+static void actualizar_efectos(void)
+{
+    float vida = fw_fighter_health(heroe) / fw_fighter_max_health(heroe);
+    bool jugando = estado == JUGANDO || estado == PAUSA;
+    float sangre = jugando && vida < 0.35f ? (0.35f - vida) / 0.35f : 0;
+    fw_effects_set(FW_EFFECT_BLOOD, sangre);
+    fw_effects_set(FW_EFFECT_DESATURATE, estado == CAIDO ? 0.85f : 0);
+    if (estado == MENU)
+        fw_effects_clear();
 }
 
 static void dibujar_mundo(void)
@@ -2170,7 +2188,7 @@ static void cargar_arte(void)
 int main(void)
 {
     if (!fw_init("La cripta de los ahogados", ANCHO_PANTALLA * ZOOM_VENTANA,
-                 ALTO_PANTALLA * ZOOM_VENTANA, 0))
+                 ALTO_PANTALLA * ZOOM_VENTANA, FW_INIT_SHADERS))
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
     if (fw_file_exists("cripta.pak"))            /* repartido en un paquete (tools/empaquetar.py) */
@@ -2238,11 +2256,14 @@ int main(void)
             fw_camera_follow(mundo_x(heroe_col), mundo_y(heroe_fila) - 10, 8);
         else if (!en_juego)
             pasear_camara();
+        actualizar_efectos();
+        fw_effects_begin();                         /* el mundo pasa por los efectos... */
         dibujar_mundo();
         dibujar_luces();
         fw_weather_draw();
         fw_popup_draw();
         fw_post_draw();
+        fw_effects_end();                           /* ...la interfaz no */
 
         /* interfaz */
         fw_camera_reset();

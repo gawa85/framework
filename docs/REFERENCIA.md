@@ -95,6 +95,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_mods.h](#fw_modsh---mods-contenido-de-los-jugadores-que-tapa-o-suma-archivos) — 13 funciones
 - [fw_snapshot.h](#fw_snapshoth---pruebas-visuales-comparar-la-pantalla-con-una-referencia) — 7 funciones
 - [fw_rigid.h](#fw_rigidh---fisica-de-cuerpos-rigidos-giran-se-apilan-rebotan-y-se-unen) — 74 funciones
+- [fw_effects.h](#fw_effectsh---efectos-de-pantalla-listos-sin-escribir-shaders) — 8 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4011,6 +4012,47 @@ Una union con fw_joint_set_break_force se rompe si tiran demasiado.
 - `void fw_rigid_draw(FwRigid body, FwColor fill, FwColor line)` · [ej. 71](../examples/71_fisica)
 - `void fw_joint_draw(FwJoint joint, FwColor color)` · [ej. 71](../examples/71_fisica)
 - `void fw_rigid_draw_world(FwColor line)` — todos los cuerpos y uniones · [ej. 71](../examples/71_fisica)
+
+
+---
+
+## fw_effects.h - Efectos de pantalla listos, sin escribir shaders.
+
+El motor trae su propio shader (dentro de la DLL) con efectos que los
+juegos usan siempre: el mundo en gris al morir, colores corridos al
+recibir un golpe, la imagen que ondula envenenado o mareado, bordes rojos
+que laten con poca vida, pixelar para una transicion y oscurecer.
+
+
+```c
+fw_init("Juego", 640, 360, FW_INIT_SHADERS);
+fw_effects_set(FW_EFFECT_BLOOD, 1 - vida / vida_maxima);     // fijo
+fw_effects_pulse(FW_EFFECT_ABERRATION, 3, 0.3f);           // al golpear: 3 px que se van en 0.3 s
+
+fw_effects_begin();          // lo que se dibuje desde aca...
+...dibujar el mundo...
+fw_effects_end();            // ...pasa por los efectos; la interfaz va despues
+```
+
+Un efecto vale lo fijo o el golpe que este pasando (el mayor). Si todos
+valen 0, begin y end no hacen nada (no cuesta). Sin FW_INIT_SHADERS o sin
+una GPU que acepte el shader, no se ve nada y el juego sigue igual.
+
+- `FW_EFFECT_DESATURATE = 0` — 0..1: todo en gris
+- `FW_EFFECT_ABERRATION = 1` — pixeles: rojo y azul corridos
+- `FW_EFFECT_WAVE = 2` — 0..1: la imagen ondula
+- `FW_EFFECT_BLOOD = 3` — 0..1: bordes rojos que laten
+- `FW_EFFECT_PIXELATE = 4` — pixeles: celdas grandes
+- `FW_EFFECT_DARKEN = 5` — 0..1: hacia el negro
+- `FW_EFFECT_COUNT = 6`
+- `FwBool fw_effects_supported(void)` · [ej. 72](../examples/72_efectos)
+- `void fw_effects_set(int32_t effect, float amount)` · [ej. 72](../examples/72_efectos)
+- `void fw_effects_pulse(int32_t effect, float amount, float seconds)` · [ej. 72](../examples/72_efectos)
+- `float fw_effects_get(int32_t effect)` — lo que vale ahora · [ej. 72](../examples/72_efectos)
+- `FwBool fw_effects_active(void)` — alguno distinto de 0 · [ej. 72](../examples/72_efectos)
+- `void fw_effects_clear(void)`
+- `void fw_effects_begin(void)` · [ej. 72](../examples/72_efectos)
+- `void fw_effects_end(void)` · [ej. 72](../examples/72_efectos)
 
 
 ---

@@ -7,7 +7,8 @@ pantalla con las referencias guardadas (fw_snapshot, variable FW_COMPARE).
     py tools/pruebas_visuales.py --actualizar     rehace las referencias (con C)
     py tools/pruebas_visuales.py --tolerancia 4   cuanto puede variar cada canal
 
-Los casos estan en tests/visual/casos.json. Si algo cambia, la imagen de
+Los casos estan en tests/visual/casos.json ("carpeta" y "lenguajes" son
+opcionales: por ejemplo un juego de juegos/ que solo esta en C). Si algo cambia, la imagen de
 diferencias (gris lo igual, magenta lo distinto) queda en build/visual/.
 Las referencias son de C: Python y Pascal se comparan con las mismas, asi
 que tambien prueba que los tres lenguajes den exactamente lo mismo.
@@ -28,17 +29,18 @@ EXE = ".exe" if os.name == "nt" else ""
 
 def comando(ejemplo, lenguaje):
     if lenguaje == "c":
-        return [os.path.join(BUILD, ejemplo + EXE)]
+        return [os.path.join(BUILD, os.path.basename(ejemplo) + EXE)]
     if lenguaje == "pas":
         return [os.path.join(BUILD, ejemplo + "_pas" + EXE)]
     return [sys.executable, "main.py"]
 
 
-def jugar(ejemplo, lenguaje, partida, cuadro, variables):
+def jugar(caso, lenguaje, partida, cuadro, variables):
+    ejemplo = caso["ejemplo"]
     entorno = dict(os.environ)
     entorno.update({"FW_REPLAY": partida, "FW_MAX_FRAMES": str(cuadro)})
     entorno.update(variables)
-    carpeta = os.path.join(RAIZ, "examples", ejemplo)
+    carpeta = os.path.join(RAIZ, caso.get("carpeta", os.path.join("examples", ejemplo)))
     try:
         hecho = subprocess.run(comando(ejemplo, lenguaje), cwd=carpeta, env=entorno, timeout=300,
                                capture_output=True, text=True, errors="replace")
@@ -70,12 +72,14 @@ def main():
         for cuadro in caso["cuadros"]:
             referencia = os.path.join(VISUAL, "referencias", "%s_%d.png" % (ejemplo, cuadro))
             if args.actualizar:
-                jugar(ejemplo, "c", partida, cuadro, {"FW_SCREENSHOT": referencia})
+                jugar(caso, "c", partida, cuadro, {"FW_SCREENSHOT": referencia})
                 print("referencia", os.path.relpath(referencia, RAIZ))
                 continue
             for lenguaje in args.lenguajes.split(","):
+                if lenguaje not in caso.get("lenguajes", ["c", "py", "pas"]):
+                    continue
                 diferencias = os.path.join(SALIDA, "%s_%d_%s.diff.png" % (ejemplo, cuadro, lenguaje))
-                resultado = jugar(ejemplo, lenguaje, partida, cuadro, {
+                resultado = jugar(caso, lenguaje, partida, cuadro, {
                     "FW_COMPARE": referencia, "FW_COMPARE_DIFF": diferencias,
                     "FW_COMPARE_TOLERANCE": str(args.tolerancia)})
                 total += 1

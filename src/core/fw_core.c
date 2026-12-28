@@ -70,6 +70,7 @@ extern const FwSubsystem fw__skeleton_subsystem;
 extern const FwSubsystem fw__video_subsystem;
 extern const FwSubsystem fw__mods_subsystem;
 extern const FwSubsystem fw__rigid_subsystem;
+extern const FwSubsystem fw__effects_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -139,6 +140,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__video_subsystem,
     &fw__mods_subsystem,
     &fw__rigid_subsystem,
+    &fw__effects_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

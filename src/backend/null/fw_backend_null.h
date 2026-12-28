@@ -46,6 +46,7 @@ typedef struct FwNullStats {
     /* texto bidireccional: tramos dibujados en el cuadro ("R:texto|L:texto|") y respaldos */
     char     text_runs[512];
     int32_t  fallbacks;
+    const void *last_target;            /* destino puesto por ultima vez (NULL = pantalla) */
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

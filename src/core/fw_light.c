@@ -227,7 +227,7 @@ FW_API void FW_CALL fw_light_draw(void)
         R->texture_blend(self, L.temp, FW_BLEND_ADD);
         R->texture_draw(self, L.temp, box, box, 0, 0, 0, FW_FLIP_NONE, 0xFFFFFFFF);
     }
-    R->set_target(self, NULL);
+    R->set_target(self, fw__screen_target());
     float all[4] = { 0, 0, (float)w, (float)h };
     R->texture_blend(self, L.map, FW_BLEND_MUL);
     R->texture_draw(self, L.map, all, all, 0, 0, 0, FW_FLIP_NONE, 0xFFFFFFFF);

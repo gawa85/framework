@@ -129,7 +129,7 @@ FW_API int32_t FW_CALL fw_atlas_end(void)
             B->render->texture_blend(B->self, src_native, FW_BLEND_NONE);   /* copia exacta, con su alfa */
             B->render->texture_draw(B->self, src_native, src, dst, 0, 0, 0, FW_FLIP_NONE, FW_WHITE);
         }
-        B->render->set_target(B->self, NULL);
+        B->render->set_target(B->self, fw__screen_target());
         B->render->set_blend(B->self, fw__blend_mode());
         for (int32_t i = 0; i < n; i++)
             if (items[i].page == p) fw__texture_make_region(items[i].tex, page, items[i].x, items[i].y);

@@ -139,6 +139,11 @@ int32_t fw__bidi_runs(const char *text, int32_t direction, FwBidiRun *runs, int3
 int32_t fw__bidi_has_rtl(const char *text);
 int32_t fw__text_resolve_align(FwFont font, const char *text, int32_t align);   /* START/END */
 void    fw__rigid_simulate(float dt);                  /* fw_rigid: avanzar sin fw_frame */
+FwShader fw__shader_from_memory(const void *code, size_t size, int32_t format);
+/* Adonde va "la pantalla": NULL, o la captura de fw_shader_screen_begin. Los
+ * modulos que dibujan un rato en una textura propia vuelven aca (no a NULL). */
+void   *fw__screen_target(void);
+void    fw__set_screen_target(void *native);
 void   *fw__pack_read(const char *pack_path, const char *name, size_t *size);   /* sin montarlo */
 FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 
