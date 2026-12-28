@@ -41,6 +41,9 @@ typedef struct SdlState {
     MIX_Group     *sfx;              /* las voces (no la musica): pasan por el filtro */
     FwAudioFilter  filter;
     void          *filter_data;
+    FwAudioFilter  master_filter;    /* sobre todo lo que suena (fw_audio_stun) */
+    void          *master_data;
+    struct { FwAudioFilter fn; void *ud; } voice_fx[MAX_VOICES];
     /* texto */
     TTF_TextEngine *engine;
     CachedText      texts[TEXT_CACHE];
@@ -860,6 +863,10 @@ static int32_t a_sound_play(void *self, void *snd, float vol, float pan, float p
 
     MIX_Track *t = S->voices[slot];
     MIX_StopTrack(t, 0);
+    if (S->voice_fx[slot].fn) {                           /* el filtro era del sonido anterior */
+        MIX_SetTrackCookedCallback(t, NULL, NULL);
+        S->voice_fx[slot].fn = NULL;
+    }
     MIX_SetTrackAudio(t, snd);
     MIX_SetTrackGain(t, vol < 0 ? 0 : vol);
     MIX_SetTrackFrequencyRatio(t, pitch > 0.01f ? pitch : 1.0f);
@@ -987,6 +994,47 @@ static void a_set_filter(void *self, FwAudioFilter filter, void *userdata)
     MIX_SetGroupPostMixCallback(S->sfx, filter ? sfx_postmix : NULL, S);
 }
 
+static void SDLCALL master_postmix(void *ud, MIX_Mixer *m, const SDL_AudioSpec *spec, float *pcm, int samples)
+{
+    (void)m;
+    SdlState *s = ud;
+    if (s->master_filter) s->master_filter(s->master_data, pcm, samples, spec->channels, spec->freq);
+}
+
+static void a_set_master_filter(void *self, FwAudioFilter filter, void *userdata)
+{
+    MIX_LockMixer(S->mixer);
+    S->master_filter = filter;
+    S->master_data = userdata;
+    MIX_UnlockMixer(S->mixer);
+    MIX_SetPostMixCallback(S->mixer, filter ? master_postmix : NULL, S);
+}
+
+static void SDLCALL voice_cooked(void *ud, MIX_Track *t, const SDL_AudioSpec *spec, float *pcm, int samples)
+{
+    (void)t;
+    SdlState *s = ud;
+    for (int i = 0; i < MAX_VOICES; i++) {
+        if (s->voices[i] != t || !s->voice_fx[i].fn) continue;
+        s->voice_fx[i].fn(s->voice_fx[i].ud, pcm, samples, spec->channels, spec->freq);
+        return;
+    }
+}
+
+static void a_voice_filter(void *self, int32_t v, FwAudioFilter filter, void *userdata)
+{
+    MIX_Track *t = voice_track(self, v);
+    if (!t) return;
+    int slot = (v & 0xFF) - 1;
+    MIX_LockMixer(S->mixer);
+    S->voice_fx[slot].fn = filter;
+    S->voice_fx[slot].ud = userdata;
+    MIX_UnlockMixer(S->mixer);
+    MIX_SetTrackCookedCallback(t, filter ? voice_cooked : NULL, S);
+}
+
+static void a_set_speed(void *self, float ratio) { MIX_SetMixerFrequencyRatio(S->mixer, ratio); }
+
 static const FwAudioApi k_audio = {
     .open = a_open, .close = a_close,
     .sound_load = a_sound_load, .sound_free = a_free, .sound_play = a_sound_play,
@@ -1000,6 +1048,7 @@ static const FwAudioApi k_audio = {
     .master_volume = a_master,
     .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_set_filter,
     .sound_from_pcm_channels = a_from_pcm_channels,
+    .set_master_filter = a_set_master_filter, .voice_filter = a_voice_filter, .set_speed = a_set_speed,
 };
 
 /* ==== Fuentes (SDL3_ttf) ==================================================

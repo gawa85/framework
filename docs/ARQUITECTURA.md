@@ -381,6 +381,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Rastros y fantasmas:** `fw_rewind_peek` lee un frame de antes sin moverse.
     - **Lo que no vuelve:** lo que no esté en los números (partículas, sonidos) no vuelve; el juego decide qué guardar.
     ✅ (ejemplo 86: piedras al azar, R rebobina, Espacio repite los últimos 2 segundos, rastro con peek; mismo resultado en C, Python y Pascal)
+93. **Sonido en vivo** (`fw_audio_live.c`):
+    - **Aturdido:** `fw_audio_stun` engancha un filtro sobre todo lo que suena, música incluida (nuevo `set_master_filter` del backend, `MIX_SetPostMixCallback`). Todo se oye apagado y más bajo, con un pitido de 3.7 kHz; queda lleno un rato y se recupera solo.
+    - **La música baja sola:** `fw_audio_set_ducking` baja la música mientras suena otro grupo (los diálogos). Baja rápido y vuelve despacio.
+    - **Velocidad:** `fw_audio_set_speed` y `fw_audio_follow_time_scale` (cámara lenta: `set_speed`, `MIX_SetMixerFrequencyRatio`).
+    - **Filtros de una voz:** `fw_voice_set_muffle` (detrás de una pared) y `fw_voice_set_radio` (banda angosta y saturada), con `voice_filter` (`MIX_SetTrackCookedCallback`). Al reusar la pista para otro sonido, el filtro se saca solo.
+    - **Lo que ya había:** completa el eco y el sonido apagado de toda la sala (`fw_audio_set_reverb`/`muffle`, ítem anterior).
+    ✅ (ejemplo 87: explosión que aturde, mensaje por radio que baja la música, pared que apaga el fuego y cámara lenta; mismo resultado en C, Python y Pascal; filtros medidos en las pruebas con senoidales)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.
