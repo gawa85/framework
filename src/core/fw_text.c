@@ -12,6 +12,7 @@
 /* Lo que el nucleo sabe de cada fuente (el backend tiene la suya en native) */
 typedef struct FontEntry {
     void   *native;
+    float   size;                       /* el que pidio el juego (sin la escala de fw_access) */
     int32_t direction;                  /* FW_TEXT_AUTO / LTR / RTL */
 } FontEntry;
 
@@ -20,6 +21,7 @@ typedef struct FontEntry {
 typedef struct { FwFont font, fallback; } FallbackLink;
 
 static FwPool       g_fonts;
+static float        g_scale = 1;        /* tamano de letra (fw_access_set_text_scale) */
 static FallbackLink g_links[MAX_LINKS];
 static int32_t      g_link_count;
 
@@ -34,7 +36,21 @@ static void free_font(void *p)
     free(e);
 }
 
-static bool text_init(void)     { fw__pool_init(&g_fonts); g_link_count = 0; return true; }
+static bool text_init(void)     { fw__pool_init(&g_fonts); g_link_count = 0; g_scale = 1; return true; }
+
+static void resize(void *item, void *ud)
+{
+    (void)ud;
+    FontEntry *e = item;
+    FONTS->set_size(B->self, e->native, e->size * g_scale);
+}
+
+void fw__text_set_scale(float scale)
+{
+    if (scale == g_scale) return;
+    g_scale = scale;
+    if (FONTS && FONTS->set_size) fw__pool_each(&g_fonts, resize, NULL);
+}
 static void text_shutdown(void) { fw__pool_clear(&g_fonts, free_font); g_link_count = 0; }
 
 const FwSubsystem fw__text_subsystem = {
@@ -61,14 +77,14 @@ FW_API FwFont FW_CALL fw_font_load(const char *path, float size_px)
     if (fw__file_in_pack(path) && FONTS->load_memory) {
         size_t size = 0;
         void *bytes = fw__file_load(path, &size);
-        f = bytes ? FONTS->load_memory(B->self, bytes, size, size_px) : NULL;   /* se queda con bytes */
+        f = bytes ? FONTS->load_memory(B->self, bytes, size, size_px * g_scale) : NULL;   /* se queda con bytes */
     } else {
-        f = FONTS->load(B->self, path, size_px);
+        f = FONTS->load(B->self, path, size_px * g_scale);
     }
     if (!f) return FW_NONE;
     FontEntry *e = calloc(1, sizeof *e);
     FwFont h = e ? fw__pool_add(&g_fonts, e) : 0;
-    if (e) e->native = f;
+    if (e) { e->native = f; e->size = size_px; }
     if (!h) {
         if (e) free_font(e);
         else FONTS->free(B->self, f);

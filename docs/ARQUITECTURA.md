@@ -312,6 +312,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     ✅ (ejemplo 76: continente con ciudades con nombre y un pueblo que sigue dos calles puestas a mano; mismo resultado en C, Python y Pascal)
 83. **Rendimiento a escala** (`fw_space.c`, `fw_jobs.c`): `fw_space_*` abre al juego la grilla espacial que ya usaban las entidades, para sus propias listas (unidades, balas): "quién está cerca" sin comparar todos contra todos, el más cercano y selección por rectángulo. `fw_path_request` calcula caminos A* en otros hilos (nueva interfaz `FwThreadApi` del backend, con hilos de SDL; el backend null no tiene hilos y todo se hace al pedir). Cada trabajo usa una copia del mapa, compartida mientras el mapa no cambie; el A* quedó sin estado global (`fw__grid_astar`). Al grabar o repetir una partida los trabajos se hacen al pedirlos, así la repetición da igual. Dibujo en lotes: no hizo falta tocarlo, porque SDL3 ya junta los dibujos seguidos con la misma textura y `fw_atlas` ya existía para juntar imágenes sueltas.
     ✅ (ejemplo 77: 600 unidades que se apartan entre sí, con B para comparar con fuerza bruta, y 600 caminos por clic calculados en hilos, con H para comparar sin hilos)
+84. **Accesibilidad** (`fw_access.c`, `fw_subtitles.c`):
+    - **Daltonismo:** filtro sobre el frame entero, interfaz incluida, que corrige o simula los tres tipos. Tiene su propio shader incluido en la DLL. El frame se captura en un lienzo que pasa a ser "la pantalla" (`fw__screen_base`), así las capturas de `fw_effects` y `fw_shader` vuelven ahí. Para empezar esa captura después del `clear` se agregó un gancho nuevo a los subsistemas, `draw_start`.
+    - **Tamaño de letra:** agranda todas las fuentes cargadas y las que se carguen después. Se agregó `set_size`, opcional, a la interfaz de fuentes del backend.
+    - **Temblor y destellos:** escalas que multiplican `fw_camera_shake`, `fw_post_flash` y `fw_effects_pulse`.
+    - **Subtítulos:** de diálogo, con renglones cortados entre palabras, y carteles de sonidos (`fw_sound_set_caption`) que dicen de qué lado vienen.
+    - **Opciones:** `fw_options` tiene una pestaña "Accesibilidad" que guarda todo esto.
+    ✅ (ejemplo 78: tablero con rojos y verdes, cada opción con una tecla; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

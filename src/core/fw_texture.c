@@ -26,11 +26,17 @@ static void *g_screen_target;          /* ver fw__screen_target */
 void *fw__screen_target(void) { return g_screen_target; }
 void  fw__set_screen_target(void *native) { g_screen_target = native; }
 
-static bool tex_init(void)      { fw__pool_init(&g_pool); g_screen_target = NULL; return true; }
+/* "La pantalla" cuando nadie captura: NULL, o el lienzo de fw_access si
+ * filtra todo el frame. Las capturas de shaders vuelven aca al terminar. */
+static void *g_screen_base;
+void *fw__screen_base(void) { return g_screen_base; }
+void  fw__set_screen_base(void *native) { g_screen_base = native; }
+
+static bool tex_init(void)      { fw__pool_init(&g_pool); g_screen_target = g_screen_base = NULL; return true; }
 static void tex_shutdown(void)
 {
     fw__ctx.backend->render->set_target(fw__ctx.backend->self, NULL);
-    g_screen_target = NULL;
+    g_screen_target = g_screen_base = NULL;
     fw__pool_clear(&g_pool, destroy_tex);    /* libera lo que el juego olvido */
 }
 

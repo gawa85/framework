@@ -89,7 +89,9 @@ FW_API void FW_CALL fw_post_flash(FwColor color, float seconds)
 {
     FW_CHECK_INIT_VOID();
     if (seconds <= 0) { fw__set_error("fw_post_flash: la duracion tiene que ser positiva"); return; }
-    P.flash = color; P.flash_t = P.flash_total = seconds;
+    uint32_t alpha = (uint32_t)((float)(color & 0xFF) * fw__access_flashes() + 0.5f);   /* accesibilidad */
+    P.flash = (color & 0xFFFFFF00u) | alpha;
+    P.flash_t = P.flash_total = seconds;
 }
 FW_API FwBool FW_CALL fw_post_is_flashing(void) { FW_CHECK_INIT(FW_FALSE); return P.flash_t > 0 ? FW_TRUE : FW_FALSE; }
 FW_API void FW_CALL fw_post_reset(void) { FW_CHECK_INIT_VOID(); defaults(); }

@@ -80,6 +80,8 @@ extern const FwSubsystem fw__drag_subsystem;
 extern const FwSubsystem fw__procgen_subsystem;
 extern const FwSubsystem fw__space_subsystem;
 extern const FwSubsystem fw__jobs_subsystem;
+extern const FwSubsystem fw__access_subsystem;
+extern const FwSubsystem fw__subtitles_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -168,6 +170,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__profile_subsystem,
     &fw__weather_subsystem,   /* clima sobre el mundo, antes del retoque */
     &fw__post_subsystem,      /* al final del frame retoca todo; antes del panel de depuracion */
+    &fw__subtitles_subsystem, /* subtitulos: encima del retoque */
+    &fw__access_subsystem,    /* filtro de daltonismo: toma todo lo anterior (ultimo que dibuja) */
     &fw__debug_subsystem,
 };
 #define SUBSYSTEM_COUNT ((int)(sizeof k_subsystems / sizeof k_subsystems[0]))
@@ -314,6 +318,8 @@ FW_API FwBool FW_CALL fw_frame(void)
         return FW_FALSE;
     }
     b->render->clear(b->self, fw__ctx.clear_color);
+    for (int i = 0; i < SUBSYSTEM_COUNT; i++)
+        if (k_subsystems[i]->draw_start) { fw__prof_push(i); k_subsystems[i]->draw_start(); fw__prof_pop(); }
     fw__ctx.frame_open = true;
     fw__prof_frame_leave();
     return FW_TRUE;

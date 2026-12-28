@@ -425,6 +425,11 @@ const
   FW_ANCHOR_BOTTOM_LEFT = 6;
   FW_ANCHOR_BOTTOM = 7;
   FW_ANCHOR_BOTTOM_RIGHT = 8;
+  { fw_access.h }
+  FW_COLORBLIND_NONE = 0;
+  FW_COLORBLIND_PROTAN = 1;
+  FW_COLORBLIND_DEUTAN = 2;
+  FW_COLORBLIND_TRITAN = 3;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2050,6 +2055,32 @@ function fw_jobs_pending(): LongInt; cdecl; external FWLIB;
 procedure fw_jobs_wait_all(); cdecl; external FWLIB;
 procedure fw_jobs_set_threads(count: LongInt); cdecl; external FWLIB;
 function fw_jobs_threads(): LongInt; cdecl; external FWLIB;
+{ fw_access.h }
+procedure fw_access_set_colorblind(type_: LongInt; strength: Single); cdecl; external FWLIB;
+procedure fw_access_simulate_colorblind(type_: LongInt); cdecl; external FWLIB;
+function fw_access_colorblind(): LongInt; cdecl; external FWLIB;
+function fw_access_simulating(): FwBool; cdecl; external FWLIB;
+procedure fw_access_set_text_scale(scale: Single); cdecl; external FWLIB;
+function fw_access_text_scale(): Single; cdecl; external FWLIB;
+procedure fw_access_set_shake(amount: Single); cdecl; external FWLIB;
+function fw_access_shake(): Single; cdecl; external FWLIB;
+procedure fw_access_set_flashes(amount: Single); cdecl; external FWLIB;
+function fw_access_flashes(): Single; cdecl; external FWLIB;
+procedure fw_access_reset(); cdecl; external FWLIB;
+{ fw_subtitles.h }
+procedure fw_subtitle_show(const speaker: UTF8String; const text: UTF8String; seconds: Single);
+procedure fw_subtitle_clear(); cdecl; external FWLIB;
+procedure fw_subtitles_set_enabled(on: FwBool); cdecl; external FWLIB;
+function fw_subtitles_enabled(): FwBool; cdecl; external FWLIB;
+procedure fw_sound_set_caption(sound: FwSound; const text: UTF8String);
+procedure fw_subtitles_set_captions(on: FwBool); cdecl; external FWLIB;
+function fw_subtitles_captions(): FwBool; cdecl; external FWLIB;
+procedure fw_subtitles_set_font(font: FwFont); cdecl; external FWLIB;
+procedure fw_subtitles_set_colors(text: FwColor; speaker: FwColor; background: FwColor); cdecl; external FWLIB;
+procedure fw_subtitles_set_margin(bottom: Single); cdecl; external FWLIB;
+procedure fw_subtitles_draw(); cdecl; external FWLIB;
+function fw_subtitles_count(): LongInt; cdecl; external FWLIB;
+function fw_subtitles_line(index: LongInt): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3748,6 +3779,18 @@ begin Result := _fw_str(_fw_names_make(names, rng, min_len, max_len)); end;
 function _fw_path_request(grid: FwGrid; fc: LongInt; fr: LongInt; tc: LongInt; tr: LongInt; walkable: PAnsiChar; diagonal: FwBool): FwJob; cdecl; external FWLIB name 'fw_path_request';
 function fw_path_request(grid: FwGrid; fc: LongInt; fr: LongInt; tc: LongInt; tr: LongInt; const walkable: UTF8String; diagonal: FwBool): FwJob;
 begin Result := _fw_path_request(grid, fc, fr, tc, tr, PAnsiChar(walkable), diagonal); end;
+
+procedure _fw_subtitle_show(speaker: PAnsiChar; text: PAnsiChar; seconds: Single); cdecl; external FWLIB name 'fw_subtitle_show';
+procedure fw_subtitle_show(const speaker: UTF8String; const text: UTF8String; seconds: Single);
+begin _fw_subtitle_show(PAnsiChar(speaker), PAnsiChar(text), seconds); end;
+
+procedure _fw_sound_set_caption(sound: FwSound; text: PAnsiChar); cdecl; external FWLIB name 'fw_sound_set_caption';
+procedure fw_sound_set_caption(sound: FwSound; const text: UTF8String);
+begin _fw_sound_set_caption(sound, PAnsiChar(text)); end;
+
+function _fw_subtitles_line(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_subtitles_line';
+function fw_subtitles_line(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_subtitles_line(index)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

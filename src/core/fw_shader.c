@@ -224,22 +224,27 @@ FW_API void FW_CALL fw_shader_screen_begin(void)
     SH.capturing = true;
 }
 
+void fw__shader_draw_native(FwShader shader, void *native, int32_t w, int32_t h)
+{
+    Shader *s = shader ? get(shader, __func__) : NULL;
+    FwShader before = SH.current;
+    if (s) use(s, (float)w, (float)h, 1);
+    float src[4] = { 0, 0, (float)w, (float)h };
+    B->render->texture_draw(B->self, native, src, src, 0, 0, 0, FW_FLIP_NONE, FW_WHITE);
+    if (s) {
+        B->render->shader_use(B->self, NULL, NULL);
+        SH.current = FW_NONE;
+        if (before && before != shader) fw_shader_begin(before);
+    }
+}
+
 FW_API void FW_CALL fw_shader_screen_end(FwShader shader)
 {
     FW_CHECK_INIT_VOID();
     if (!SH.capturing) return;
     FW_BEFORE_DRAW();
     SH.capturing = false;
-    fw__set_screen_target(NULL);
-    B->render->set_target(B->self, NULL);
-    Shader *s = shader ? get(shader, __func__) : NULL;
-    FwShader before = SH.current;
-    if (s) use(s, (float)SH.canvas_w, (float)SH.canvas_h, 1);
-    float src[4] = { 0, 0, (float)SH.canvas_w, (float)SH.canvas_h };
-    B->render->texture_draw(B->self, SH.canvas, src, src, 0, 0, 0, FW_FLIP_NONE, FW_WHITE);
-    if (s) {
-        B->render->shader_use(B->self, NULL, NULL);
-        SH.current = FW_NONE;
-        if (before && before != shader) fw_shader_begin(before);
-    }
+    fw__set_screen_target(fw__screen_base());             /* vuelve a "la pantalla" */
+    B->render->set_target(B->self, fw__screen_base());
+    fw__shader_draw_native(shader, SH.canvas, SH.canvas_w, SH.canvas_h);
 }
