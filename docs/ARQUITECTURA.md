@@ -375,6 +375,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Variables:** `fw_cvar_add` (número con mínimo y máximo) y `fw_cvar_add_text`; con `fw_cvar_changed` el juego se entera en el frame. `fw_cvar_set_file` las guarda al cambiar y las carga al agregarlas.
     - **Repeticiones:** lo escrito se graba y se repite igual; el archivo de variables no se usa al repetir.
     ✅ (ejemplo 85: velocidad, color, dar, ir y dios desde la consola; mismo resultado en C, Python y Pascal)
+92. **Rebobinar el tiempo** (`fw_rewind.c`):
+    - **Qué guarda:** el juego guarda su estado en una fila de números por frame (`fw_rewind_set` + `fw_rewind_record`). El motor guarda los últimos segundos en un anillo, junto con el azar de `fw_random` de cada frame. Así, después de volver, lo que pasa depende solo de lo que haga el jugador.
+    - **Volver y avanzar:** `fw_rewind_back` y `fw_rewind_forward` mueven la posición y cargan esa fila (`fw_rewind_get`). Grabar después de volver borra el futuro. Con `back` + `forward(1)` por frame se arma la repetición instantánea.
+    - **Rastros y fantasmas:** `fw_rewind_peek` lee un frame de antes sin moverse.
+    - **Lo que no vuelve:** lo que no esté en los números (partículas, sonidos) no vuelve; el juego decide qué guardar.
+    ✅ (ejemplo 86: piedras al azar, R rebobina, Espacio repite los últimos 2 segundos, rastro con peek; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

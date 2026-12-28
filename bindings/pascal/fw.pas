@@ -2223,6 +2223,21 @@ procedure fw_cvar_set_text(const name: UTF8String; const value: UTF8String);
 function fw_cvar_changed(const name: UTF8String): FwBool;
 procedure fw_cvar_reset(const name: UTF8String);
 function fw_cvar_set_file(const path: UTF8String): FwBool;
+{ fw_rewind.h }
+function fw_rewind_start(seconds: Single; values: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_rewind_stop(); cdecl; external FWLIB;
+function fw_rewind_running(): FwBool; cdecl; external FWLIB;
+procedure fw_rewind_clear(); cdecl; external FWLIB;
+procedure fw_rewind_set(index: LongInt; value: Double); cdecl; external FWLIB;
+function fw_rewind_get(index: LongInt): Double; cdecl; external FWLIB;
+procedure fw_rewind_record(); cdecl; external FWLIB;
+function fw_rewind_back(frames: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rewind_forward(frames: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rewind_at_end(): FwBool; cdecl; external FWLIB;
+function fw_rewind_peek(frames_ago: LongInt; index: LongInt): Double; cdecl; external FWLIB;
+function fw_rewind_count(): LongInt; cdecl; external FWLIB;
+function fw_rewind_position(): LongInt; cdecl; external FWLIB;
+function fw_rewind_seconds(): Single; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

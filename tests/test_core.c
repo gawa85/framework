@@ -6304,6 +6304,42 @@ static bool archivo_tiene(const char *path, const char *texto)
     return strstr(buf, texto) != NULL;
 }
 
+static void test_rewind(void)
+{
+    CHECK(fw_init("RW", 320, 200, FW_INIT_HEADLESS));
+    CHECK(!fw_rewind_running() && fw_rewind_position() == -1);
+    CHECK(!fw_rewind_start(0, 2));
+    CHECK(fw_rewind_start(1, 2));                               /* 60 frames */
+    fw_random_seed(42);
+    int azar[100];
+    for (int i = 0; i < 100; i++) {
+        fw_rewind_set(0, i);
+        fw_rewind_set(1, i * 0.5);
+        fw_rewind_record();
+        azar[i] = fw_random_int(0, 1000);
+    }
+    CHECK(fw_rewind_count() == 60 && fw_rewind_position() == 59 && fw_rewind_at_end());
+    CHECK(fw_rewind_get(0) == 99 && fw_rewind_peek(10, 0) == 89 && fw_rewind_peek(500, 0) == 40);
+    CHECK(fw_rewind_back(10) == 10 && fw_rewind_get(0) == 89 && fw_rewind_get(1) == 44.5);
+    CHECK(!fw_rewind_at_end() && fw_rewind_seconds() > 0.8f && fw_rewind_seconds() < 0.9f);
+    CHECK(fw_random_int(0, 1000) == azar[89]);                  /* el azar tambien volvio */
+    CHECK(fw_rewind_forward(3) == 3 && fw_rewind_get(0) == 92);
+    CHECK(fw_rewind_back(1000) == 52 && fw_rewind_get(0) == 40 && fw_rewind_back(1) == 0);
+    CHECK(fw_rewind_forward(1000) == 59 && fw_rewind_get(0) == 99);
+    fw_rewind_back(20);                                         /* grabar despues de volver */
+    fw_rewind_set(0, -1);
+    fw_rewind_record();
+    CHECK(fw_rewind_count() == 41 && fw_rewind_at_end() && fw_rewind_peek(1, 0) == 79);
+    CHECK(fw_rewind_forward(5) == 0);
+    fw_rewind_set(7, 1);                                        /* fuera de rango */
+    CHECK(strstr(fw_last_error(), "fw_rewind_set") != NULL);
+    fw_rewind_clear();
+    CHECK(fw_rewind_count() == 0 && fw_rewind_back(1) == 0);
+    fw_rewind_stop();
+    CHECK(!fw_rewind_running());
+    fw_shutdown();
+}
+
 static bool consola_dice(const char *texto)                 /* en los ultimos renglones */
 {
     for (int32_t i = fw_console_line_count() - 1; i >= 0 && i >= fw_console_line_count() - 3; i--)
@@ -7400,6 +7436,7 @@ int main(void)
     RUN(test_light_normals);
     RUN(test_blackbox);
     RUN(test_console);
+    RUN(test_rewind);
     RUN(test_speech);
     RUN(test_prompt);
     RUN(test_rollback);

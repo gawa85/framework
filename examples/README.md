@@ -90,6 +90,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 83 | [voz](83_voz) | Lectura en voz alta con las voces de Windows: menús, diálogos y subtítulos se leen solos, y el juego puede decir lo que quiera (`fw_speech_*`) |
 | 84 | [caja negra](84_caja_negra) | Caja negra: si el juego se cae o se cuelga, deja un informe (pila, log, notas) y la partida para repetirla, y lo muestra la próxima vez (`fw_blackbox_*`) |
 | 85 | [consola](85_consola) | Consola de comandos y variables ajustables en vivo, que se guardan solas (`fw_console_*`, `fw_cvar_*`) |
+| 86 | [rebobinar](86_rebobinar) | Volver el tiempo atrás (con el azar incluido) y ver de nuevo la jugada (`fw_rewind_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |
