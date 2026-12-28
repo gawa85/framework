@@ -82,6 +82,10 @@ FW_API void    FW_CALL fw_tileset_draw(FwTileset tileset, FwGrid grid);
 #define FW_TILESET_RAISED 2   /* solo lo alto (set_raised) */
 FW_API void    FW_CALL fw_tileset_draw_part(FwTileset tileset, FwGrid grid, int32_t part);
 FW_API int32_t FW_CALL fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row);  /* -1: nada */
+/* La imagen de un valor (con lo que lleva abajo) en un rectangulo de la
+ * pantalla, sin mapa: para paletas, menus o el editor. En autotiles, la del
+ * medio (todas las vecinas iguales). */
+FW_API void    FW_CALL fw_tileset_draw_value(FwTileset tileset, int32_t value, float x, float y, float w, float h);
 FW_API int32_t FW_CALL fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins);
 FW_API int32_t FW_CALL fw_autotile_blob_mask(int32_t index);   /* 0..46 -> vecinas (para dibujar el tileset) */
 

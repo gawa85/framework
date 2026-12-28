@@ -405,6 +405,8 @@ static int l_fw_grid_load(lua_State *L)
 { FwGrid r = fw_grid_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_grid_from_text(lua_State *L)
 { FwGrid r = fw_grid_from_text(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_grid_save(lua_State *L)
+{ FwBool r = fw_grid_save((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_grid_free(lua_State *L)
 { fw_grid_free((FwGrid)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_grid_cols(lua_State *L)
@@ -1563,6 +1565,8 @@ static int l_fw_tileset_draw_part(lua_State *L)
 { fw_tileset_draw_part((FwTileset)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_tileset_frame(lua_State *L)
 { int32_t r = fw_tileset_frame((FwTileset)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_tileset_draw_value(lua_State *L)
+{ fw_tileset_draw_value((FwTileset)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); return 0; }
 static int l_fw_autotile_index(lua_State *L)
 { int32_t r = fw_autotile_index((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_autotile_blob_mask(lua_State *L)
@@ -2395,6 +2399,44 @@ static int l_fw_lockstep_waiting_for(lua_State *L)
 { int32_t r = fw_lockstep_waiting_for(); lua_pushinteger(L, r); return 1; }
 static int l_fw_lockstep_alpha(lua_State *L)
 { float r = fw_lockstep_alpha(); lua_pushnumber(L, r); return 1; }
+static int l_fw_editor_open(lua_State *L)
+{ FwBool r = fw_editor_open((FwGrid)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_close(lua_State *L)
+{ (void)L; fw_editor_close(); return 0; }
+static int l_fw_editor_active(lua_State *L)
+{ FwBool r = fw_editor_active(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_add_brush(lua_State *L)
+{ fw_editor_add_brush((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_editor_clear_brushes(lua_State *L)
+{ (void)L; fw_editor_clear_brushes(); return 0; }
+static int l_fw_editor_set_tilesets(lua_State *L)
+{ fw_editor_set_tilesets((FwTileset)luaL_checkinteger(L, 1), (FwTileset)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_editor_update(lua_State *L)
+{ (void)L; fw_editor_update(); return 0; }
+static int l_fw_editor_draw(lua_State *L)
+{ (void)L; fw_editor_draw(); return 0; }
+static int l_fw_editor_set_tool(lua_State *L)
+{ fw_editor_set_tool((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_editor_tool(lua_State *L)
+{ int32_t r = fw_editor_tool(); lua_pushinteger(L, r); return 1; }
+static int l_fw_editor_set_brush(lua_State *L)
+{ fw_editor_set_brush((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_editor_brush(lua_State *L)
+{ int32_t r = fw_editor_brush(); lua_pushinteger(L, r); return 1; }
+static int l_fw_editor_undo(lua_State *L)
+{ FwBool r = fw_editor_undo(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_redo(lua_State *L)
+{ FwBool r = fw_editor_redo(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_undo_count(lua_State *L)
+{ int32_t r = fw_editor_undo_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_editor_save(lua_State *L)
+{ FwBool r = fw_editor_save(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_changed(lua_State *L)
+{ FwBool r = fw_editor_changed(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_editor_hover_col(lua_State *L)
+{ int32_t r = fw_editor_hover_col(); lua_pushinteger(L, r); return 1; }
+static int l_fw_editor_hover_row(lua_State *L)
+{ int32_t r = fw_editor_hover_row(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2628,6 +2670,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_create", l_fw_grid_create },
     { "fw_grid_load", l_fw_grid_load },
     { "fw_grid_from_text", l_fw_grid_from_text },
+    { "fw_grid_save", l_fw_grid_save },
     { "fw_grid_free", l_fw_grid_free },
     { "fw_grid_cols", l_fw_grid_cols },
     { "fw_grid_rows", l_fw_grid_rows },
@@ -3207,6 +3250,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_tileset_draw", l_fw_tileset_draw },
     { "fw_tileset_draw_part", l_fw_tileset_draw_part },
     { "fw_tileset_frame", l_fw_tileset_frame },
+    { "fw_tileset_draw_value", l_fw_tileset_draw_value },
     { "fw_autotile_index", l_fw_autotile_index },
     { "fw_autotile_blob_mask", l_fw_autotile_blob_mask },
     { "fw_crowd_create", l_fw_crowd_create },
@@ -3623,6 +3667,25 @@ static const luaL_Reg k_funcs[] = {
     { "fw_lockstep_waiting", l_fw_lockstep_waiting },
     { "fw_lockstep_waiting_for", l_fw_lockstep_waiting_for },
     { "fw_lockstep_alpha", l_fw_lockstep_alpha },
+    { "fw_editor_open", l_fw_editor_open },
+    { "fw_editor_close", l_fw_editor_close },
+    { "fw_editor_active", l_fw_editor_active },
+    { "fw_editor_add_brush", l_fw_editor_add_brush },
+    { "fw_editor_clear_brushes", l_fw_editor_clear_brushes },
+    { "fw_editor_set_tilesets", l_fw_editor_set_tilesets },
+    { "fw_editor_update", l_fw_editor_update },
+    { "fw_editor_draw", l_fw_editor_draw },
+    { "fw_editor_set_tool", l_fw_editor_set_tool },
+    { "fw_editor_tool", l_fw_editor_tool },
+    { "fw_editor_set_brush", l_fw_editor_set_brush },
+    { "fw_editor_brush", l_fw_editor_brush },
+    { "fw_editor_undo", l_fw_editor_undo },
+    { "fw_editor_redo", l_fw_editor_redo },
+    { "fw_editor_undo_count", l_fw_editor_undo_count },
+    { "fw_editor_save", l_fw_editor_save },
+    { "fw_editor_changed", l_fw_editor_changed },
+    { "fw_editor_hover_col", l_fw_editor_hover_col },
+    { "fw_editor_hover_row", l_fw_editor_hover_row },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3941,6 +4004,9 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_CHUNK_LOADED", 2 },
     { "FW_CHUNK_UNLOADED", 3 },
     { "FW_LOCKSTEP_MAX_PLAYERS", 16 },
+    { "FW_EDITOR_PENCIL", 0 },
+    { "FW_EDITOR_RECT", 1 },
+    { "FW_EDITOR_FILL", 2 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

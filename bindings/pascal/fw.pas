@@ -371,6 +371,10 @@ const
   FW_CHUNK_UNLOADED = 3;
   { fw_lockstep.h }
   FW_LOCKSTEP_MAX_PLAYERS = 16;
+  { fw_editor.h }
+  FW_EDITOR_PENCIL = 0;
+  FW_EDITOR_RECT = 1;
+  FW_EDITOR_FILL = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -593,6 +597,7 @@ procedure fw_iso_flush(); cdecl; external FWLIB;
 function fw_grid_create(cols: LongInt; rows: LongInt; fill: LongInt): FwGrid; cdecl; external FWLIB;
 function fw_grid_load(const path: UTF8String): FwGrid;
 function fw_grid_from_text(const text: UTF8String): FwGrid;
+function fw_grid_save(grid: FwGrid; const path: UTF8String): FwBool;
 procedure fw_grid_free(grid: FwGrid); cdecl; external FWLIB;
 function fw_grid_cols(grid: FwGrid): LongInt; cdecl; external FWLIB;
 function fw_grid_rows(grid: FwGrid): LongInt; cdecl; external FWLIB;
@@ -1198,6 +1203,7 @@ procedure fw_tileset_clear(tileset: FwTileset; const chars: UTF8String);
 procedure fw_tileset_draw(tileset: FwTileset; grid: FwGrid); cdecl; external FWLIB;
 procedure fw_tileset_draw_part(tileset: FwTileset; grid: FwGrid; part: LongInt); cdecl; external FWLIB;
 function fw_tileset_frame(tileset: FwTileset; grid: FwGrid; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_tileset_draw_value(tileset: FwTileset; value: LongInt; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
 function fw_autotile_index(grid: FwGrid; col: LongInt; row: LongInt; mode: LongInt; const joins: UTF8String): LongInt;
 function fw_autotile_blob_mask(index: LongInt): LongInt; cdecl; external FWLIB;
 { fw_crowd.h }
@@ -1639,6 +1645,26 @@ function fw_lockstep_desync_tick(): LongInt; cdecl; external FWLIB;
 function fw_lockstep_waiting(): FwBool; cdecl; external FWLIB;
 function fw_lockstep_waiting_for(): LongInt; cdecl; external FWLIB;
 function fw_lockstep_alpha(): Single; cdecl; external FWLIB;
+{ fw_editor.h }
+function fw_editor_open(grid: FwGrid; const path: UTF8String): FwBool;
+procedure fw_editor_close(); cdecl; external FWLIB;
+function fw_editor_active(): FwBool; cdecl; external FWLIB;
+procedure fw_editor_add_brush(value: LongInt; const name: UTF8String);
+procedure fw_editor_clear_brushes(); cdecl; external FWLIB;
+procedure fw_editor_set_tilesets(ground: FwTileset; objects: FwTileset); cdecl; external FWLIB;
+procedure fw_editor_update(); cdecl; external FWLIB;
+procedure fw_editor_draw(); cdecl; external FWLIB;
+procedure fw_editor_set_tool(tool: LongInt); cdecl; external FWLIB;
+function fw_editor_tool(): LongInt; cdecl; external FWLIB;
+procedure fw_editor_set_brush(index: LongInt); cdecl; external FWLIB;
+function fw_editor_brush(): LongInt; cdecl; external FWLIB;
+function fw_editor_undo(): FwBool; cdecl; external FWLIB;
+function fw_editor_redo(): FwBool; cdecl; external FWLIB;
+function fw_editor_undo_count(): LongInt; cdecl; external FWLIB;
+function fw_editor_save(): FwBool; cdecl; external FWLIB;
+function fw_editor_changed(): FwBool; cdecl; external FWLIB;
+function fw_editor_hover_col(): LongInt; cdecl; external FWLIB;
+function fw_editor_hover_row(): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1809,6 +1835,10 @@ begin Result := _fw_grid_load(PAnsiChar(path)); end;
 function _fw_grid_from_text(text: PAnsiChar): FwGrid; cdecl; external FWLIB name 'fw_grid_from_text';
 function fw_grid_from_text(const text: UTF8String): FwGrid;
 begin Result := _fw_grid_from_text(PAnsiChar(text)); end;
+
+function _fw_grid_save(grid: FwGrid; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_save';
+function fw_grid_save(grid: FwGrid; const path: UTF8String): FwBool;
+begin Result := _fw_grid_save(grid, PAnsiChar(path)); end;
 
 function _fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_is';
 function fw_grid_is(grid: FwGrid; col: LongInt; row: LongInt; const chars: UTF8String): FwBool;
@@ -3057,6 +3087,14 @@ begin _fw_lockstep_send(PAnsiChar(command)); end;
 function _fw_lockstep_command_text(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_lockstep_command_text';
 function fw_lockstep_command_text(index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_lockstep_command_text(index)); end;
+
+function _fw_editor_open(grid: FwGrid; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_editor_open';
+function fw_editor_open(grid: FwGrid; const path: UTF8String): FwBool;
+begin Result := _fw_editor_open(grid, PAnsiChar(path)); end;
+
+procedure _fw_editor_add_brush(value: LongInt; name: PAnsiChar); cdecl; external FWLIB name 'fw_editor_add_brush';
+procedure fw_editor_add_brush(value: LongInt; const name: UTF8String);
+begin _fw_editor_add_brush(value, PAnsiChar(name)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

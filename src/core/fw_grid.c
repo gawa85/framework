@@ -130,6 +130,27 @@ FW_API FwGrid FW_CALL fw_grid_load(const char *path)
     return h;
 }
 
+FW_API FwBool FW_CALL fw_grid_save(FwGrid grid, const char *path)
+{
+    Grid *g = get(grid, "fw_grid_save");
+    if (!g) return FW_FALSE;
+    if (!path || !*path) { fw__set_error("fw_grid_save: ruta vacia"); return FW_FALSE; }
+    size_t size = (size_t)(g->cols + 1) * (size_t)g->rows + 1;
+    char *text = malloc(size), *w = text;
+    if (!text) { fw__set_error("fw_grid_save: sin memoria"); return FW_FALSE; }
+    for (int32_t r = 0; r < g->rows; r++) {
+        for (int32_t c = 0; c < g->cols; c++) {
+            int32_t v = g->cells[r * g->cols + c];
+            *w++ = v >= 32 && v < 256 && v != 127 ? (char)v : '?';   /* solo caracteres */
+        }
+        *w++ = '\n';
+    }
+    *w = '\0';
+    FwBool ok = fw_file_write_text(path, text);
+    free(text);
+    return ok;
+}
+
 FW_API void FW_CALL fw_grid_free(FwGrid grid)
 {
     FW_CHECK_INIT_VOID();

@@ -4231,6 +4231,89 @@ static void test_territory(void)
 static FwEvent mouse_at(float x, float y) { FwEvent e = { .type = FW_EV_MOUSE_MOVE, .fx = x, .fy = y }; return e; }
 static FwEvent mouse_btn(int b, int down) { FwEvent e = { .type = FW_EV_MOUSE_BUTTON, .a = b, .b = down }; return e; }
 
+static void test_editor(void)
+{
+    CHECK(fw_init("ED", 320, 200, FW_INIT_HEADLESS));
+    FwGrid mapa = fw_grid_from_text("....\n....\n..##\n");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    CHECK(!fw_editor_open(999, "") && !fw_editor_active());
+    fw_editor_add_brush('.', "pasto");
+    fw_editor_add_brush('~', "agua");
+    fw_editor_add_brush('#', "pared");
+    fw_camera_set(40, 40, 1, 0);                   /* el editor abre donde mira el juego */
+    CHECK(fw_editor_open(mapa, "ed_mapa.txt") && fw_editor_active());
+    fw_camera_set(500, 500, 1, 0);                 /* despues, lo que pida el juego no importa: */
+    CHECK(fw_frame());
+    fw_editor_update();                            /* manda el editor */
+    CHECK(fw_camera_x() == 40);
+    float ox = fw_screen_to_world_x(0, 0);
+    /* elegir agua con la tecla 2 y pintar con el lapiz arrastrando de la casilla 0,0 a la 3,0 */
+    push(key(FW_KEY_2, 1));
+    CHECK(fw_frame());
+    fw_editor_update();
+    push(key(FW_KEY_2, 0));
+    CHECK(fw_editor_brush() == 1 && fw_editor_tool() == FW_EDITOR_PENCIL);
+    float sx = 8 - ox, sy = 8 - fw_screen_to_world_y(0, 0);
+    push(mouse_at(sx, sy)); push(mouse_btn(FW_MOUSE_LEFT, 1));
+    CHECK(fw_frame());
+    fw_editor_update();
+    CHECK(fw_editor_hover_col() == 0 && fw_editor_hover_row() == 0);
+    push(mouse_at(sx + 48, sy));
+    CHECK(fw_frame());
+    fw_editor_update();
+    push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    fw_editor_update();
+    CHECK(fw_grid_get(mapa, 0, 0) == '~' && fw_grid_get(mapa, 1, 0) == '~' && fw_grid_get(mapa, 3, 0) == '~');
+    CHECK(fw_grid_get(mapa, 0, 1) == '.' && fw_editor_undo_count() == 1 && fw_editor_changed());
+    /* balde sobre el pasto: llena todo lo conectado */
+    fw_editor_set_tool(FW_EDITOR_FILL);
+    fw_editor_set_brush(2);
+    push(mouse_at(sx, sy + 16)); push(mouse_btn(FW_MOUSE_LEFT, 1));
+    CHECK(fw_frame());
+    fw_editor_update();
+    push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_grid_get(mapa, 0, 1) == '#' && fw_grid_get(mapa, 1, 2) == '#' && fw_grid_get(mapa, 0, 0) == '~');
+    CHECK(fw_editor_undo_count() == 2);
+    /* deshacer y rehacer */
+    CHECK(fw_editor_undo() && fw_grid_get(mapa, 0, 1) == '.' && fw_grid_get(mapa, 1, 2) == '.');
+    CHECK(fw_editor_undo() && fw_grid_get(mapa, 0, 0) == '.' && !fw_editor_undo());
+    CHECK(fw_editor_redo() && fw_grid_get(mapa, 2, 0) == '~');
+    /* rectangulo: de 1,1 a 2,2 con agua */
+    fw_editor_set_tool(FW_EDITOR_RECT);
+    fw_editor_set_brush(1);
+    CHECK(fw_frame());
+    push(mouse_at(sx + 16, sy + 16)); push(mouse_btn(FW_MOUSE_LEFT, 1));
+    CHECK(fw_frame());
+    fw_editor_update();
+    push(mouse_at(sx + 32, sy + 32)); push(mouse_btn(FW_MOUSE_LEFT, 0));
+    CHECK(fw_frame());
+    fw_editor_update();
+    CHECK(fw_grid_get(mapa, 1, 1) == '~' && fw_grid_get(mapa, 2, 2) == '~' && fw_grid_get(mapa, 3, 2) == '#');
+    CHECK(!fw_editor_redo());                      /* algo nuevo: lo deshecho se olvida */
+    /* gotero con el boton derecho */
+    push(mouse_at(sx + 48, sy + 32)); push(mouse_btn(FW_MOUSE_RIGHT, 1));
+    CHECK(fw_frame());
+    fw_editor_update();
+    push(mouse_btn(FW_MOUSE_RIGHT, 0));
+    CHECK(fw_editor_brush() == 2);
+    /* guardar: el mismo texto que lee fw_grid_load */
+    CHECK(fw_editor_save() && !fw_editor_changed());
+    FwGrid leido = fw_grid_load("ed_mapa.txt");
+    CHECK(leido && fw_grid_cols(leido) == 4 && fw_grid_rows(leido) == 3);
+    CHECK(fw_grid_get(leido, 1, 1) == '~' && fw_grid_get(leido, 3, 2) == '#' && fw_grid_get(leido, 0, 0) == '~');
+    remove("ed_mapa.txt");
+    /* dibujar: no rompe, deja la camara del editor */
+    fw_editor_draw();
+    fw_editor_close();
+    CHECK(!fw_editor_active());
+    CHECK(fw_editor_open(mapa, "") && !fw_editor_save());
+    fw_grid_free(mapa);
+    fw_editor_update();
+    CHECK(!fw_editor_active());                     /* el mapa ya no existe */
+    fw_shutdown();
+}
+
 static void test_rts(void)
 {
     CHECK(fw_init("RT", 320, 200, FW_INIT_HEADLESS));
@@ -5363,6 +5446,7 @@ int main(void)
     RUN(test_atlas);
     RUN(test_pedazos);
     RUN(test_lockstep);
+    RUN(test_editor);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

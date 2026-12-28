@@ -348,6 +348,10 @@ FW_CHUNK_LOADED = 2
 FW_CHUNK_UNLOADED = 3
 # fw_lockstep.h
 FW_LOCKSTEP_MAX_PLAYERS = 16
+# fw_editor.h
+FW_EDITOR_PENCIL = 0
+FW_EDITOR_RECT = 1
+FW_EDITOR_FILL = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -975,6 +979,9 @@ def fw_grid_load(path): return _lib.fw_grid_load(_s(path))
 _lib.fw_grid_from_text.argtypes = [ctypes.c_char_p]
 _lib.fw_grid_from_text.restype = ctypes.c_uint32
 def fw_grid_from_text(text): return _lib.fw_grid_from_text(_s(text))
+_lib.fw_grid_save.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_grid_save.restype = ctypes.c_int32
+def fw_grid_save(grid, path): return _lib.fw_grid_save(grid, _s(path))
 _lib.fw_grid_free.argtypes = [ctypes.c_uint32]
 _lib.fw_grid_free.restype = None
 def fw_grid_free(grid): return _lib.fw_grid_free(grid)
@@ -2738,6 +2745,9 @@ def fw_tileset_draw_part(tileset, grid, part): return _lib.fw_tileset_draw_part(
 _lib.fw_tileset_frame.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_tileset_frame.restype = ctypes.c_int32
 def fw_tileset_frame(tileset, grid, col, row): return _lib.fw_tileset_frame(tileset, grid, col, row)
+_lib.fw_tileset_draw_value.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_tileset_draw_value.restype = None
+def fw_tileset_draw_value(tileset, value, x, y, w, h): return _lib.fw_tileset_draw_value(tileset, value, x, y, w, h)
 _lib.fw_autotile_index.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
 _lib.fw_autotile_index.restype = ctypes.c_int32
 def fw_autotile_index(grid, col, row, mode, joins): return _lib.fw_autotile_index(grid, col, row, mode, _s(joins))
@@ -4011,6 +4021,64 @@ def fw_lockstep_waiting_for(): return _lib.fw_lockstep_waiting_for()
 _lib.fw_lockstep_alpha.argtypes = []
 _lib.fw_lockstep_alpha.restype = ctypes.c_float
 def fw_lockstep_alpha(): return _lib.fw_lockstep_alpha()
+# fw_editor.h
+_lib.fw_editor_open.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_editor_open.restype = ctypes.c_int32
+def fw_editor_open(grid, path): return _lib.fw_editor_open(grid, _s(path))
+_lib.fw_editor_close.argtypes = []
+_lib.fw_editor_close.restype = None
+def fw_editor_close(): return _lib.fw_editor_close()
+_lib.fw_editor_active.argtypes = []
+_lib.fw_editor_active.restype = ctypes.c_int32
+def fw_editor_active(): return _lib.fw_editor_active()
+_lib.fw_editor_add_brush.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_editor_add_brush.restype = None
+def fw_editor_add_brush(value, name): return _lib.fw_editor_add_brush(value, _s(name))
+_lib.fw_editor_clear_brushes.argtypes = []
+_lib.fw_editor_clear_brushes.restype = None
+def fw_editor_clear_brushes(): return _lib.fw_editor_clear_brushes()
+_lib.fw_editor_set_tilesets.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_editor_set_tilesets.restype = None
+def fw_editor_set_tilesets(ground, objects): return _lib.fw_editor_set_tilesets(ground, objects)
+_lib.fw_editor_update.argtypes = []
+_lib.fw_editor_update.restype = None
+def fw_editor_update(): return _lib.fw_editor_update()
+_lib.fw_editor_draw.argtypes = []
+_lib.fw_editor_draw.restype = None
+def fw_editor_draw(): return _lib.fw_editor_draw()
+_lib.fw_editor_set_tool.argtypes = [ctypes.c_int32]
+_lib.fw_editor_set_tool.restype = None
+def fw_editor_set_tool(tool): return _lib.fw_editor_set_tool(tool)
+_lib.fw_editor_tool.argtypes = []
+_lib.fw_editor_tool.restype = ctypes.c_int32
+def fw_editor_tool(): return _lib.fw_editor_tool()
+_lib.fw_editor_set_brush.argtypes = [ctypes.c_int32]
+_lib.fw_editor_set_brush.restype = None
+def fw_editor_set_brush(index): return _lib.fw_editor_set_brush(index)
+_lib.fw_editor_brush.argtypes = []
+_lib.fw_editor_brush.restype = ctypes.c_int32
+def fw_editor_brush(): return _lib.fw_editor_brush()
+_lib.fw_editor_undo.argtypes = []
+_lib.fw_editor_undo.restype = ctypes.c_int32
+def fw_editor_undo(): return _lib.fw_editor_undo()
+_lib.fw_editor_redo.argtypes = []
+_lib.fw_editor_redo.restype = ctypes.c_int32
+def fw_editor_redo(): return _lib.fw_editor_redo()
+_lib.fw_editor_undo_count.argtypes = []
+_lib.fw_editor_undo_count.restype = ctypes.c_int32
+def fw_editor_undo_count(): return _lib.fw_editor_undo_count()
+_lib.fw_editor_save.argtypes = []
+_lib.fw_editor_save.restype = ctypes.c_int32
+def fw_editor_save(): return _lib.fw_editor_save()
+_lib.fw_editor_changed.argtypes = []
+_lib.fw_editor_changed.restype = ctypes.c_int32
+def fw_editor_changed(): return _lib.fw_editor_changed()
+_lib.fw_editor_hover_col.argtypes = []
+_lib.fw_editor_hover_col.restype = ctypes.c_int32
+def fw_editor_hover_col(): return _lib.fw_editor_hover_col()
+_lib.fw_editor_hover_row.argtypes = []
+_lib.fw_editor_hover_row.restype = ctypes.c_int32
+def fw_editor_hover_row(): return _lib.fw_editor_hover_row()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

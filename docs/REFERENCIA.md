@@ -37,7 +37,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 17 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 64 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 65 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -63,7 +63,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
 - [fw_quest.h](#fw_questh---misiones-titulo-objetivo-con-contador-y-estado) — 16 funciones
 - [fw_world.h](#fw_worldh---varias-zonas-niveles-interiores-cuevas-que-recuerdan-lo-que-paso) — 28 funciones
-- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 18 funciones
+- [fw_tileset.h](#fw_tileseth---dibujar-un-fwgrid-con-imagenes-tiles-variantes-y-autotiling) — 19 funciones
 - [fw_crowd.h](#fw_crowdh---muchas-unidades-que-se-mueven-sin-encimarse-estrategia-hordas) — 25 funciones
 - [fw_production.h](#fw_productionh---recursos-que-se-puede-hacer-y-colas-de-produccion) — 29 funciones
 - [fw_turns.h](#fw_turnsh---turnos-jugadores-y-puntos-de-movimiento) — 33 funciones
@@ -89,6 +89,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_atlas.h](#fw_atlash---atlas-de-texturas-muchas-imagenes-chicas-en-una-grande) — 7 funciones
 - [fw_chunks.h](#fw_chunksh---mundos-por-pedazos-mapas-sin-fin-o-enormes-de-a-partes) — 24 funciones
 - [fw_lockstep.h](#fw_locksteph---lockstep-la-misma-partida-en-todas-las-maquinas-estrategia) — 20 funciones
+- [fw_editor.h](#fw_editorh---editor-de-niveles-dentro-del-juego) — 19 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -769,6 +770,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `FwGrid fw_grid_create(int32_t cols, int32_t rows, int32_t fill)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwGrid fw_grid_load(const char *path)` — texto: una fila por linea · [ej. 10](../examples/10_caminos_y_mapas)
 - `FwGrid fw_grid_from_text(const char *text)` · [ej. 44](../examples/44_capas_y_paredes)
+- `FwBool fw_grid_save(FwGrid grid, const char *path)` — texto como el de fw_grid_load
 - `void fw_grid_free(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_cols(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
 - `int32_t fw_grid_rows(FwGrid grid)` · [ej. 10](../examples/10_caminos_y_mapas)
@@ -2306,6 +2308,7 @@ Donde cae la imagen: centrada en la casilla y apoyada en su borde de abajo
 - `FW_TILESET_RAISED = 2` — solo lo alto (set_raised)
 - `void fw_tileset_draw_part(FwTileset tileset, FwGrid grid, int32_t part)`
 - `int32_t fw_tileset_frame(FwTileset tileset, FwGrid grid, int32_t col, int32_t row)` — -1: nada · [ej. 39](../examples/39_tilesets)
+- `void fw_tileset_draw_value(FwTileset tileset, int32_t value, float x, float y, float w, float h)`
 - `int32_t fw_autotile_index(FwGrid grid, int32_t col, int32_t row, int32_t mode, const char *joins)`
 - `int32_t fw_autotile_blob_mask(int32_t index)` — 0..46 -> vecinas (para dibujar el tileset) · [ej. 39](../examples/39_tilesets)
 
@@ -3597,6 +3600,61 @@ fw_net pero el juego no los ve en fw_net_poll.
 - `FwBool fw_lockstep_waiting(void)` — toca un paso y falta alguien · [ej. 63](../examples/63_lockstep)
 - `int32_t fw_lockstep_waiting_for(void)` — a quien (-1 nadie) · [ej. 63](../examples/63_lockstep)
 - `float fw_lockstep_alpha(void)` — 0..1 hacia el proximo paso · [ej. 63](../examples/63_lockstep)
+
+
+---
+
+## fw_editor.h - Editor de niveles dentro del juego.
+
+Abre un FwGrid para pintarlo con el mouse mientras el juego corre: el
+juego sigue dibujando su mapa como siempre y el editor pone encima la
+paleta, la grilla y el cursor. Guarda en el mismo texto que lee
+fw_grid_load, asi el nivel editado es el archivo del juego.
+
+
+```c
+fw_editor_add_brush('.', "pasto");          // la paleta: valor y nombre
+fw_editor_add_brush('~', "agua");
+fw_editor_set_tilesets(suelo, objetos);       // para ver las muestras (0 = colores)
+...
+if (fw_was_key_pressed(FW_KEY_F2)) {
+    if (fw_editor_active()) fw_editor_close();
+    else fw_editor_open(mapa, "assets/nivel1.txt");
+}
+if (fw_editor_active()) fw_editor_update();   // el editor maneja mouse, teclas y camara
+else jugar();
+dibujar_mapa();
+fw_editor_draw();                             // arriba de todo (si esta abierto)
+```
+
+Herramientas: B lapiz, R rectangulo, F balde (relleno). Click izquierdo
+pinta; click derecho toma el valor de la casilla (gotero). 1..9 elige el
+pincel. Ctrl+Z deshacer, Ctrl+Y rehacer, Ctrl+S guardar, G ver la
+grilla. WASD o el boton del medio mueven la camara; la rueda acerca.
+Mientras esta abierto el editor es duenio de la camara.
+
+- `FW_EDITOR_PENCIL = 0`
+- `FW_EDITOR_RECT = 1`
+- `FW_EDITOR_FILL = 2`
+- `FwBool fw_editor_open(FwGrid grid, const char *path)` — path "" = no se guarda · [ej. 64](../examples/64_editor)
+- `void fw_editor_close(void)` · [ej. 64](../examples/64_editor)
+- `FwBool fw_editor_active(void)` · [ej. 64](../examples/64_editor)
+- `void fw_editor_add_brush(int32_t value, const char *name)` · [ej. 64](../examples/64_editor)
+- `void fw_editor_clear_brushes(void)`
+- `void fw_editor_set_tilesets(FwTileset ground, FwTileset objects)` · [ej. 64](../examples/64_editor)
+- `void fw_editor_update(void)` · [ej. 64](../examples/64_editor)
+- `void fw_editor_draw(void)` · [ej. 64](../examples/64_editor)
+- `void fw_editor_set_tool(int32_t tool)`
+- `int32_t fw_editor_tool(void)`
+- `void fw_editor_set_brush(int32_t index)`
+- `int32_t fw_editor_brush(void)`
+- `FwBool fw_editor_undo(void)`
+- `FwBool fw_editor_redo(void)`
+- `int32_t fw_editor_undo_count(void)`
+- `FwBool fw_editor_save(void)`
+- `FwBool fw_editor_changed(void)` — cambios sin guardar
+- `int32_t fw_editor_hover_col(void)` — casilla bajo el mouse (-1 afuera)
+- `int32_t fw_editor_hover_row(void)`
 
 
 ---
