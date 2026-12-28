@@ -2247,6 +2247,50 @@ static int l_fw_options_menu(lua_State *L)
 { FwBool r = fw_options_menu(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_options_menu_reset(lua_State *L)
 { (void)L; fw_options_menu_reset(); return 0; }
+static int l_fw_counter_add(lua_State *L)
+{ fw_counter_add(luaL_optstring(L, 1, NULL), luaL_checknumber(L, 2)); return 0; }
+static int l_fw_counter_set(lua_State *L)
+{ fw_counter_set(luaL_optstring(L, 1, NULL), luaL_checknumber(L, 2)); return 0; }
+static int l_fw_counter_max(lua_State *L)
+{ fw_counter_max(luaL_optstring(L, 1, NULL), luaL_checknumber(L, 2)); return 0; }
+static int l_fw_counter_min(lua_State *L)
+{ fw_counter_min(luaL_optstring(L, 1, NULL), luaL_checknumber(L, 2)); return 0; }
+static int l_fw_counter_get(lua_State *L)
+{ double r = fw_counter_get(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_counter_has(lua_State *L)
+{ FwBool r = fw_counter_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_achievement_add(lua_State *L)
+{ fw_achievement_add(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), luaL_checknumber(L, 4), arg_bool(L, 5)); return 0; }
+static int l_fw_achievement_bind_counter(lua_State *L)
+{ fw_achievement_bind_counter(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_achievement_unlock(lua_State *L)
+{ FwBool r = fw_achievement_unlock(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_achievement_unlocked(lua_State *L)
+{ FwBool r = fw_achievement_unlocked(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_achievement_progress(lua_State *L)
+{ float r = fw_achievement_progress(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_achievement_count(lua_State *L)
+{ int32_t r = fw_achievement_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_achievement_unlocked_count(lua_State *L)
+{ int32_t r = fw_achievement_unlocked_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_achievement_id(lua_State *L)
+{ const char *r = fw_achievement_id((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_achievement_name(lua_State *L)
+{ const char *r = fw_achievement_name(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_achievement_description(lua_State *L)
+{ const char *r = fw_achievement_description(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_achievement_just_unlocked(lua_State *L)
+{ const char *r = fw_achievement_just_unlocked(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_achievement_reset(lua_State *L)
+{ (void)L; fw_achievement_reset(); return 0; }
+static int l_fw_achievement_load(lua_State *L)
+{ FwBool r = fw_achievement_load(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_achievement_save(lua_State *L)
+{ FwBool r = fw_achievement_save(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_achievement_draw_toasts(lua_State *L)
+{ fw_achievement_draw_toasts((FwFont)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_achievement_menu(lua_State *L)
+{ FwBool r = fw_achievement_menu(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3401,6 +3445,28 @@ static const luaL_Reg k_funcs[] = {
     { "fw_options_add_action", l_fw_options_add_action },
     { "fw_options_menu", l_fw_options_menu },
     { "fw_options_menu_reset", l_fw_options_menu_reset },
+    { "fw_counter_add", l_fw_counter_add },
+    { "fw_counter_set", l_fw_counter_set },
+    { "fw_counter_max", l_fw_counter_max },
+    { "fw_counter_min", l_fw_counter_min },
+    { "fw_counter_get", l_fw_counter_get },
+    { "fw_counter_has", l_fw_counter_has },
+    { "fw_achievement_add", l_fw_achievement_add },
+    { "fw_achievement_bind_counter", l_fw_achievement_bind_counter },
+    { "fw_achievement_unlock", l_fw_achievement_unlock },
+    { "fw_achievement_unlocked", l_fw_achievement_unlocked },
+    { "fw_achievement_progress", l_fw_achievement_progress },
+    { "fw_achievement_count", l_fw_achievement_count },
+    { "fw_achievement_unlocked_count", l_fw_achievement_unlocked_count },
+    { "fw_achievement_id", l_fw_achievement_id },
+    { "fw_achievement_name", l_fw_achievement_name },
+    { "fw_achievement_description", l_fw_achievement_description },
+    { "fw_achievement_just_unlocked", l_fw_achievement_just_unlocked },
+    { "fw_achievement_reset", l_fw_achievement_reset },
+    { "fw_achievement_load", l_fw_achievement_load },
+    { "fw_achievement_save", l_fw_achievement_save },
+    { "fw_achievement_draw_toasts", l_fw_achievement_draw_toasts },
+    { "fw_achievement_menu", l_fw_achievement_menu },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

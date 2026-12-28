@@ -1553,6 +1553,29 @@ function fw_options_get_text(const name: UTF8String): UTF8String;
 procedure fw_options_add_action(const action: UTF8String; const label_: UTF8String);
 function fw_options_menu(const title: UTF8String): FwBool;
 procedure fw_options_menu_reset(); cdecl; external FWLIB;
+{ fw_achievement.h }
+procedure fw_counter_add(const name: UTF8String; amount: Double);
+procedure fw_counter_set(const name: UTF8String; value: Double);
+procedure fw_counter_max(const name: UTF8String; value: Double);
+procedure fw_counter_min(const name: UTF8String; value: Double);
+function fw_counter_get(const name: UTF8String): Double;
+function fw_counter_has(const name: UTF8String): FwBool;
+procedure fw_achievement_add(const id: UTF8String; const name: UTF8String; const description: UTF8String; goal: Double; hidden: FwBool);
+procedure fw_achievement_bind_counter(const id: UTF8String; const counter: UTF8String);
+function fw_achievement_unlock(const id: UTF8String): FwBool;
+function fw_achievement_unlocked(const id: UTF8String): FwBool;
+function fw_achievement_progress(const id: UTF8String): Single;
+function fw_achievement_count(): LongInt; cdecl; external FWLIB;
+function fw_achievement_unlocked_count(): LongInt; cdecl; external FWLIB;
+function fw_achievement_id(index: LongInt): UTF8String;
+function fw_achievement_name(const id: UTF8String): UTF8String;
+function fw_achievement_description(const id: UTF8String): UTF8String;
+function fw_achievement_just_unlocked(): UTF8String;
+procedure fw_achievement_reset(); cdecl; external FWLIB;
+function fw_achievement_load(): FwBool; cdecl; external FWLIB;
+function fw_achievement_save(): FwBool; cdecl; external FWLIB;
+procedure fw_achievement_draw_toasts(font: FwFont); cdecl; external FWLIB;
+function fw_achievement_menu(const title: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2887,6 +2910,70 @@ begin _fw_options_add_action(PAnsiChar(action), PAnsiChar(label_)); end;
 function _fw_options_menu(title: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_options_menu';
 function fw_options_menu(const title: UTF8String): FwBool;
 begin Result := _fw_options_menu(PAnsiChar(title)); end;
+
+procedure _fw_counter_add(name: PAnsiChar; amount: Double); cdecl; external FWLIB name 'fw_counter_add';
+procedure fw_counter_add(const name: UTF8String; amount: Double);
+begin _fw_counter_add(PAnsiChar(name), amount); end;
+
+procedure _fw_counter_set(name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_counter_set';
+procedure fw_counter_set(const name: UTF8String; value: Double);
+begin _fw_counter_set(PAnsiChar(name), value); end;
+
+procedure _fw_counter_max(name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_counter_max';
+procedure fw_counter_max(const name: UTF8String; value: Double);
+begin _fw_counter_max(PAnsiChar(name), value); end;
+
+procedure _fw_counter_min(name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_counter_min';
+procedure fw_counter_min(const name: UTF8String; value: Double);
+begin _fw_counter_min(PAnsiChar(name), value); end;
+
+function _fw_counter_get(name: PAnsiChar): Double; cdecl; external FWLIB name 'fw_counter_get';
+function fw_counter_get(const name: UTF8String): Double;
+begin Result := _fw_counter_get(PAnsiChar(name)); end;
+
+function _fw_counter_has(name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_counter_has';
+function fw_counter_has(const name: UTF8String): FwBool;
+begin Result := _fw_counter_has(PAnsiChar(name)); end;
+
+procedure _fw_achievement_add(id: PAnsiChar; name: PAnsiChar; description: PAnsiChar; goal: Double; hidden: FwBool); cdecl; external FWLIB name 'fw_achievement_add';
+procedure fw_achievement_add(const id: UTF8String; const name: UTF8String; const description: UTF8String; goal: Double; hidden: FwBool);
+begin _fw_achievement_add(PAnsiChar(id), PAnsiChar(name), PAnsiChar(description), goal, hidden); end;
+
+procedure _fw_achievement_bind_counter(id: PAnsiChar; counter: PAnsiChar); cdecl; external FWLIB name 'fw_achievement_bind_counter';
+procedure fw_achievement_bind_counter(const id: UTF8String; const counter: UTF8String);
+begin _fw_achievement_bind_counter(PAnsiChar(id), PAnsiChar(counter)); end;
+
+function _fw_achievement_unlock(id: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_achievement_unlock';
+function fw_achievement_unlock(const id: UTF8String): FwBool;
+begin Result := _fw_achievement_unlock(PAnsiChar(id)); end;
+
+function _fw_achievement_unlocked(id: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_achievement_unlocked';
+function fw_achievement_unlocked(const id: UTF8String): FwBool;
+begin Result := _fw_achievement_unlocked(PAnsiChar(id)); end;
+
+function _fw_achievement_progress(id: PAnsiChar): Single; cdecl; external FWLIB name 'fw_achievement_progress';
+function fw_achievement_progress(const id: UTF8String): Single;
+begin Result := _fw_achievement_progress(PAnsiChar(id)); end;
+
+function _fw_achievement_id(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_achievement_id';
+function fw_achievement_id(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_achievement_id(index)); end;
+
+function _fw_achievement_name(id: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_achievement_name';
+function fw_achievement_name(const id: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_achievement_name(PAnsiChar(id))); end;
+
+function _fw_achievement_description(id: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_achievement_description';
+function fw_achievement_description(const id: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_achievement_description(PAnsiChar(id))); end;
+
+function _fw_achievement_just_unlocked(): PAnsiChar; cdecl; external FWLIB name 'fw_achievement_just_unlocked';
+function fw_achievement_just_unlocked(): UTF8String;
+begin Result := _fw_str(_fw_achievement_just_unlocked()); end;
+
+function _fw_achievement_menu(title: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_achievement_menu';
+function fw_achievement_menu(const title: UTF8String): FwBool;
+begin Result := _fw_achievement_menu(PAnsiChar(title)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

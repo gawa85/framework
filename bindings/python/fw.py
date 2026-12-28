@@ -3778,6 +3778,73 @@ def fw_options_menu(title): return _lib.fw_options_menu(_s(title))
 _lib.fw_options_menu_reset.argtypes = []
 _lib.fw_options_menu_reset.restype = None
 def fw_options_menu_reset(): return _lib.fw_options_menu_reset()
+# fw_achievement.h
+_lib.fw_counter_add.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_counter_add.restype = None
+def fw_counter_add(name, amount): return _lib.fw_counter_add(_s(name), amount)
+_lib.fw_counter_set.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_counter_set.restype = None
+def fw_counter_set(name, value): return _lib.fw_counter_set(_s(name), value)
+_lib.fw_counter_max.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_counter_max.restype = None
+def fw_counter_max(name, value): return _lib.fw_counter_max(_s(name), value)
+_lib.fw_counter_min.argtypes = [ctypes.c_char_p, ctypes.c_double]
+_lib.fw_counter_min.restype = None
+def fw_counter_min(name, value): return _lib.fw_counter_min(_s(name), value)
+_lib.fw_counter_get.argtypes = [ctypes.c_char_p]
+_lib.fw_counter_get.restype = ctypes.c_double
+def fw_counter_get(name): return _lib.fw_counter_get(_s(name))
+_lib.fw_counter_has.argtypes = [ctypes.c_char_p]
+_lib.fw_counter_has.restype = ctypes.c_int32
+def fw_counter_has(name): return _lib.fw_counter_has(_s(name))
+_lib.fw_achievement_add.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_double, ctypes.c_int32]
+_lib.fw_achievement_add.restype = None
+def fw_achievement_add(id, name, description, goal, hidden): return _lib.fw_achievement_add(_s(id), _s(name), _s(description), goal, hidden)
+_lib.fw_achievement_bind_counter.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_achievement_bind_counter.restype = None
+def fw_achievement_bind_counter(id, counter): return _lib.fw_achievement_bind_counter(_s(id), _s(counter))
+_lib.fw_achievement_unlock.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_unlock.restype = ctypes.c_int32
+def fw_achievement_unlock(id): return _lib.fw_achievement_unlock(_s(id))
+_lib.fw_achievement_unlocked.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_unlocked.restype = ctypes.c_int32
+def fw_achievement_unlocked(id): return _lib.fw_achievement_unlocked(_s(id))
+_lib.fw_achievement_progress.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_progress.restype = ctypes.c_float
+def fw_achievement_progress(id): return _lib.fw_achievement_progress(_s(id))
+_lib.fw_achievement_count.argtypes = []
+_lib.fw_achievement_count.restype = ctypes.c_int32
+def fw_achievement_count(): return _lib.fw_achievement_count()
+_lib.fw_achievement_unlocked_count.argtypes = []
+_lib.fw_achievement_unlocked_count.restype = ctypes.c_int32
+def fw_achievement_unlocked_count(): return _lib.fw_achievement_unlocked_count()
+_lib.fw_achievement_id.argtypes = [ctypes.c_int32]
+_lib.fw_achievement_id.restype = ctypes.c_char_p
+def fw_achievement_id(index): return (_lib.fw_achievement_id(index) or b'').decode('utf-8')
+_lib.fw_achievement_name.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_name.restype = ctypes.c_char_p
+def fw_achievement_name(id): return (_lib.fw_achievement_name(_s(id)) or b'').decode('utf-8')
+_lib.fw_achievement_description.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_description.restype = ctypes.c_char_p
+def fw_achievement_description(id): return (_lib.fw_achievement_description(_s(id)) or b'').decode('utf-8')
+_lib.fw_achievement_just_unlocked.argtypes = []
+_lib.fw_achievement_just_unlocked.restype = ctypes.c_char_p
+def fw_achievement_just_unlocked(): return (_lib.fw_achievement_just_unlocked() or b'').decode('utf-8')
+_lib.fw_achievement_reset.argtypes = []
+_lib.fw_achievement_reset.restype = None
+def fw_achievement_reset(): return _lib.fw_achievement_reset()
+_lib.fw_achievement_load.argtypes = []
+_lib.fw_achievement_load.restype = ctypes.c_int32
+def fw_achievement_load(): return _lib.fw_achievement_load()
+_lib.fw_achievement_save.argtypes = []
+_lib.fw_achievement_save.restype = ctypes.c_int32
+def fw_achievement_save(): return _lib.fw_achievement_save()
+_lib.fw_achievement_draw_toasts.argtypes = [ctypes.c_uint32]
+_lib.fw_achievement_draw_toasts.restype = None
+def fw_achievement_draw_toasts(font): return _lib.fw_achievement_draw_toasts(font)
+_lib.fw_achievement_menu.argtypes = [ctypes.c_char_p]
+_lib.fw_achievement_menu.restype = ctypes.c_int32
+def fw_achievement_menu(title): return _lib.fw_achievement_menu(_s(title))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

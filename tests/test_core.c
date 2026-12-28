@@ -2319,6 +2319,63 @@ static void test_opciones(void)
     _rmdir("prueba_opciones");
 }
 
+static void test_logros(void)
+{
+    CHECK(fw_init("AC", 320, 200, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    _mkdir("prueba_logros");
+    fw_savegame_set_folder("prueba_logros");
+    fw_achievement_add("primera", "Primera sangre", "Mata a uno", 1, FW_FALSE);
+    fw_achievement_add("carnicero", "Carnicero", "Mata a 10", 10, FW_FALSE);
+    fw_achievement_add("secreto", "El secreto", "Encontraste la sala", 1, FW_TRUE);
+    fw_achievement_bind_counter("carnicero", "muertes");
+    CHECK(!fw_achievement_load());
+    CHECK(fw_achievement_count() == 3 && fw_achievement_unlocked_count() == 0);
+    CHECK(strcmp(fw_achievement_name("secreto"), "???") == 0 && strcmp(fw_achievement_description("secreto"), "") == 0);
+    fw_counter_add("muertes", 4);
+    CHECK(fw_counter_get("muertes") == 4 && fabsf(fw_achievement_progress("carnicero") - 0.4f) < 0.001f);
+    CHECK(st->stat_stores >= 1 && st->last_stat == 4);
+    CHECK(fw_achievement_unlock("primera") && !fw_achievement_unlock("primera"));
+    CHECK(st->achievements == 1 && strcmp(st->last_achievement, "primera") == 0);
+    fw_counter_add("muertes", 6);
+    CHECK(fw_achievement_unlocked("carnicero") && fw_achievement_progress("carnicero") == 1);
+    CHECK(strcmp(fw_achievement_just_unlocked(), "primera") == 0);
+    CHECK(strcmp(fw_achievement_just_unlocked(), "carnicero") == 0);
+    CHECK(strcmp(fw_achievement_just_unlocked(), "") == 0);
+    fw_counter_max("record", 50);
+    fw_counter_max("record", 30);
+    fw_counter_min("mejor_tiempo", 90);
+    fw_counter_min("mejor_tiempo", 75);
+    fw_counter_min("mejor_tiempo", 80);
+    CHECK(fw_counter_get("record") == 50 && fw_counter_get("mejor_tiempo") == 75 && !fw_counter_has("nada"));
+    fw_counter_add("con.punto", 1);
+    CHECK(strstr(fw_last_error(), "invalido") != NULL);
+    CHECK(!fw_achievement_unlock("no_existe") && strstr(fw_last_error(), "no_existe") != NULL);
+    fw_frame();
+    fw_achievement_draw_toasts(FW_NONE);
+    fw_achievement_menu("Logros");
+    CHECK(fw_achievement_save());
+    fw_shutdown();
+
+    /* otra vez: se recuerda todo */
+    CHECK(fw_init("AC", 320, 200, FW_INIT_HEADLESS));
+    fw_savegame_set_folder("prueba_logros");
+    fw_achievement_add("primera", "Primera sangre", "Mata a uno", 1, FW_FALSE);
+    fw_achievement_add("carnicero", "Carnicero", "Mata a 10", 10, FW_FALSE);
+    fw_achievement_add("secreto", "@nombre_secreto", "", 1, FW_TRUE);
+    fw_achievement_bind_counter("carnicero", "muertes");
+    CHECK(fw_achievement_load());
+    CHECK(fw_achievement_unlocked("primera") && fw_achievement_unlocked("carnicero") && !fw_achievement_unlocked("secreto"));
+    CHECK(fw_counter_get("muertes") == 10 && fw_counter_get("mejor_tiempo") == 75);
+    CHECK(fw_achievement_unlock("secreto"));
+    CHECK(strcmp(fw_achievement_name("secreto"), "nombre_secreto") == 0);     /* @ sin traduccion: la clave */
+    fw_achievement_reset();
+    CHECK(fw_achievement_unlocked_count() == 0 && fw_counter_get("muertes") == 0);
+    fw_quit();
+    remove("prueba_logros/logros.json");
+    _rmdir("prueba_logros");
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -5058,6 +5115,7 @@ int main(void)
     RUN(test_shaders);
     RUN(test_carga);
     RUN(test_opciones);
+    RUN(test_logros);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

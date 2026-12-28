@@ -429,7 +429,8 @@ static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
-    p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir
+    p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir,
+    NULL, NULL
 };
 
 /* ==== Render ============================================================== */
