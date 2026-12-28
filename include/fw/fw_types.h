@@ -81,6 +81,7 @@ typedef uint32_t FwCutscene; /* una escena con guion (fw_cutscene.h)          */
 typedef uint32_t FwShader;   /* un shader de pixeles (fw_shader.h)            */
 typedef uint32_t FwChunks;   /* mundo por pedazos (fw_chunks.h)               */
 typedef uint32_t FwSkeleton; /* esqueleto animado (fw_skeleton.h)             */
+typedef uint32_t FwVideo;    /* un video MPEG-1 (fw_video.h)                  */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

@@ -89,6 +89,7 @@ set(FW_SOURCES
     src/core/fw_lockstep.c
     src/core/fw_editor.c
     src/core/fw_skeleton.c
+    src/core/fw_video.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
@@ -129,7 +130,7 @@ elseif(UNIX)
 endif()
 
 function(fw_setup target)
-    target_include_directories(${target} PUBLIC include PRIVATE src third_party/lua)
+    target_include_directories(${target} PUBLIC include PRIVATE src third_party/lua third_party/pl_mpeg)
     target_link_libraries(${target} PRIVATE fw_lua)
     set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
                                                C_VISIBILITY_PRESET hidden)

@@ -45,6 +45,7 @@ type
   FwShader = LongWord;
   FwChunks = LongWord;
   FwSkeleton = LongWord;
+  FwVideo = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -437,6 +438,7 @@ function fw_texture_load(const path: UTF8String): FwTexture;
 function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_from_pixels(width: LongInt; height: LongInt; pixels: Pointer): FwTexture; cdecl; external FWLIB;
+procedure fw_texture_update(tex: FwTexture; pixels: Pointer); cdecl; external FWLIB;
 procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
 function fw_texture_is_valid(tex: FwTexture): FwBool; cdecl; external FWLIB;
 function fw_texture_width(tex: FwTexture): LongInt; cdecl; external FWLIB;
@@ -1701,6 +1703,28 @@ function fw_skeleton_bone_y(skeleton: FwSkeleton; const bone: UTF8String; along:
 function fw_skeleton_bone_rotation(skeleton: FwSkeleton; const bone: UTF8String): Single;
 function fw_skeleton_bone_count(skeleton: FwSkeleton): LongInt; cdecl; external FWLIB;
 function fw_skeleton_part_count(skeleton: FwSkeleton): LongInt; cdecl; external FWLIB;
+{ fw_video.h }
+function fw_video_load(const path: UTF8String): FwVideo;
+procedure fw_video_free(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_play(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_pause(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_stop(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_seek(video: FwVideo; seconds: Single); cdecl; external FWLIB;
+procedure fw_video_set_loop(video: FwVideo; loop: FwBool); cdecl; external FWLIB;
+procedure fw_video_set_volume(video: FwVideo; volume: Single); cdecl; external FWLIB;
+procedure fw_video_update(video: FwVideo; dt: Single); cdecl; external FWLIB;
+procedure fw_video_draw(video: FwVideo; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_video_draw_fit(video: FwVideo; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+function fw_video_texture(video: FwVideo): FwTexture; cdecl; external FWLIB;
+function fw_video_playing(video: FwVideo): FwBool; cdecl; external FWLIB;
+function fw_video_finished(video: FwVideo): FwBool; cdecl; external FWLIB;
+function fw_video_time(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_duration(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_fps(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_width(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_height(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_frame(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_has_audio(video: FwVideo): FwBool; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3215,6 +3239,10 @@ begin Result := _fw_skeleton_bone_y(skeleton, PAnsiChar(bone), along); end;
 function _fw_skeleton_bone_rotation(skeleton: FwSkeleton; bone: PAnsiChar): Single; cdecl; external FWLIB name 'fw_skeleton_bone_rotation';
 function fw_skeleton_bone_rotation(skeleton: FwSkeleton; const bone: UTF8String): Single;
 begin Result := _fw_skeleton_bone_rotation(skeleton, PAnsiChar(bone)); end;
+
+function _fw_video_load(path: PAnsiChar): FwVideo; cdecl; external FWLIB name 'fw_video_load';
+function fw_video_load(const path: UTF8String): FwVideo;
+begin Result := _fw_video_load(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

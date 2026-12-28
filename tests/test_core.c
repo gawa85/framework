@@ -2028,6 +2028,71 @@ static void test_esqueleto(void)
     fw_shutdown();
 }
 
+static void test_video(void)
+{
+    CHECK(fw_init("VI", 480, 270, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    /* fw_texture_update */
+    uint32_t px[4] = { 0x112233FFu, 0, 0, 0 };
+    FwTexture t = fw_texture_from_pixels(2, 2, px);
+    int antes = st->texture_updates;
+    fw_texture_update(t, px);
+    CHECK(st->texture_updates == antes + 1 && st->last_update_pixel == 0x112233FFu);
+    fw_texture_update(t, NULL);
+    CHECK(strstr(fw_last_error(), "sin pixeles") != NULL);
+    fw_texture_free(t);
+
+    FILE *f = fopen("vi_no.mpg", "w");
+    fputs("esto no es un video", f);
+    fclose(f);
+    CHECK(fw_video_load("vi_no.mpg") == FW_NONE && strstr(fw_last_error(), "MPEG-1") != NULL);
+    CHECK(fw_video_load("no_hay.mpg") == FW_NONE);
+    remove("vi_no.mpg");
+
+    FwVideo v = fw_video_load("../examples/67_video/assets/intro.mpg");
+    CHECK(v != FW_NONE);
+    if (!v) { fw_shutdown(); return; }
+    CHECK(fw_video_width(v) == 256 && fw_video_height(v) == 144 && fabsf(fw_video_fps(v) - 24) < 0.01f);
+    CHECK(fw_video_duration(v) > 2.9f && fw_video_duration(v) < 3.01f && !fw_video_has_audio(v));
+    CHECK(fw_video_frame(v) == 1 && (st->last_update_pixel & 0xFF) == 0xFF);   /* el primero, opaco */
+    CHECK(!fw_video_playing(v));
+    fw_video_update(v, 1);                                    /* sin play no avanza */
+    CHECK(fw_video_frame(v) == 1 && fw_video_time(v) == 0);
+    fw_video_play(v);
+    antes = st->texture_updates;
+    fw_video_update(v, 0.5f);                                 /* cuadros 1..12 */
+    CHECK(fw_video_frame(v) == 13 && fabsf(fw_video_time(v) - 0.5f) < 1e-6f);
+    CHECK(st->texture_updates == antes + 1);                   /* una subida por update */
+    fw_video_pause(v);
+    fw_video_update(v, 0.5f);
+    CHECK(fw_video_frame(v) == 13 && !fw_video_playing(v));
+    fw_video_seek(v, 2);
+    CHECK(fw_video_frame(v) == 49 && fabsf(fw_video_time(v) - 2) < 1e-6f);
+    fw_video_play(v);
+    fw_video_update(v, 5);                                    /* se pasa: termina */
+    CHECK(fw_video_finished(v) && !fw_video_playing(v) && fw_video_frame(v) == 72);
+    CHECK(fabsf(fw_video_duration(v) - 3) < 1e-4f && fabsf(fw_video_time(v) - 3) < 1e-4f);
+    fw_video_play(v);                                         /* termino: arranca de nuevo */
+    CHECK(fw_video_playing(v) && fw_video_frame(v) == 1 && !fw_video_finished(v));
+    fw_video_set_loop(v, FW_TRUE);
+    fw_video_update(v, 3.25f);                                /* da la vuelta: 0.25 */
+    CHECK(fw_video_playing(v) && fabsf(fw_video_time(v) - 0.25f) < 1e-4f && fw_video_frame(v) == 7);
+    fw_video_stop(v);
+    CHECK(!fw_video_playing(v) && fw_video_frame(v) == 1 && fw_video_time(v) == 0);
+    /* dibujar: 480x270 es justo 256x144 agrandado, sin bandas */
+    fw_frame();
+    antes = st->draw_calls;
+    fw_video_draw_fit(v, 0, 0, 480, 270);
+    CHECK(st->draw_calls - antes == 1);
+    antes = st->draw_calls;
+    fw_video_draw_fit(v, 0, 0, 480, 400);                     /* sobra alto: dos bandas */
+    CHECK(st->draw_calls - antes == 3);
+    CHECK(fw_video_texture(v) != FW_NONE);
+    fw_video_free(v);
+    CHECK(fw_video_width(v) == 0);
+    fw_shutdown();
+}
+
 static void test_recarga(void)
 {
     CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
@@ -5641,6 +5706,7 @@ int main(void)
     RUN(test_editor);
     RUN(test_ldtk);
     RUN(test_esqueleto);
+    RUN(test_video);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

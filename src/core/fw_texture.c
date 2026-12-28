@@ -165,6 +165,17 @@ FW_API void FW_CALL fw_texture_free(FwTexture tex)
 }
 
 FW_API FwBool  FW_CALL fw_texture_is_valid(FwTexture tex) { FW_CHECK_INIT(FW_FALSE); return fw__pool_get(&g_pool, tex) != NULL; }
+FW_API void FW_CALL fw_texture_update(FwTexture tex, const void *pixels)
+{
+    FW_CHECK_INIT_VOID();
+    Tex *t = get(tex, __func__);
+    if (!t) return;
+    if (!pixels) { fw__set_error("fw_texture_update: sin pixeles"); return; }
+    if (t->page) { fw__set_error("fw_texture_update: la textura es parte de un atlas"); return; }
+    if (!B->render->texture_update) { fw__set_error("fw_texture_update: el backend no lo soporta"); return; }
+    B->render->texture_update(B->self, t->native, t->w, t->h, pixels);
+}
+
 FW_API int32_t FW_CALL fw_texture_width(FwTexture tex)    { FW_CHECK_INIT(0); Tex *t = get(tex, __func__); return t ? t->w : 0; }
 FW_API int32_t FW_CALL fw_texture_height(FwTexture tex)   { FW_CHECK_INIT(0); Tex *t = get(tex, __func__); return t ? t->h : 0; }
 

@@ -2505,6 +2505,48 @@ static int l_fw_skeleton_bone_count(lua_State *L)
 { int32_t r = fw_skeleton_bone_count((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_skeleton_part_count(lua_State *L)
 { int32_t r = fw_skeleton_part_count((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_load(lua_State *L)
+{ FwVideo r = fw_video_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_free(lua_State *L)
+{ fw_video_free((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_play(lua_State *L)
+{ fw_video_play((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_pause(lua_State *L)
+{ fw_video_pause((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_stop(lua_State *L)
+{ fw_video_stop((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_seek(lua_State *L)
+{ fw_video_seek((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_set_loop(lua_State *L)
+{ fw_video_set_loop((FwVideo)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_video_set_volume(lua_State *L)
+{ fw_video_set_volume((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_update(lua_State *L)
+{ fw_video_update((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_draw(lua_State *L)
+{ fw_video_draw((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_video_draw_fit(lua_State *L)
+{ fw_video_draw_fit((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_video_texture(lua_State *L)
+{ FwTexture r = fw_video_texture((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_playing(lua_State *L)
+{ FwBool r = fw_video_playing((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_video_finished(lua_State *L)
+{ FwBool r = fw_video_finished((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_video_time(lua_State *L)
+{ float r = fw_video_time((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_duration(lua_State *L)
+{ float r = fw_video_duration((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_fps(lua_State *L)
+{ float r = fw_video_fps((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_width(lua_State *L)
+{ int32_t r = fw_video_width((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_height(lua_State *L)
+{ int32_t r = fw_video_height((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_frame(lua_State *L)
+{ int32_t r = fw_video_frame((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_has_audio(lua_State *L)
+{ FwBool r = fw_video_has_audio((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3788,6 +3830,27 @@ static const luaL_Reg k_funcs[] = {
     { "fw_skeleton_bone_rotation", l_fw_skeleton_bone_rotation },
     { "fw_skeleton_bone_count", l_fw_skeleton_bone_count },
     { "fw_skeleton_part_count", l_fw_skeleton_part_count },
+    { "fw_video_load", l_fw_video_load },
+    { "fw_video_free", l_fw_video_free },
+    { "fw_video_play", l_fw_video_play },
+    { "fw_video_pause", l_fw_video_pause },
+    { "fw_video_stop", l_fw_video_stop },
+    { "fw_video_seek", l_fw_video_seek },
+    { "fw_video_set_loop", l_fw_video_set_loop },
+    { "fw_video_set_volume", l_fw_video_set_volume },
+    { "fw_video_update", l_fw_video_update },
+    { "fw_video_draw", l_fw_video_draw },
+    { "fw_video_draw_fit", l_fw_video_draw_fit },
+    { "fw_video_texture", l_fw_video_texture },
+    { "fw_video_playing", l_fw_video_playing },
+    { "fw_video_finished", l_fw_video_finished },
+    { "fw_video_time", l_fw_video_time },
+    { "fw_video_duration", l_fw_video_duration },
+    { "fw_video_fps", l_fw_video_fps },
+    { "fw_video_width", l_fw_video_width },
+    { "fw_video_height", l_fw_video_height },
+    { "fw_video_frame", l_fw_video_frame },
+    { "fw_video_has_audio", l_fw_video_has_audio },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

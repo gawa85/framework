@@ -29,7 +29,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
 - [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
-- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 14 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 36 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
@@ -91,6 +91,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_lockstep.h](#fw_locksteph---lockstep-la-misma-partida-en-todas-las-maquinas-estrategia) — 20 funciones
 - [fw_editor.h](#fw_editorh---editor-de-niveles-dentro-del-juego) — 19 funciones
 - [fw_skeleton.h](#fw_skeletonh---animacion-por-huesos-esqueletos-2d) — 33 funciones
+- [fw_video.h](#fw_videoh---videos-cinematicas-intros-fondos-animados) — 21 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -276,6 +277,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
 - `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target · [ej. 57](../examples/57_shaders)
 - `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
+- `void fw_texture_update(FwTexture tex, const void *pixels)`
 - `void fw_texture_free(FwTexture tex)`
 - `FwBool fw_texture_is_valid(FwTexture tex)`
 
@@ -3719,6 +3721,53 @@ Angulos en grados, en el sentido del reloj (y crece hacia abajo).
 - `float fw_skeleton_bone_rotation(FwSkeleton skeleton, const char *bone)`
 - `int32_t fw_skeleton_bone_count(FwSkeleton skeleton)`
 - `int32_t fw_skeleton_part_count(FwSkeleton skeleton)`
+
+
+---
+
+## fw_video.h - Videos (cinematicas, intros, fondos animados).
+
+Lee MPEG-1 (.mpg, video y audio MP2), el formato clasico de las
+cinematicas: se decodifica rapido y sin bibliotecas aparte. Cualquier
+video se pasa con ffmpeg:
+
+
+```c
+ffmpeg -i intro.mp4 -c:v mpeg1video -q:v 4 -c:a mp2 -format mpeg intro.mpg
+
+FwVideo v = fw_video_load("intro.mpg");
+fw_video_play(v);
+... cada cuadro:
+fw_video_update(v, fw_delta());
+fw_video_draw_fit(v, 0, 0, ancho, alto);     // entero, con bandas
+if (fw_video_finished(v) || fw_was_key_pressed(FW_KEY_ESCAPE)) ...
+```
+
+El video avanza con el dt que se le da (en una repeticion queda igual).
+El audio se decodifica entero al cargar y suena como un sonido del
+grupo de musica; pausar o saltar lo vuelve a arrancar desde ahi.
+
+- `FwVideo fw_video_load(const char *path)` · [ej. 67](../examples/67_video)
+- `void fw_video_free(FwVideo video)`
+- `void fw_video_play(FwVideo video)` — si termino, desde el principio · [ej. 67](../examples/67_video)
+- `void fw_video_pause(FwVideo video)` · [ej. 67](../examples/67_video)
+- `void fw_video_stop(FwVideo video)` — pausa y vuelve al principio · [ej. 67](../examples/67_video)
+- `void fw_video_seek(FwVideo video, float seconds)` · [ej. 67](../examples/67_video)
+- `void fw_video_set_loop(FwVideo video, FwBool loop)` · [ej. 67](../examples/67_video)
+- `void fw_video_set_volume(FwVideo video, float volume)` — 0..1
+- `void fw_video_update(FwVideo video, float dt)` · [ej. 67](../examples/67_video)
+- `void fw_video_draw(FwVideo video, float x, float y, float w, float h)` · [ej. 67](../examples/67_video)
+- `void fw_video_draw_fit(FwVideo video, float x, float y, float w, float h)` · [ej. 67](../examples/67_video)
+- `FwTexture fw_video_texture(FwVideo video)` — el cuadro actual
+- `FwBool fw_video_playing(FwVideo video)` · [ej. 67](../examples/67_video)
+- `FwBool fw_video_finished(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_time(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_duration(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_fps(FwVideo video)`
+- `int32_t fw_video_width(FwVideo video)`
+- `int32_t fw_video_height(FwVideo video)`
+- `int32_t fw_video_frame(FwVideo video)` — cuadros mostrados desde el principio · [ej. 67](../examples/67_video)
+- `FwBool fw_video_has_audio(FwVideo video)`
 
 
 ---

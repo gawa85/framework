@@ -113,6 +113,8 @@ typedef struct FwRenderApi {
     void   *(*shader_create)(void *self, const void *code, size_t size, int32_t format);
     void    (*shader_free)(void *self, void *shader);
     FwBool  (*shader_use)(void *self, void *shader, const float params[16]);
+    /* Opcional: pixeles nuevos (0xRRGGBBAA, w * h) para una textura que ya existe. */
+    void    (*texture_update)(void *self, void *tex, int32_t w, int32_t h, const uint32_t *rgba);
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */
@@ -148,6 +150,8 @@ typedef struct FwAudioApi {
     /* Opcional: audio desde memoria (un paquete). Se queda con data (malloc) y
      * la libera con free() cuando suelta el audio. stream: musica (no decodifica todo). */
     void  *(*load_memory)(void *self, void *data, size_t size, FwBool stream);
+    /* Opcional: como sound_from_pcm pero con canales intercalados (1 o 2). */
+    void  *(*sound_from_pcm_channels)(void *self, const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 } FwAudioApi;
 
 #define FW_MUSIC_CHANNELS 2

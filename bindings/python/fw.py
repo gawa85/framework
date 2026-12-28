@@ -512,6 +512,9 @@ def fw_texture_create(width, height): return _lib.fw_texture_create(width, heigh
 _lib.fw_texture_from_pixels.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_void_p]
 _lib.fw_texture_from_pixels.restype = ctypes.c_uint32
 def fw_texture_from_pixels(width, height, pixels): return _lib.fw_texture_from_pixels(width, height, pixels)
+_lib.fw_texture_update.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+_lib.fw_texture_update.restype = None
+def fw_texture_update(tex, pixels): return _lib.fw_texture_update(tex, pixels)
 _lib.fw_texture_free.argtypes = [ctypes.c_uint32]
 _lib.fw_texture_free.restype = None
 def fw_texture_free(tex): return _lib.fw_texture_free(tex)
@@ -4182,6 +4185,70 @@ def fw_skeleton_bone_count(skeleton): return _lib.fw_skeleton_bone_count(skeleto
 _lib.fw_skeleton_part_count.argtypes = [ctypes.c_uint32]
 _lib.fw_skeleton_part_count.restype = ctypes.c_int32
 def fw_skeleton_part_count(skeleton): return _lib.fw_skeleton_part_count(skeleton)
+# fw_video.h
+_lib.fw_video_load.argtypes = [ctypes.c_char_p]
+_lib.fw_video_load.restype = ctypes.c_uint32
+def fw_video_load(path): return _lib.fw_video_load(_s(path))
+_lib.fw_video_free.argtypes = [ctypes.c_uint32]
+_lib.fw_video_free.restype = None
+def fw_video_free(video): return _lib.fw_video_free(video)
+_lib.fw_video_play.argtypes = [ctypes.c_uint32]
+_lib.fw_video_play.restype = None
+def fw_video_play(video): return _lib.fw_video_play(video)
+_lib.fw_video_pause.argtypes = [ctypes.c_uint32]
+_lib.fw_video_pause.restype = None
+def fw_video_pause(video): return _lib.fw_video_pause(video)
+_lib.fw_video_stop.argtypes = [ctypes.c_uint32]
+_lib.fw_video_stop.restype = None
+def fw_video_stop(video): return _lib.fw_video_stop(video)
+_lib.fw_video_seek.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_video_seek.restype = None
+def fw_video_seek(video, seconds): return _lib.fw_video_seek(video, seconds)
+_lib.fw_video_set_loop.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_video_set_loop.restype = None
+def fw_video_set_loop(video, loop): return _lib.fw_video_set_loop(video, loop)
+_lib.fw_video_set_volume.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_video_set_volume.restype = None
+def fw_video_set_volume(video, volume): return _lib.fw_video_set_volume(video, volume)
+_lib.fw_video_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_video_update.restype = None
+def fw_video_update(video, dt): return _lib.fw_video_update(video, dt)
+_lib.fw_video_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_video_draw.restype = None
+def fw_video_draw(video, x, y, w, h): return _lib.fw_video_draw(video, x, y, w, h)
+_lib.fw_video_draw_fit.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_video_draw_fit.restype = None
+def fw_video_draw_fit(video, x, y, w, h): return _lib.fw_video_draw_fit(video, x, y, w, h)
+_lib.fw_video_texture.argtypes = [ctypes.c_uint32]
+_lib.fw_video_texture.restype = ctypes.c_uint32
+def fw_video_texture(video): return _lib.fw_video_texture(video)
+_lib.fw_video_playing.argtypes = [ctypes.c_uint32]
+_lib.fw_video_playing.restype = ctypes.c_int32
+def fw_video_playing(video): return _lib.fw_video_playing(video)
+_lib.fw_video_finished.argtypes = [ctypes.c_uint32]
+_lib.fw_video_finished.restype = ctypes.c_int32
+def fw_video_finished(video): return _lib.fw_video_finished(video)
+_lib.fw_video_time.argtypes = [ctypes.c_uint32]
+_lib.fw_video_time.restype = ctypes.c_float
+def fw_video_time(video): return _lib.fw_video_time(video)
+_lib.fw_video_duration.argtypes = [ctypes.c_uint32]
+_lib.fw_video_duration.restype = ctypes.c_float
+def fw_video_duration(video): return _lib.fw_video_duration(video)
+_lib.fw_video_fps.argtypes = [ctypes.c_uint32]
+_lib.fw_video_fps.restype = ctypes.c_float
+def fw_video_fps(video): return _lib.fw_video_fps(video)
+_lib.fw_video_width.argtypes = [ctypes.c_uint32]
+_lib.fw_video_width.restype = ctypes.c_int32
+def fw_video_width(video): return _lib.fw_video_width(video)
+_lib.fw_video_height.argtypes = [ctypes.c_uint32]
+_lib.fw_video_height.restype = ctypes.c_int32
+def fw_video_height(video): return _lib.fw_video_height(video)
+_lib.fw_video_frame.argtypes = [ctypes.c_uint32]
+_lib.fw_video_frame.restype = ctypes.c_int32
+def fw_video_frame(video): return _lib.fw_video_frame(video)
+_lib.fw_video_has_audio.argtypes = [ctypes.c_uint32]
+_lib.fw_video_has_audio.restype = ctypes.c_int32
+def fw_video_has_audio(video): return _lib.fw_video_has_audio(video)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

@@ -611,6 +611,13 @@ static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba
     return t;
 }
 
+static void r_tex_update(void *self, void *tex, int32_t w, int32_t h, const uint32_t *rgba)
+{
+    (void)self;
+    (void)h;
+    SDL_UpdateTexture(tex, NULL, rgba, w * 4);
+}
+
 static void r_tex_blend(void *self, void *tex, int32_t mode)
 {
     (void)self;
@@ -688,7 +695,8 @@ static const FwRenderApi k_render = {
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
-    r_shader_formats, r_shader_create, r_shader_free, r_shader_use
+    r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
+    r_tex_update
 };
 
 /* ==== Audio (SDL3_mixer) ================================================== */
@@ -825,6 +833,14 @@ static void *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t ra
     return a;
 }
 
+static void *a_from_pcm_channels(void *self, const float *pcm, int32_t frames, int32_t rate, int32_t channels)
+{
+    SDL_AudioSpec spec = { SDL_AUDIO_F32, channels, rate };
+    MIX_Audio *a = MIX_LoadRawAudio(S->mixer, pcm, (size_t)frames * (size_t)channels * sizeof(float), &spec);
+    if (!a) fw__set_error("No se pudo crear el sonido: %s", SDL_GetError());
+    return a;
+}
+
 static void SDLCALL sfx_postmix(void *ud, MIX_Group *g, const SDL_AudioSpec *spec, float *pcm, int samples)
 {
     (void)g;
@@ -852,6 +868,7 @@ static const FwAudioApi k_audio = {
     .music_pause = a_music_pause, .music_volume = a_music_volume, .music_playing = a_music_playing,
     .master_volume = a_master,
     .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_set_filter,
+    .sound_from_pcm_channels = a_from_pcm_channels,
 };
 
 /* ==== Fuentes (SDL3_ttf) ==================================================

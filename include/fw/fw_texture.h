@@ -21,6 +21,9 @@ FW_API FwTexture FW_CALL fw_texture_load_memory(const void *data, int32_t size);
 FW_API FwTexture FW_CALL fw_texture_create(int32_t width, int32_t height); /* sirve de target */
 /* Imagen hecha en codigo: width*height colores 0xRRGGBBAA, fila por fila. */
 FW_API FwTexture FW_CALL fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels);
+/* Pixeles nuevos para una textura (mismo ancho y alto; 0xRRGGBBAA por
+ * pixel, fila por fila): video, efectos hechos a mano. */
+FW_API void      FW_CALL fw_texture_update(FwTexture tex, const void *pixels);
 FW_API void      FW_CALL fw_texture_free(FwTexture tex);
 FW_API FwBool    FW_CALL fw_texture_is_valid(FwTexture tex);
 
