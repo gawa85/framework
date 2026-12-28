@@ -44,6 +44,8 @@ type
   FwCutscene = LongWord;
   FwShader = LongWord;
   FwChunks = LongWord;
+  FwSkeleton = LongWord;
+  FwVideo = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -436,6 +438,7 @@ function fw_texture_load(const path: UTF8String): FwTexture;
 function fw_texture_load_memory(data: Pointer; size: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_create(width: LongInt; height: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_from_pixels(width: LongInt; height: LongInt; pixels: Pointer): FwTexture; cdecl; external FWLIB;
+procedure fw_texture_update(tex: FwTexture; pixels: Pointer); cdecl; external FWLIB;
 procedure fw_texture_free(tex: FwTexture); cdecl; external FWLIB;
 function fw_texture_is_valid(tex: FwTexture): FwBool; cdecl; external FWLIB;
 function fw_texture_width(tex: FwTexture): LongInt; cdecl; external FWLIB;
@@ -1489,7 +1492,13 @@ procedure fw_pack_unmount_all(); cdecl; external FWLIB;
 function fw_pack_count(): LongInt; cdecl; external FWLIB;
 function fw_pack_files(): LongInt; cdecl; external FWLIB;
 function fw_pack_has(const path: UTF8String): FwBool;
+function fw_pack_mount_priority(const pack_path: UTF8String; priority: LongInt): FwBool;
+function fw_pack_mount_folder(const folder: UTF8String; priority: LongInt): FwBool;
+function fw_pack_source(const path: UTF8String): UTF8String;
+function fw_pack_list(const prefix: UTF8String): LongInt;
+function fw_pack_list_name(index: LongInt): UTF8String;
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+function fw_pack_build_mod(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 { fw_cutscene.h }
 function fw_cutscene_create(const script: UTF8String): FwCutscene;
 function fw_cutscene_load(const path: UTF8String): FwCutscene;
@@ -1666,6 +1675,76 @@ function fw_editor_save(): FwBool; cdecl; external FWLIB;
 function fw_editor_changed(): FwBool; cdecl; external FWLIB;
 function fw_editor_hover_col(): LongInt; cdecl; external FWLIB;
 function fw_editor_hover_row(): LongInt; cdecl; external FWLIB;
+{ fw_skeleton.h }
+function fw_skeleton_create(): FwSkeleton; cdecl; external FWLIB;
+function fw_skeleton_load_dragonbones(const ske_path: UTF8String; const atlas_path: UTF8String): FwSkeleton;
+procedure fw_skeleton_free(skeleton: FwSkeleton); cdecl; external FWLIB;
+function fw_skeleton_add_bone(skeleton: FwSkeleton; const name: UTF8String; const parent: UTF8String; x: Single; y: Single; rotation: Single; length: Single): LongInt;
+function fw_skeleton_add_part(skeleton: FwSkeleton; const name: UTF8String; const bone: UTF8String; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt;
+function fw_skeleton_add_display(skeleton: FwSkeleton; const part: UTF8String; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt;
+procedure fw_skeleton_key_move(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; x: Single; y: Single);
+procedure fw_skeleton_key_turn(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; degrees: Single);
+procedure fw_skeleton_key_scale(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; scale_x: Single; scale_y: Single);
+procedure fw_skeleton_key_display(skeleton: FwSkeleton; const animation: UTF8String; const part: UTF8String; time: Single; display: LongInt);
+procedure fw_skeleton_add_event(skeleton: FwSkeleton; const animation: UTF8String; time: Single; const name: UTF8String);
+procedure fw_skeleton_set_length(skeleton: FwSkeleton; const animation: UTF8String; seconds: Single);
+procedure fw_skeleton_play(skeleton: FwSkeleton; const animation: UTF8String; loop: FwBool);
+procedure fw_skeleton_set_mix(skeleton: FwSkeleton; seconds: Single); cdecl; external FWLIB;
+procedure fw_skeleton_set_speed(skeleton: FwSkeleton; speed: Single); cdecl; external FWLIB;
+procedure fw_skeleton_update(skeleton: FwSkeleton; dt: Single); cdecl; external FWLIB;
+function fw_skeleton_animation(skeleton: FwSkeleton): UTF8String;
+function fw_skeleton_time(skeleton: FwSkeleton): Single; cdecl; external FWLIB;
+function fw_skeleton_finished(skeleton: FwSkeleton): FwBool; cdecl; external FWLIB;
+function fw_skeleton_poll_event(skeleton: FwSkeleton): UTF8String;
+function fw_skeleton_animation_count(skeleton: FwSkeleton): LongInt; cdecl; external FWLIB;
+function fw_skeleton_animation_name(skeleton: FwSkeleton; index: LongInt): UTF8String;
+function fw_skeleton_animation_length(skeleton: FwSkeleton; const animation: UTF8String): Single;
+procedure fw_skeleton_draw(skeleton: FwSkeleton; x: Single; y: Single; scale: Single; flip: FwBool); cdecl; external FWLIB;
+procedure fw_skeleton_set_color(skeleton: FwSkeleton; tint: FwColor); cdecl; external FWLIB;
+procedure fw_skeleton_draw_bones(skeleton: FwSkeleton; color: FwColor); cdecl; external FWLIB;
+procedure fw_skeleton_bone_offset(skeleton: FwSkeleton; const bone: UTF8String; x: Single; y: Single; rotation: Single);
+procedure fw_skeleton_set_display(skeleton: FwSkeleton; const part: UTF8String; display: LongInt);
+function fw_skeleton_bone_x(skeleton: FwSkeleton; const bone: UTF8String; along: Single): Single;
+function fw_skeleton_bone_y(skeleton: FwSkeleton; const bone: UTF8String; along: Single): Single;
+function fw_skeleton_bone_rotation(skeleton: FwSkeleton; const bone: UTF8String): Single;
+function fw_skeleton_bone_count(skeleton: FwSkeleton): LongInt; cdecl; external FWLIB;
+function fw_skeleton_part_count(skeleton: FwSkeleton): LongInt; cdecl; external FWLIB;
+{ fw_video.h }
+function fw_video_load(const path: UTF8String): FwVideo;
+procedure fw_video_free(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_play(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_pause(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_stop(video: FwVideo); cdecl; external FWLIB;
+procedure fw_video_seek(video: FwVideo; seconds: Single); cdecl; external FWLIB;
+procedure fw_video_set_loop(video: FwVideo; loop: FwBool); cdecl; external FWLIB;
+procedure fw_video_set_volume(video: FwVideo; volume: Single); cdecl; external FWLIB;
+procedure fw_video_update(video: FwVideo; dt: Single); cdecl; external FWLIB;
+procedure fw_video_draw(video: FwVideo; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_video_draw_fit(video: FwVideo; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+function fw_video_texture(video: FwVideo): FwTexture; cdecl; external FWLIB;
+function fw_video_playing(video: FwVideo): FwBool; cdecl; external FWLIB;
+function fw_video_finished(video: FwVideo): FwBool; cdecl; external FWLIB;
+function fw_video_time(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_duration(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_fps(video: FwVideo): Single; cdecl; external FWLIB;
+function fw_video_width(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_height(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_frame(video: FwVideo): LongInt; cdecl; external FWLIB;
+function fw_video_has_audio(video: FwVideo): FwBool; cdecl; external FWLIB;
+{ fw_mods.h }
+function fw_mods_scan(const folder: UTF8String): LongInt;
+function fw_mod_count(): LongInt; cdecl; external FWLIB;
+function fw_mod_id(index: LongInt): UTF8String;
+function fw_mod_title(index: LongInt): UTF8String;
+function fw_mod_info(index: LongInt; const key: UTF8String): UTF8String;
+function fw_mod_is_pack(index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_mod_enabled(index: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_mod_set_enabled(index: LongInt; enabled: FwBool); cdecl; external FWLIB;
+function fw_mod_move(index: LongInt; delta: LongInt): LongInt; cdecl; external FWLIB;
+function fw_mod_find(const id: UTF8String): LongInt;
+function fw_mods_apply(): LongInt; cdecl; external FWLIB;
+function fw_mods_save_order(const path: UTF8String): FwBool;
+function fw_mods_load_order(const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2913,9 +2992,33 @@ function _fw_pack_has(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_p
 function fw_pack_has(const path: UTF8String): FwBool;
 begin Result := _fw_pack_has(PAnsiChar(path)); end;
 
+function _fw_pack_mount_priority(pack_path: PAnsiChar; priority: LongInt): FwBool; cdecl; external FWLIB name 'fw_pack_mount_priority';
+function fw_pack_mount_priority(const pack_path: UTF8String; priority: LongInt): FwBool;
+begin Result := _fw_pack_mount_priority(PAnsiChar(pack_path), priority); end;
+
+function _fw_pack_mount_folder(folder: PAnsiChar; priority: LongInt): FwBool; cdecl; external FWLIB name 'fw_pack_mount_folder';
+function fw_pack_mount_folder(const folder: UTF8String; priority: LongInt): FwBool;
+begin Result := _fw_pack_mount_folder(PAnsiChar(folder), priority); end;
+
+function _fw_pack_source(path: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_pack_source';
+function fw_pack_source(const path: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_pack_source(PAnsiChar(path))); end;
+
+function _fw_pack_list(prefix: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_list';
+function fw_pack_list(const prefix: UTF8String): LongInt;
+begin Result := _fw_pack_list(PAnsiChar(prefix)); end;
+
+function _fw_pack_list_name(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_pack_list_name';
+function fw_pack_list_name(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_pack_list_name(index)); end;
+
 function _fw_pack_build(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build';
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 begin Result := _fw_pack_build(PAnsiChar(folder), PAnsiChar(pack_path)); end;
+
+function _fw_pack_build_mod(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build_mod';
+function fw_pack_build_mod(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+begin Result := _fw_pack_build_mod(PAnsiChar(folder), PAnsiChar(pack_path)); end;
 
 function _fw_cutscene_create(script: PAnsiChar): FwCutscene; cdecl; external FWLIB name 'fw_cutscene_create';
 function fw_cutscene_create(const script: UTF8String): FwCutscene;
@@ -3100,6 +3203,118 @@ begin Result := _fw_editor_open(grid, PAnsiChar(path)); end;
 procedure _fw_editor_add_brush(value: LongInt; name: PAnsiChar); cdecl; external FWLIB name 'fw_editor_add_brush';
 procedure fw_editor_add_brush(value: LongInt; const name: UTF8String);
 begin _fw_editor_add_brush(value, PAnsiChar(name)); end;
+
+function _fw_skeleton_load_dragonbones(ske_path: PAnsiChar; atlas_path: PAnsiChar): FwSkeleton; cdecl; external FWLIB name 'fw_skeleton_load_dragonbones';
+function fw_skeleton_load_dragonbones(const ske_path: UTF8String; const atlas_path: UTF8String): FwSkeleton;
+begin Result := _fw_skeleton_load_dragonbones(PAnsiChar(ske_path), PAnsiChar(atlas_path)); end;
+
+function _fw_skeleton_add_bone(skeleton: FwSkeleton; name: PAnsiChar; parent: PAnsiChar; x: Single; y: Single; rotation: Single; length: Single): LongInt; cdecl; external FWLIB name 'fw_skeleton_add_bone';
+function fw_skeleton_add_bone(skeleton: FwSkeleton; const name: UTF8String; const parent: UTF8String; x: Single; y: Single; rotation: Single; length: Single): LongInt;
+begin Result := _fw_skeleton_add_bone(skeleton, PAnsiChar(name), PAnsiChar(parent), x, y, rotation, length); end;
+
+function _fw_skeleton_add_part(skeleton: FwSkeleton; name: PAnsiChar; bone: PAnsiChar; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt; cdecl; external FWLIB name 'fw_skeleton_add_part';
+function fw_skeleton_add_part(skeleton: FwSkeleton; const name: UTF8String; const bone: UTF8String; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt;
+begin Result := _fw_skeleton_add_part(skeleton, PAnsiChar(name), PAnsiChar(bone), texture, src_x, src_y, src_w, src_h, x, y, rotation); end;
+
+function _fw_skeleton_add_display(skeleton: FwSkeleton; part: PAnsiChar; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt; cdecl; external FWLIB name 'fw_skeleton_add_display';
+function fw_skeleton_add_display(skeleton: FwSkeleton; const part: UTF8String; texture: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; rotation: Single): LongInt;
+begin Result := _fw_skeleton_add_display(skeleton, PAnsiChar(part), texture, src_x, src_y, src_w, src_h, x, y, rotation); end;
+
+procedure _fw_skeleton_key_move(skeleton: FwSkeleton; animation: PAnsiChar; bone: PAnsiChar; time: Single; x: Single; y: Single); cdecl; external FWLIB name 'fw_skeleton_key_move';
+procedure fw_skeleton_key_move(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; x: Single; y: Single);
+begin _fw_skeleton_key_move(skeleton, PAnsiChar(animation), PAnsiChar(bone), time, x, y); end;
+
+procedure _fw_skeleton_key_turn(skeleton: FwSkeleton; animation: PAnsiChar; bone: PAnsiChar; time: Single; degrees: Single); cdecl; external FWLIB name 'fw_skeleton_key_turn';
+procedure fw_skeleton_key_turn(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; degrees: Single);
+begin _fw_skeleton_key_turn(skeleton, PAnsiChar(animation), PAnsiChar(bone), time, degrees); end;
+
+procedure _fw_skeleton_key_scale(skeleton: FwSkeleton; animation: PAnsiChar; bone: PAnsiChar; time: Single; scale_x: Single; scale_y: Single); cdecl; external FWLIB name 'fw_skeleton_key_scale';
+procedure fw_skeleton_key_scale(skeleton: FwSkeleton; const animation: UTF8String; const bone: UTF8String; time: Single; scale_x: Single; scale_y: Single);
+begin _fw_skeleton_key_scale(skeleton, PAnsiChar(animation), PAnsiChar(bone), time, scale_x, scale_y); end;
+
+procedure _fw_skeleton_key_display(skeleton: FwSkeleton; animation: PAnsiChar; part: PAnsiChar; time: Single; display: LongInt); cdecl; external FWLIB name 'fw_skeleton_key_display';
+procedure fw_skeleton_key_display(skeleton: FwSkeleton; const animation: UTF8String; const part: UTF8String; time: Single; display: LongInt);
+begin _fw_skeleton_key_display(skeleton, PAnsiChar(animation), PAnsiChar(part), time, display); end;
+
+procedure _fw_skeleton_add_event(skeleton: FwSkeleton; animation: PAnsiChar; time: Single; name: PAnsiChar); cdecl; external FWLIB name 'fw_skeleton_add_event';
+procedure fw_skeleton_add_event(skeleton: FwSkeleton; const animation: UTF8String; time: Single; const name: UTF8String);
+begin _fw_skeleton_add_event(skeleton, PAnsiChar(animation), time, PAnsiChar(name)); end;
+
+procedure _fw_skeleton_set_length(skeleton: FwSkeleton; animation: PAnsiChar; seconds: Single); cdecl; external FWLIB name 'fw_skeleton_set_length';
+procedure fw_skeleton_set_length(skeleton: FwSkeleton; const animation: UTF8String; seconds: Single);
+begin _fw_skeleton_set_length(skeleton, PAnsiChar(animation), seconds); end;
+
+procedure _fw_skeleton_play(skeleton: FwSkeleton; animation: PAnsiChar; loop: FwBool); cdecl; external FWLIB name 'fw_skeleton_play';
+procedure fw_skeleton_play(skeleton: FwSkeleton; const animation: UTF8String; loop: FwBool);
+begin _fw_skeleton_play(skeleton, PAnsiChar(animation), loop); end;
+
+function _fw_skeleton_animation(skeleton: FwSkeleton): PAnsiChar; cdecl; external FWLIB name 'fw_skeleton_animation';
+function fw_skeleton_animation(skeleton: FwSkeleton): UTF8String;
+begin Result := _fw_str(_fw_skeleton_animation(skeleton)); end;
+
+function _fw_skeleton_poll_event(skeleton: FwSkeleton): PAnsiChar; cdecl; external FWLIB name 'fw_skeleton_poll_event';
+function fw_skeleton_poll_event(skeleton: FwSkeleton): UTF8String;
+begin Result := _fw_str(_fw_skeleton_poll_event(skeleton)); end;
+
+function _fw_skeleton_animation_name(skeleton: FwSkeleton; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_skeleton_animation_name';
+function fw_skeleton_animation_name(skeleton: FwSkeleton; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_skeleton_animation_name(skeleton, index)); end;
+
+function _fw_skeleton_animation_length(skeleton: FwSkeleton; animation: PAnsiChar): Single; cdecl; external FWLIB name 'fw_skeleton_animation_length';
+function fw_skeleton_animation_length(skeleton: FwSkeleton; const animation: UTF8String): Single;
+begin Result := _fw_skeleton_animation_length(skeleton, PAnsiChar(animation)); end;
+
+procedure _fw_skeleton_bone_offset(skeleton: FwSkeleton; bone: PAnsiChar; x: Single; y: Single; rotation: Single); cdecl; external FWLIB name 'fw_skeleton_bone_offset';
+procedure fw_skeleton_bone_offset(skeleton: FwSkeleton; const bone: UTF8String; x: Single; y: Single; rotation: Single);
+begin _fw_skeleton_bone_offset(skeleton, PAnsiChar(bone), x, y, rotation); end;
+
+procedure _fw_skeleton_set_display(skeleton: FwSkeleton; part: PAnsiChar; display: LongInt); cdecl; external FWLIB name 'fw_skeleton_set_display';
+procedure fw_skeleton_set_display(skeleton: FwSkeleton; const part: UTF8String; display: LongInt);
+begin _fw_skeleton_set_display(skeleton, PAnsiChar(part), display); end;
+
+function _fw_skeleton_bone_x(skeleton: FwSkeleton; bone: PAnsiChar; along: Single): Single; cdecl; external FWLIB name 'fw_skeleton_bone_x';
+function fw_skeleton_bone_x(skeleton: FwSkeleton; const bone: UTF8String; along: Single): Single;
+begin Result := _fw_skeleton_bone_x(skeleton, PAnsiChar(bone), along); end;
+
+function _fw_skeleton_bone_y(skeleton: FwSkeleton; bone: PAnsiChar; along: Single): Single; cdecl; external FWLIB name 'fw_skeleton_bone_y';
+function fw_skeleton_bone_y(skeleton: FwSkeleton; const bone: UTF8String; along: Single): Single;
+begin Result := _fw_skeleton_bone_y(skeleton, PAnsiChar(bone), along); end;
+
+function _fw_skeleton_bone_rotation(skeleton: FwSkeleton; bone: PAnsiChar): Single; cdecl; external FWLIB name 'fw_skeleton_bone_rotation';
+function fw_skeleton_bone_rotation(skeleton: FwSkeleton; const bone: UTF8String): Single;
+begin Result := _fw_skeleton_bone_rotation(skeleton, PAnsiChar(bone)); end;
+
+function _fw_video_load(path: PAnsiChar): FwVideo; cdecl; external FWLIB name 'fw_video_load';
+function fw_video_load(const path: UTF8String): FwVideo;
+begin Result := _fw_video_load(PAnsiChar(path)); end;
+
+function _fw_mods_scan(folder: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_mods_scan';
+function fw_mods_scan(const folder: UTF8String): LongInt;
+begin Result := _fw_mods_scan(PAnsiChar(folder)); end;
+
+function _fw_mod_id(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_mod_id';
+function fw_mod_id(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_mod_id(index)); end;
+
+function _fw_mod_title(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_mod_title';
+function fw_mod_title(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_mod_title(index)); end;
+
+function _fw_mod_info(index: LongInt; key: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_mod_info';
+function fw_mod_info(index: LongInt; const key: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_mod_info(index, PAnsiChar(key))); end;
+
+function _fw_mod_find(id: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_mod_find';
+function fw_mod_find(const id: UTF8String): LongInt;
+begin Result := _fw_mod_find(PAnsiChar(id)); end;
+
+function _fw_mods_save_order(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_mods_save_order';
+function fw_mods_save_order(const path: UTF8String): FwBool;
+begin Result := _fw_mods_save_order(PAnsiChar(path)); end;
+
+function _fw_mods_load_order(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_mods_load_order';
+function fw_mods_load_order(const path: UTF8String): FwBool;
+begin Result := _fw_mods_load_order(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

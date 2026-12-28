@@ -39,6 +39,10 @@ typedef struct FwNullStats {
     char    last_achievement[48];
     int32_t achievements, stat_stores;
     double  last_stat;
+    /* fw_texture_update (videos) y sonidos con canales */
+    int32_t  texture_updates;
+    uint32_t last_update_pixel;
+    int32_t  last_pcm_channels;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

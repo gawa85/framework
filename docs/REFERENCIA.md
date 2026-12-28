@@ -29,7 +29,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
 - [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
-- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 14 funciones
+- [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 36 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
@@ -79,7 +79,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
 - [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
 - [fw_hotreload.h](#fw_hotreloadh---cambiar-el-arte-y-los-datos-sin-cerrar-el-juego) — 9 funciones
-- [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 7 funciones
+- [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 13 funciones
 - [fw_cutscene.h](#fw_cutsceneh---escenas-de-cine-escritas-en-texto) — 17 funciones
 - [fw_view.h](#fw_viewh---varias-camaras-pantalla-dividida-retrovisor-vista-del-mapa) — 12 funciones
 - [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
@@ -90,6 +90,9 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_chunks.h](#fw_chunksh---mundos-por-pedazos-mapas-sin-fin-o-enormes-de-a-partes) — 24 funciones
 - [fw_lockstep.h](#fw_locksteph---lockstep-la-misma-partida-en-todas-las-maquinas-estrategia) — 20 funciones
 - [fw_editor.h](#fw_editorh---editor-de-niveles-dentro-del-juego) — 19 funciones
+- [fw_skeleton.h](#fw_skeletonh---animacion-por-huesos-esqueletos-2d) — 33 funciones
+- [fw_video.h](#fw_videoh---videos-cinematicas-intros-fondos-animados) — 21 funciones
+- [fw_mods.h](#fw_modsh---mods-contenido-de-los-jugadores-que-tapa-o-suma-archivos) — 13 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -275,7 +278,8 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
 - `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target · [ej. 57](../examples/57_shaders)
 - `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
-- `void fw_texture_free(FwTexture tex)`
+- `void fw_texture_update(FwTexture tex, const void *pixels)`
+- `void fw_texture_free(FwTexture tex)` · [ej. 68](../examples/68_mods)
 - `FwBool fw_texture_is_valid(FwTexture tex)`
 
 **Propiedades**
@@ -3099,13 +3103,25 @@ Sirve para texturas, sonidos, musica, fuentes, mapas, json, textos y
 scripts. Si se montan varios, el ultimo gana (un parche: "parche.pak" con
 solo lo que cambio). Las partidas guardadas siguen yendo al disco.
 
+Prioridad: con fw_pack_mount_priority gana el de prioridad mas alta (si
+empatan, el ultimo montado); fw_pack_mount es prioridad 0. Una carpeta
+tambien se puede montar: sus archivos tapan a los del juego con la misma
+ruta ("mods/rojo/assets/heroe.png" tapa "assets/heroe.png"). Es lo que
+usa fw_mods.h.
+
 - `FwBool fw_pack_mount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
 - `void fw_pack_unmount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
 - `void fw_pack_unmount_all(void)` · [ej. 54](../examples/54_paquete)
 - `int32_t fw_pack_count(void)` — paquetes montados · [ej. 54](../examples/54_paquete)
 - `int32_t fw_pack_files(void)` — archivos en todos · [ej. 54](../examples/54_paquete)
 - `FwBool fw_pack_has(const char *path)` — esta en algun paquete · [ej. 54](../examples/54_paquete)
+- `FwBool fw_pack_mount_priority(const char *pack_path, int32_t priority)`
+- `FwBool fw_pack_mount_folder(const char *folder, int32_t priority)`
+- `const char *fw_pack_source(const char *path)` · [ej. 68](../examples/68_mods)
+- `int32_t fw_pack_list(const char *prefix)` · [ej. 68](../examples/68_mods)
+- `const char *fw_pack_list_name(int32_t index)` · [ej. 68](../examples/68_mods)
 - `int32_t fw_pack_build(const char *folder, const char *pack_path)` · [ej. 54](../examples/54_paquete)
+- `int32_t fw_pack_build_mod(const char *folder, const char *pack_path)`
 
 
 ---
@@ -3656,6 +3672,157 @@ Mientras esta abierto el editor es duenio de la camara.
 - `FwBool fw_editor_changed(void)` — cambios sin guardar
 - `int32_t fw_editor_hover_col(void)` — casilla bajo el mouse (-1 afuera)
 - `int32_t fw_editor_hover_row(void)`
+
+
+---
+
+## fw_skeleton.h - Animacion por huesos (esqueletos 2D).
+
+Un personaje armado con piezas (imagenes) pegadas a huesos. Cada hueso
+cuelga de otro: mover el brazo mueve la mano y la espada. Las
+animaciones guardan, en el tiempo, cuanto se corre, gira o estira cada
+hueso respecto de su pose de reposo; el motor interpola entre llaves,
+mezcla una animacion con la siguiente y dibuja las piezas en orden.
+
+Se arma de dos formas:
+
+```c
+- fw_skeleton_load_dragonbones: lo exportado por DragonBones (formato
+  JSON 5.x: archivo _ske.json + atlas _tex.json y su png).
+- en codigo: add_bone, add_part, key_* (tiempos en segundos).
+
+FwSkeleton s = fw_skeleton_load_dragonbones("caballero_ske.json", "");
+fw_skeleton_play(s, "caminar", FW_TRUE);
+... cada cuadro:
+fw_skeleton_update(s, fw_delta());
+fw_skeleton_draw(s, x, y, 1, mirando_izquierda);
+if (strcmp(fw_skeleton_poll_event(s), "golpe") == 0) ...
+```
+
+Angulos en grados, en el sentido del reloj (y crece hacia abajo).
+
+- `FwSkeleton fw_skeleton_create(void)` · [ej. 66](../examples/66_huesos)
+- `FwSkeleton fw_skeleton_load_dragonbones(const char *ske_path, const char *atlas_path)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_free(FwSkeleton skeleton)`
+- `int32_t fw_skeleton_add_bone(FwSkeleton skeleton, const char *name, const char *parent, float x, float y, float rotation, float length)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_add_part(FwSkeleton skeleton, const char *name, const char *bone, FwTexture texture, float src_x, float src_y, float src_w, float src_h, float x, float y, float rotation)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_add_display(FwSkeleton skeleton, const char *part, FwTexture texture, float src_x, float src_y, float src_w, float src_h, float x, float y, float rotation)`
+- `void fw_skeleton_key_move(FwSkeleton skeleton, const char *animation, const char *bone, float time, float x, float y)`
+- `void fw_skeleton_key_turn(FwSkeleton skeleton, const char *animation, const char *bone, float time, float degrees)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_key_scale(FwSkeleton skeleton, const char *animation, const char *bone, float time, float scale_x, float scale_y)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_key_display(FwSkeleton skeleton, const char *animation, const char *part, float time, int32_t display)`
+- `void fw_skeleton_add_event(FwSkeleton skeleton, const char *animation, float time, const char *name)`
+- `void fw_skeleton_set_length(FwSkeleton skeleton, const char *animation, float seconds)`
+- `void fw_skeleton_play(FwSkeleton skeleton, const char *animation, FwBool loop)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_mix(FwSkeleton skeleton, float seconds)` — 0.15
+- `void fw_skeleton_set_speed(FwSkeleton skeleton, float speed)` — 1
+- `void fw_skeleton_update(FwSkeleton skeleton, float dt)` · [ej. 66](../examples/66_huesos)
+- `const char *fw_skeleton_animation(FwSkeleton skeleton)` — la actual · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_time(FwSkeleton skeleton)`
+- `FwBool fw_skeleton_finished(FwSkeleton skeleton)` · [ej. 66](../examples/66_huesos)
+- `const char *fw_skeleton_poll_event(FwSkeleton skeleton)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_animation_count(FwSkeleton skeleton)`
+- `const char *fw_skeleton_animation_name(FwSkeleton skeleton, int32_t index)`
+- `float fw_skeleton_animation_length(FwSkeleton skeleton, const char *animation)`
+- `void fw_skeleton_draw(FwSkeleton skeleton, float x, float y, float scale, FwBool flip)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_color(FwSkeleton skeleton, FwColor tint)`
+- `void fw_skeleton_draw_bones(FwSkeleton skeleton, FwColor color)` — para depurar · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_bone_offset(FwSkeleton skeleton, const char *bone, float x, float y, float rotation)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_display(FwSkeleton skeleton, const char *part, int32_t display)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_x(FwSkeleton skeleton, const char *bone, float along)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_y(FwSkeleton skeleton, const char *bone, float along)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_rotation(FwSkeleton skeleton, const char *bone)`
+- `int32_t fw_skeleton_bone_count(FwSkeleton skeleton)`
+- `int32_t fw_skeleton_part_count(FwSkeleton skeleton)`
+
+
+---
+
+## fw_video.h - Videos (cinematicas, intros, fondos animados).
+
+Lee MPEG-1 (.mpg, video y audio MP2), el formato clasico de las
+cinematicas: se decodifica rapido y sin bibliotecas aparte. Cualquier
+video se pasa con ffmpeg:
+
+
+```c
+ffmpeg -i intro.mp4 -c:v mpeg1video -q:v 4 -c:a mp2 -format mpeg intro.mpg
+
+FwVideo v = fw_video_load("intro.mpg");
+fw_video_play(v);
+... cada cuadro:
+fw_video_update(v, fw_delta());
+fw_video_draw_fit(v, 0, 0, ancho, alto);     // entero, con bandas
+if (fw_video_finished(v) || fw_was_key_pressed(FW_KEY_ESCAPE)) ...
+```
+
+El video avanza con el dt que se le da (en una repeticion queda igual).
+El audio se decodifica entero al cargar y suena como un sonido del
+grupo de musica; pausar o saltar lo vuelve a arrancar desde ahi.
+
+- `FwVideo fw_video_load(const char *path)` · [ej. 67](../examples/67_video)
+- `void fw_video_free(FwVideo video)`
+- `void fw_video_play(FwVideo video)` — si termino, desde el principio · [ej. 67](../examples/67_video)
+- `void fw_video_pause(FwVideo video)` · [ej. 67](../examples/67_video)
+- `void fw_video_stop(FwVideo video)` — pausa y vuelve al principio · [ej. 67](../examples/67_video)
+- `void fw_video_seek(FwVideo video, float seconds)` · [ej. 67](../examples/67_video)
+- `void fw_video_set_loop(FwVideo video, FwBool loop)` · [ej. 67](../examples/67_video)
+- `void fw_video_set_volume(FwVideo video, float volume)` — 0..1
+- `void fw_video_update(FwVideo video, float dt)` · [ej. 67](../examples/67_video)
+- `void fw_video_draw(FwVideo video, float x, float y, float w, float h)` · [ej. 67](../examples/67_video)
+- `void fw_video_draw_fit(FwVideo video, float x, float y, float w, float h)` · [ej. 67](../examples/67_video)
+- `FwTexture fw_video_texture(FwVideo video)` — el cuadro actual
+- `FwBool fw_video_playing(FwVideo video)` · [ej. 67](../examples/67_video)
+- `FwBool fw_video_finished(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_time(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_duration(FwVideo video)` · [ej. 67](../examples/67_video)
+- `float fw_video_fps(FwVideo video)`
+- `int32_t fw_video_width(FwVideo video)`
+- `int32_t fw_video_height(FwVideo video)`
+- `int32_t fw_video_frame(FwVideo video)` — cuadros mostrados desde el principio · [ej. 67](../examples/67_video)
+- `FwBool fw_video_has_audio(FwVideo video)`
+
+
+---
+
+## fw_mods.h - Mods: contenido de los jugadores que tapa o suma archivos.
+
+Un mod es una carpeta (o un .pak hecho con fw_pack_build_mod) adentro de
+la carpeta de mods, con los archivos que cambia usando las mismas rutas
+del juego:
+
+
+```c
+mods/rojo/mod.json             {"nombre": "Heroe rojo", "version": "1.0",
+                                "autor": "...", "descripcion": "...",
+                                "prioridad": 0}
+mods/rojo/assets/heroe.png     tapa assets/heroe.png
+mods/cueva.pak                 otro mod, empaquetado
+
+fw_mods_scan("mods");                  // los encuentra (todos activos)
+fw_mods_load_order(ruta);              // lo que eligio el jugador
+fw_mods_apply();                       // los monta: el ultimo de la lista gana
+fw_texture_load("assets/heroe.png");   // sale del mod si lo tapa
+```
+
+El orden de la lista es la prioridad: el de mas abajo tapa a los de
+arriba. Al principio se ordenan por "prioridad" del mod.json y despues
+por nombre. Lo que ya estaba cargado no cambia solo: despues de apply,
+cargar de nuevo (volver al menu, reiniciar la escena).
+
+- `int32_t fw_mods_scan(const char *folder)` — cuantos encontro · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_count(void)` · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_id(int32_t index)` — la carpeta o el .pak sin extension · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_title(int32_t index)` — "nombre" del mod.json (o el id) · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_info(int32_t index, const char *key)` — otro campo, como texto · [ej. 68](../examples/68_mods)
+- `FwBool fw_mod_is_pack(int32_t index)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mod_enabled(int32_t index)` · [ej. 68](../examples/68_mods)
+- `void fw_mod_set_enabled(int32_t index, FwBool enabled)` · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_move(int32_t index, int32_t delta)` — -1 sube, +1 baja; da donde quedo · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_find(const char *id)` — -1 si no esta
+- `int32_t fw_mods_apply(void)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mods_save_order(const char *path)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mods_load_order(const char *path)` · [ej. 68](../examples/68_mods)
 
 
 ---

@@ -1903,6 +1903,284 @@ static void test_ldtk(void)
     fw_shutdown();
 }
 
+static void test_esqueleto(void)
+{
+    CHECK(fw_init("SK", 320, 200, FW_INIT_HEADLESS));
+    escribir_png_falso("sk_tex.png", 16, 8, 0);
+    FwTexture tex = fw_texture_load("sk_tex.png");
+    FwSkeleton s = fw_skeleton_create();
+    CHECK(fw_skeleton_add_bone(s, "a", "", 10, 0, 0, 10) == 0);
+    CHECK(fw_skeleton_add_bone(s, "b", "a", 10, 0, 90, 5) == 1);
+    CHECK(fw_skeleton_add_bone(s, "b", "a", 0, 0, 0, 1) == -1);              /* repetido */
+    CHECK(fw_skeleton_add_bone(s, "c", "nadie", 0, 0, 0, 1) == -1);
+    CHECK(fw_skeleton_add_part(s, "p", "b", tex, 0, 0, 8, 8, 0, 0, 0) == 0);
+    CHECK(fw_skeleton_add_display(s, "p", tex, 8, 0, 8, 8, 0, 0, 0) == 1);
+    CHECK(fw_skeleton_bone_count(s) == 2 && fw_skeleton_part_count(s) == 1);
+    /* reposo: b cuelga de la punta de a */
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 0) - 20) < 0.01f && fabsf(fw_skeleton_bone_y(s, "b", 1) - 5) < 0.01f);
+    fw_skeleton_draw(s, 100, 50, 2, FW_TRUE);                                 /* espejo y escala */
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 1) - 60) < 0.01f && fabsf(fw_skeleton_bone_y(s, "b", 1) - 60) < 0.01f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    /* llaves: giro interpolado y avisos */
+    fw_skeleton_key_turn(s, "gira", "a", 0, 0);
+    fw_skeleton_key_turn(s, "gira", "a", 1, 90);
+    fw_skeleton_add_event(s, "gira", 0.5f, "medio");
+    CHECK(fabsf(fw_skeleton_animation_length(s, "gira") - 1) < 1e-6f);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "gira", FW_TRUE);
+    CHECK(!strcmp(fw_skeleton_animation(s), "gira"));
+    fw_skeleton_update(s, 0.5f);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - 45) < 0.01f);
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 0) - (10 + 7.0710678f)) < 0.01f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "medio") && !strcmp(fw_skeleton_poll_event(s), ""));
+    fw_skeleton_update(s, 0.7f);                                              /* da la vuelta: 0.2 */
+    CHECK(fabsf(fw_skeleton_time(s) - 0.2f) < 1e-4f && !fw_skeleton_poll_event(s)[0]);
+    fw_skeleton_update(s, 0.4f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "medio"));
+    /* una vez: termina en la ultima pose */
+    fw_skeleton_play(s, "otra", FW_TRUE);                                     /* no existe */
+    CHECK(strstr(fw_last_error(), "otra") != NULL && !strcmp(fw_skeleton_animation(s), "gira"));
+    fw_skeleton_key_turn(s, "una", "a", 0, 0);
+    fw_skeleton_key_turn(s, "una", "a", 1, -90);
+    fw_skeleton_play(s, "una", FW_FALSE);
+    fw_skeleton_update(s, 1.5f);
+    CHECK(fw_skeleton_finished(s) && fabsf(fw_skeleton_time(s) - 1) < 1e-6f);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") + 90) < 0.01f);
+    /* mezcla: a mitad de camino entre -90 y 90 */
+    fw_skeleton_set_mix(s, 1);
+    fw_skeleton_play(s, "gira", FW_TRUE);
+    fw_skeleton_update(s, 0.5f);                                              /* -90 con 45, a medias */
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - (-22.5f)) < 0.01f);
+    fw_skeleton_update(s, 0.5f);                                              /* vuelta: 0, sin mezcla */
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a")) < 0.01f);
+    /* desvio del juego */
+    fw_skeleton_bone_offset(s, "a", 0, 0, 30);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - 30) < 0.01f);
+    fw_skeleton_bone_offset(s, "a", 0, 0, 0);
+    /* imagenes: la animacion elige, -1 la esconde */
+    fw_skeleton_key_display(s, "cara", "p", 0, 1);
+    fw_skeleton_key_display(s, "cara", "p", 0.5f, -1);
+    fw_skeleton_set_length(s, "cara", 1);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "cara", FW_TRUE);
+    fw_frame();
+    const FwNullStats *st = stats();
+    int antes = st->draw_calls;
+    fw_skeleton_update(s, 0.25f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 1);
+    antes = st->draw_calls;
+    fw_skeleton_update(s, 0.5f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 0);
+    CHECK(fw_skeleton_animation_count(s) == 3 && !strcmp(fw_skeleton_animation_name(s, 2), "cara"));
+    fw_skeleton_free(s);
+    CHECK(fw_skeleton_bone_count(s) == 0);
+
+    /* DragonBones: atlas, huesos, ranuras, animacion en cuadros y avisos */
+    FILE *f = fopen("sk_tex.json", "w");
+    fputs("{\"imagePath\":\"sk_tex.png\",\"SubTexture\":[{\"name\":\"cuerpo\",\"x\":0,\"y\":0,"
+          "\"width\":8,\"height\":8},{\"name\":\"ojo\",\"x\":8,\"y\":0,\"width\":4,\"height\":4,"
+          "\"frameX\":-2,\"frameY\":-2,\"frameWidth\":8,\"frameHeight\":8}]}", f);
+    fclose(f);
+    f = fopen("sk_ske.json", "w");
+    fputs("{\"frameRate\":24,\"armature\":[{\"name\":\"x\",\"bone\":[{\"name\":\"raiz\"},"
+          "{\"name\":\"cuerpo\",\"parent\":\"raiz\",\"length\":4,\"transform\":{\"x\":0,\"y\":-10,\"skX\":-90,\"skY\":-90}}],"
+          "\"slot\":[{\"name\":\"cuerpo\",\"parent\":\"cuerpo\"},{\"name\":\"ojo\",\"parent\":\"cuerpo\",\"displayIndex\":-1}],"
+          "\"skin\":[{\"slot\":[{\"name\":\"cuerpo\",\"display\":[{\"name\":\"cuerpo\"}]},"
+          "{\"name\":\"ojo\",\"display\":[{\"name\":\"ojo\"}]}]}],"
+          "\"animation\":[{\"name\":\"saltar\",\"duration\":24,\"playTimes\":1,"
+          "\"frame\":[{\"duration\":12},{\"duration\":12,\"events\":[{\"name\":\"arriba\"}]}],"
+          "\"bone\":[{\"name\":\"raiz\",\"translateFrame\":[{\"duration\":12,\"tweenEasing\":0,\"y\":0},"
+          "{\"duration\":12,\"y\":-12},{\"duration\":0,\"y\":0}]}],"
+          "\"slot\":[{\"name\":\"ojo\",\"displayFrame\":[{\"duration\":12,\"value\":-1},{\"duration\":12,\"value\":0}]}]},"
+          "{\"name\":\"quieto\",\"duration\":10}],"
+          "\"defaultActions\":[{\"gotoAndPlay\":\"quieto\"}]}]}", f);
+    fclose(f);
+    CHECK(fw_skeleton_load_dragonbones("no_hay_ske.json", "") == FW_NONE);
+    s = fw_skeleton_load_dragonbones("sk_ske.json", "");
+    CHECK(s != FW_NONE);
+    CHECK(fw_skeleton_bone_count(s) == 2 && fw_skeleton_part_count(s) == 2 && fw_skeleton_animation_count(s) == 2);
+    CHECK(!strcmp(fw_skeleton_animation(s), "quieto"));
+    CHECK(fabsf(fw_skeleton_bone_y(s, "cuerpo", 1) - (-14)) < 0.01f);         /* apunta arriba */
+    CHECK(fabsf(fw_skeleton_animation_length(s, "saltar") - 1) < 1e-6f);
+    fw_skeleton_play(s, "saltar", FW_FALSE);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "quieto", FW_TRUE);
+    fw_skeleton_play(s, "saltar", FW_FALSE);
+    fw_skeleton_update(s, 0.25f);                                             /* 6 cuadros: la mitad */
+    CHECK(fabsf(fw_skeleton_bone_y(s, "raiz", 0) - (-6)) < 0.01f);
+    antes = st->draw_calls;
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 1);                                       /* el ojo, escondido */
+    fw_skeleton_update(s, 0.375f);                                            /* cuadro 15: sin tween */
+    CHECK(fabsf(fw_skeleton_bone_y(s, "raiz", 0) - (-12)) < 0.01f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "arriba"));
+    antes = st->draw_calls;
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 2);
+    fw_skeleton_update(s, 1);
+    CHECK(fw_skeleton_finished(s) && fabsf(fw_skeleton_bone_y(s, "raiz", 0)) < 0.01f);
+    fw_skeleton_free(s);
+    remove("sk_ske.json");
+    remove("sk_tex.json");
+    remove("sk_tex.png");
+    fw_shutdown();
+}
+
+static void test_video(void)
+{
+    CHECK(fw_init("VI", 480, 270, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    /* fw_texture_update */
+    uint32_t px[4] = { 0x112233FFu, 0, 0, 0 };
+    FwTexture t = fw_texture_from_pixels(2, 2, px);
+    int antes = st->texture_updates;
+    fw_texture_update(t, px);
+    CHECK(st->texture_updates == antes + 1 && st->last_update_pixel == 0x112233FFu);
+    fw_texture_update(t, NULL);
+    CHECK(strstr(fw_last_error(), "sin pixeles") != NULL);
+    fw_texture_free(t);
+
+    FILE *f = fopen("vi_no.mpg", "w");
+    fputs("esto no es un video", f);
+    fclose(f);
+    CHECK(fw_video_load("vi_no.mpg") == FW_NONE && strstr(fw_last_error(), "MPEG-1") != NULL);
+    CHECK(fw_video_load("no_hay.mpg") == FW_NONE);
+    remove("vi_no.mpg");
+
+    FwVideo v = fw_video_load("../examples/67_video/assets/intro.mpg");
+    CHECK(v != FW_NONE);
+    if (!v) { fw_shutdown(); return; }
+    CHECK(fw_video_width(v) == 256 && fw_video_height(v) == 144 && fabsf(fw_video_fps(v) - 24) < 0.01f);
+    CHECK(fw_video_duration(v) > 2.9f && fw_video_duration(v) < 3.01f && !fw_video_has_audio(v));
+    CHECK(fw_video_frame(v) == 1 && (st->last_update_pixel & 0xFF) == 0xFF);   /* el primero, opaco */
+    CHECK(!fw_video_playing(v));
+    fw_video_update(v, 1);                                    /* sin play no avanza */
+    CHECK(fw_video_frame(v) == 1 && fw_video_time(v) == 0);
+    fw_video_play(v);
+    antes = st->texture_updates;
+    fw_video_update(v, 0.5f);                                 /* cuadros 1..12 */
+    CHECK(fw_video_frame(v) == 13 && fabsf(fw_video_time(v) - 0.5f) < 1e-6f);
+    CHECK(st->texture_updates == antes + 1);                   /* una subida por update */
+    fw_video_pause(v);
+    fw_video_update(v, 0.5f);
+    CHECK(fw_video_frame(v) == 13 && !fw_video_playing(v));
+    fw_video_seek(v, 2);
+    CHECK(fw_video_frame(v) == 49 && fabsf(fw_video_time(v) - 2) < 1e-6f);
+    fw_video_play(v);
+    fw_video_update(v, 5);                                    /* se pasa: termina */
+    CHECK(fw_video_finished(v) && !fw_video_playing(v) && fw_video_frame(v) == 72);
+    CHECK(fabsf(fw_video_duration(v) - 3) < 1e-4f && fabsf(fw_video_time(v) - 3) < 1e-4f);
+    fw_video_play(v);                                         /* termino: arranca de nuevo */
+    CHECK(fw_video_playing(v) && fw_video_frame(v) == 1 && !fw_video_finished(v));
+    fw_video_set_loop(v, FW_TRUE);
+    fw_video_update(v, 3.25f);                                /* da la vuelta: 0.25 */
+    CHECK(fw_video_playing(v) && fabsf(fw_video_time(v) - 0.25f) < 1e-4f && fw_video_frame(v) == 7);
+    fw_video_stop(v);
+    CHECK(!fw_video_playing(v) && fw_video_frame(v) == 1 && fw_video_time(v) == 0);
+    /* dibujar: 480x270 es justo 256x144 agrandado, sin bandas */
+    fw_frame();
+    antes = st->draw_calls;
+    fw_video_draw_fit(v, 0, 0, 480, 270);
+    CHECK(st->draw_calls - antes == 1);
+    antes = st->draw_calls;
+    fw_video_draw_fit(v, 0, 0, 480, 400);                     /* sobra alto: dos bandas */
+    CHECK(st->draw_calls - antes == 3);
+    CHECK(fw_video_texture(v) != FW_NONE);
+    fw_video_free(v);
+    CHECK(fw_video_width(v) == 0);
+    fw_shutdown();
+}
+
+static void hacer_carpeta(const char *ruta)
+{
+#ifdef _WIN32
+    _mkdir(ruta);
+#else
+    mkdir(ruta, 0755);
+#endif
+}
+
+static void test_mods(void)
+{
+    CHECK(fw_init("MO", 320, 200, FW_INIT_HEADLESS));
+    /* el juego: md_juego/a.txt, md_juego/niv/1.txt */
+    hacer_carpeta("md_juego");
+    hacer_carpeta("md_juego/niv");
+    CHECK(fw_file_write_text("md_juego/a.txt", "juego"));
+    CHECK(fw_file_write_text("md_juego/niv/1.txt", "uno"));
+    /* mod rojo (carpeta): tapa a.txt */
+    hacer_carpeta("md_mods");
+    hacer_carpeta("md_mods/rojo");
+    hacer_carpeta("md_mods/rojo/md_juego");
+    CHECK(fw_file_write_text("md_mods/rojo/mod.json", "{\"nombre\": \"Rojo\", \"version\": \"1.2\", \"prioridad\": 5}"));
+    CHECK(fw_file_write_text("md_mods/rojo/md_juego/a.txt", "rojo"));
+    /* mod cueva (paquete): tapa a.txt y suma un nivel */
+    hacer_carpeta("md_fuente");
+    hacer_carpeta("md_fuente/md_juego");
+    hacer_carpeta("md_fuente/md_juego/niv");
+    CHECK(fw_file_write_text("md_fuente/mod.json", "{\"nombre\": \"La cueva\", \"autor\": \"yo\"}"));
+    CHECK(fw_file_write_text("md_fuente/md_juego/a.txt", "cueva"));
+    CHECK(fw_file_write_text("md_fuente/md_juego/niv/2.txt", "dos"));
+    CHECK(fw_pack_build_mod("md_fuente", "md_mods/cueva.pak") == 3);
+
+    /* prioridad y carpetas, a mano */
+    CHECK(fw_pack_mount_priority("md_mods/cueva.pak", 5));
+    CHECK(fw_pack_mount_folder("md_mods/rojo", 1));
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "cueva"));        /* 5 le gana a 1 */
+    CHECK(!strcmp(fw_pack_source("md_juego/a.txt"), "md_mods/cueva.pak"));
+    CHECK(!strcmp(fw_pack_source("md_juego/niv/1.txt"), ""));              /* del disco */
+    fw_pack_unmount("md_mods/cueva.pak");
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));
+    CHECK(!strcmp(fw_pack_source("./md_juego\\a.txt"), "md_mods/rojo"));
+    fw_pack_unmount("md_mods/rojo/");
+    CHECK(fw_pack_count() == 0 && !strcmp(fw_file_read_text("md_juego/a.txt"), "juego"));
+
+    /* los mods: la prioridad del mod.json ordena (cueva 0, rojo 5) */
+    CHECK(fw_mods_scan("md_mods") == 2 && fw_mod_count() == 2);
+    CHECK(!strcmp(fw_mod_id(0), "cueva") && fw_mod_is_pack(0) && !strcmp(fw_mod_title(0), "La cueva"));
+    CHECK(!strcmp(fw_mod_id(1), "rojo") && !fw_mod_is_pack(1) && !strcmp(fw_mod_info(1, "version"), "1.2"));
+    CHECK(!strcmp(fw_mod_info(1, "prioridad"), "5") && !strcmp(fw_mod_info(0, "autor"), "yo"));
+    CHECK(fw_mod_enabled(0) && fw_mod_enabled(1));
+    CHECK(fw_mods_apply() == 2);
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));           /* el de abajo gana */
+    CHECK(fw_pack_list("md_juego/niv/") == 2);
+    CHECK(!strcmp(fw_pack_list_name(0), "md_juego/niv/1.txt") && !strcmp(fw_pack_list_name(1), "md_juego/niv/2.txt"));
+    CHECK(!strcmp(fw_file_read_text("md_juego/niv/2.txt"), "dos"));
+    CHECK(fw_mod_move(1, -1) == 0 && !strcmp(fw_mod_id(0), "rojo"));
+    CHECK(fw_mods_apply() == 2 && !strcmp(fw_file_read_text("md_juego/a.txt"), "cueva"));
+    fw_mod_set_enabled(1, FW_FALSE);                                         /* sin la cueva */
+    CHECK(fw_mods_apply() == 1 && !strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));
+    CHECK(fw_pack_list("md_juego/niv/") == 1);
+    CHECK(fw_mods_save_order("md_orden.txt"));
+    CHECK(!strcmp(fw_file_read_text("md_orden.txt"), "1 rojo\n0 cueva\n"));
+    /* de nuevo: el archivo manda */
+    CHECK(fw_mods_scan("md_mods") == 2 && !strcmp(fw_mod_id(0), "cueva") && fw_mod_enabled(0));
+    CHECK(fw_mods_load_order("md_orden.txt"));
+    CHECK(!strcmp(fw_mod_id(0), "rojo") && fw_mod_enabled(0) && !fw_mod_enabled(1));
+    CHECK(fw_mod_find("cueva") == 1 && fw_mod_find("nadie") == -1);
+    CHECK(!fw_mods_load_order("md_no_hay.txt"));
+    fw_mods_apply();
+    fw_shutdown();
+    remove("md_orden.txt");
+    remove("md_juego/a.txt");
+    remove("md_juego/niv/1.txt");
+    remove("md_mods/rojo/mod.json");
+    remove("md_mods/rojo/md_juego/a.txt");
+    remove("md_mods/cueva.pak");
+    remove("md_fuente/mod.json");
+    remove("md_fuente/md_juego/a.txt");
+    remove("md_fuente/md_juego/niv/2.txt");
+#ifdef _WIN32
+    _rmdir("md_juego/niv"); _rmdir("md_juego"); _rmdir("md_mods/rojo/md_juego"); _rmdir("md_mods/rojo");
+    _rmdir("md_mods"); _rmdir("md_fuente/md_juego/niv"); _rmdir("md_fuente/md_juego"); _rmdir("md_fuente");
+#else
+    rmdir("md_juego/niv"); rmdir("md_juego"); rmdir("md_mods/rojo/md_juego"); rmdir("md_mods/rojo");
+    rmdir("md_mods"); rmdir("md_fuente/md_juego/niv"); rmdir("md_fuente/md_juego"); rmdir("md_fuente");
+#endif
+}
+
 static void test_recarga(void)
 {
     CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
@@ -5515,6 +5793,9 @@ int main(void)
     RUN(test_lockstep);
     RUN(test_editor);
     RUN(test_ldtk);
+    RUN(test_esqueleto);
+    RUN(test_video);
+    RUN(test_mods);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

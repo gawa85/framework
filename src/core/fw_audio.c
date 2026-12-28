@@ -279,6 +279,16 @@ FW_API FwSound FW_CALL fw_sound_synth(const char *recipe)
     return add_sound(data, "fw_sound_synth");
 }
 
+FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels)
+{
+    if (frames <= 0 || rate <= 0 || channels < 1 || channels > 2) return FW_NONE;
+    void *data = SILENT;
+    if (A && A->sound_from_pcm_channels) data = A->sound_from_pcm_channels(SELF, pcm, frames, rate, channels);
+    else if (A && A->sound_from_pcm && channels == 1) data = A->sound_from_pcm(SELF, pcm, frames, rate);
+    if (!data) return FW_NONE;
+    return add_sound(data, "fw__sound_from_pcm");
+}
+
 FW_API void FW_CALL fw_sound_free(FwSound sound)
 {
     FW_CHECK_INIT_VOID();

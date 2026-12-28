@@ -70,6 +70,9 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 63 | [lockstep](63_lockstep) | Estrategia en red: solo viajan las órdenes, las dos máquinas simulan lo mismo con enteros y comparan un resumen; solo contra un bot o servidor/cliente (`fw_lockstep_*`) |
 | 64 | [editor](64_editor) | Editor de niveles dentro del juego: F2 abre paleta, lápiz, rectángulo, balde, gotero, deshacer y guardar sobre el mismo mapa (`fw_editor_*`, `fw_tileset_draw_value`, `fw_grid_save`) |
 | 65 | [ldtk](65_ldtk) | Niveles hechos en LDtk: capas de tiles, IntGrid para chocar y entidades con sus campos; Tab cambia de nivel (`fw_tilemap_load_ldtk`) |
+| 66 | [huesos](66_huesos) | Animación por huesos: un caballero de DragonBones (caminar, atacar, cambiar arma, mirar al mouse) y un tentáculo armado en código (`fw_skeleton_*`) |
+| 67 | [video](67_video) | Videos MPEG-1: intro a pantalla completa que se puede saltear y el mismo video en una tele con pausa, saltos y repetición (`fw_video_*`, `fw_texture_update`) |
+| 68 | [mods](68_mods) | Mods: activar, ordenar y aplicar mods (carpetas y paquetes) que tapan archivos del juego o suman niveles; se ve de dónde sale cada cosa (`fw_mods_*`, `fw_pack_source`, `fw_pack_list`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

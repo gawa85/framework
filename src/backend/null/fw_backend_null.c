@@ -205,13 +205,20 @@ static void p_achievement(void *self, const char *id)
 }
 static void p_stat_store(void *self, const char *name, double value) { (void)name; S->stats.last_stat = value; S->stats.stat_stores++; }
 
+static FwBool p_dir_exists(void *self, const char *path)
+{
+    (void)self;
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
     p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    p_achievement, p_stat_store
+    p_achievement, p_stat_store, p_dir_exists
 };
 
 /* ---- Render -------------------------------------------------------------- */
@@ -272,6 +279,12 @@ static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba
     return r_tex_create(self, w, h);
 }
 static void r_tex_blend(void *self, void *tex, int32_t mode) { (void)tex; S->stats.last_tex_blend = mode; }
+static void r_tex_update(void *self, void *tex, int32_t w, int32_t h, const uint32_t *rgba)
+{
+    (void)tex; (void)w; (void)h;
+    S->stats.texture_updates++;
+    S->stats.last_update_pixel = rgba[0];
+}
 
 static int32_t r_shader_formats(void *self) { (void)self; return FW_SHADER_FORMAT_SPIRV | FW_SHADER_FORMAT_DXIL; }
 static void *r_shader_create(void *self, const void *code, size_t size, int32_t format)
@@ -296,7 +309,8 @@ static const FwRenderApi k_render = {
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
-    r_shader_formats, r_shader_create, r_shader_free, r_shader_use
+    r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
+    r_tex_update
 };
 
 /* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *
@@ -380,6 +394,15 @@ static void   a_mpause(void *self, int32_t c, FwBool p) { if (ch_ok(c)) S->stats
 static void   a_mvol(void *self, int32_t c, float g) { if (ch_ok(c)) S->stats.music_volume[c] = g; }
 static FwBool a_mplaying(void *self, int32_t c) { return ch_ok(c) && S->stats.music_on[c]; }
 static void   a_master(void *self, float g) { S->stats.master = g; }
+static void  *a_from_pcm_channels(void *self, const float *pcm, int32_t frames, int32_t rate, int32_t channels)
+{
+    (void)pcm; (void)rate;
+    S->stats.pcm_sounds++;
+    S->stats.last_pcm_frames = frames;
+    S->stats.last_pcm_channels = channels;
+    return &k_fake_data;
+}
+
 static void  *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t rate)
 {
     (void)pcm; (void)rate;
@@ -395,6 +418,7 @@ static const FwAudioApi k_audio = {
     .stop_all_sounds = a_stop_all, .music_load = a_load, .music_free = a_free, .music_play = a_mplay,
     .music_stop = a_mstop, .music_pause = a_mpause, .music_volume = a_mvol, .music_playing = a_mplaying,
     .master_volume = a_master, .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_filter,
+    .sound_from_pcm_channels = a_from_pcm_channels,
     .load_memory = a_load_memory,
 };
 

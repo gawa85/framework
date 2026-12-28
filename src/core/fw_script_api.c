@@ -2105,8 +2105,20 @@ static int l_fw_pack_files(lua_State *L)
 { int32_t r = fw_pack_files(); lua_pushinteger(L, r); return 1; }
 static int l_fw_pack_has(lua_State *L)
 { FwBool r = fw_pack_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_mount_priority(lua_State *L)
+{ FwBool r = fw_pack_mount_priority(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_mount_folder(lua_State *L)
+{ FwBool r = fw_pack_mount_folder(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_source(lua_State *L)
+{ const char *r = fw_pack_source(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_pack_list(lua_State *L)
+{ int32_t r = fw_pack_list(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_list_name(lua_State *L)
+{ const char *r = fw_pack_list_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_pack_build(lua_State *L)
 { int32_t r = fw_pack_build(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_build_mod(lua_State *L)
+{ int32_t r = fw_pack_build_mod(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_cutscene_create(lua_State *L)
 { FwCutscene r = fw_cutscene_create(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_cutscene_load(lua_State *L)
@@ -2439,6 +2451,140 @@ static int l_fw_editor_hover_col(lua_State *L)
 { int32_t r = fw_editor_hover_col(); lua_pushinteger(L, r); return 1; }
 static int l_fw_editor_hover_row(lua_State *L)
 { int32_t r = fw_editor_hover_row(); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_create(lua_State *L)
+{ FwSkeleton r = fw_skeleton_create(); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_load_dragonbones(lua_State *L)
+{ FwSkeleton r = fw_skeleton_load_dragonbones(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_free(lua_State *L)
+{ fw_skeleton_free((FwSkeleton)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_skeleton_add_bone(lua_State *L)
+{ int32_t r = fw_skeleton_add_bone((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_add_part(lua_State *L)
+{ int32_t r = fw_skeleton_add_part((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (FwTexture)luaL_checkinteger(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (float)luaL_checknumber(L, 9), (float)luaL_checknumber(L, 10), (float)luaL_checknumber(L, 11)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_add_display(lua_State *L)
+{ int32_t r = fw_skeleton_add_display((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (FwTexture)luaL_checkinteger(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (float)luaL_checknumber(L, 9), (float)luaL_checknumber(L, 10)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_key_move(lua_State *L)
+{ fw_skeleton_key_move((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); return 0; }
+static int l_fw_skeleton_key_turn(lua_State *L)
+{ fw_skeleton_key_turn((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_skeleton_key_scale(lua_State *L)
+{ fw_skeleton_key_scale((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); return 0; }
+static int l_fw_skeleton_key_display(lua_State *L)
+{ fw_skeleton_key_display((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
+static int l_fw_skeleton_add_event(lua_State *L)
+{ fw_skeleton_add_event((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL)); return 0; }
+static int l_fw_skeleton_set_length(lua_State *L)
+{ fw_skeleton_set_length((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_skeleton_play(lua_State *L)
+{ fw_skeleton_play((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), arg_bool(L, 3)); return 0; }
+static int l_fw_skeleton_set_mix(lua_State *L)
+{ fw_skeleton_set_mix((FwSkeleton)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_skeleton_set_speed(lua_State *L)
+{ fw_skeleton_set_speed((FwSkeleton)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_skeleton_update(lua_State *L)
+{ fw_skeleton_update((FwSkeleton)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_skeleton_animation(lua_State *L)
+{ const char *r = fw_skeleton_animation((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_skeleton_time(lua_State *L)
+{ float r = fw_skeleton_time((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_skeleton_finished(lua_State *L)
+{ FwBool r = fw_skeleton_finished((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_skeleton_poll_event(lua_State *L)
+{ const char *r = fw_skeleton_poll_event((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_skeleton_animation_count(lua_State *L)
+{ int32_t r = fw_skeleton_animation_count((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_animation_name(lua_State *L)
+{ const char *r = fw_skeleton_animation_name((FwSkeleton)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_skeleton_animation_length(lua_State *L)
+{ float r = fw_skeleton_animation_length((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_skeleton_draw(lua_State *L)
+{ fw_skeleton_draw((FwSkeleton)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), arg_bool(L, 5)); return 0; }
+static int l_fw_skeleton_set_color(lua_State *L)
+{ fw_skeleton_set_color((FwSkeleton)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_skeleton_draw_bones(lua_State *L)
+{ fw_skeleton_draw_bones((FwSkeleton)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_skeleton_bone_offset(lua_State *L)
+{ fw_skeleton_bone_offset((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_skeleton_set_display(lua_State *L)
+{ fw_skeleton_set_display((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_skeleton_bone_x(lua_State *L)
+{ float r = fw_skeleton_bone_x((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_skeleton_bone_y(lua_State *L)
+{ float r = fw_skeleton_bone_y((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_skeleton_bone_rotation(lua_State *L)
+{ float r = fw_skeleton_bone_rotation((FwSkeleton)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_skeleton_bone_count(lua_State *L)
+{ int32_t r = fw_skeleton_bone_count((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_skeleton_part_count(lua_State *L)
+{ int32_t r = fw_skeleton_part_count((FwSkeleton)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_load(lua_State *L)
+{ FwVideo r = fw_video_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_free(lua_State *L)
+{ fw_video_free((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_play(lua_State *L)
+{ fw_video_play((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_pause(lua_State *L)
+{ fw_video_pause((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_stop(lua_State *L)
+{ fw_video_stop((FwVideo)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_video_seek(lua_State *L)
+{ fw_video_seek((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_set_loop(lua_State *L)
+{ fw_video_set_loop((FwVideo)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_video_set_volume(lua_State *L)
+{ fw_video_set_volume((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_update(lua_State *L)
+{ fw_video_update((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_video_draw(lua_State *L)
+{ fw_video_draw((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_video_draw_fit(lua_State *L)
+{ fw_video_draw_fit((FwVideo)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_video_texture(lua_State *L)
+{ FwTexture r = fw_video_texture((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_playing(lua_State *L)
+{ FwBool r = fw_video_playing((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_video_finished(lua_State *L)
+{ FwBool r = fw_video_finished((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_video_time(lua_State *L)
+{ float r = fw_video_time((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_duration(lua_State *L)
+{ float r = fw_video_duration((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_fps(lua_State *L)
+{ float r = fw_video_fps((FwVideo)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_video_width(lua_State *L)
+{ int32_t r = fw_video_width((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_height(lua_State *L)
+{ int32_t r = fw_video_height((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_frame(lua_State *L)
+{ int32_t r = fw_video_frame((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_video_has_audio(lua_State *L)
+{ FwBool r = fw_video_has_audio((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mods_scan(lua_State *L)
+{ int32_t r = fw_mods_scan(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_count(lua_State *L)
+{ int32_t r = fw_mod_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_id(lua_State *L)
+{ const char *r = fw_mod_id((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_title(lua_State *L)
+{ const char *r = fw_mod_title((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_info(lua_State *L)
+{ const char *r = fw_mod_info((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_is_pack(lua_State *L)
+{ FwBool r = fw_mod_is_pack((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mod_enabled(lua_State *L)
+{ FwBool r = fw_mod_enabled((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mod_set_enabled(lua_State *L)
+{ fw_mod_set_enabled((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_mod_move(lua_State *L)
+{ int32_t r = fw_mod_move((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_find(lua_State *L)
+{ int32_t r = fw_mod_find(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mods_apply(lua_State *L)
+{ int32_t r = fw_mods_apply(); lua_pushinteger(L, r); return 1; }
+static int l_fw_mods_save_order(lua_State *L)
+{ FwBool r = fw_mods_save_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mods_load_order(lua_State *L)
+{ FwBool r = fw_mods_load_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3522,7 +3668,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_pack_count", l_fw_pack_count },
     { "fw_pack_files", l_fw_pack_files },
     { "fw_pack_has", l_fw_pack_has },
+    { "fw_pack_mount_priority", l_fw_pack_mount_priority },
+    { "fw_pack_mount_folder", l_fw_pack_mount_folder },
+    { "fw_pack_source", l_fw_pack_source },
+    { "fw_pack_list", l_fw_pack_list },
+    { "fw_pack_list_name", l_fw_pack_list_name },
     { "fw_pack_build", l_fw_pack_build },
+    { "fw_pack_build_mod", l_fw_pack_build_mod },
     { "fw_cutscene_create", l_fw_cutscene_create },
     { "fw_cutscene_load", l_fw_cutscene_load },
     { "fw_cutscene_free", l_fw_cutscene_free },
@@ -3689,6 +3841,73 @@ static const luaL_Reg k_funcs[] = {
     { "fw_editor_changed", l_fw_editor_changed },
     { "fw_editor_hover_col", l_fw_editor_hover_col },
     { "fw_editor_hover_row", l_fw_editor_hover_row },
+    { "fw_skeleton_create", l_fw_skeleton_create },
+    { "fw_skeleton_load_dragonbones", l_fw_skeleton_load_dragonbones },
+    { "fw_skeleton_free", l_fw_skeleton_free },
+    { "fw_skeleton_add_bone", l_fw_skeleton_add_bone },
+    { "fw_skeleton_add_part", l_fw_skeleton_add_part },
+    { "fw_skeleton_add_display", l_fw_skeleton_add_display },
+    { "fw_skeleton_key_move", l_fw_skeleton_key_move },
+    { "fw_skeleton_key_turn", l_fw_skeleton_key_turn },
+    { "fw_skeleton_key_scale", l_fw_skeleton_key_scale },
+    { "fw_skeleton_key_display", l_fw_skeleton_key_display },
+    { "fw_skeleton_add_event", l_fw_skeleton_add_event },
+    { "fw_skeleton_set_length", l_fw_skeleton_set_length },
+    { "fw_skeleton_play", l_fw_skeleton_play },
+    { "fw_skeleton_set_mix", l_fw_skeleton_set_mix },
+    { "fw_skeleton_set_speed", l_fw_skeleton_set_speed },
+    { "fw_skeleton_update", l_fw_skeleton_update },
+    { "fw_skeleton_animation", l_fw_skeleton_animation },
+    { "fw_skeleton_time", l_fw_skeleton_time },
+    { "fw_skeleton_finished", l_fw_skeleton_finished },
+    { "fw_skeleton_poll_event", l_fw_skeleton_poll_event },
+    { "fw_skeleton_animation_count", l_fw_skeleton_animation_count },
+    { "fw_skeleton_animation_name", l_fw_skeleton_animation_name },
+    { "fw_skeleton_animation_length", l_fw_skeleton_animation_length },
+    { "fw_skeleton_draw", l_fw_skeleton_draw },
+    { "fw_skeleton_set_color", l_fw_skeleton_set_color },
+    { "fw_skeleton_draw_bones", l_fw_skeleton_draw_bones },
+    { "fw_skeleton_bone_offset", l_fw_skeleton_bone_offset },
+    { "fw_skeleton_set_display", l_fw_skeleton_set_display },
+    { "fw_skeleton_bone_x", l_fw_skeleton_bone_x },
+    { "fw_skeleton_bone_y", l_fw_skeleton_bone_y },
+    { "fw_skeleton_bone_rotation", l_fw_skeleton_bone_rotation },
+    { "fw_skeleton_bone_count", l_fw_skeleton_bone_count },
+    { "fw_skeleton_part_count", l_fw_skeleton_part_count },
+    { "fw_video_load", l_fw_video_load },
+    { "fw_video_free", l_fw_video_free },
+    { "fw_video_play", l_fw_video_play },
+    { "fw_video_pause", l_fw_video_pause },
+    { "fw_video_stop", l_fw_video_stop },
+    { "fw_video_seek", l_fw_video_seek },
+    { "fw_video_set_loop", l_fw_video_set_loop },
+    { "fw_video_set_volume", l_fw_video_set_volume },
+    { "fw_video_update", l_fw_video_update },
+    { "fw_video_draw", l_fw_video_draw },
+    { "fw_video_draw_fit", l_fw_video_draw_fit },
+    { "fw_video_texture", l_fw_video_texture },
+    { "fw_video_playing", l_fw_video_playing },
+    { "fw_video_finished", l_fw_video_finished },
+    { "fw_video_time", l_fw_video_time },
+    { "fw_video_duration", l_fw_video_duration },
+    { "fw_video_fps", l_fw_video_fps },
+    { "fw_video_width", l_fw_video_width },
+    { "fw_video_height", l_fw_video_height },
+    { "fw_video_frame", l_fw_video_frame },
+    { "fw_video_has_audio", l_fw_video_has_audio },
+    { "fw_mods_scan", l_fw_mods_scan },
+    { "fw_mod_count", l_fw_mod_count },
+    { "fw_mod_id", l_fw_mod_id },
+    { "fw_mod_title", l_fw_mod_title },
+    { "fw_mod_info", l_fw_mod_info },
+    { "fw_mod_is_pack", l_fw_mod_is_pack },
+    { "fw_mod_enabled", l_fw_mod_enabled },
+    { "fw_mod_set_enabled", l_fw_mod_set_enabled },
+    { "fw_mod_move", l_fw_mod_move },
+    { "fw_mod_find", l_fw_mod_find },
+    { "fw_mods_apply", l_fw_mods_apply },
+    { "fw_mods_save_order", l_fw_mods_save_order },
+    { "fw_mods_load_order", l_fw_mods_load_order },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
