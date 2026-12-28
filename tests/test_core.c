@@ -5692,6 +5692,51 @@ static void test_lobby(void)
     fw_shutdown();
 }
 
+static void test_fixed(void)
+{
+    CHECK(fw_fx_int(3) == 3 * 65536 && fw_fx_int(-2) == -131072);
+    CHECK(fw_fx_ratio(3, 2) == 98304 && fw_fx_ratio(-1, 4) == -16384);
+    CHECK(fw_fx_parse("1.5") == 98304 && fw_fx_parse("-12.375") == -811008);
+    CHECK(fw_fx_parse("0.1") == 6554 && fw_fx_parse(" +7") == 7 * 65536);
+    CHECK(fw_fx_to_int(fw_fx_parse("2.9")) == 2 && fw_fx_to_int(fw_fx_parse("-2.1")) == -3);
+    CHECK(fw_fx_round(fw_fx_parse("2.5")) == 3 && fw_fx_round(fw_fx_parse("-2.6")) == -3);
+    CHECK(!strcmp(fw_fx_text(fw_fx_parse("-12.375"), 2), "-12.38"));
+    CHECK(!strcmp(fw_fx_text(fw_fx_int(5), 0), "5") && !strcmp(fw_fx_text(fw_fx_ratio(1, 3), 4), "0.3333"));
+    CHECK(fw_fx_mul(fw_fx_int(3), fw_fx_ratio(1, 2)) == fw_fx_ratio(3, 2));
+    CHECK(fw_fx_mul(fw_fx_int(-3), fw_fx_ratio(1, 2)) == fw_fx_ratio(-3, 2));
+    CHECK(fw_fx_div(fw_fx_int(1), fw_fx_int(4)) == 16384);
+    CHECK(fw_fx_div(fw_fx_int(1), 0) == INT32_MAX);           /* y avisa */
+    CHECK(fw_fx_sqrt(fw_fx_int(16)) == fw_fx_int(4) && fw_fx_sqrt(fw_fx_int(2)) == 92681);
+    CHECK(fw_fx_sqrt(-5) == 0);
+    CHECK(fw_fx_lerp(0, fw_fx_int(10), FW_FX_HALF) == fw_fx_int(5));
+    /* seno y coseno: exactos en los angulos de la tabla, cerca en el resto */
+    CHECK(fw_fx_sin(0) == 0 && fw_fx_sin(fw_fx_int(90)) == 65536 && fw_fx_sin(fw_fx_int(270)) == -65536);
+    CHECK(fw_fx_cos(0) == 65536 && fw_fx_cos(fw_fx_int(180)) == -65536 && fw_fx_sin(fw_fx_int(-90)) == -65536);
+    float peor = 0;
+    for (int g = -400; g <= 400; g++) {
+        float d = fw_fx_to_float(fw_fx_sin(fw_fx_ratio(g * 9, 10))) - sinf(g * 0.9f * 3.14159265f / 180);
+        if (fabsf(d) > peor) peor = fabsf(d);
+    }
+    CHECK(peor < 0.0002f);
+    CHECK(fw_fx_atan2(0, fw_fx_int(1)) == 0 && fw_fx_atan2(fw_fx_int(1), 0) == fw_fx_int(90));
+    CHECK(fw_fx_atan2(0, fw_fx_int(-1)) == fw_fx_int(180) && fw_fx_atan2(fw_fx_int(-1), 0) == fw_fx_int(270));
+    CHECK(fw_fx_atan2(fw_fx_int(1), fw_fx_int(1)) == fw_fx_int(45));
+    float peor_a = 0;
+    for (int g = 0; g < 360; g += 7) {
+        int32_t a = fw_fx_int(g);
+        float d = fw_fx_to_float(fw_fx_angle_diff(fw_fx_atan2(fw_fx_sin(a), fw_fx_cos(a)), a));
+        if (fabsf(d) > peor_a) peor_a = fabsf(d);
+    }
+    CHECK(peor_a < 0.01f);
+    CHECK(fw_fx_angle_diff(fw_fx_int(350), fw_fx_int(10)) == fw_fx_int(20));
+    CHECK(fw_fx_angle_diff(fw_fx_int(10), fw_fx_int(350)) == fw_fx_int(-20));
+    CHECK(fw_fx_length(fw_fx_int(3), fw_fx_int(4)) == fw_fx_int(5));
+    CHECK(fw_fx_distance(fw_fx_int(1), fw_fx_int(1), fw_fx_int(4), fw_fx_int(5)) == fw_fx_int(5));
+    CHECK(fw_fx_length(fw_fx_int(30000), fw_fx_int(30000)) == INT32_MAX);   /* no da la vuelta */
+    /* la firma no cambia: si cambia, cambiaron las cuentas (y las partidas en red no se entienden) */
+    CHECK(fw_fx_signature() == 0xb5a1da89u);
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6381,6 +6426,7 @@ int main(void)
     RUN(test_link);
     RUN(test_replica);
     RUN(test_lobby);
+    RUN(test_fixed);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

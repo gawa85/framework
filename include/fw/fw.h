@@ -79,6 +79,7 @@
 #include "fw_link.h"
 #include "fw_replica.h"
 #include "fw_lobby.h"
+#include "fw_fixed.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

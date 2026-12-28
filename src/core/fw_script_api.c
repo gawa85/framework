@@ -2877,6 +2877,44 @@ static int l_fw_lobby_started(lua_State *L)
 { FwBool r = fw_lobby_started(); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_lobby_start_text(lua_State *L)
 { const char *r = fw_lobby_start_text(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_fx_int(lua_State *L)
+{ int32_t r = fw_fx_int((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_ratio(lua_State *L)
+{ int32_t r = fw_fx_ratio((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_parse(lua_State *L)
+{ int32_t r = fw_fx_parse(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_from_float(lua_State *L)
+{ int32_t r = fw_fx_from_float((float)luaL_checknumber(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_to_float(lua_State *L)
+{ float r = fw_fx_to_float((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_fx_to_int(lua_State *L)
+{ int32_t r = fw_fx_to_int((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_round(lua_State *L)
+{ int32_t r = fw_fx_round((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_text(lua_State *L)
+{ const char *r = fw_fx_text((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_fx_mul(lua_State *L)
+{ int32_t r = fw_fx_mul((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_div(lua_State *L)
+{ int32_t r = fw_fx_div((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_sqrt(lua_State *L)
+{ int32_t r = fw_fx_sqrt((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_lerp(lua_State *L)
+{ int32_t r = fw_fx_lerp((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_sin(lua_State *L)
+{ int32_t r = fw_fx_sin((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_cos(lua_State *L)
+{ int32_t r = fw_fx_cos((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_atan2(lua_State *L)
+{ int32_t r = fw_fx_atan2((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_angle_diff(lua_State *L)
+{ int32_t r = fw_fx_angle_diff((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_length(lua_State *L)
+{ int32_t r = fw_fx_length((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_distance(lua_State *L)
+{ int32_t r = fw_fx_distance((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_fx_signature(lua_State *L)
+{ uint32_t r = fw_fx_signature(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4346,6 +4384,25 @@ static const luaL_Reg k_funcs[] = {
     { "fw_lobby_start", l_fw_lobby_start },
     { "fw_lobby_started", l_fw_lobby_started },
     { "fw_lobby_start_text", l_fw_lobby_start_text },
+    { "fw_fx_int", l_fw_fx_int },
+    { "fw_fx_ratio", l_fw_fx_ratio },
+    { "fw_fx_parse", l_fw_fx_parse },
+    { "fw_fx_from_float", l_fw_fx_from_float },
+    { "fw_fx_to_float", l_fw_fx_to_float },
+    { "fw_fx_to_int", l_fw_fx_to_int },
+    { "fw_fx_round", l_fw_fx_round },
+    { "fw_fx_text", l_fw_fx_text },
+    { "fw_fx_mul", l_fw_fx_mul },
+    { "fw_fx_div", l_fw_fx_div },
+    { "fw_fx_sqrt", l_fw_fx_sqrt },
+    { "fw_fx_lerp", l_fw_fx_lerp },
+    { "fw_fx_sin", l_fw_fx_sin },
+    { "fw_fx_cos", l_fw_fx_cos },
+    { "fw_fx_atan2", l_fw_fx_atan2 },
+    { "fw_fx_angle_diff", l_fw_fx_angle_diff },
+    { "fw_fx_length", l_fw_fx_length },
+    { "fw_fx_distance", l_fw_fx_distance },
+    { "fw_fx_signature", l_fw_fx_signature },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4693,6 +4750,8 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_LINK_RELIABLE", 1 },
     { "FW_LINK_SERVER", 1 },
     { "FW_LINK_MAX_MESSAGE", 1000 },
+    { "FW_FX_ONE", 65536 },
+    { "FW_FX_HALF", 32768 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
