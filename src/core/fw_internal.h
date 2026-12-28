@@ -139,6 +139,9 @@ void fw__logf(int32_t level, const char *fmt, ...);
 void    fw__fx_set(float amount, float room, float muffle);
 void    fw__fx_process(void *userdata, float *pcm, int32_t samples, int32_t channels, int32_t rate);
 int32_t fw__synth_render(const char *recipe, float **out_pcm, int32_t *out_rate);  /* cuadros; 0 = error */
+int32_t fw__synth_sequence(const char *instrument, const char *notes, float bpm, int32_t steps_per_beat,
+                           float **out_pcm, int32_t *out_rate);
+void   *fw__sound_native(FwSound sound);   /* el audio del backend (NULL si no hay) */
 void    fw__audio_listener(float *x, float *y);
 float   fw__audio_range(void);
 float   fw__audio_random(float min, float max);    /* azar del audio: no toca el del juego */

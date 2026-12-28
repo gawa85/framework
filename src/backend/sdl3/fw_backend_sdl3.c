@@ -36,6 +36,8 @@ typedef struct SdlState {
     uint8_t        voice_gen[MAX_VOICES];
     int            next_voice;
     MIX_Track     *music[FW_MUSIC_CHANNELS];
+    MIX_Track     *layers[FW_SCORE_LAYERS];
+    int32_t        nlayers;
     MIX_Group     *sfx;              /* las voces (no la musica): pasan por el filtro */
     FwAudioFilter  filter;
     void          *filter_data;
@@ -766,6 +768,7 @@ static FwBool a_open(void *self)
         if (S->sfx) MIX_SetTrackGroup(S->voices[i], S->sfx);
     }
     for (int i = 0; i < FW_MUSIC_CHANNELS; i++) S->music[i] = MIX_CreateTrack(S->mixer);
+    for (int i = 0; i < FW_SCORE_LAYERS; i++) S->layers[i] = MIX_CreateTrack(S->mixer);
     return FW_TRUE;
 }
 
@@ -879,6 +882,49 @@ static FwBool a_music_playing(void *self, int32_t ch)
 }
 static void   a_master(void *self, float g)      { MIX_SetMixerGain(S->mixer, g); }
 
+/* Capas: el mezclador queda trabado mientras arrancan, asi empiezan en el mismo cuadro */
+static FwBool a_layers_play(void *self, void *const *audio, int32_t count, FwBool loop)
+{
+    if (count > FW_SCORE_LAYERS) count = FW_SCORE_LAYERS;
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetNumberProperty(p, MIX_PROP_PLAY_LOOPS_NUMBER, loop ? -1 : 0);
+    bool ok = true;
+    MIX_LockMixer(S->mixer);
+    for (int32_t i = 0; i < FW_SCORE_LAYERS; i++) MIX_StopTrack(S->layers[i], 0);
+    for (int32_t i = 0; i < count; i++) {
+        MIX_SetTrackAudio(S->layers[i], audio[i]);
+        MIX_SetTrackGain(S->layers[i], 0);
+        ok = MIX_PlayTrack(S->layers[i], p) && ok;
+    }
+    MIX_UnlockMixer(S->mixer);
+    SDL_DestroyProperties(p);
+    S->nlayers = count;
+    if (!ok) sdl_fail("fw_score_play");
+    return ok;
+}
+static void a_layers_stop(void *self)
+{
+    for (int32_t i = 0; i < FW_SCORE_LAYERS; i++) MIX_StopTrack(S->layers[i], 0);
+    S->nlayers = 0;
+}
+static void a_layers_pause(void *self, FwBool paused)
+{
+    MIX_LockMixer(S->mixer);
+    for (int32_t i = 0; i < S->nlayers; i++) {
+        if (paused) MIX_PauseTrack(S->layers[i]);
+        else MIX_ResumeTrack(S->layers[i]);
+    }
+    MIX_UnlockMixer(S->mixer);
+}
+static void a_layer_volume(void *self, int32_t i, float g) { if (i >= 0 && i < FW_SCORE_LAYERS) MIX_SetTrackGain(S->layers[i], g); }
+static double a_layers_position(void *self)
+{
+    if (!S->nlayers) return -1;
+    Sint64 frames = MIX_GetTrackPlaybackPosition(S->layers[0]);
+    if (frames < 0) return -1;
+    return (double)MIX_TrackFramesToMS(S->layers[0], frames) / 1000.0;
+}
+
 static void *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t rate)
 {
     SDL_AudioSpec spec = { SDL_AUDIO_F32, 1, rate };
@@ -920,6 +966,8 @@ static const FwAudioApi k_audio = {
     .load_memory = a_load_memory,
     .music_load = a_music_load, .music_free = a_free, .music_play = a_music_play, .music_stop = a_music_stop,
     .music_pause = a_music_pause, .music_volume = a_music_volume, .music_playing = a_music_playing,
+    .layers_play = a_layers_play, .layers_stop = a_layers_stop, .layers_pause = a_layers_pause,
+    .layer_volume = a_layer_volume, .layers_position = a_layers_position,
     .master_volume = a_master,
     .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_set_filter,
     .sound_from_pcm_channels = a_from_pcm_channels,

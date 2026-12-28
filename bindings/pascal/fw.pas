@@ -541,6 +541,7 @@ function fw_audio_reverb_room(): Single; cdecl; external FWLIB;
 function fw_audio_muffle(): Single; cdecl; external FWLIB;
 function fw_sound_load(const path: UTF8String): FwSound;
 function fw_sound_synth(const recipe: UTF8String): FwSound;
+function fw_sound_sequence(const instrument: UTF8String; const notes: UTF8String; bpm: Single; steps_per_beat: LongInt): FwSound;
 procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
 procedure fw_sound_set_group(sound: FwSound; group: LongInt); cdecl; external FWLIB;
 procedure fw_sound_set_variation(sound: FwSound; pitch_range: Single; volume_range: Single); cdecl; external FWLIB;
@@ -2081,6 +2082,28 @@ procedure fw_subtitles_set_margin(bottom: Single); cdecl; external FWLIB;
 procedure fw_subtitles_draw(); cdecl; external FWLIB;
 function fw_subtitles_count(): LongInt; cdecl; external FWLIB;
 function fw_subtitles_line(index: LongInt): UTF8String;
+{ fw_score.h }
+function fw_score_add_layer(const name: UTF8String; const path: UTF8String): LongInt;
+function fw_score_add_sound(const name: UTF8String; sound: FwSound): LongInt;
+procedure fw_score_clear(); cdecl; external FWLIB;
+function fw_score_layer_count(): LongInt; cdecl; external FWLIB;
+procedure fw_score_play(fade_in_seconds: Single); cdecl; external FWLIB;
+procedure fw_score_stop(fade_out_seconds: Single); cdecl; external FWLIB;
+procedure fw_score_pause(paused: FwBool); cdecl; external FWLIB;
+function fw_score_playing(): FwBool; cdecl; external FWLIB;
+procedure fw_score_set_layer(const name: UTF8String; volume: Single; seconds: Single);
+procedure fw_score_set_layer_on_bar(const name: UTF8String; volume: Single; seconds: Single);
+function fw_score_layer(const name: UTF8String): Single;
+procedure fw_score_layer_range(const name: UTF8String; from: Single; to_: Single);
+procedure fw_score_set_intensity(intensity: Single; seconds: Single); cdecl; external FWLIB;
+function fw_score_intensity(): Single; cdecl; external FWLIB;
+procedure fw_score_set_tempo(bpm: Single; beats_per_bar: LongInt); cdecl; external FWLIB;
+function fw_score_position(): Double; cdecl; external FWLIB;
+function fw_score_on_beat(): FwBool; cdecl; external FWLIB;
+function fw_score_on_bar(): FwBool; cdecl; external FWLIB;
+function fw_score_beat_in_bar(): LongInt; cdecl; external FWLIB;
+function fw_score_beats(): Int64; cdecl; external FWLIB;
+procedure fw_score_stinger(sound: FwSound); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2183,6 +2206,10 @@ begin Result := _fw_sound_load(PAnsiChar(path)); end;
 function _fw_sound_synth(recipe: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_sound_synth';
 function fw_sound_synth(const recipe: UTF8String): FwSound;
 begin Result := _fw_sound_synth(PAnsiChar(recipe)); end;
+
+function _fw_sound_sequence(instrument: PAnsiChar; notes: PAnsiChar; bpm: Single; steps_per_beat: LongInt): FwSound; cdecl; external FWLIB name 'fw_sound_sequence';
+function fw_sound_sequence(const instrument: UTF8String; const notes: UTF8String; bpm: Single; steps_per_beat: LongInt): FwSound;
+begin Result := _fw_sound_sequence(PAnsiChar(instrument), PAnsiChar(notes), bpm, steps_per_beat); end;
 
 function _fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB name 'fw_music_load';
 function fw_music_load(const path: UTF8String): FwMusic;
@@ -3791,6 +3818,30 @@ begin _fw_sound_set_caption(sound, PAnsiChar(text)); end;
 function _fw_subtitles_line(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_subtitles_line';
 function fw_subtitles_line(index: LongInt): UTF8String;
 begin Result := _fw_str(_fw_subtitles_line(index)); end;
+
+function _fw_score_add_layer(name: PAnsiChar; path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_score_add_layer';
+function fw_score_add_layer(const name: UTF8String; const path: UTF8String): LongInt;
+begin Result := _fw_score_add_layer(PAnsiChar(name), PAnsiChar(path)); end;
+
+function _fw_score_add_sound(name: PAnsiChar; sound: FwSound): LongInt; cdecl; external FWLIB name 'fw_score_add_sound';
+function fw_score_add_sound(const name: UTF8String; sound: FwSound): LongInt;
+begin Result := _fw_score_add_sound(PAnsiChar(name), sound); end;
+
+procedure _fw_score_set_layer(name: PAnsiChar; volume: Single; seconds: Single); cdecl; external FWLIB name 'fw_score_set_layer';
+procedure fw_score_set_layer(const name: UTF8String; volume: Single; seconds: Single);
+begin _fw_score_set_layer(PAnsiChar(name), volume, seconds); end;
+
+procedure _fw_score_set_layer_on_bar(name: PAnsiChar; volume: Single; seconds: Single); cdecl; external FWLIB name 'fw_score_set_layer_on_bar';
+procedure fw_score_set_layer_on_bar(const name: UTF8String; volume: Single; seconds: Single);
+begin _fw_score_set_layer_on_bar(PAnsiChar(name), volume, seconds); end;
+
+function _fw_score_layer(name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_score_layer';
+function fw_score_layer(const name: UTF8String): Single;
+begin Result := _fw_score_layer(PAnsiChar(name)); end;
+
+procedure _fw_score_layer_range(name: PAnsiChar; from: Single; to_: Single); cdecl; external FWLIB name 'fw_score_layer_range';
+procedure fw_score_layer_range(const name: UTF8String; from: Single; to_: Single);
+begin _fw_score_layer_range(PAnsiChar(name), from, to_); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

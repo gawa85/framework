@@ -31,7 +31,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
 - [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
-- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 36 funciones
+- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 37 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 16 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
@@ -108,6 +108,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_jobs.h](#fw_jobsh---trabajos-en-segundo-plano-caminos-calculados-en-otros-hilos) — 12 funciones
 - [fw_access.h](#fw_accessh---accesibilidad-daltonismo-letra-mas-grande-menos-temblor) — 11 funciones
 - [fw_subtitles.h](#fw_subtitlesh---subtitulos-y-carteles-de-sonidos) — 13 funciones
+- [fw_score.h](#fw_scoreh---musica-adaptativa-capas-que-suben-y-bajan-con-el-juego-y) — 21 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -575,6 +576,7 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 
 - `FwSound fw_sound_load(const char *path)` — wav, ogg, mp3 · [ej. 06](../examples/06_sonido)
 - `FwSound fw_sound_synth(const char *recipe)` — hecho con una receta; 0 si esta mal · [ej. 49](../examples/49_sonido_ambiente)
+- `FwSound fw_sound_sequence(const char *instrument, const char *notes, float bpm, int32_t steps_per_beat)` · [ej. 79](../examples/79_musica_adaptativa)
 - `void fw_sound_free(FwSound sound)`
 - `void fw_sound_set_group(FwSound sound, int32_t group)` · [ej. 18](../examples/18_sonido_avanzado)
 - `void fw_sound_set_variation(FwSound sound, float pitch_range, float volume_range)` · [ej. 18](../examples/18_sonido_avanzado)
@@ -4661,6 +4663,63 @@ renglones largos se cortan entre palabras. fw_options guarda si se ven.
 - `void fw_subtitles_draw(void)`
 - `int32_t fw_subtitles_count(void)` — renglones a la vista
 - `const char *fw_subtitles_line(int32_t index)` — como se ve ("Rey: ...")
+
+
+---
+
+## fw_score.h - Musica adaptativa: capas que suben y bajan con el juego, y
+
+cambios que caen justo en el compas.
+
+Una pieza en capas (bajo, percusion, cuerdas, coro...) que suenan siempre
+juntas; el juego decide cuales se oyen. Con la "intensidad" alcanza con
+un numero de 0 a 1 (por ejemplo, cuantos enemigos te vieron):
+
+
+```c
+fw_score_add_layer("bajo", "musica/bajo.ogg");          // o fw_score_add_sound
+fw_score_add_layer("tambores", "musica/tambores.ogg");
+fw_score_add_layer("coro", "musica/coro.ogg");
+fw_score_layer_range("bajo", -1, 0);                    // siempre
+fw_score_layer_range("tambores", 0.2f, 0.5f);           // entra de 0.2 a 0.5
+fw_score_layer_range("coro", 0.6f, 1);
+fw_score_set_tempo(100, 4);                             // 100 pulsos, compas de 4
+fw_score_play(2);                                       // todas juntas, en 2 s
+...
+fw_score_set_intensity(peligro, 1.5f);                  // las capas se acomodan en 1.5 s
+if (jefe_aparece) fw_score_stinger(golpe_de_orquesta);  // suena en el proximo compas
+if (fw_score_on_beat()) latir_antorchas();              // el juego sigue el ritmo
+```
+
+Las capas tienen que durar lo mismo (y mejor, compases enteros). Arrancan
+en el mismo instante y no se desfasan. Con el tempo, fw_score_on_beat y
+fw_score_on_bar dicen el frame en que empieza un pulso o un compas, y
+fw_score_set_layer_on_bar deja un cambio para el proximo compas. Al
+grabar o repetir una partida el pulso sale del reloj del juego (no del
+audio), asi la repeticion da exactamente lo mismo. El volumen sigue el
+grupo FW_AUDIO_MUSIC.
+
+- `int32_t fw_score_add_layer(const char *name, const char *path)` — indice; -1 error
+- `int32_t fw_score_add_sound(const char *name, FwSound sound)` — sonido hecho · [ej. 79](../examples/79_musica_adaptativa)
+- `void fw_score_clear(void)`
+- `int32_t fw_score_layer_count(void)`
+- `void fw_score_play(float fade_in_seconds)` · [ej. 79](../examples/79_musica_adaptativa)
+- `void fw_score_stop(float fade_out_seconds)`
+- `void fw_score_pause(FwBool paused)` · [ej. 79](../examples/79_musica_adaptativa)
+- `FwBool fw_score_playing(void)`
+- `void fw_score_set_layer(const char *name, float volume, float seconds)`
+- `void fw_score_set_layer_on_bar(const char *name, float volume, float seconds)`
+- `float fw_score_layer(const char *name)` — volumen de ahora · [ej. 79](../examples/79_musica_adaptativa)
+- `void fw_score_layer_range(const char *name, float from, float to)` — to <= from: siempre · [ej. 79](../examples/79_musica_adaptativa)
+- `void fw_score_set_intensity(float intensity, float seconds)` · [ej. 79](../examples/79_musica_adaptativa)
+- `float fw_score_intensity(void)`
+- `void fw_score_set_tempo(float bpm, int32_t beats_per_bar)` · [ej. 79](../examples/79_musica_adaptativa)
+- `double fw_score_position(void)` — segundos
+- `FwBool fw_score_on_beat(void)` — en este frame empezo un pulso · [ej. 79](../examples/79_musica_adaptativa)
+- `FwBool fw_score_on_bar(void)` — ...y un compas · [ej. 79](../examples/79_musica_adaptativa)
+- `int32_t fw_score_beat_in_bar(void)` — 0 .. pulsos-1 · [ej. 79](../examples/79_musica_adaptativa)
+- `int64_t fw_score_beats(void)` — pulsos desde que arranco
+- `void fw_score_stinger(FwSound sound)` — suena al empezar el proximo compas · [ej. 79](../examples/79_musica_adaptativa)
 
 
 ---

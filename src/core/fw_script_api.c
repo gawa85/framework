@@ -193,6 +193,8 @@ static int l_fw_sound_load(lua_State *L)
 { FwSound r = fw_sound_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_sound_synth(lua_State *L)
 { FwSound r = fw_sound_synth(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_sound_sequence(lua_State *L)
+{ FwSound r = fw_sound_sequence(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
 static int l_fw_sound_free(lua_State *L)
 { fw_sound_free((FwSound)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_sound_set_group(lua_State *L)
@@ -3121,6 +3123,48 @@ static int l_fw_subtitles_count(lua_State *L)
 { int32_t r = fw_subtitles_count(); lua_pushinteger(L, r); return 1; }
 static int l_fw_subtitles_line(lua_State *L)
 { const char *r = fw_subtitles_line((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_score_add_layer(lua_State *L)
+{ int32_t r = fw_score_add_layer(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_score_add_sound(lua_State *L)
+{ int32_t r = fw_score_add_sound(luaL_optstring(L, 1, NULL), (FwSound)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_score_clear(lua_State *L)
+{ (void)L; fw_score_clear(); return 0; }
+static int l_fw_score_layer_count(lua_State *L)
+{ int32_t r = fw_score_layer_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_score_play(lua_State *L)
+{ fw_score_play((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_score_stop(lua_State *L)
+{ fw_score_stop((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_score_pause(lua_State *L)
+{ fw_score_pause(arg_bool(L, 1)); return 0; }
+static int l_fw_score_playing(lua_State *L)
+{ FwBool r = fw_score_playing(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_score_set_layer(lua_State *L)
+{ fw_score_set_layer(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_score_set_layer_on_bar(lua_State *L)
+{ fw_score_set_layer_on_bar(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_score_layer(lua_State *L)
+{ float r = fw_score_layer(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_score_layer_range(lua_State *L)
+{ fw_score_layer_range(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_score_set_intensity(lua_State *L)
+{ fw_score_set_intensity((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_score_intensity(lua_State *L)
+{ float r = fw_score_intensity(); lua_pushnumber(L, r); return 1; }
+static int l_fw_score_set_tempo(lua_State *L)
+{ fw_score_set_tempo((float)luaL_checknumber(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_score_position(lua_State *L)
+{ double r = fw_score_position(); lua_pushnumber(L, r); return 1; }
+static int l_fw_score_on_beat(lua_State *L)
+{ FwBool r = fw_score_on_beat(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_score_on_bar(lua_State *L)
+{ FwBool r = fw_score_on_bar(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_score_beat_in_bar(lua_State *L)
+{ int32_t r = fw_score_beat_in_bar(); lua_pushinteger(L, r); return 1; }
+static int l_fw_score_beats(lua_State *L)
+{ int64_t r = fw_score_beats(); lua_pushinteger(L, r); return 1; }
+static int l_fw_score_stinger(lua_State *L)
+{ fw_score_stinger((FwSound)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3248,6 +3292,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_audio_muffle", l_fw_audio_muffle },
     { "fw_sound_load", l_fw_sound_load },
     { "fw_sound_synth", l_fw_sound_synth },
+    { "fw_sound_sequence", l_fw_sound_sequence },
     { "fw_sound_free", l_fw_sound_free },
     { "fw_sound_set_group", l_fw_sound_set_group },
     { "fw_sound_set_variation", l_fw_sound_set_variation },
@@ -4712,6 +4757,27 @@ static const luaL_Reg k_funcs[] = {
     { "fw_subtitles_draw", l_fw_subtitles_draw },
     { "fw_subtitles_count", l_fw_subtitles_count },
     { "fw_subtitles_line", l_fw_subtitles_line },
+    { "fw_score_add_layer", l_fw_score_add_layer },
+    { "fw_score_add_sound", l_fw_score_add_sound },
+    { "fw_score_clear", l_fw_score_clear },
+    { "fw_score_layer_count", l_fw_score_layer_count },
+    { "fw_score_play", l_fw_score_play },
+    { "fw_score_stop", l_fw_score_stop },
+    { "fw_score_pause", l_fw_score_pause },
+    { "fw_score_playing", l_fw_score_playing },
+    { "fw_score_set_layer", l_fw_score_set_layer },
+    { "fw_score_set_layer_on_bar", l_fw_score_set_layer_on_bar },
+    { "fw_score_layer", l_fw_score_layer },
+    { "fw_score_layer_range", l_fw_score_layer_range },
+    { "fw_score_set_intensity", l_fw_score_set_intensity },
+    { "fw_score_intensity", l_fw_score_intensity },
+    { "fw_score_set_tempo", l_fw_score_set_tempo },
+    { "fw_score_position", l_fw_score_position },
+    { "fw_score_on_beat", l_fw_score_on_beat },
+    { "fw_score_on_bar", l_fw_score_on_bar },
+    { "fw_score_beat_in_bar", l_fw_score_beat_in_bar },
+    { "fw_score_beats", l_fw_score_beats },
+    { "fw_score_stinger", l_fw_score_stinger },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
