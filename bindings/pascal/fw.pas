@@ -48,6 +48,8 @@ type
   FwVideo = LongWord;
   FwRigid = LongWord;
   FwJoint = LongWord;
+  FwRng = LongWord;
+  FwNames = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -2002,6 +2004,25 @@ function fw_drag_y(): Single; cdecl; external FWLIB;
 function fw_drag_from_x(): Single; cdecl; external FWLIB;
 function fw_drag_from_y(): Single; cdecl; external FWLIB;
 procedure fw_drag_cancel(); cdecl; external FWLIB;
+{ fw_procgen.h }
+function fw_rng_create(seed: LongWord): FwRng; cdecl; external FWLIB;
+procedure fw_rng_free(rng: FwRng); cdecl; external FWLIB;
+procedure fw_rng_seed(rng: FwRng; seed: LongWord); cdecl; external FWLIB;
+function fw_rng_state(rng: FwRng): LongWord; cdecl; external FWLIB;
+function fw_rng_int(rng: FwRng; min: LongInt; max: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rng_float(rng: FwRng; min: Single; max: Single): Single; cdecl; external FWLIB;
+function fw_rng_pick(rng: FwRng; const weights: UTF8String): LongInt;
+function fw_seed_text(const text: UTF8String): LongWord;
+function fw_seed_mix(seed: LongWord; a: LongInt; b: LongInt): LongWord; cdecl; external FWLIB;
+function fw_scatter(rng: FwRng; x: Single; y: Single; w: Single; h: Single; min_dist: Single; max_points: LongInt): LongInt; cdecl; external FWLIB;
+function fw_scatter_grid(grid: FwGrid; rng: FwRng; const chars: UTF8String; min_cells: Single; max_points: LongInt): LongInt;
+function fw_scatter_x(index: LongInt): Single; cdecl; external FWLIB;
+function fw_scatter_y(index: LongInt): Single; cdecl; external FWLIB;
+procedure fw_grid_biomes(grid: FwGrid; seed: LongWord; scale: Single; island: Single; const table: UTF8String);
+function fw_grid_synthesize(grid: FwGrid; sample: FwGrid; seed: LongWord; free_value: LongInt): FwBool; cdecl; external FWLIB;
+function fw_names_create(const examples: UTF8String; order: LongInt): FwNames;
+procedure fw_names_free(names: FwNames); cdecl; external FWLIB;
+function fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3672,6 +3693,30 @@ begin Result := _fw_rich_length(PAnsiChar(text)); end;
 function _fw_rich_plain(text: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_rich_plain';
 function fw_rich_plain(const text: UTF8String): UTF8String;
 begin Result := _fw_str(_fw_rich_plain(PAnsiChar(text))); end;
+
+function _fw_rng_pick(rng: FwRng; weights: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_rng_pick';
+function fw_rng_pick(rng: FwRng; const weights: UTF8String): LongInt;
+begin Result := _fw_rng_pick(rng, PAnsiChar(weights)); end;
+
+function _fw_seed_text(text: PAnsiChar): LongWord; cdecl; external FWLIB name 'fw_seed_text';
+function fw_seed_text(const text: UTF8String): LongWord;
+begin Result := _fw_seed_text(PAnsiChar(text)); end;
+
+function _fw_scatter_grid(grid: FwGrid; rng: FwRng; chars: PAnsiChar; min_cells: Single; max_points: LongInt): LongInt; cdecl; external FWLIB name 'fw_scatter_grid';
+function fw_scatter_grid(grid: FwGrid; rng: FwRng; const chars: UTF8String; min_cells: Single; max_points: LongInt): LongInt;
+begin Result := _fw_scatter_grid(grid, rng, PAnsiChar(chars), min_cells, max_points); end;
+
+procedure _fw_grid_biomes(grid: FwGrid; seed: LongWord; scale: Single; island: Single; table: PAnsiChar); cdecl; external FWLIB name 'fw_grid_biomes';
+procedure fw_grid_biomes(grid: FwGrid; seed: LongWord; scale: Single; island: Single; const table: UTF8String);
+begin _fw_grid_biomes(grid, seed, scale, island, PAnsiChar(table)); end;
+
+function _fw_names_create(examples: PAnsiChar; order: LongInt): FwNames; cdecl; external FWLIB name 'fw_names_create';
+function fw_names_create(const examples: UTF8String; order: LongInt): FwNames;
+begin Result := _fw_names_create(PAnsiChar(examples), order); end;
+
+function _fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_names_make';
+function fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): UTF8String;
+begin Result := _fw_str(_fw_names_make(names, rng, min_len, max_len)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

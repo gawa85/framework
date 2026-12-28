@@ -5833,6 +5833,108 @@ static void test_interfaz(void)
     fw_shutdown();
 }
 
+static void test_procgen(void)
+{
+    CHECK(fw_init("PG", 320, 200, FW_INIT_HEADLESS));
+    /* corrientes de azar: la misma semilla, lo mismo; y no tocan fw_random */
+    fw_random_seed(99);
+    uint32_t antes = fw_random_state();
+    FwRng a = fw_rng_create(1234), b = fw_rng_create(1234);
+    int iguales = 0;
+    for (int i = 0; i < 50; i++) iguales += fw_rng_int(a, 0, 1000) == fw_rng_int(b, 0, 1000);
+    CHECK(iguales == 50 && fw_random_state() == antes);
+    float f = fw_rng_float(a, 2, 3);
+    CHECK(f >= 2 && f < 3);
+    int cuenta[3] = { 0 };
+    for (int i = 0; i < 3000; i++) cuenta[fw_rng_pick(a, "60,30,10")]++;
+    CHECK(cuenta[0] > 1600 && cuenta[1] > 700 && cuenta[2] > 200 && cuenta[2] < 450);
+    fw_rng_seed(a, 7);
+    CHECK(fw_rng_state(a) == 7);
+    CHECK(fw_seed_text("Valle") == fw_seed_text("Valle") && fw_seed_text("Valle") != fw_seed_text("valle"));
+    CHECK(fw_seed_mix(5, 1, 2) != fw_seed_mix(5, 2, 1) && fw_seed_mix(5, 1, 2) == fw_seed_mix(5, 1, 2));
+
+    /* Poisson: nadie mas cerca que min_dist, y llena el area */
+    fw_rng_seed(a, 42);
+    int n = fw_scatter(a, 0, 0, 200, 100, 20, 500);
+    CHECK(n > 25 && n < 80);
+    float peor = 1e9f;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            float dx = fw_scatter_x(i) - fw_scatter_x(j), dy = fw_scatter_y(i) - fw_scatter_y(j);
+            if (dx * dx + dy * dy < peor) peor = dx * dx + dy * dy;
+        }
+    CHECK(peor >= 400);
+    CHECK(fw_scatter(a, 0, 0, 200, 100, 20, 5) == 5);
+    /* en casillas de un mapa: solo en tierra */
+    FwGrid isla = fw_grid_from_text("~~~~~~~~~~\n~........~\n~........~\n~........~\n~~~~~~~~~~");
+    n = fw_scatter_grid(isla, a, ".", 2, 100);
+    CHECK(n >= 4);
+    bool en_tierra = true;
+    for (int i = 0; i < n; i++) en_tierra = en_tierra && fw_grid_get(isla, (int)fw_scatter_x(i), (int)fw_scatter_y(i)) == '.';
+    CHECK(en_tierra);
+
+    /* biomas: cada renglon de la tabla ocupa lo mismo y la isla hunde los bordes */
+    FwGrid mundo = fw_grid_create(40, 30, 0);
+    fw_grid_biomes(mundo, 7, 0.1f, 1, "~~|..|^^");
+    int agua = 0, tierra = 0, monte = 0, borde_agua = 0;
+    for (int r = 0; r < 30; r++)
+        for (int c = 0; c < 40; c++) {
+            int v = fw_grid_get(mundo, c, r);
+            agua += v == '~'; tierra += v == '.'; monte += v == '^';
+            if ((r == 0 || c == 0) && v == '~') borde_agua++;
+        }
+    CHECK(agua == 400 && tierra == 400 && monte == 400);
+    CHECK(borde_agua > 60);                                     /* los bordes, casi todo agua */
+    fw_grid_biomes(mundo, 7, 0.1f, 1, "~~|..|^^");
+    int repetido = 1;
+    FwGrid otro = fw_grid_create(40, 30, 0);
+    fw_grid_biomes(otro, 7, 0.1f, 1, "~~|..|^^");
+    for (int i = 0; i < 1200; i++) repetido &= fw_grid_get(mundo, i % 40, i / 40) == fw_grid_get(otro, i % 40, i / 40);
+    CHECK(repetido);
+
+    /* copiar el estilo: paredes que siempre tocan piso y lo fijo se respeta */
+    FwGrid muestra = fw_grid_from_text("#####\n#...#\n#.o.#\n#...#\n#####");
+    FwGrid salida = fw_grid_create(16, 12, '?');
+    fw_grid_set(salida, 5, 5, 'o');
+    CHECK(fw_grid_synthesize(salida, muestra, 3, '?'));
+    bool lleno = true, respeta = fw_grid_get(salida, 5, 5) == 'o', vecinos_ok = true;
+    for (int r = 0; r < 12; r++)
+        for (int c = 0; c < 16; c++) {
+            int v = fw_grid_get(salida, c, r);
+            lleno = lleno && v != '?';
+            if (v == 'o')                                        /* en la muestra, la o solo toca piso */
+                for (int d = 0; d < 4; d++) {
+                    int nc = c + (d == 0) - (d == 2), nr = r + (d == 1) - (d == 3);
+                    if (nc >= 0 && nr >= 0 && nc < 16 && nr < 12) vecinos_ok = vecinos_ok && fw_grid_get(salida, nc, nr) == '.';
+                }
+        }
+    CHECK(lleno && respeta && vecinos_ok);
+    /* imposible: una o pegada a una pared */
+    FwGrid mal = fw_grid_from_text("o#\n??");
+    CHECK(!fw_grid_synthesize(mal, muestra, 3, '?'));
+
+    /* nombres: nuevos, del largo pedido, con mayuscula y tildes */
+    FwNames nombres = fw_names_create("Valparaiso, Valdivia, Varela, Avellaneda, Aldaba, Albarracin, "
+                                      "Salamanca, Saladillo, Tandil, Tafi, Ñandubay, Córdoba", 2);
+    int buenos = 0;
+    for (int i = 0; i < 20; i++) {
+        const char *s = fw_names_make(nombres, a, 4, 10);
+        size_t largo = strlen(s);
+        bool mayus = (s[0] >= 'A' && s[0] <= 'Z') || (unsigned char)s[0] == 0xC3;
+        bool nuevo = strcmp(s, "Tandil") != 0 && strcmp(s, "Varela") != 0;
+        buenos += largo >= 4 && mayus && nuevo;
+    }
+    CHECK(buenos >= 18);
+    fw_rng_seed(a, 5); fw_rng_seed(b, 5);
+    char primero[64];
+    snprintf(primero, sizeof primero, "%s", fw_names_make(nombres, a, 4, 10));
+    CHECK(!strcmp(primero, fw_names_make(nombres, b, 4, 10)));
+    fw_names_free(nombres);
+    fw_rng_free(a);
+    fw_rng_free(b);
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6524,6 +6626,7 @@ int main(void)
     RUN(test_lobby);
     RUN(test_fixed);
     RUN(test_interfaz);
+    RUN(test_procgen);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

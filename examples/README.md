@@ -80,6 +80,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 73 | [red_accion](73_red_accion) | Abrirlo varias veces: se buscan en la red local, sala de espera con "listo" y arena con predicción e interpolación; L/P simulan lag y pérdida (`fw_link_*`, `fw_lobby_*`, `fw_replica_*`) |
 | 74 | [punto_fijo](74_punto_fijo) | La misma simulación con punto fijo y con float: el resumen de la primera es idéntico en C, Python y Pascal; el de la segunda no (`fw_fx_*`) |
 | 75 | [interfaz](75_interfaz) | Mochila: arrastrar objetos a la barra rápida, descripciones con colores, iconos y letras que ondulan, y la interfaz se reacomoda al cambiar el tamaño (`fw_rich_*`, `fw_layout_*`, `fw_drag_*`) |
+| 76 | [mundo_procedural](76_mundo_procedural) | Semilla con nombre: continente con biomas, ciudades repartidas con nombres inventados y un pueblo que copia el estilo de una muestra (`fw_rng_*`, `fw_scatter_*`, `fw_grid_biomes`, `fw_grid_synthesize`, `fw_names_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

@@ -83,6 +83,7 @@
 #include "fw_rich.h"
 #include "fw_layout.h"
 #include "fw_drag.h"
+#include "fw_procgen.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"
