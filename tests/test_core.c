@@ -1962,6 +1962,101 @@ static void test_paquetes(void)
     fw_quit();
 }
 
+static void test_cinematicas(void)
+{
+    CHECK(fw_init("CS", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_cutscene_create("camera 1") == FW_NONE && strstr(fw_last_error(), "linea 1"));
+    CHECK(fw_cutscene_create("wait 1\nbailar 3") == FW_NONE && strstr(fw_last_error(), "linea 2"));
+    CHECK(fw_cutscene_create("text sin comillas") == FW_NONE);
+    CHECK(fw_cutscene_create("bars quizas") == FW_NONE);
+    FwCutscene vacia = fw_cutscene_create("# solo comentarios\n\n");
+    CHECK(vacia && fw_cutscene_step_count(vacia) == 0);
+    fw_cutscene_play(vacia);
+    CHECK(fw_cutscene_finished(vacia) && !fw_cutscene_playing(vacia));
+
+    fw_camera_set(0, 0, 1, 0);
+    FwCutscene c = fw_cutscene_create(
+        "bars on 0.2\n"
+        "event empieza\n"
+        "camera 100 50 2 1      # a (100, 50) con zoom 2 en 1 s\n"
+        "text \"Hola # no es comentario\" 0.5\n"
+        "& shake 3 0.2\n"
+        "event rugido fuerte\n"
+        "wait_signal puerta\n"
+        "fade_out 0.5\n"
+        "event fin\n");
+    CHECK(c && fw_cutscene_step_count(c) == 9);
+    CHECK(!fw_cutscene_playing(c) && !fw_cutscene_camera(c));
+    fw_cutscene_play(c);
+    CHECK(fw_cutscene_playing(c));
+    CHECK(strcmp(fw_cutscene_event(c), "empieza") == 0 && strcmp(fw_cutscene_event(c), "") == 0);
+    CHECK(fw_cutscene_camera(c) && fw_camera_x() < 1);                 /* recien empieza */
+    CHECK(strcmp(fw_cutscene_text(c), "") == 0);                       /* espera la camara */
+
+    /* se avanza a mano para no depender del reloj: medio segundo */
+    for (int i = 0; i < 4; i++) { fw_sleep_ms(130); fw_frame(); }
+    CHECK(fw_cutscene_camera(c) && fw_camera_x() > 10 && fw_camera_x() < 95);
+    for (int i = 0; i < 100 && fw_cutscene_step(c) < 3; i++) { fw_sleep_ms(20); fw_frame(); }
+    CHECK(fw_cutscene_camera(c) && fabsf(fw_camera_x() - 100) < 0.01f && fabsf(fw_camera_zoom() - 2) < 0.01f);
+    CHECK(strcmp(fw_cutscene_text(c), "Hola # no es comentario") == 0);
+    fw_cutscene_draw(c);
+    for (int i = 0; i < 100 && fw_cutscene_step(c) < 6; i++) { fw_sleep_ms(20); fw_frame(); }
+    CHECK(strcmp(fw_cutscene_event(c), "rugido fuerte") == 0);
+    for (int i = 0; i < 10; i++) { fw_sleep_ms(10); fw_frame(); }
+    CHECK(fw_cutscene_playing(c) && fw_cutscene_step(c) == 6);         /* espera la senal */
+    fw_cutscene_signal(c, "otra");
+    fw_frame();
+    CHECK(fw_cutscene_step(c) == 6);
+    fw_cutscene_signal(c, "puerta");
+    fw_frame();
+    CHECK(fw_cutscene_step(c) == 7);
+    for (int i = 0; i < 200 && fw_cutscene_playing(c); i++) { fw_sleep_ms(10); fw_frame(); }
+    CHECK(fw_cutscene_finished(c) && strcmp(fw_cutscene_event(c), "fin") == 0);
+    CHECK(!fw_cutscene_camera(c));                                     /* la camara vuelve al juego */
+
+    /* saltear: llegan todos los eventos y la camara queda al final */
+    fw_camera_set(0, 0, 1, 0);
+    fw_cutscene_play(c);
+    fw_cutscene_skip(c);
+    CHECK(fw_cutscene_finished(c) && !fw_cutscene_playing(c));
+    CHECK(fabsf(fw_camera_x() - 100) < 0.01f);
+    CHECK(strcmp(fw_cutscene_event(c), "empieza") == 0);
+    CHECK(strcmp(fw_cutscene_event(c), "rugido fuerte") == 0);
+    CHECK(strcmp(fw_cutscene_event(c), "fin") == 0 && strcmp(fw_cutscene_event(c), "") == 0);
+
+    /* stop: se corta sin eventos */
+    fw_cutscene_play(c);
+    CHECK(strcmp(fw_cutscene_event(c), "empieza") == 0);
+    fw_cutscene_stop(c);
+    CHECK(!fw_cutscene_playing(c) && !fw_cutscene_finished(c));
+
+    /* textos traducidos y senal que llega antes de esperarla */
+    FwData d = fw_data_parse("{ \"es\": { \"intro\": \"Érase una vez\" } }");
+    fw_lang_load_data(d);
+    fw_data_free(d);
+    FwCutscene t = fw_cutscene_create("text \"@intro\" 5\n");
+    fw_cutscene_play(t);
+    CHECK(strcmp(fw_cutscene_text(t), "Érase una vez") == 0);
+    FwCutscene s = fw_cutscene_create("wait_signal listo\nevent ok\n");
+    fw_cutscene_signal(s, "listo");
+    fw_cutscene_play(s);
+    fw_cutscene_signal(s, "listo");
+    fw_frame();
+    CHECK(strcmp(fw_cutscene_event(s), "ok") == 0);
+    CHECK(fw_file_write_text("cs_prueba.txt", "event desde_archivo\n"));
+    FwCutscene f = fw_cutscene_load("cs_prueba.txt");
+    fw_cutscene_play(f);
+    CHECK(strcmp(fw_cutscene_event(f), "desde_archivo") == 0);
+    remove("cs_prueba.txt");
+    fw_cutscene_free(f);
+    fw_cutscene_free(s);
+    fw_cutscene_free(t);
+    fw_cutscene_free(c);
+    fw_cutscene_free(vacia);
+    CHECK(!fw_cutscene_playing(c));
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4696,6 +4791,7 @@ int main(void)
     RUN(test_partidas);
     RUN(test_recarga);
     RUN(test_paquetes);
+    RUN(test_cinematicas);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

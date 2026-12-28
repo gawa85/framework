@@ -3502,6 +3502,58 @@ def fw_pack_has(path): return _lib.fw_pack_has(_s(path))
 _lib.fw_pack_build.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_pack_build.restype = ctypes.c_int32
 def fw_pack_build(folder, pack_path): return _lib.fw_pack_build(_s(folder), _s(pack_path))
+# fw_cutscene.h
+_lib.fw_cutscene_create.argtypes = [ctypes.c_char_p]
+_lib.fw_cutscene_create.restype = ctypes.c_uint32
+def fw_cutscene_create(script): return _lib.fw_cutscene_create(_s(script))
+_lib.fw_cutscene_load.argtypes = [ctypes.c_char_p]
+_lib.fw_cutscene_load.restype = ctypes.c_uint32
+def fw_cutscene_load(path): return _lib.fw_cutscene_load(_s(path))
+_lib.fw_cutscene_free.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_free.restype = None
+def fw_cutscene_free(cutscene): return _lib.fw_cutscene_free(cutscene)
+_lib.fw_cutscene_play.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_play.restype = None
+def fw_cutscene_play(cutscene): return _lib.fw_cutscene_play(cutscene)
+_lib.fw_cutscene_stop.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_stop.restype = None
+def fw_cutscene_stop(cutscene): return _lib.fw_cutscene_stop(cutscene)
+_lib.fw_cutscene_skip.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_skip.restype = None
+def fw_cutscene_skip(cutscene): return _lib.fw_cutscene_skip(cutscene)
+_lib.fw_cutscene_playing.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_playing.restype = ctypes.c_int32
+def fw_cutscene_playing(cutscene): return _lib.fw_cutscene_playing(cutscene)
+_lib.fw_cutscene_finished.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_finished.restype = ctypes.c_int32
+def fw_cutscene_finished(cutscene): return _lib.fw_cutscene_finished(cutscene)
+_lib.fw_cutscene_step.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_step.restype = ctypes.c_int32
+def fw_cutscene_step(cutscene): return _lib.fw_cutscene_step(cutscene)
+_lib.fw_cutscene_step_count.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_step_count.restype = ctypes.c_int32
+def fw_cutscene_step_count(cutscene): return _lib.fw_cutscene_step_count(cutscene)
+_lib.fw_cutscene_time.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_time.restype = ctypes.c_float
+def fw_cutscene_time(cutscene): return _lib.fw_cutscene_time(cutscene)
+_lib.fw_cutscene_signal.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_cutscene_signal.restype = None
+def fw_cutscene_signal(cutscene, name): return _lib.fw_cutscene_signal(cutscene, _s(name))
+_lib.fw_cutscene_event.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_event.restype = ctypes.c_char_p
+def fw_cutscene_event(cutscene): return (_lib.fw_cutscene_event(cutscene) or b'').decode('utf-8')
+_lib.fw_cutscene_camera.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_camera.restype = ctypes.c_int32
+def fw_cutscene_camera(cutscene): return _lib.fw_cutscene_camera(cutscene)
+_lib.fw_cutscene_set_font.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_cutscene_set_font.restype = None
+def fw_cutscene_set_font(cutscene, font): return _lib.fw_cutscene_set_font(cutscene, font)
+_lib.fw_cutscene_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_draw.restype = None
+def fw_cutscene_draw(cutscene): return _lib.fw_cutscene_draw(cutscene)
+_lib.fw_cutscene_text.argtypes = [ctypes.c_uint32]
+_lib.fw_cutscene_text.restype = ctypes.c_char_p
+def fw_cutscene_text(cutscene): return (_lib.fw_cutscene_text(cutscene) or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

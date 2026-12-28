@@ -41,6 +41,7 @@ type
   FwTerritory = LongWord;
   FwBrain = LongWord;
   FwSenses = LongWord;
+  FwCutscene = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -1445,6 +1446,24 @@ function fw_pack_count(): LongInt; cdecl; external FWLIB;
 function fw_pack_files(): LongInt; cdecl; external FWLIB;
 function fw_pack_has(const path: UTF8String): FwBool;
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+{ fw_cutscene.h }
+function fw_cutscene_create(const script: UTF8String): FwCutscene;
+function fw_cutscene_load(const path: UTF8String): FwCutscene;
+procedure fw_cutscene_free(cutscene: FwCutscene); cdecl; external FWLIB;
+procedure fw_cutscene_play(cutscene: FwCutscene); cdecl; external FWLIB;
+procedure fw_cutscene_stop(cutscene: FwCutscene); cdecl; external FWLIB;
+procedure fw_cutscene_skip(cutscene: FwCutscene); cdecl; external FWLIB;
+function fw_cutscene_playing(cutscene: FwCutscene): FwBool; cdecl; external FWLIB;
+function fw_cutscene_finished(cutscene: FwCutscene): FwBool; cdecl; external FWLIB;
+function fw_cutscene_step(cutscene: FwCutscene): LongInt; cdecl; external FWLIB;
+function fw_cutscene_step_count(cutscene: FwCutscene): LongInt; cdecl; external FWLIB;
+function fw_cutscene_time(cutscene: FwCutscene): Single; cdecl; external FWLIB;
+procedure fw_cutscene_signal(cutscene: FwCutscene; const name: UTF8String);
+function fw_cutscene_event(cutscene: FwCutscene): UTF8String;
+function fw_cutscene_camera(cutscene: FwCutscene): FwBool; cdecl; external FWLIB;
+procedure fw_cutscene_set_font(cutscene: FwCutscene; font: FwFont); cdecl; external FWLIB;
+procedure fw_cutscene_draw(cutscene: FwCutscene); cdecl; external FWLIB;
+function fw_cutscene_text(cutscene: FwCutscene): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2647,6 +2666,26 @@ begin Result := _fw_pack_has(PAnsiChar(path)); end;
 function _fw_pack_build(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build';
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 begin Result := _fw_pack_build(PAnsiChar(folder), PAnsiChar(pack_path)); end;
+
+function _fw_cutscene_create(script: PAnsiChar): FwCutscene; cdecl; external FWLIB name 'fw_cutscene_create';
+function fw_cutscene_create(const script: UTF8String): FwCutscene;
+begin Result := _fw_cutscene_create(PAnsiChar(script)); end;
+
+function _fw_cutscene_load(path: PAnsiChar): FwCutscene; cdecl; external FWLIB name 'fw_cutscene_load';
+function fw_cutscene_load(const path: UTF8String): FwCutscene;
+begin Result := _fw_cutscene_load(PAnsiChar(path)); end;
+
+procedure _fw_cutscene_signal(cutscene: FwCutscene; name: PAnsiChar); cdecl; external FWLIB name 'fw_cutscene_signal';
+procedure fw_cutscene_signal(cutscene: FwCutscene; const name: UTF8String);
+begin _fw_cutscene_signal(cutscene, PAnsiChar(name)); end;
+
+function _fw_cutscene_event(cutscene: FwCutscene): PAnsiChar; cdecl; external FWLIB name 'fw_cutscene_event';
+function fw_cutscene_event(cutscene: FwCutscene): UTF8String;
+begin Result := _fw_str(_fw_cutscene_event(cutscene)); end;
+
+function _fw_cutscene_text(cutscene: FwCutscene): PAnsiChar; cdecl; external FWLIB name 'fw_cutscene_text';
+function fw_cutscene_text(cutscene: FwCutscene): UTF8String;
+begin Result := _fw_str(_fw_cutscene_text(cutscene)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

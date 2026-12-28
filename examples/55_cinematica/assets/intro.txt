@@ -1,0 +1,23 @@
+# Intro del ejemplo 55: un paso por linea (ver fw_cutscene.h).
+# Se puede editar con el ejemplo cerrado; R la vuelve a pasar.
+
+bars on 0.6
+camera 200 300 1 0                 # empieza en el caballero
+text "En la cripta, algo se mueve..." 2.2
+camera 760 210 1.6 2.5             # la camara va hasta el rey
+& text "El Rey Esqueleto despierta." 2.5
+shake 5 1
+& flash 255 240 220 160 0.4
+event rey_despierta
+wait 0.6
+camera 480 260 1 1.5               # se aleja para ver a los dos
+event rey_camina
+wait_signal rey_llego              # el juego avisa cuando llego
+text "¡Nadie cruza mi cripta!" 2.5
+fade_out 0.8
+event rey_vuelve
+wait 0.3
+camera 200 300 1 0
+fade_in 0.8
+& bars off 0.8
+text "WASD para moverte. R repite la escena." 3
