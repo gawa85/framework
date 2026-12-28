@@ -136,7 +136,19 @@ static bool load_file(const char *path)
     if (!L) { fw__set_error("fw_script: sin memoria para Lua"); return false; }
     drop_pushed();
     set_package_path(L, path);
-    if (luaL_loadfilex(L, path, "t") != LUA_OK) {          /* solo texto: nada de bytecode */
+    int status;
+    if (fw__file_in_pack(path)) {                          /* del paquete */
+        size_t size = 0;
+        char *code = fw__file_load(path, &size);
+        char name[600];
+        snprintf(name, sizeof name, "@%s", path);
+        status = code ? luaL_loadbufferx(L, code, size, name, "t") : LUA_ERRFILE;
+        if (!code) lua_pushstring(L, fw_last_error());
+        fw__file_free(code);
+    } else {
+        status = luaL_loadfilex(L, path, "t");             /* solo texto: nada de bytecode */
+    }
+    if (status != LUA_OK) {
         fw__set_error("fw_script_load: %s", lua_tostring(L, -1));
         lua_pop(L, 1);
         return false;

@@ -1437,6 +1437,14 @@ function fw_hotreload_last(): UTF8String;
 function fw_watch_file(const path: UTF8String): FwBool;
 function fw_watch_changed(const path: UTF8String): FwBool;
 procedure fw_watch_forget(const path: UTF8String);
+{ fw_pack.h }
+function fw_pack_mount(const pack_path: UTF8String): FwBool;
+procedure fw_pack_unmount(const pack_path: UTF8String);
+procedure fw_pack_unmount_all(); cdecl; external FWLIB;
+function fw_pack_count(): LongInt; cdecl; external FWLIB;
+function fw_pack_files(): LongInt; cdecl; external FWLIB;
+function fw_pack_has(const path: UTF8String): FwBool;
+function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2623,6 +2631,22 @@ begin Result := _fw_watch_changed(PAnsiChar(path)); end;
 procedure _fw_watch_forget(path: PAnsiChar); cdecl; external FWLIB name 'fw_watch_forget';
 procedure fw_watch_forget(const path: UTF8String);
 begin _fw_watch_forget(PAnsiChar(path)); end;
+
+function _fw_pack_mount(pack_path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_pack_mount';
+function fw_pack_mount(const pack_path: UTF8String): FwBool;
+begin Result := _fw_pack_mount(PAnsiChar(pack_path)); end;
+
+procedure _fw_pack_unmount(pack_path: PAnsiChar); cdecl; external FWLIB name 'fw_pack_unmount';
+procedure fw_pack_unmount(const pack_path: UTF8String);
+begin _fw_pack_unmount(PAnsiChar(pack_path)); end;
+
+function _fw_pack_has(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_pack_has';
+function fw_pack_has(const path: UTF8String): FwBool;
+begin Result := _fw_pack_has(PAnsiChar(path)); end;
+
+function _fw_pack_build(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build';
+function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+begin Result := _fw_pack_build(PAnsiChar(folder), PAnsiChar(pack_path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

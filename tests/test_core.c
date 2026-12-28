@@ -4,6 +4,12 @@
 #include "core/fw_handles.h"
 #include "backend/null/fw_backend_null.h"
 #include <stdio.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -1879,6 +1885,80 @@ static void test_recarga(void)
     CHECK(!fw_watch_file(""));
     remove("hr_tex.png");
     remove("hr_datos.json");
+    fw_quit();
+}
+
+static void test_paquetes(void)
+{
+    CHECK(fw_init("PK", 320, 200, FW_INIT_HEADLESS));
+#ifdef _WIN32
+    _mkdir("pk_assets");
+    _mkdir("pk_assets/sub");
+#else
+    mkdir("pk_assets", 0755);
+    mkdir("pk_assets/sub", 0755);
+#endif
+    escribir_png_falso("pk_assets/heroe.png", 24, 12, 0);
+    CHECK(fw_file_write_text("pk_assets/sub/datos.json", "{ \"vida\": 7 }"));
+    CHECK(fw_file_write_text("pk_assets/sub/mapa.txt", "#.#\n...\n"));
+    CHECK(fw_file_write_text("pk_assets/script.lua", "valor = 41 + 1"));
+    CHECK(fw_pack_build("pk_assets", "pk_assets/datos.pak") == 4);   /* el paquete no se mete a si mismo */
+    CHECK(fw_pack_build("no_existe", "pk_x.pak") == -1);
+    CHECK(fw_pack_count() == 0 && !fw_pack_has("pk_assets/heroe.png"));
+
+    /* se borran los sueltos: todo sale del paquete */
+    remove("pk_assets/heroe.png");
+    remove("pk_assets/sub/datos.json");
+    remove("pk_assets/sub/mapa.txt");
+    remove("pk_assets/script.lua");
+    CHECK(fw_texture_load("pk_assets/heroe.png") == FW_NONE);
+    CHECK(fw_pack_mount("pk_assets/datos.pak"));
+    CHECK(fw_pack_count() == 1 && fw_pack_files() == 4);
+    CHECK(fw_pack_has("pk_assets/heroe.png") && fw_pack_has("./pk_assets\\sub\\datos.json"));
+    CHECK(fw_file_exists("pk_assets/sub/datos.json"));
+    FwTexture tex = fw_texture_load("pk_assets/heroe.png");
+    CHECK(tex && fw_texture_width(tex) == 24 && fw_texture_height(tex) == 12);
+    FwData datos = fw_data_load("pk_assets/sub/datos.json");
+    CHECK(datos && fw_data_get_number(datos, "vida", 0) == 7);
+    fw_data_free(datos);
+    CHECK(strcmp(fw_file_read_text("pk_assets/sub/mapa.txt"), "#.#\n...\n") == 0);
+    FwGrid g = fw_grid_load("pk_assets/sub/mapa.txt");
+    CHECK(g && fw_grid_cols(g) == 3 && fw_grid_rows(g) == 2);
+    fw_grid_free(g);
+    CHECK(fw_sound_load("pk_assets/heroe.png") != FW_NONE);              /* (null: no decodifica) */
+    CHECK(fw_font_load("pk_assets/heroe.png", 12) != FW_NONE);
+    CHECK(fw_script_load("pk_assets/script.lua") && fw_script_get_number("valor", 0) == 42);
+
+    /* un parche montado despues gana */
+#ifdef _WIN32
+    _mkdir("pk_parche");
+    _mkdir("pk_parche/pk_assets");
+#else
+    mkdir("pk_parche", 0755);
+    mkdir("pk_parche/pk_assets", 0755);
+#endif
+    escribir_png_falso("pk_parche/pk_assets/heroe.png", 48, 48, 0);
+    CHECK(fw_pack_build("pk_parche", "pk_parche.pak") == 1);
+    /* las rutas adentro empiezan con la carpeta: "pk_parche/pk_assets/heroe.png" */
+    CHECK(fw_pack_mount("pk_parche.pak") && fw_pack_has("pk_parche/pk_assets/heroe.png"));
+    CHECK(fw_pack_count() == 2 && fw_pack_files() == 5);
+    fw_pack_unmount("pk_parche.pak");
+    CHECK(fw_pack_count() == 1);
+
+    /* basura no se monta */
+    CHECK(fw_file_write_text("pk_basura.pak", "FWPACK01 pero roto"));
+    CHECK(!fw_pack_mount("pk_basura.pak") && !fw_pack_mount("no_existe.pak") && fw_pack_count() == 1);
+    fw_pack_unmount_all();
+    CHECK(fw_pack_count() == 0 && !fw_file_exists("pk_assets/sub/datos.json"));
+
+    remove("pk_assets/datos.pak");
+    remove("pk_parche/pk_assets/heroe.png");
+    remove("pk_parche.pak");
+    remove("pk_basura.pak");
+    rmdir("pk_parche/pk_assets");
+    rmdir("pk_parche");
+    rmdir("pk_assets/sub");
+    rmdir("pk_assets");
     fw_quit();
 }
 
@@ -4615,6 +4695,7 @@ int main(void)
     RUN(test_idiomas);
     RUN(test_partidas);
     RUN(test_recarga);
+    RUN(test_paquetes);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

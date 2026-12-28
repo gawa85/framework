@@ -67,6 +67,11 @@ typedef struct FwPlatformApi {
     /* Opcionales: borrar un archivo; fecha y hora local {anio, mes, dia, h, min, s}. */
     FwBool  (*remove_file)(void *self, const char *path);
     FwBool  (*wall_clock)(void *self, int32_t out[6]);
+    /* Opcionales: leer un pedazo de un archivo (paquetes de recursos) y listar
+     * una carpeta (cb una vez por entrada; is_dir dice si es carpeta). */
+    FwBool  (*read_range)(void *self, const char *path, uint64_t offset, void *out, size_t size);
+    FwBool  (*list_dir)(void *self, const char *dir,
+                        void (*cb)(void *ud, const char *name, FwBool is_dir), void *ud);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */
@@ -128,6 +133,9 @@ typedef struct FwAudioApi {
      * musica) en el hilo de audio. El filtro lo escribe el nucleo (fw_audio_fx.c). */
     void  *(*sound_from_pcm)(void *self, const float *pcm, int32_t frames, int32_t rate);
     void   (*set_sfx_filter)(void *self, FwAudioFilter filter, void *userdata);
+    /* Opcional: audio desde memoria (un paquete). Se queda con data (malloc) y
+     * la libera con free() cuando suelta el audio. stream: musica (no decodifica todo). */
+    void  *(*load_memory)(void *self, void *data, size_t size, FwBool stream);
 } FwAudioApi;
 
 #define FW_MUSIC_CHANNELS 2
@@ -139,6 +147,8 @@ typedef struct FwFontApi {
     void    (*draw)(void *self, void *font, const char *text, float x, float y, FwColor c);
     void    (*measure)(void *self, void *font, const char *text, int32_t *w, int32_t *h);
     int32_t (*line_height)(void *self, void *font);
+    /* Opcional: fuente desde memoria (un paquete). Se queda con data (malloc). */
+    void   *(*load_memory)(void *self, void *data, size_t size, float size_px);
 } FwFontApi;
 
 /* ---- Red: conexiones de flujo (TCP), siempre no bloqueantes -------------- *

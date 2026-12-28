@@ -130,7 +130,7 @@ static float attr_float(const Tag *t, const char *name, float def)
 static char *read_text(const char *path)
 {
     size_t size = 0;
-    void *data = fw__ctx.backend->platform->load_file(fw__ctx.backend->self, path, &size);
+    void *data = fw__file_load(path, &size);
     if (!data) return NULL;
     char *s = malloc(size + 1);
     if (s) {                     /* XML 1.0 (2.11): CRLF y CR sueltos se leen como LF */
@@ -142,7 +142,7 @@ static char *read_text(const char *path)
         }
         s[n] = '\0';
     }
-    fw__ctx.backend->platform->free_file(fw__ctx.backend->self, data);
+    fw__file_free(data);
     return s;
 }
 

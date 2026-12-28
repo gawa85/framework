@@ -116,7 +116,7 @@ FW_API FwGrid FW_CALL fw_grid_load(const char *path)
     FW_CHECK_INIT(FW_NONE);
     if (!path || !*path) { fw__set_error("fw_grid_load: ruta vacia"); return FW_NONE; }
     size_t size = 0;
-    void *data = fw__ctx.backend->platform->load_file(fw__ctx.backend->self, path, &size);
+    void *data = fw__file_load(path, &size);
     if (!data) { fw__set_error("fw_grid_load: no se pudo leer '%s'", path); return FW_NONE; }
     char *text = malloc(size + 1);
     FwGrid h = FW_NONE;
@@ -126,7 +126,7 @@ FW_API FwGrid FW_CALL fw_grid_load(const char *path)
         h = fw_grid_from_text(text);
         free(text);
     }
-    fw__ctx.backend->platform->free_file(fw__ctx.backend->self, data);
+    fw__file_free(data);
     return h;
 }
 

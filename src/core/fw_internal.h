@@ -122,4 +122,11 @@ void fw__hotreload_track(const char *path, int32_t kind, uint32_t handle);
 void fw__hotreload_untrack(int32_t kind, uint32_t handle);
 bool fw__texture_reload(FwTexture tex, const char *path);
 
+/* Leer un archivo (fw_pack.c): primero los paquetes montados, despues el disco.
+ * Devuelve memoria propia (se libera con fw__file_free o free) o NULL. */
+void *fw__file_load(const char *path, size_t *size);
+void  fw__file_free(void *data);
+bool  fw__file_in_pack(const char *path);
+void *fw__audio_open(const char *path, bool stream);      /* fw_audio.c: sonido o musica */
+
 #endif /* FW_INTERNAL_H */

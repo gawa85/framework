@@ -37,7 +37,14 @@ FW_API FwFont FW_CALL fw_font_load(const char *path, float size_px)
     if (!FONTS) { fw__set_error("fw_font_load: este backend no soporta fuentes"); return FW_NONE; }
     if (!path) { fw__set_error("fw_font_load: ruta vacia"); return FW_NONE; }
     if (size_px <= 0) { fw__set_error("fw_font_load: tamano invalido"); return FW_NONE; }
-    void *f = FONTS->load(B->self, path, size_px);
+    void *f;
+    if (fw__file_in_pack(path) && FONTS->load_memory) {
+        size_t size = 0;
+        void *bytes = fw__file_load(path, &size);
+        f = bytes ? FONTS->load_memory(B->self, bytes, size, size_px) : NULL;   /* se queda con bytes */
+    } else {
+        f = FONTS->load(B->self, path, size_px);
+    }
     if (!f) return FW_NONE;
     FwFont h = fw__pool_add(&g_fonts, f);
     if (!h) { free_font(f); fw__set_error("fw_font_load: sin memoria"); }

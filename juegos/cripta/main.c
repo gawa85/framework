@@ -2138,6 +2138,8 @@ int main(void)
                  ALTO_PANTALLA * ZOOM_VENTANA, 0))
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
+    if (fw_file_exists("cripta.pak"))            /* repartido en un paquete (tools/empaquetar.py) */
+        fw_pack_mount("cripta.pak");
     fw_lang_load(TEXTOS);                        /* castellano (el primero) e ingles */
     /* Mientras se juega se puede retocar el arte o los textos y se ven al guardar
      * (en una repeticion no: tiene que salir siempre igual) */

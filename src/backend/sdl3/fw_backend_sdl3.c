@@ -311,11 +311,98 @@ static FwBool p_wall_clock(void *self, int32_t out[6])
     return FW_TRUE;
 }
 
+static FwBool p_read_range(void *self, const char *path, uint64_t offset, void *out, size_t size)
+{
+    (void)self;
+    SDL_IOStream *io = SDL_IOFromFile(path, "rb");
+    if (!io) { fw__set_error("No se pudo abrir '%s': %s", path, SDL_GetError()); return FW_FALSE; }
+    bool ok = SDL_SeekIO(io, (Sint64)offset, SDL_IO_SEEK_SET) >= 0 && SDL_ReadIO(io, out, size) == size;
+    SDL_CloseIO(io);
+    if (!ok) fw__set_error("No se pudo leer '%s'", path);
+    return ok;
+}
+
+typedef struct {
+    const char *dir;
+    void (*cb)(void *ud, const char *name, FwBool is_dir);
+    void *ud;
+} ListDir;
+
+static SDL_EnumerationResult list_one(void *ud, const char *dirname, const char *fname)
+{
+    ListDir *l = ud;
+    char full[1024];
+    SDL_snprintf(full, sizeof full, "%s%s", dirname, fname);
+    SDL_PathInfo info;
+    bool is_dir = SDL_GetPathInfo(full, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
+    l->cb(l->ud, fname, is_dir);
+    return SDL_ENUM_CONTINUE;
+}
+
+static FwBool p_list_dir(void *self, const char *dir,
+                         void (*cb)(void *ud, const char *name, FwBool is_dir), void *ud)
+{
+    (void)self;
+    ListDir l = { dir, cb, ud };
+    if (SDL_EnumerateDirectory(dir, list_one, &l)) return FW_TRUE;
+    fw__set_error("No se pudo leer la carpeta '%s': %s", dir, SDL_GetError());
+    return FW_FALSE;
+}
+
+/* Un SDL_IOStream sobre memoria que es suya: la libera al cerrarse. Asi el
+ * audio en streaming y las fuentes (que leen mientras viven) pueden salir de
+ * un paquete sin que nadie mas tenga que acordarse del buffer. */
+typedef struct { Uint8 *p; size_t n, pos; } OwnedMem;
+
+static Sint64 om_size(void *u) { return (Sint64)((OwnedMem *)u)->n; }
+static Sint64 om_seek(void *u, Sint64 off, SDL_IOWhence whence)
+{
+    OwnedMem *m = u;
+    Sint64 base = whence == SDL_IO_SEEK_SET ? 0 : whence == SDL_IO_SEEK_CUR ? (Sint64)m->pos : (Sint64)m->n;
+    Sint64 to = base + off;
+    if (to < 0 || to > (Sint64)m->n) return -1;
+    m->pos = (size_t)to;
+    return to;
+}
+static size_t om_read(void *u, void *buf, size_t size, SDL_IOStatus *status)
+{
+    OwnedMem *m = u;
+    size_t left = m->n - m->pos;
+    if (size > left) size = left;
+    memcpy(buf, m->p + m->pos, size);
+    m->pos += size;
+    if (size == 0) *status = SDL_IO_STATUS_EOF;
+    return size;
+}
+static bool om_close(void *u)
+{
+    OwnedMem *m = u;
+    free(m->p);
+    free(m);
+    return true;
+}
+
+static SDL_IOStream *io_owned(void *data, size_t size)
+{
+    OwnedMem *m = malloc(sizeof *m);
+    if (!m) { free(data); return NULL; }
+    m->p = data; m->n = size; m->pos = 0;
+    SDL_IOStreamInterface iface;
+    SDL_INIT_INTERFACE(&iface);
+    iface.size = om_size;
+    iface.seek = om_seek;
+    iface.read = om_read;
+    iface.close = om_close;
+    SDL_IOStream *io = SDL_OpenIO(&iface, m);
+    if (!io) om_close(m);
+    return io;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
-    p_locale, p_remove_file, p_wall_clock
+    p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir
 };
 
 /* ==== Render ============================================================== */
@@ -552,6 +639,13 @@ static void *a_load(void *self, const char *path, bool predecode)
     return a;
 }
 static void *a_sound_load(void *self, const char *path) { return a_load(self, path, true); }
+static void *a_load_memory(void *self, void *data, size_t size, FwBool stream)
+{
+    SDL_IOStream *io = io_owned(data, size);
+    MIX_Audio *a = io ? MIX_LoadAudio_IO(S->mixer, io, !stream, true) : NULL;
+    if (!a) fw__set_error("No se pudo cargar el audio del paquete: %s", SDL_GetError());
+    return a;
+}
 static void *a_music_load(void *self, const char *path) { return a_load(self, path, false); }
 static void  a_free(void *self, void *a) { (void)self; MIX_DestroyAudio(a); }  /* seguro aunque suene */
 
@@ -665,6 +759,7 @@ static const FwAudioApi k_audio = {
     .sound_load = a_sound_load, .sound_free = a_free, .sound_play = a_sound_play,
     .voice_stop = a_voice_stop, .voice_volume = a_voice_volume, .voice_pan = a_voice_pan,
     .voice_playing = a_voice_playing, .stop_all_sounds = a_stop_all,
+    .load_memory = a_load_memory,
     .music_load = a_music_load, .music_free = a_free, .music_play = a_music_play, .music_stop = a_music_stop,
     .music_pause = a_music_pause, .music_volume = a_music_volume, .music_playing = a_music_playing,
     .master_volume = a_master,
@@ -713,6 +808,25 @@ static void *f_load(void *self, const char *path, float size)
         return NULL;
     }
     w->base_size = size;
+    w->scale = 1.0f;
+    return w;
+}
+
+static void *f_load_memory(void *self, void *data, size_t size, float px)
+{
+    if (!S->engine) { free(data); fw__set_error("fw_font_load: SDL3_ttf no esta disponible"); return NULL; }
+    FontWrap *w = malloc(sizeof *w);
+    SDL_IOStream *io = w ? io_owned(data, size) : NULL;
+    if (!w) free(data);
+    w = io ? w : (free(w), NULL);
+    if (!w) { fw__set_error("fw_font_load: sin memoria"); return NULL; }
+    w->font = TTF_OpenFontIO(io, true, px);
+    if (!w->font) {
+        fw__set_error("No se pudo cargar la fuente del paquete: %s", SDL_GetError());
+        free(w);
+        return NULL;
+    }
+    w->base_size = px;
     w->scale = 1.0f;
     return w;
 }
@@ -788,7 +902,7 @@ static int32_t f_height(void *self, void *font)
     return (int32_t)ceilf((float)TTF_GetFontHeight(w->font) / s);
 }
 
-static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory };
 
 /* ==== Fabrica ============================================================= */
 static void sdl3_destroy(FwBackend *b)

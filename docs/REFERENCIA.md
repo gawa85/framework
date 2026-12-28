@@ -79,6 +79,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
 - [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
 - [fw_hotreload.h](#fw_hotreloadh---cambiar-el-arte-y-los-datos-sin-cerrar-el-juego) — 9 funciones
+- [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 7 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3040,6 +3041,41 @@ fw_hotreload_check() mira ya (sin esperar): para una tecla "recargar".
 - `FwBool fw_watch_file(const char *path)` · [ej. 53](../examples/53_recarga)
 - `FwBool fw_watch_changed(const char *path)` — true una vez por cambio · [ej. 53](../examples/53_recarga)
 - `void fw_watch_forget(const char *path)` · [ej. 53](../examples/53_recarga)
+
+
+---
+
+## fw_pack.h - Todos los recursos en un solo archivo.
+
+Para repartir el juego: en vez de una carpeta assets/ con cientos de
+archivos sueltos, un datos.pak. Se arma una vez:
+
+
+```c
+fw_pack_build("assets", "datos.pak");    // la carpeta entera, con subcarpetas
+```
+
+y el juego lo monta al arrancar. Despues se carga todo igual que siempre,
+con las mismas rutas: el motor busca primero en los paquetes y si no esta,
+en el disco.
+
+
+```c
+fw_pack_mount("datos.pak");
+fw_texture_load("assets/heroe.png");     // sale del paquete
+```
+
+Sirve para texturas, sonidos, musica, fuentes, mapas, json, textos y
+scripts. Si se montan varios, el ultimo gana (un parche: "parche.pak" con
+solo lo que cambio). Las partidas guardadas siguen yendo al disco.
+
+- `FwBool fw_pack_mount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
+- `void fw_pack_unmount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
+- `void fw_pack_unmount_all(void)` · [ej. 54](../examples/54_paquete)
+- `int32_t fw_pack_count(void)` — paquetes montados · [ej. 54](../examples/54_paquete)
+- `int32_t fw_pack_files(void)` — archivos en todos · [ej. 54](../examples/54_paquete)
+- `FwBool fw_pack_has(const char *path)` — esta en algun paquete · [ej. 54](../examples/54_paquete)
+- `int32_t fw_pack_build(const char *folder, const char *pack_path)` · [ej. 54](../examples/54_paquete)
 
 
 ---
