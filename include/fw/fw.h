@@ -67,6 +67,7 @@
 #include "fw_options.h"
 #include "fw_achievement.h"
 #include "fw_atlas.h"
+#include "fw_chunks.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

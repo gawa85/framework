@@ -169,6 +169,10 @@ FW_API float FW_CALL fw_grid_world_height(FwGrid grid);
  * fw_grid_cave: cuevas (automata celular). fill: parte de pared al empezar
  * (0.45 va bien); steps: pasadas de suavizado (4-5). El borde queda pared. */
 FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars);
+/* fw_grid_noise: como generate pero sin igualar partes: cada casilla mira el
+ * ruido en su lugar del mundo (con el origen de la grilla). Dos grillas
+ * vecinas con la misma semilla empalman sin costura (mundos por pedazos). */
+FW_API void FW_CALL fw_grid_noise(FwGrid grid, uint32_t seed, float scale, const char *chars);
 FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps);
 
 /* fw_grid_dungeon: mazmorra de salas unidas por pasillos. Hasta 'rooms' salas

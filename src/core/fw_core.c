@@ -63,6 +63,7 @@ extern const FwSubsystem fw__loader_subsystem;
 extern const FwSubsystem fw__options_subsystem;
 extern const FwSubsystem fw__achievement_subsystem;
 extern const FwSubsystem fw__atlas_subsystem;
+extern const FwSubsystem fw__chunks_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -125,6 +126,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__options_subsystem,
     &fw__achievement_subsystem,
     &fw__atlas_subsystem,
+    &fw__chunks_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

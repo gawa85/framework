@@ -22,6 +22,10 @@ typedef struct Grid {
     uint32_t version;                 /* sube con cada cambio de casillas o costos */
     int32_t  cluster_size;            /* bloques de fw_grid_find_path_fast (0 = 16) */
     FwHpa   *hpa;
+    /* Que hay afuera del mapa (-1 = no se sabe). Lo pone fw_chunks para que el
+     * autotiling vea el pedazo vecino; NULL = el borde no corta. */
+    int32_t (*outside)(void *ctx, const struct Grid *g, int32_t col, int32_t row);
+    void    *outside_ctx;
 } Grid;
 
 /* Avisar que cambio el mapa (lo usan los caminos rapidos). */

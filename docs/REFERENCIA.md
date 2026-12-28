@@ -37,7 +37,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 17 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 63 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 64 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -87,6 +87,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_options.h](#fw_optionsh---opciones-del-juego-sonido-pantalla-idioma-y-controles) — 11 funciones
 - [fw_achievement.h](#fw_achievementh---logros-y-contadores-del-jugador) — 22 funciones
 - [fw_atlas.h](#fw_atlash---atlas-de-texturas-muchas-imagenes-chicas-en-una-grande) — 7 funciones
+- [fw_chunks.h](#fw_chunksh---mundos-por-pedazos-mapas-sin-fin-o-enormes-de-a-partes) — 24 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -830,6 +831,7 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `float fw_grid_world_width(FwGrid grid)` — tamano del mapa en el mundo · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_grid_world_height(FwGrid grid)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_grid_generate(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
+- `void fw_grid_noise(FwGrid grid, uint32_t seed, float scale, const char *chars)` · [ej. 62](../examples/62_mundo_sin_fin)
 - `void fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `int32_t fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms, int32_t min_size, int32_t max_size, const char *wall, const char *floor_)` · [ej. 33](../examples/33_mazmorra)
 - `int32_t fw_room_count(void)` · [ej. 33](../examples/33_mazmorra)
@@ -3463,6 +3465,74 @@ sin imagen a sus pedazos.
 - `int32_t fw_atlas_page_count(void)` · [ej. 61](../examples/61_atlas)
 - `FwTexture fw_atlas_page(int32_t index)`
 - `FwTexture fw_texture_page(FwTexture tex)` — su pagina (o ella misma) · [ej. 61](../examples/61_atlas)
+
+
+---
+
+## fw_chunks.h - Mundos por pedazos: mapas sin fin o enormes, de a partes.
+
+El mundo se corta en pedazos cuadrados (por ejemplo 32x32 casillas). Solo
+estan en memoria los que rodean al jugador: al moverse se cargan los que
+aparecen adelante (de a pocos por cuadro, primero los mas cercanos) y se
+sueltan los que quedaron lejos. Cada pedazo es un FwGrid comun, ya puesto
+en su lugar del mundo: sirve todo fw_grid (colores, caminos, vista).
+
+
+```c
+FwChunks mundo = fw_chunks_create(32, 16, 16, '.');   // 32x32, casillas de 16 px
+fw_grid_set_color(fw_chunks_template(mundo), "~", fw_rgb(40, 80, 200));
+fw_chunks_set_radius(mundo, 2, 3);                    // carga a 2, suelta a mas de 3
+while (fw_frame()) {
+    fw_chunks_update(mundo, jugador_x, jugador_y);
+    int ev;
+    while ((ev = fw_chunks_poll(mundo)) != FW_CHUNK_NONE) {
+        FwGrid g = fw_chunks_event_grid(mundo);
+        if (ev == FW_CHUNK_GENERATE) fw_grid_noise(g, semilla, 0.05f, "~~..TT^");
+        if (ev == FW_CHUNK_UNLOADED) ... sacar los enemigos de ese pedazo
+    }
+    fw_chunks_draw(mundo);                             // o fw_chunks_draw_tiles
+}
+```
+
+De donde sale un pedazo, en orden: lo que se cambio y se guardo
+(fw_chunks_data), un archivo (fw_chunks_set_files, "mundo/%d_%d.txt"), o
+el juego lo genera al recibir FW_CHUNK_GENERATE. Los generados que no se
+tocan no se guardan: se vuelven a generar igual con la misma semilla.
+Al cambiar casillas (fw_chunks_set o fw_grid_set sobre el pedazo) se
+guarda al soltarlo. Para una partida: fw_chunks_store y guardar
+fw_chunks_data; al cargar, fw_data_copy en ese FwData y fw_chunks_clear.
+
+Coordenadas: col/row son casillas del mundo (pueden ser negativas);
+cx/cy son pedazos (casilla / tamano, hacia abajo). Solo grillas cuadradas.
+
+- `FW_CHUNK_NONE = 0`
+- `FW_CHUNK_GENERATE = 1` — pedazo nuevo, vacio: el juego lo llena
+- `FW_CHUNK_LOADED = 2` — pedazo listo (generado o leido)
+- `FW_CHUNK_UNLOADED = 3` — se suelta: su grilla vale hasta el proximo poll
+- `FwChunks fw_chunks_create(int32_t chunk_size, float cell_w, float cell_h, int32_t fill)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_free(FwChunks chunks)`
+- `FwGrid fw_chunks_template(FwChunks chunks)` — colores y costos para todos
+- `void fw_chunks_set_radius(FwChunks chunks, int32_t load, int32_t keep)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_set_budget(FwChunks chunks, int32_t per_update)` — 0 = todos · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_set_files(FwChunks chunks, const char *pattern)` — "" = sin archivos
+- `FwData fw_chunks_data(FwChunks chunks)` — pedazos cambiados (para guardar) · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_update(FwChunks chunks, float world_x, float world_y)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_poll(FwChunks chunks)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_event_x(FwChunks chunks)`
+- `int32_t fw_chunks_event_y(FwChunks chunks)`
+- `FwGrid fw_chunks_event_grid(FwChunks chunks)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_get(FwChunks chunks, int32_t col, int32_t row)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_set(FwChunks chunks, int32_t col, int32_t row, int32_t value)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_get_at(FwChunks chunks, float world_x, float world_y)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_col_at(FwChunks chunks, float world_x)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_row_at(FwChunks chunks, float world_y)` · [ej. 62](../examples/62_mundo_sin_fin)
+- `FwGrid fw_chunks_grid(FwChunks chunks, int32_t cx, int32_t cy)` — 0 si no esta · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_count(FwChunks chunks)` — cargados · [ej. 62](../examples/62_mundo_sin_fin)
+- `int32_t fw_chunks_pending(FwChunks chunks)` — esperando para cargarse · [ej. 62](../examples/62_mundo_sin_fin)
+- `void fw_chunks_store(FwChunks chunks)`
+- `void fw_chunks_clear(FwChunks chunks)`
+- `void fw_chunks_draw(FwChunks chunks)`
+- `void fw_chunks_draw_tiles(FwChunks chunks, FwTileset tileset)` · [ej. 62](../examples/62_mundo_sin_fin)
 
 
 ---

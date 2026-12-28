@@ -341,6 +341,11 @@ FW_LOAD_DATA = 3
 FW_LOAD_LANG = 4
 FW_LOAD_FONT = 5
 FW_LOAD_STEP = 6
+# fw_chunks.h
+FW_CHUNK_NONE = 0
+FW_CHUNK_GENERATE = 1
+FW_CHUNK_LOADED = 2
+FW_CHUNK_UNLOADED = 3
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -1121,6 +1126,9 @@ def fw_grid_world_height(grid): return _lib.fw_grid_world_height(grid)
 _lib.fw_grid_generate.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p]
 _lib.fw_grid_generate.restype = None
 def fw_grid_generate(grid, seed, scale, chars): return _lib.fw_grid_generate(grid, seed, scale, _s(chars))
+_lib.fw_grid_noise.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_grid_noise.restype = None
+def fw_grid_noise(grid, seed, scale, chars): return _lib.fw_grid_noise(grid, seed, scale, _s(chars))
 _lib.fw_grid_cave.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32]
 _lib.fw_grid_cave.restype = None
 def fw_grid_cave(grid, seed, fill, wall, floor_, steps): return _lib.fw_grid_cave(grid, seed, fill, _s(wall), _s(floor_), steps)
@@ -3867,6 +3875,79 @@ def fw_atlas_page(index): return _lib.fw_atlas_page(index)
 _lib.fw_texture_page.argtypes = [ctypes.c_uint32]
 _lib.fw_texture_page.restype = ctypes.c_uint32
 def fw_texture_page(tex): return _lib.fw_texture_page(tex)
+# fw_chunks.h
+_lib.fw_chunks_create.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_chunks_create.restype = ctypes.c_uint32
+def fw_chunks_create(chunk_size, cell_w, cell_h, fill): return _lib.fw_chunks_create(chunk_size, cell_w, cell_h, fill)
+_lib.fw_chunks_free.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_free.restype = None
+def fw_chunks_free(chunks): return _lib.fw_chunks_free(chunks)
+_lib.fw_chunks_template.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_template.restype = ctypes.c_uint32
+def fw_chunks_template(chunks): return _lib.fw_chunks_template(chunks)
+_lib.fw_chunks_set_radius.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_chunks_set_radius.restype = None
+def fw_chunks_set_radius(chunks, load, keep): return _lib.fw_chunks_set_radius(chunks, load, keep)
+_lib.fw_chunks_set_budget.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_chunks_set_budget.restype = None
+def fw_chunks_set_budget(chunks, per_update): return _lib.fw_chunks_set_budget(chunks, per_update)
+_lib.fw_chunks_set_files.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_chunks_set_files.restype = None
+def fw_chunks_set_files(chunks, pattern): return _lib.fw_chunks_set_files(chunks, _s(pattern))
+_lib.fw_chunks_data.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_data.restype = ctypes.c_uint32
+def fw_chunks_data(chunks): return _lib.fw_chunks_data(chunks)
+_lib.fw_chunks_update.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_chunks_update.restype = None
+def fw_chunks_update(chunks, world_x, world_y): return _lib.fw_chunks_update(chunks, world_x, world_y)
+_lib.fw_chunks_poll.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_poll.restype = ctypes.c_int32
+def fw_chunks_poll(chunks): return _lib.fw_chunks_poll(chunks)
+_lib.fw_chunks_event_x.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_event_x.restype = ctypes.c_int32
+def fw_chunks_event_x(chunks): return _lib.fw_chunks_event_x(chunks)
+_lib.fw_chunks_event_y.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_event_y.restype = ctypes.c_int32
+def fw_chunks_event_y(chunks): return _lib.fw_chunks_event_y(chunks)
+_lib.fw_chunks_event_grid.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_event_grid.restype = ctypes.c_uint32
+def fw_chunks_event_grid(chunks): return _lib.fw_chunks_event_grid(chunks)
+_lib.fw_chunks_get.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_chunks_get.restype = ctypes.c_int32
+def fw_chunks_get(chunks, col, row): return _lib.fw_chunks_get(chunks, col, row)
+_lib.fw_chunks_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_chunks_set.restype = None
+def fw_chunks_set(chunks, col, row, value): return _lib.fw_chunks_set(chunks, col, row, value)
+_lib.fw_chunks_get_at.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_chunks_get_at.restype = ctypes.c_int32
+def fw_chunks_get_at(chunks, world_x, world_y): return _lib.fw_chunks_get_at(chunks, world_x, world_y)
+_lib.fw_chunks_col_at.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_chunks_col_at.restype = ctypes.c_int32
+def fw_chunks_col_at(chunks, world_x): return _lib.fw_chunks_col_at(chunks, world_x)
+_lib.fw_chunks_row_at.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_chunks_row_at.restype = ctypes.c_int32
+def fw_chunks_row_at(chunks, world_y): return _lib.fw_chunks_row_at(chunks, world_y)
+_lib.fw_chunks_grid.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_chunks_grid.restype = ctypes.c_uint32
+def fw_chunks_grid(chunks, cx, cy): return _lib.fw_chunks_grid(chunks, cx, cy)
+_lib.fw_chunks_count.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_count.restype = ctypes.c_int32
+def fw_chunks_count(chunks): return _lib.fw_chunks_count(chunks)
+_lib.fw_chunks_pending.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_pending.restype = ctypes.c_int32
+def fw_chunks_pending(chunks): return _lib.fw_chunks_pending(chunks)
+_lib.fw_chunks_store.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_store.restype = None
+def fw_chunks_store(chunks): return _lib.fw_chunks_store(chunks)
+_lib.fw_chunks_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_clear.restype = None
+def fw_chunks_clear(chunks): return _lib.fw_chunks_clear(chunks)
+_lib.fw_chunks_draw.argtypes = [ctypes.c_uint32]
+_lib.fw_chunks_draw.restype = None
+def fw_chunks_draw(chunks): return _lib.fw_chunks_draw(chunks)
+_lib.fw_chunks_draw_tiles.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_chunks_draw_tiles.restype = None
+def fw_chunks_draw_tiles(chunks, tileset): return _lib.fw_chunks_draw_tiles(chunks, tileset)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

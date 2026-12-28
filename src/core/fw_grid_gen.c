@@ -46,6 +46,30 @@ FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, co
     free(rk);
 }
 
+FW_API void FW_CALL fw_grid_noise(FwGrid grid, uint32_t seed, float scale, const char *chars)
+{
+    FW_CHECK_INIT_VOID();
+    Grid *g = get(grid, "fw_grid_noise");
+    if (!g) return;
+    size_t nchars = chars ? strlen(chars) : 0;
+    if (!nchars) { fw__set_error("fw_grid_noise: faltan los caracteres"); return; }
+    if (scale <= 0) scale = 0.1f;
+    fw_noise_seed(seed);
+    float off = (float)(seed % 1000u) * 7.31f;
+    float cw = g->cw > 0 ? g->cw : 1, chh = g->ch > 0 ? g->ch : 1;
+    for (int32_t r = 0; r < g->rows; r++)
+        for (int32_t c = 0; c < g->cols; c++) {
+            float wx = g->ox / cw + (float)c, wy = g->oy / chh + (float)r;   /* casilla en el mundo */
+            float v = fw_noise_fractal(wx * scale + off, wy * scale + off, 4);
+            v = (v - 0.5f) * 2.4f + 0.5f;                  /* el fractal se junta en el medio: estirar */
+            int32_t k = (int32_t)(v * (float)nchars);
+            if (k < 0) k = 0;
+            if (k >= (int32_t)nchars) k = (int32_t)nchars - 1;
+            g->cells[r * g->cols + c] = (unsigned char)chars[k];
+        }
+    fw__grid_touch(g);
+}
+
 FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps)
 {
     FW_CHECK_INIT_VOID();

@@ -43,6 +43,7 @@ type
   FwSenses = LongWord;
   FwCutscene = LongWord;
   FwShader = LongWord;
+  FwChunks = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -363,6 +364,11 @@ const
   FW_LOAD_LANG = 4;
   FW_LOAD_FONT = 5;
   FW_LOAD_STEP = 6;
+  { fw_chunks.h }
+  FW_CHUNK_NONE = 0;
+  FW_CHUNK_GENERATE = 1;
+  FW_CHUNK_LOADED = 2;
+  FW_CHUNK_UNLOADED = 3;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -636,6 +642,7 @@ procedure fw_grid_draw(grid: FwGrid); cdecl; external FWLIB;
 function fw_grid_world_width(grid: FwGrid): Single; cdecl; external FWLIB;
 function fw_grid_world_height(grid: FwGrid): Single; cdecl; external FWLIB;
 procedure fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
+procedure fw_grid_noise(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
 procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
 function fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; const wall: UTF8String; const floor_: UTF8String): LongInt;
 function fw_room_count(): LongInt; cdecl; external FWLIB;
@@ -1584,6 +1591,31 @@ function fw_atlas_end(): LongInt; cdecl; external FWLIB;
 function fw_atlas_page_count(): LongInt; cdecl; external FWLIB;
 function fw_atlas_page(index: LongInt): FwTexture; cdecl; external FWLIB;
 function fw_texture_page(tex: FwTexture): FwTexture; cdecl; external FWLIB;
+{ fw_chunks.h }
+function fw_chunks_create(chunk_size: LongInt; cell_w: Single; cell_h: Single; fill: LongInt): FwChunks; cdecl; external FWLIB;
+procedure fw_chunks_free(chunks: FwChunks); cdecl; external FWLIB;
+function fw_chunks_template(chunks: FwChunks): FwGrid; cdecl; external FWLIB;
+procedure fw_chunks_set_radius(chunks: FwChunks; load: LongInt; keep: LongInt); cdecl; external FWLIB;
+procedure fw_chunks_set_budget(chunks: FwChunks; per_update: LongInt); cdecl; external FWLIB;
+procedure fw_chunks_set_files(chunks: FwChunks; const pattern: UTF8String);
+function fw_chunks_data(chunks: FwChunks): FwData; cdecl; external FWLIB;
+procedure fw_chunks_update(chunks: FwChunks; world_x: Single; world_y: Single); cdecl; external FWLIB;
+function fw_chunks_poll(chunks: FwChunks): LongInt; cdecl; external FWLIB;
+function fw_chunks_event_x(chunks: FwChunks): LongInt; cdecl; external FWLIB;
+function fw_chunks_event_y(chunks: FwChunks): LongInt; cdecl; external FWLIB;
+function fw_chunks_event_grid(chunks: FwChunks): FwGrid; cdecl; external FWLIB;
+function fw_chunks_get(chunks: FwChunks; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_chunks_set(chunks: FwChunks; col: LongInt; row: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_chunks_get_at(chunks: FwChunks; world_x: Single; world_y: Single): LongInt; cdecl; external FWLIB;
+function fw_chunks_col_at(chunks: FwChunks; world_x: Single): LongInt; cdecl; external FWLIB;
+function fw_chunks_row_at(chunks: FwChunks; world_y: Single): LongInt; cdecl; external FWLIB;
+function fw_chunks_grid(chunks: FwChunks; cx: LongInt; cy: LongInt): FwGrid; cdecl; external FWLIB;
+function fw_chunks_count(chunks: FwChunks): LongInt; cdecl; external FWLIB;
+function fw_chunks_pending(chunks: FwChunks): LongInt; cdecl; external FWLIB;
+procedure fw_chunks_store(chunks: FwChunks); cdecl; external FWLIB;
+procedure fw_chunks_clear(chunks: FwChunks); cdecl; external FWLIB;
+procedure fw_chunks_draw(chunks: FwChunks); cdecl; external FWLIB;
+procedure fw_chunks_draw_tiles(chunks: FwChunks; tileset: FwTileset); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1814,6 +1846,10 @@ begin _fw_grid_set_color(grid, PAnsiChar(chars), color); end;
 procedure _fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; chars: PAnsiChar); cdecl; external FWLIB name 'fw_grid_generate';
 procedure fw_grid_generate(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
 begin _fw_grid_generate(grid, seed, scale, PAnsiChar(chars)); end;
+
+procedure _fw_grid_noise(grid: FwGrid; seed: LongWord; scale: Single; chars: PAnsiChar); cdecl; external FWLIB name 'fw_grid_noise';
+procedure fw_grid_noise(grid: FwGrid; seed: LongWord; scale: Single; const chars: UTF8String);
+begin _fw_grid_noise(grid, seed, scale, PAnsiChar(chars)); end;
 
 procedure _fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; wall: PAnsiChar; floor_: PAnsiChar; steps: LongInt); cdecl; external FWLIB name 'fw_grid_cave';
 procedure fw_grid_cave(grid: FwGrid; seed: LongWord; fill: Single; const wall: UTF8String; const floor_: UTF8String; steps: LongInt);
@@ -2986,6 +3022,10 @@ begin Result := _fw_achievement_menu(PAnsiChar(title)); end;
 function _fw_atlas_add(path: PAnsiChar): FwTexture; cdecl; external FWLIB name 'fw_atlas_add';
 function fw_atlas_add(const path: UTF8String): FwTexture;
 begin Result := _fw_atlas_add(PAnsiChar(path)); end;
+
+procedure _fw_chunks_set_files(chunks: FwChunks; pattern: PAnsiChar); cdecl; external FWLIB name 'fw_chunks_set_files';
+procedure fw_chunks_set_files(chunks: FwChunks; const pattern: UTF8String);
+begin _fw_chunks_set_files(chunks, PAnsiChar(pattern)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -2426,6 +2426,108 @@ static void test_atlas(void)
     remove("at_tex.png");
 }
 
+static void test_pedazos(void)
+{
+    CHECK(fw_init("CH", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_chunks_create(1, 16, 16, '.') == FW_NONE);
+    FwChunks m = fw_chunks_create(8, 16, 16, '.');
+    CHECK(m != FW_NONE);
+    fw_grid_set_color(fw_chunks_template(m), "#", fw_rgb(200, 0, 0));
+    fw_chunks_set_radius(m, 1, 2);
+    fw_chunks_set_budget(m, 0);
+    fw_chunks_update(m, 4, 4);                          /* pedazo 0,0: 9 alrededor */
+    CHECK(fw_chunks_count(m) == 9 && fw_chunks_pending(m) == 0);
+    int gen = 0, cargados = 0, ev;
+    int primero_x = 99, primero_y = 99;
+    while ((ev = fw_chunks_poll(m)) != FW_CHUNK_NONE) {
+        if (ev == FW_CHUNK_GENERATE) {
+            if (gen == 0) { primero_x = fw_chunks_event_x(m); primero_y = fw_chunks_event_y(m); }
+            gen++;
+            fw_grid_noise(fw_chunks_event_grid(m), 7, 0.2f, ".~#");
+        }
+        if (ev == FW_CHUNK_LOADED) cargados++;
+    }
+    CHECK(gen == 9 && cargados == 9);
+    CHECK(primero_x == 0 && primero_y == 0);            /* el del jugador primero */
+    FwGrid g00 = fw_chunks_grid(m, 0, 0), gm = fw_chunks_grid(m, -1, -1);
+    CHECK(g00 && gm && fw_grid_cell_x(gm, 0, 0) == -128 + 8);   /* ubicado en el mundo */
+    CHECK(fw_chunks_get(m, -1, -1) == fw_grid_get(gm, 7, 7));
+    CHECK(fw_chunks_get(m, 3, 5) == fw_grid_get(g00, 3, 5));
+    CHECK(fw_chunks_get(m, 100, 0) == -1);              /* no cargado */
+    CHECK(fw_chunks_col_at(m, -0.5f) == -1 && fw_chunks_get_at(m, 3 * 16 + 1, 5 * 16) == fw_grid_get(g00, 3, 5));
+    /* sin costura: el mismo ruido que una grilla grande con el mismo origen */
+    FwGrid grande = fw_grid_create(16, 16, '.');
+    fw_grid_set_cell_size(grande, 16, 16);
+    fw_grid_set_origin(grande, -128, -128);
+    fw_grid_noise(grande, 7, 0.2f, ".~#");
+    int iguales = 1;
+    for (int r = 0; r < 16; r++)
+        for (int c = 0; c < 16; c++)
+            if (fw_grid_get(grande, c, r) != fw_chunks_get(m, c - 8, r - 8)) iguales = 0;
+    CHECK(iguales);
+    fw_grid_free(grande);
+
+    /* cambiar una casilla, alejarse (se suelta y se guarda) y volver */
+    int antes = fw_chunks_get(m, 2, 2);
+    fw_chunks_set(m, 2, 2, 'X');
+    CHECK(fw_chunks_get(m, 2, 2) == 'X');
+    fw_chunks_update(m, 8 * 16 * 5 + 4, 4);             /* pedazo 5,0: se sueltan los de x <= 2 */
+    int soltados = 0, gen2 = 0;
+    while ((ev = fw_chunks_poll(m)) != FW_CHUNK_NONE) {
+        if (ev == FW_CHUNK_UNLOADED) { soltados++; CHECK(fw_grid_cols(fw_chunks_event_grid(m)) == 8); }
+        if (ev == FW_CHUNK_GENERATE) { gen2++; fw_grid_noise(fw_chunks_event_grid(m), 7, 0.2f, ".~#"); }
+    }
+    CHECK(soltados == 9 && gen2 == 9 && fw_chunks_get(m, 2, 2) == -1);
+    CHECK(fw_data_has(fw_chunks_data(m), "c0_0"));      /* solo el cambiado */
+    CHECK(!fw_data_has(fw_chunks_data(m), "c1_0") && !fw_data_has(fw_chunks_data(m), "c-1_0"));
+    fw_chunks_update(m, 4, 4);
+    gen = 0;
+    while ((ev = fw_chunks_poll(m)) != FW_CHUNK_NONE)
+        if (ev == FW_CHUNK_GENERATE) { gen++; fw_grid_noise(fw_chunks_event_grid(m), 7, 0.2f, ".~#"); }
+    CHECK(gen == 8);                                    /* el 0,0 viene de lo guardado */
+    CHECK(fw_chunks_get(m, 2, 2) == 'X' && fw_chunks_get(m, 3, 2) != -1);
+    (void)antes;
+    /* el autotiling ve el pedazo vecino: agua en el borde de 0,0 y en el de 1,0 */
+    for (int r = 0; r < 8; r++) { fw_chunks_set(m, 7, r, '~'); fw_chunks_set(m, 8, r, '.'); }
+    CHECK((fw_autotile_index(fw_chunks_grid(m, 0, 0), 7, 3, FW_AUTOTILE_EDGES, "~") & 2) == 0);  /* E: pasto */
+
+    /* de a pocos por cuadro */
+    fw_chunks_set_budget(m, 2);
+    fw_chunks_update(m, 8 * 16 * 20, 0);
+    CHECK(fw_chunks_count(m) == 2 && fw_chunks_pending(m) == 7);
+    while (fw_chunks_poll(m) != FW_CHUNK_NONE) {}
+    fw_chunks_update(m, 8 * 16 * 20, 0);
+    CHECK(fw_chunks_count(m) == 4 && fw_chunks_pending(m) == 5);
+
+    /* archivos: si existe, se lee */
+    FILE *f = fopen("ch_1_2.txt", "w");
+    fputs("########\n#......#\n#......#\n#......#\n#......#\n#......#\n#......#\n########\n", f);
+    fclose(f);
+    FwChunks m2 = fw_chunks_create(8, 16, 16, '.');
+    fw_chunks_set_files(m2, "ch_%d_%d.txt");
+    fw_chunks_set_radius(m2, 0, 0);
+    fw_chunks_update(m2, 8 * 16 * 1 + 1, 8 * 16 * 2 + 1);
+    CHECK(fw_chunks_poll(m2) == FW_CHUNK_LOADED);       /* sin GENERATE */
+    CHECK(fw_chunks_get(m2, 8, 16) == '#' && fw_chunks_get(m2, 9, 17) == '.');
+    fw_chunks_clear(m2);
+    CHECK(fw_chunks_count(m2) == 0);
+    CHECK(fw_chunks_poll(m2) == FW_CHUNK_UNLOADED);
+    remove("ch_1_2.txt");
+
+    /* dibujo: solo lo que se ve */
+    fw_frame();
+    const FwNullStats *st = stats();
+    int antes_dib = st->draw_calls;
+    fw_chunks_draw(m2);                                 /* vacio */
+    CHECK(st->draw_calls == antes_dib);
+    fw_chunks_draw(m);
+    CHECK(fw_chunks_count(m) > 0);
+    fw_chunks_free(m);
+    fw_chunks_free(m2);
+    CHECK(fw_chunks_count(m) == 0);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -5167,6 +5269,7 @@ int main(void)
     RUN(test_opciones);
     RUN(test_logros);
     RUN(test_atlas);
+    RUN(test_pedazos);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

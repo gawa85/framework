@@ -321,8 +321,10 @@ FW_API void FW_CALL fw_tileset_clear(FwTileset h, const char *chars)
 /* ---- Autotiling ------------------------------------------------------------------ */
 static bool joined(const Grid *g, const bool *joins, int32_t c, int32_t r)
 {
-    if (!fw__grid_inside(g, c, r)) return true;               /* el borde del mapa no corta */
-    int32_t v = g->cells[r * g->cols + c];
+    int32_t v;
+    if (fw__grid_inside(g, c, r)) v = g->cells[r * g->cols + c];
+    else if (g->outside && (v = g->outside(g->outside_ctx, g, c, r)) >= 0) {}   /* pedazo vecino */
+    else return true;                                         /* el borde del mapa no corta */
     return v >= 0 && v < 256 && joins[v];
 }
 
