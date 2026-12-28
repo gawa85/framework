@@ -2291,6 +2291,20 @@ static int l_fw_achievement_draw_toasts(lua_State *L)
 { fw_achievement_draw_toasts((FwFont)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_achievement_menu(lua_State *L)
 { FwBool r = fw_achievement_menu(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_atlas_begin(lua_State *L)
+{ fw_atlas_begin((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_atlas_add(lua_State *L)
+{ FwTexture r = fw_atlas_add(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_atlas_add_texture(lua_State *L)
+{ FwTexture r = fw_atlas_add_texture((FwTexture)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_atlas_end(lua_State *L)
+{ int32_t r = fw_atlas_end(); lua_pushinteger(L, r); return 1; }
+static int l_fw_atlas_page_count(lua_State *L)
+{ int32_t r = fw_atlas_page_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_atlas_page(lua_State *L)
+{ FwTexture r = fw_atlas_page((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_texture_page(lua_State *L)
+{ FwTexture r = fw_texture_page((FwTexture)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3467,6 +3481,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_achievement_save", l_fw_achievement_save },
     { "fw_achievement_draw_toasts", l_fw_achievement_draw_toasts },
     { "fw_achievement_menu", l_fw_achievement_menu },
+    { "fw_atlas_begin", l_fw_atlas_begin },
+    { "fw_atlas_add", l_fw_atlas_add },
+    { "fw_atlas_add_texture", l_fw_atlas_add_texture },
+    { "fw_atlas_end", l_fw_atlas_end },
+    { "fw_atlas_page_count", l_fw_atlas_page_count },
+    { "fw_atlas_page", l_fw_atlas_page },
+    { "fw_texture_page", l_fw_texture_page },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

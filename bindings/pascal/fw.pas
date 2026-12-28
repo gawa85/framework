@@ -1576,6 +1576,14 @@ function fw_achievement_load(): FwBool; cdecl; external FWLIB;
 function fw_achievement_save(): FwBool; cdecl; external FWLIB;
 procedure fw_achievement_draw_toasts(font: FwFont); cdecl; external FWLIB;
 function fw_achievement_menu(const title: UTF8String): FwBool;
+{ fw_atlas.h }
+procedure fw_atlas_begin(page_size: LongInt); cdecl; external FWLIB;
+function fw_atlas_add(const path: UTF8String): FwTexture;
+function fw_atlas_add_texture(tex: FwTexture): FwTexture; cdecl; external FWLIB;
+function fw_atlas_end(): LongInt; cdecl; external FWLIB;
+function fw_atlas_page_count(): LongInt; cdecl; external FWLIB;
+function fw_atlas_page(index: LongInt): FwTexture; cdecl; external FWLIB;
+function fw_texture_page(tex: FwTexture): FwTexture; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2974,6 +2982,10 @@ begin Result := _fw_str(_fw_achievement_just_unlocked()); end;
 function _fw_achievement_menu(title: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_achievement_menu';
 function fw_achievement_menu(const title: UTF8String): FwBool;
 begin Result := _fw_achievement_menu(PAnsiChar(title)); end;
+
+function _fw_atlas_add(path: PAnsiChar): FwTexture; cdecl; external FWLIB name 'fw_atlas_add';
+function fw_atlas_add(const path: UTF8String): FwTexture;
+begin Result := _fw_atlas_add(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -86,6 +86,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_loader.h](#fw_loaderh---pantalla-de-carga-los-recursos-se-cargan-de-a-poco) — 23 funciones
 - [fw_options.h](#fw_optionsh---opciones-del-juego-sonido-pantalla-idioma-y-controles) — 11 funciones
 - [fw_achievement.h](#fw_achievementh---logros-y-contadores-del-jugador) — 22 funciones
+- [fw_atlas.h](#fw_atlash---atlas-de-texturas-muchas-imagenes-chicas-en-una-grande) — 7 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3427,6 +3428,41 @@ Una plataforma (Steam, consolas) puede enterarse a traves del backend.
 - `FwBool fw_achievement_save(void)`
 - `void fw_achievement_draw_toasts(FwFont font)` — avisos de "logro ganado" · [ej. 60](../examples/60_logros)
 - `FwBool fw_achievement_menu(const char *title)` — lista; true al cerrar · [ej. 60](../examples/60_logros)
+
+
+---
+
+## fw_atlas.h - Atlas de texturas: muchas imagenes chicas en una grande.
+
+Dibujar desde la misma textura es mucho mas barato que saltar entre
+cientos de imagenes sueltas: la placa de video recibe los dibujos en
+tandas. Con el atlas el juego sigue usando sus handles de siempre; solo
+que ahora cada uno es un pedazo de una textura grande (una "pagina").
+
+
+```c
+fw_atlas_begin(1024);                    // paginas de 1024x1024
+FwTexture heroe = fw_atlas_add("assets/heroe.png");
+FwTexture slime = fw_atlas_add("assets/slime.png");
+fw_atlas_add_texture(arbol);              // una que ya estaba cargada
+fw_atlas_end();                           // acomoda todo; los handles siguen
+...
+fw_draw_texture(heroe, x, y);             // igual que antes
+```
+
+Los handles se pueden usar recien despues de fw_atlas_end. Una imagen mas
+grande que la pagina queda suelta. Un pedazo no sirve de destino
+(fw_target_set), no se recarga sola al cambiar el archivo, y su filtro
+(fw_texture_set_filter) es el de toda la pagina. Liberar una pagina deja
+sin imagen a sus pedazos.
+
+- `void fw_atlas_begin(int32_t page_size)` — 0 = 1024 · [ej. 61](../examples/61_atlas)
+- `FwTexture fw_atlas_add(const char *path)` · [ej. 61](../examples/61_atlas)
+- `FwTexture fw_atlas_add_texture(FwTexture tex)` — devuelve el mismo handle
+- `int32_t fw_atlas_end(void)` — paginas nuevas · [ej. 61](../examples/61_atlas)
+- `int32_t fw_atlas_page_count(void)` · [ej. 61](../examples/61_atlas)
+- `FwTexture fw_atlas_page(int32_t index)`
+- `FwTexture fw_texture_page(FwTexture tex)` — su pagina (o ella misma) · [ej. 61](../examples/61_atlas)
 
 
 ---

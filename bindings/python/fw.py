@@ -3845,6 +3845,28 @@ def fw_achievement_draw_toasts(font): return _lib.fw_achievement_draw_toasts(fon
 _lib.fw_achievement_menu.argtypes = [ctypes.c_char_p]
 _lib.fw_achievement_menu.restype = ctypes.c_int32
 def fw_achievement_menu(title): return _lib.fw_achievement_menu(_s(title))
+# fw_atlas.h
+_lib.fw_atlas_begin.argtypes = [ctypes.c_int32]
+_lib.fw_atlas_begin.restype = None
+def fw_atlas_begin(page_size): return _lib.fw_atlas_begin(page_size)
+_lib.fw_atlas_add.argtypes = [ctypes.c_char_p]
+_lib.fw_atlas_add.restype = ctypes.c_uint32
+def fw_atlas_add(path): return _lib.fw_atlas_add(_s(path))
+_lib.fw_atlas_add_texture.argtypes = [ctypes.c_uint32]
+_lib.fw_atlas_add_texture.restype = ctypes.c_uint32
+def fw_atlas_add_texture(tex): return _lib.fw_atlas_add_texture(tex)
+_lib.fw_atlas_end.argtypes = []
+_lib.fw_atlas_end.restype = ctypes.c_int32
+def fw_atlas_end(): return _lib.fw_atlas_end()
+_lib.fw_atlas_page_count.argtypes = []
+_lib.fw_atlas_page_count.restype = ctypes.c_int32
+def fw_atlas_page_count(): return _lib.fw_atlas_page_count()
+_lib.fw_atlas_page.argtypes = [ctypes.c_int32]
+_lib.fw_atlas_page.restype = ctypes.c_uint32
+def fw_atlas_page(index): return _lib.fw_atlas_page(index)
+_lib.fw_texture_page.argtypes = [ctypes.c_uint32]
+_lib.fw_texture_page.restype = ctypes.c_uint32
+def fw_texture_page(tex): return _lib.fw_texture_page(tex)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

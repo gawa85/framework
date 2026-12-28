@@ -5,9 +5,11 @@
 #include <stdlib.h>
 
 typedef struct Tex {
-    void   *native;        /* textura del backend */
+    void   *native;        /* textura del backend (NULL si es un pedazo de un atlas) */
     int32_t w, h;
     int32_t filter;        /* para volver a ponerlo si se recarga del archivo */
+    FwTexture page;        /* atlas (fw_atlas.c): la textura grande donde esta */
+    int32_t ox, oy;        /* y en que lugar de ella */
 } Tex;
 
 static FwPool g_pool;
@@ -15,7 +17,7 @@ static FwPool g_pool;
 static void destroy_tex(void *item)
 {
     Tex *t = item;
-    fw__ctx.backend->render->texture_free(fw__ctx.backend->self, t->native);
+    if (t->native) fw__ctx.backend->render->texture_free(fw__ctx.backend->self, t->native);
     free(t);
 }
 
@@ -44,6 +46,7 @@ static FwTexture wrap(void *native, int32_t w, int32_t h)
     if (!t) { B->render->texture_free(B->self, native); fw__set_error("textura: sin memoria"); return FW_NONE; }
     t->native = native; t->w = w; t->h = h;
     t->filter = FW_FILTER_NEAREST;
+    t->page = FW_NONE; t->ox = t->oy = 0;
     /* Por defecto pixeles nitidos: lo mas comun en juegos 2D simples. */
     B->render->texture_filter(B->self, native, FW_FILTER_NEAREST);
     FwTexture h_ = fw__pool_add(&g_pool, t);
@@ -61,7 +64,38 @@ static Tex *get(FwTexture tex, const char *fn)
 void *fw__texture_native(FwTexture tex)
 {
     Tex *t = fw__pool_get(&g_pool, tex);
-    return t ? t->native : NULL;
+    return t ? t->native : NULL;          /* un pedazo de atlas no sirve de destino: NULL */
+}
+
+/* Un pedazo de atlas dibuja con la textura de su pagina, corrido */
+static Tex *source(Tex *t, float *ox, float *oy, const char *fn)
+{
+    *ox = *oy = 0;
+    if (!t->page) return t;
+    Tex *p = fw__pool_get(&g_pool, t->page);
+    if (!p) { fw__set_error("%s: el atlas de esta textura ya se libero", fn); return NULL; }
+    *ox = (float)t->ox; *oy = (float)t->oy;
+    return p;
+}
+
+/* fw_atlas.c: la textura pasa a ser un pedazo de 'page' (se suelta la propia) */
+bool fw__texture_make_region(FwTexture tex, FwTexture page, int32_t x, int32_t y)
+{
+    Tex *t = fw__pool_get(&g_pool, tex);
+    Tex *p = fw__pool_get(&g_pool, page);
+    if (!t || !p || t->page || p->page) return false;
+    if (t->native) B->render->texture_free(B->self, t->native);
+    t->native = NULL;
+    t->page = page; t->ox = x; t->oy = y;
+    fw__hotreload_untrack(FW__WATCH_TEXTURE, tex);   /* ya no se recarga sola */
+    return true;
+}
+
+FW_API FwTexture FW_CALL fw_texture_page(FwTexture tex)
+{
+    FW_CHECK_INIT(FW_NONE);
+    Tex *t = get(tex, __func__);
+    return t ? (t->page ? t->page : tex) : FW_NONE;
 }
 
 FW_API FwTexture FW_CALL fw_texture_load_memory(const void *data, int32_t size)
@@ -94,7 +128,7 @@ FW_API FwTexture FW_CALL fw_texture_load(const char *path)
 bool fw__texture_reload(FwTexture tex, const char *path)
 {
     Tex *t = fw__pool_get(&g_pool, tex);
-    if (!t) return false;
+    if (!t || t->page) return false;
     size_t size = 0;
     void *data = fw__file_load(path, &size);
     if (!data) return false;
@@ -138,7 +172,9 @@ FW_API void FW_CALL fw_texture_set_filter(FwTexture tex, int32_t filter)
 {
     FW_CHECK_INIT_VOID();
     Tex *t = get(tex, __func__);
-    if (t) { t->filter = filter; B->render->texture_filter(B->self, t->native, filter); }
+    float ox, oy;
+    Tex *s = t ? source(t, &ox, &oy, __func__) : NULL;     /* en un atlas: toda la pagina */
+    if (s) { s->filter = t->filter = filter; B->render->texture_filter(B->self, s->native, filter); }
 }
 
 /* ==== Dibujo ============================================================== */
@@ -154,6 +190,10 @@ FW_API void FW_CALL fw_draw_texture_ex(FwTexture tex,
     if (!t) return;
     if (src_w <= 0 || src_h <= 0) { src_x = src_y = 0; src_w = (float)t->w; src_h = (float)t->h; }
     if (dst_w <= 0 || dst_h <= 0) { dst_w = src_w; dst_h = src_h; }
+    float ox, oy;
+    Tex *s = source(t, &ox, &oy, __func__);
+    if (!s) return;
+    src_x += ox; src_y += oy;
 
     /* Camara: se transforma el pivote y se escala/rota alrededor de el. */
     float px = dst_x + origin_x, py = dst_y + origin_y;
@@ -161,7 +201,7 @@ FW_API void FW_CALL fw_draw_texture_ex(FwTexture tex,
     float z = fw__cam_zoom();
     float src[4] = { src_x, src_y, src_w, src_h };
     float dst[4] = { px - origin_x * z, py - origin_y * z, dst_w * z, dst_h * z };
-    B->render->texture_draw(B->self, t->native, src, dst, origin_x * z, origin_y * z,
+    B->render->texture_draw(B->self, s->native, src, dst, origin_x * z, origin_y * z,
                             rotation_deg + fw__cam_rotation(), flip, tint);
 }
 
@@ -192,6 +232,7 @@ FW_API void FW_CALL fw_target_set(FwTexture tex)
     FW_BEFORE_DRAW();
     if (tex == FW_NONE) { B->render->set_target(B->self, NULL); return; }
     Tex *t = get(tex, __func__);
+    if (t && t->page) { fw__set_error("fw_target_set: un pedazo de atlas no sirve de destino"); return; }
     if (t) B->render->set_target(B->self, t->native);
 }
 
