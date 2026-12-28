@@ -355,6 +355,14 @@ const
   FW_SHADER_FORMAT_DXIL = $2;
   FW_SHADER_FORMAT_MSL = $4;
   FW_SHADER_PARAMS = 12;
+  { fw_loader.h }
+  FW_LOAD_TEXTURE = 0;
+  FW_LOAD_SOUND = 1;
+  FW_LOAD_MUSIC = 2;
+  FW_LOAD_DATA = 3;
+  FW_LOAD_LANG = 4;
+  FW_LOAD_FONT = 5;
+  FW_LOAD_STEP = 6;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1498,6 +1506,30 @@ procedure fw_shader_end(); cdecl; external FWLIB;
 function fw_shader_current(): FwShader; cdecl; external FWLIB;
 procedure fw_shader_screen_begin(); cdecl; external FWLIB;
 procedure fw_shader_screen_end(shader: FwShader); cdecl; external FWLIB;
+{ fw_loader.h }
+procedure fw_loader_add(kind: LongInt; const path: UTF8String);
+procedure fw_loader_add_font(const path: UTF8String; size_px: Single);
+procedure fw_loader_add_step(const name: UTF8String);
+procedure fw_loader_start(); cdecl; external FWLIB;
+procedure fw_loader_clear(); cdecl; external FWLIB;
+procedure fw_loader_set_budget(ms: Single); cdecl; external FWLIB;
+procedure fw_loader_set_min_time(seconds: Single); cdecl; external FWLIB;
+function fw_loader_loading(): FwBool; cdecl; external FWLIB;
+function fw_loader_done(): FwBool; cdecl; external FWLIB;
+function fw_loader_progress(): Single; cdecl; external FWLIB;
+function fw_loader_count(): LongInt; cdecl; external FWLIB;
+function fw_loader_loaded(): LongInt; cdecl; external FWLIB;
+function fw_loader_current(): UTF8String;
+function fw_loader_failed(): LongInt; cdecl; external FWLIB;
+function fw_loader_failed_path(index: LongInt): UTF8String;
+function fw_loader_step_pending(const name: UTF8String): FwBool;
+procedure fw_loader_step_done(); cdecl; external FWLIB;
+function fw_loader_texture(const path: UTF8String): FwTexture;
+function fw_loader_sound(const path: UTF8String): FwSound;
+function fw_loader_music(const path: UTF8String): FwMusic;
+function fw_loader_data(const path: UTF8String): FwData;
+function fw_loader_font(const path: UTF8String; size_px: Single): FwFont;
+procedure fw_loader_draw(font: FwFont; const title: UTF8String);
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2724,6 +2756,54 @@ begin Result := _fw_str(_fw_cutscene_text(cutscene)); end;
 function _fw_shader_load(path: PAnsiChar): FwShader; cdecl; external FWLIB name 'fw_shader_load';
 function fw_shader_load(const path: UTF8String): FwShader;
 begin Result := _fw_shader_load(PAnsiChar(path)); end;
+
+procedure _fw_loader_add(kind: LongInt; path: PAnsiChar); cdecl; external FWLIB name 'fw_loader_add';
+procedure fw_loader_add(kind: LongInt; const path: UTF8String);
+begin _fw_loader_add(kind, PAnsiChar(path)); end;
+
+procedure _fw_loader_add_font(path: PAnsiChar; size_px: Single); cdecl; external FWLIB name 'fw_loader_add_font';
+procedure fw_loader_add_font(const path: UTF8String; size_px: Single);
+begin _fw_loader_add_font(PAnsiChar(path), size_px); end;
+
+procedure _fw_loader_add_step(name: PAnsiChar); cdecl; external FWLIB name 'fw_loader_add_step';
+procedure fw_loader_add_step(const name: UTF8String);
+begin _fw_loader_add_step(PAnsiChar(name)); end;
+
+function _fw_loader_current(): PAnsiChar; cdecl; external FWLIB name 'fw_loader_current';
+function fw_loader_current(): UTF8String;
+begin Result := _fw_str(_fw_loader_current()); end;
+
+function _fw_loader_failed_path(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_loader_failed_path';
+function fw_loader_failed_path(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_loader_failed_path(index)); end;
+
+function _fw_loader_step_pending(name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_loader_step_pending';
+function fw_loader_step_pending(const name: UTF8String): FwBool;
+begin Result := _fw_loader_step_pending(PAnsiChar(name)); end;
+
+function _fw_loader_texture(path: PAnsiChar): FwTexture; cdecl; external FWLIB name 'fw_loader_texture';
+function fw_loader_texture(const path: UTF8String): FwTexture;
+begin Result := _fw_loader_texture(PAnsiChar(path)); end;
+
+function _fw_loader_sound(path: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_loader_sound';
+function fw_loader_sound(const path: UTF8String): FwSound;
+begin Result := _fw_loader_sound(PAnsiChar(path)); end;
+
+function _fw_loader_music(path: PAnsiChar): FwMusic; cdecl; external FWLIB name 'fw_loader_music';
+function fw_loader_music(const path: UTF8String): FwMusic;
+begin Result := _fw_loader_music(PAnsiChar(path)); end;
+
+function _fw_loader_data(path: PAnsiChar): FwData; cdecl; external FWLIB name 'fw_loader_data';
+function fw_loader_data(const path: UTF8String): FwData;
+begin Result := _fw_loader_data(PAnsiChar(path)); end;
+
+function _fw_loader_font(path: PAnsiChar; size_px: Single): FwFont; cdecl; external FWLIB name 'fw_loader_font';
+function fw_loader_font(const path: UTF8String; size_px: Single): FwFont;
+begin Result := _fw_loader_font(PAnsiChar(path), size_px); end;
+
+procedure _fw_loader_draw(font: FwFont; title: PAnsiChar); cdecl; external FWLIB name 'fw_loader_draw';
+procedure fw_loader_draw(font: FwFont; const title: UTF8String);
+begin _fw_loader_draw(font, PAnsiChar(title)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

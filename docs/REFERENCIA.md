@@ -83,6 +83,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_cutscene.h](#fw_cutsceneh---escenas-de-cine-escritas-en-texto) — 17 funciones
 - [fw_view.h](#fw_viewh---varias-camaras-pantalla-dividida-retrovisor-vista-del-mapa) — 12 funciones
 - [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
+- [fw_loader.h](#fw_loaderh---pantalla-de-carga-los-recursos-se-cargan-de-a-poco) — 23 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -634,7 +635,7 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `int32_t fw_random_pick(const char *weights)` · [ej. 33](../examples/33_mazmorra)
 - `void fw_noise_seed(uint32_t seed)`
 - `float fw_noise(float x, float y)` · [ej. 24](../examples/24_luces_y_sombras)
-- `float fw_noise_fractal(float x, float y, int32_t octaves)`
+- `float fw_noise_fractal(float x, float y, int32_t octaves)` · [ej. 58](../examples/58_pantalla_de_carga)
 
 **Colisiones simples**
 
@@ -3252,6 +3253,72 @@ devuelve FW_NONE y lo demas no hace nada: el juego se ve sin el efecto.
 - `FwShader fw_shader_current(void)`
 - `void fw_shader_screen_begin(void)` · [ej. 57](../examples/57_shaders)
 - `void fw_shader_screen_end(FwShader shader)` · [ej. 57](../examples/57_shaders)
+
+
+---
+
+## fw_loader.h - Pantalla de carga: los recursos se cargan de a poco.
+
+En vez de cargar todo de golpe (y que la ventana se congele), el juego
+anota lo que necesita y el motor lo va cargando en cada frame, sin pasar
+de unos milisegundos. Mientras tanto el juego dibuja su pantalla de carga.
+
+
+```c
+fw_loader_add(FW_LOAD_TEXTURE, "assets/heroe.png");
+fw_loader_add(FW_LOAD_SOUND, "assets/espada.wav");
+fw_loader_add_font("assets/letra.ttf", 16);
+fw_loader_add_step("generar mazmorra");        // trabajo propio del juego
+fw_loader_start();
+while (fw_frame()) {
+    if (fw_loader_loading()) {
+        if (fw_loader_step_pending("generar mazmorra")) {
+            generar_mazmorra();
+            fw_loader_step_done();
+        }
+        fw_loader_draw(FW_NONE, "Cargando...");   // o una propia
+        continue;
+    }
+    heroe = fw_loader_texture("assets/heroe.png");   // ya cargada
+    ...
+}
+```
+
+Lo cargado es del juego (se libera con fw_texture_free, etc.). Mientras
+se graba o repite una partida (fw_replay.h) carga un recurso por frame,
+asi la pantalla dura siempre lo mismo y la repeticion no cambia.
+fw_loader_set_min_time evita que la pantalla aparezca y desaparezca.
+
+- `FW_LOAD_TEXTURE = 0`
+- `FW_LOAD_SOUND = 1`
+- `FW_LOAD_MUSIC = 2`
+- `FW_LOAD_DATA = 3`
+- `FW_LOAD_LANG = 4` — textos (fw_lang_load)
+- `FW_LOAD_FONT = 5` — con fw_loader_add_font
+- `FW_LOAD_STEP = 6` — con fw_loader_add_step
+- `void fw_loader_add(int32_t kind, const char *path)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_add_font(const char *path, float size_px)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_add_step(const char *name)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_start(void)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_clear(void)` — olvida la lista (no libera) · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_set_budget(float ms)` — por frame (12); 0 = uno por frame · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_set_min_time(float seconds)` — la pantalla dura al menos esto · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwBool fw_loader_loading(void)` — empezo y no termino · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwBool fw_loader_done(void)`
+- `float fw_loader_progress(void)` — 0..1
+- `int32_t fw_loader_count(void)`
+- `int32_t fw_loader_loaded(void)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `const char *fw_loader_current(void)` — lo que se carga ahora ("" si nada)
+- `int32_t fw_loader_failed(void)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `const char *fw_loader_failed_path(int32_t index)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwBool fw_loader_step_pending(const char *name)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_step_done(void)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwTexture fw_loader_texture(const char *path)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwSound fw_loader_sound(const char *path)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwMusic fw_loader_music(const char *path)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `FwData fw_loader_data(const char *path)`
+- `FwFont fw_loader_font(const char *path, float size_px)` · [ej. 58](../examples/58_pantalla_de_carga)
+- `void fw_loader_draw(FwFont font, const char *title)` · [ej. 58](../examples/58_pantalla_de_carga)
 
 
 ---

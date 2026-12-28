@@ -333,6 +333,14 @@ FW_SHADER_FORMAT_SPIRV = 0x1
 FW_SHADER_FORMAT_DXIL = 0x2
 FW_SHADER_FORMAT_MSL = 0x4
 FW_SHADER_PARAMS = 12
+# fw_loader.h
+FW_LOAD_TEXTURE = 0
+FW_LOAD_SOUND = 1
+FW_LOAD_MUSIC = 2
+FW_LOAD_DATA = 3
+FW_LOAD_LANG = 4
+FW_LOAD_FONT = 5
+FW_LOAD_STEP = 6
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -3633,6 +3641,76 @@ def fw_shader_screen_begin(): return _lib.fw_shader_screen_begin()
 _lib.fw_shader_screen_end.argtypes = [ctypes.c_uint32]
 _lib.fw_shader_screen_end.restype = None
 def fw_shader_screen_end(shader): return _lib.fw_shader_screen_end(shader)
+# fw_loader.h
+_lib.fw_loader_add.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_loader_add.restype = None
+def fw_loader_add(kind, path): return _lib.fw_loader_add(kind, _s(path))
+_lib.fw_loader_add_font.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_loader_add_font.restype = None
+def fw_loader_add_font(path, size_px): return _lib.fw_loader_add_font(_s(path), size_px)
+_lib.fw_loader_add_step.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_add_step.restype = None
+def fw_loader_add_step(name): return _lib.fw_loader_add_step(_s(name))
+_lib.fw_loader_start.argtypes = []
+_lib.fw_loader_start.restype = None
+def fw_loader_start(): return _lib.fw_loader_start()
+_lib.fw_loader_clear.argtypes = []
+_lib.fw_loader_clear.restype = None
+def fw_loader_clear(): return _lib.fw_loader_clear()
+_lib.fw_loader_set_budget.argtypes = [ctypes.c_float]
+_lib.fw_loader_set_budget.restype = None
+def fw_loader_set_budget(ms): return _lib.fw_loader_set_budget(ms)
+_lib.fw_loader_set_min_time.argtypes = [ctypes.c_float]
+_lib.fw_loader_set_min_time.restype = None
+def fw_loader_set_min_time(seconds): return _lib.fw_loader_set_min_time(seconds)
+_lib.fw_loader_loading.argtypes = []
+_lib.fw_loader_loading.restype = ctypes.c_int32
+def fw_loader_loading(): return _lib.fw_loader_loading()
+_lib.fw_loader_done.argtypes = []
+_lib.fw_loader_done.restype = ctypes.c_int32
+def fw_loader_done(): return _lib.fw_loader_done()
+_lib.fw_loader_progress.argtypes = []
+_lib.fw_loader_progress.restype = ctypes.c_float
+def fw_loader_progress(): return _lib.fw_loader_progress()
+_lib.fw_loader_count.argtypes = []
+_lib.fw_loader_count.restype = ctypes.c_int32
+def fw_loader_count(): return _lib.fw_loader_count()
+_lib.fw_loader_loaded.argtypes = []
+_lib.fw_loader_loaded.restype = ctypes.c_int32
+def fw_loader_loaded(): return _lib.fw_loader_loaded()
+_lib.fw_loader_current.argtypes = []
+_lib.fw_loader_current.restype = ctypes.c_char_p
+def fw_loader_current(): return (_lib.fw_loader_current() or b'').decode('utf-8')
+_lib.fw_loader_failed.argtypes = []
+_lib.fw_loader_failed.restype = ctypes.c_int32
+def fw_loader_failed(): return _lib.fw_loader_failed()
+_lib.fw_loader_failed_path.argtypes = [ctypes.c_int32]
+_lib.fw_loader_failed_path.restype = ctypes.c_char_p
+def fw_loader_failed_path(index): return (_lib.fw_loader_failed_path(index) or b'').decode('utf-8')
+_lib.fw_loader_step_pending.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_step_pending.restype = ctypes.c_int32
+def fw_loader_step_pending(name): return _lib.fw_loader_step_pending(_s(name))
+_lib.fw_loader_step_done.argtypes = []
+_lib.fw_loader_step_done.restype = None
+def fw_loader_step_done(): return _lib.fw_loader_step_done()
+_lib.fw_loader_texture.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_texture.restype = ctypes.c_uint32
+def fw_loader_texture(path): return _lib.fw_loader_texture(_s(path))
+_lib.fw_loader_sound.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_sound.restype = ctypes.c_uint32
+def fw_loader_sound(path): return _lib.fw_loader_sound(_s(path))
+_lib.fw_loader_music.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_music.restype = ctypes.c_uint32
+def fw_loader_music(path): return _lib.fw_loader_music(_s(path))
+_lib.fw_loader_data.argtypes = [ctypes.c_char_p]
+_lib.fw_loader_data.restype = ctypes.c_uint32
+def fw_loader_data(path): return _lib.fw_loader_data(_s(path))
+_lib.fw_loader_font.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_loader_font.restype = ctypes.c_uint32
+def fw_loader_font(path, size_px): return _lib.fw_loader_font(_s(path), size_px)
+_lib.fw_loader_draw.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_loader_draw.restype = None
+def fw_loader_draw(font, title): return _lib.fw_loader_draw(font, _s(title))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

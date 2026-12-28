@@ -2176,6 +2176,73 @@ static void test_shaders(void)
     fw_quit();
 }
 
+static void test_carga(void)
+{
+    CHECK(fw_init("LD", 320, 200, FW_INIT_HEADLESS));
+    FILE *f = fopen("prueba_carga.json", "wb");
+    if (f) { fputs("{\"vida\": 7}", f); fclose(f); }
+    CHECK(!fw_loader_loading() && !fw_loader_done() && fw_loader_count() == 0);
+    fw_loader_add(FW_LOAD_DATA, "prueba_carga.json");
+    fw_loader_add(FW_LOAD_DATA, "prueba_carga.json");               /* repetido: uno */
+    fw_loader_add(FW_LOAD_DATA, "no_existe.json");
+    fw_loader_add_step("generar");
+    fw_loader_add(FW_LOAD_LANG, "prueba_carga.json");
+    fw_loader_add(9, "x");
+    CHECK(strstr(fw_last_error(), "tipo 9") != NULL);
+    CHECK(fw_loader_count() == 4);
+    fw_loader_set_budget(0);                                         /* uno por frame */
+    fw_loader_set_min_time(0);
+    fw_loader_start();
+    CHECK(fw_loader_loading() && strcmp(fw_loader_current(), "prueba_carga.json") == 0);
+    fw_frame();
+    CHECK(fw_loader_loaded() == 1 && fw_loader_progress() == 0.25f);
+    FwData d = fw_loader_data("prueba_carga.json");
+    CHECK(d != FW_NONE && fw_data_get_number(d, "vida", 0) == 7);
+    fw_frame();
+    CHECK(fw_loader_loaded() == 2 && fw_loader_failed() == 1);
+    CHECK(strcmp(fw_loader_failed_path(0), "no_existe.json") == 0 && fw_loader_data("no_existe.json") == FW_NONE);
+    CHECK(fw_loader_step_pending("generar") && !fw_loader_step_pending("otro"));
+    fw_frame();
+    fw_frame();
+    CHECK(fw_loader_loaded() == 2 && fw_loader_loading());          /* espera al juego */
+    fw_loader_step_done();
+    CHECK(!fw_loader_step_pending(NULL));
+    fw_loader_step_done();
+    CHECK(strstr(fw_last_error(), "no hay un paso") != NULL);
+    fw_frame();
+    CHECK(fw_loader_done() && !fw_loader_loading() && fw_loader_progress() == 1.0f);
+    CHECK(strcmp(fw_loader_current(), "") == 0);
+    fw_loader_draw(FW_NONE, "Cargando");                            /* no rompe */
+
+    /* tiempo minimo: aunque este todo, espera */
+    fw_loader_clear();
+    CHECK(fw_loader_count() == 0 && !fw_loader_done());
+    fw_loader_set_min_time(0.05f);
+    fw_loader_start();
+    fw_frame();
+    CHECK(fw_loader_loading() && fw_loader_progress() < 1.0f);
+    fw_sleep_ms(80);
+    fw_frame();
+    fw_frame();
+    CHECK(fw_loader_done());
+
+    /* con presupuesto: varios por frame */
+    fw_loader_clear();
+    fw_loader_set_min_time(0);
+    fw_loader_set_budget(1000);
+    char ruta[32];
+    for (int i = 0; i < 5; i++) {
+        snprintf(ruta, sizeof ruta, "no_hay_%d.json", i);
+        fw_loader_add(FW_LOAD_DATA, ruta);
+    }
+    fw_loader_start();
+    fw_frame();
+    CHECK(fw_loader_done() && fw_loader_failed() == 5);
+    fw_data_free(d);
+    fw_quit();
+    remove("prueba_carga.json");
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4913,6 +4980,7 @@ int main(void)
     RUN(test_cinematicas);
     RUN(test_vistas);
     RUN(test_shaders);
+    RUN(test_carga);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
