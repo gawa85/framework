@@ -1197,6 +1197,18 @@ static int l_fw_light_draw(lua_State *L)
 { (void)L; fw_light_draw(); return 0; }
 static int l_fw_light_level(lua_State *L)
 { float r = fw_light_level((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_light_normals_begin(lua_State *L)
+{ (void)L; fw_light_normals_begin(); return 0; }
+static int l_fw_light_normals_end(lua_State *L)
+{ (void)L; fw_light_normals_end(); return 0; }
+static int l_fw_light_set_height(lua_State *L)
+{ fw_light_set_height((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_light_set_relief(lua_State *L)
+{ fw_light_set_relief((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_light_relief_supported(lua_State *L)
+{ FwBool r = fw_light_relief_supported(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_texture_normal_map(lua_State *L)
+{ FwTexture r = fw_texture_normal_map((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_popup_add(lua_State *L)
 { fw_popup_add((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), luaL_optstring(L, 3, NULL), (FwColor)luaL_checkinteger(L, 4)); return 0; }
 static int l_fw_popup_add_ex(lua_State *L)
@@ -3794,6 +3806,12 @@ static const luaL_Reg k_funcs[] = {
     { "fw_light_add_occluder_grid", l_fw_light_add_occluder_grid },
     { "fw_light_draw", l_fw_light_draw },
     { "fw_light_level", l_fw_light_level },
+    { "fw_light_normals_begin", l_fw_light_normals_begin },
+    { "fw_light_normals_end", l_fw_light_normals_end },
+    { "fw_light_set_height", l_fw_light_set_height },
+    { "fw_light_set_relief", l_fw_light_set_relief },
+    { "fw_light_relief_supported", l_fw_light_relief_supported },
+    { "fw_texture_normal_map", l_fw_texture_normal_map },
     { "fw_popup_add", l_fw_popup_add },
     { "fw_popup_add_ex", l_fw_popup_add_ex },
     { "fw_popup_draw", l_fw_popup_draw },

@@ -6168,6 +6168,41 @@ static void test_accesibilidad(void)
     fw_shutdown();
 }
 
+static void test_light_normals(void)
+{
+    /* relieve desde el brillo */
+    uint32_t plano[9], rampa[5], vertical[9], out[9];
+    for (int i = 0; i < 9; i++) plano[i] = 0x808080FF;
+    fw__normal_map_pixels(plano, out, 3, 3, 2);
+    CHECK(out[4] == 0x8080FFFFu);
+    for (int i = 0; i < 5; i++) rampa[i] = (uint32_t)(i * 60) * 0x01010100u | 0xFF;
+    fw__normal_map_pixels(rampa, out, 5, 1, 2);
+    CHECK((out[2] >> 24) < 100 && ((out[2] >> 16) & 0xFF) == 128 && (out[2] & 0xFF) == 0xFF);   /* mira a la izquierda */
+    for (int i = 0; i < 9; i++) vertical[i] = (uint32_t)((i / 3) * 120) * 0x01010100u | 0x80;
+    fw__normal_map_pixels(vertical, out, 3, 3, 2);
+    CHECK(((out[4] >> 16) & 0xFF) > 160 && (out[4] >> 24) == 128 && (out[4] & 0xFF) == 0x80);  /* abajo claro: mira arriba */
+
+    CHECK(fw_init("LN", 320, 200, FW_INIT_HEADLESS));
+    bool con_relieve = fw_light_relief_supported();         /* el null dice aceptar shaders */
+    void *pantalla = fw__screen_target();
+    fw_light_normals_begin();
+    CHECK(fw__screen_target() != pantalla && fw__screen_target() != NULL);
+    fw_fill_rect(0, 0, 10, 10, FW_WHITE);
+    fw_light_normals_end();
+    CHECK(fw__screen_target() == pantalla);
+    fw_light_set_ambient(fw_rgb(20, 20, 30));
+    fw_light_normals_begin();                               /* se olvido de cerrarlo: lo cierra la luz */
+    fw_light_add(100, 100, 80, FW_WHITE);
+    fw_light_set_height(30);
+    fw_light_set_relief(0.5f);
+    fw_light_draw();
+    CHECK(fw__screen_target() == pantalla);
+    CHECK(fw_shader_current() == FW_NONE || !con_relieve);
+    CHECK(fw_frame());
+    CHECK(fw_texture_normal_map(12345, 1) == FW_NONE && strstr(fw_last_error(), "invalida") != NULL);
+    fw_shutdown();
+}
+
 static void test_score(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -6945,6 +6980,7 @@ int main(void)
     RUN(test_space_jobs);
     RUN(test_accesibilidad);
     RUN(test_score);
+    RUN(test_light_normals);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
