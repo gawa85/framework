@@ -436,6 +436,14 @@ static SDL_IOStream *io_owned(void *data, size_t size)
     return io;
 }
 
+static FwBool p_make_dir(void *self, const char *path)
+{
+    (void)self;
+    if (SDL_CreateDirectory(path)) return FW_TRUE;
+    fw__set_error("No se pudo crear la carpeta '%s': %s", path, SDL_GetError());
+    return FW_FALSE;
+}
+
 static int32_t p_pad_type(void *self, int32_t pad)
 {
     if (pad < 0 || pad >= MAX_PADS || !S->pads[pad]) return 0;
@@ -462,7 +470,7 @@ static const FwPlatformApi k_platform = {
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    NULL, NULL, p_dir_exists, p_pad_type
+    NULL, NULL, p_dir_exists, p_pad_type, p_make_dir
 };
 
 /* ==== Render ============================================================== */
@@ -1261,6 +1269,7 @@ static void th_signal_free(void *s) { SDL_DestroySemaphore((SDL_Semaphore *)s); 
 
 #ifdef _WIN32
 const FwSpeechApi *fw__speech_sapi(void);   /* backend/win32/fw_speech_sapi.c */
+const FwCrashApi  *fw__crash_win32(void);   /* backend/win32/fw_crash_win32.c */
 #endif
 
 static const FwThreadApi k_threads = {
@@ -1288,6 +1297,7 @@ FwBackend *fw_backend_sdl3_create(void)
     b->threads = &k_threads;
 #ifdef _WIN32
     b->speech = fw__speech_sapi();
+    b->crash = fw__crash_win32();
 #endif
     return b;
 }

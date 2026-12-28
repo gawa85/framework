@@ -88,6 +88,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 81 | [rollback](81_rollback) | Red con rollback: se adivinan los botones del otro y se corrige el pasado al llegar, estado guardado en el motor, demora simulada (`fw_rollback_*`) |
 | 82 | [iconos_mando](82_iconos_mando) | Carteles con el botón que corresponde: teclado y mouse o mando, con los colores y símbolos de Xbox, PlayStation y Nintendo (`fw_prompt_*`, `fw_input_device`) |
 | 83 | [voz](83_voz) | Lectura en voz alta con las voces de Windows: menús, diálogos y subtítulos se leen solos, y el juego puede decir lo que quiera (`fw_speech_*`) |
+| 84 | [caja negra](84_caja_negra) | Caja negra: si el juego se cae o se cuelga, deja un informe (pila, log, notas) y la partida para repetirla, y lo muestra la próxima vez (`fw_blackbox_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

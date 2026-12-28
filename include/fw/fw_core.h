@@ -27,6 +27,7 @@ FW_EXTERN_C_BEGIN
 #define FW_INIT_HIGH_DPI     0x0020u
 #define FW_INIT_HEADLESS     0x0040u   /* backend nulo: tests sin ventana    */
 #define FW_INIT_SHADERS      0x0080u   /* renderer GPU: fw_shader.h          */
+#define FW_INIT_BLACKBOX     0x0100u   /* caja negra de cuelgues: fw_blackbox.h */
 
 /* Niveles de log */
 #define FW_LOG_DEBUG 0

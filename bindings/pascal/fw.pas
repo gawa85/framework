@@ -72,6 +72,7 @@ const
   FW_INIT_HIGH_DPI = $0020;
   FW_INIT_HEADLESS = $0040;
   FW_INIT_SHADERS = $0080;
+  FW_INIT_BLACKBOX = $0100;
   FW_LOG_DEBUG = 0;
   FW_LOG_INFO = 1;
   FW_LOG_WARN = 2;
@@ -2185,6 +2186,18 @@ function fw_speech_voice_language(index: LongInt): UTF8String;
 function fw_speech_set_voice(index: LongInt): FwBool; cdecl; external FWLIB;
 function fw_speech_set_language(const code: UTF8String): FwBool;
 function fw_speech_voice(): LongInt; cdecl; external FWLIB;
+{ fw_blackbox.h }
+function fw_blackbox_start(): FwBool; cdecl; external FWLIB;
+procedure fw_blackbox_stop(); cdecl; external FWLIB;
+function fw_blackbox_running(): FwBool; cdecl; external FWLIB;
+procedure fw_blackbox_set_folder(const folder: UTF8String);
+function fw_blackbox_folder(): UTF8String;
+procedure fw_blackbox_set_hang_seconds(seconds: Single); cdecl; external FWLIB;
+procedure fw_blackbox_note(const key: UTF8String; const value: UTF8String);
+function fw_blackbox_report(const reason: UTF8String): FwBool;
+function fw_blackbox_pending(): FwBool; cdecl; external FWLIB;
+function fw_blackbox_pending_text(): UTF8String;
+procedure fw_blackbox_dismiss(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3963,6 +3976,26 @@ begin Result := _fw_str(_fw_speech_voice_language(index)); end;
 function _fw_speech_set_language(code: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_speech_set_language';
 function fw_speech_set_language(const code: UTF8String): FwBool;
 begin Result := _fw_speech_set_language(PAnsiChar(code)); end;
+
+procedure _fw_blackbox_set_folder(folder: PAnsiChar); cdecl; external FWLIB name 'fw_blackbox_set_folder';
+procedure fw_blackbox_set_folder(const folder: UTF8String);
+begin _fw_blackbox_set_folder(PAnsiChar(folder)); end;
+
+function _fw_blackbox_folder(): PAnsiChar; cdecl; external FWLIB name 'fw_blackbox_folder';
+function fw_blackbox_folder(): UTF8String;
+begin Result := _fw_str(_fw_blackbox_folder()); end;
+
+procedure _fw_blackbox_note(key: PAnsiChar; value: PAnsiChar); cdecl; external FWLIB name 'fw_blackbox_note';
+procedure fw_blackbox_note(const key: UTF8String; const value: UTF8String);
+begin _fw_blackbox_note(PAnsiChar(key), PAnsiChar(value)); end;
+
+function _fw_blackbox_report(reason: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_blackbox_report';
+function fw_blackbox_report(const reason: UTF8String): FwBool;
+begin Result := _fw_blackbox_report(PAnsiChar(reason)); end;
+
+function _fw_blackbox_pending_text(): PAnsiChar; cdecl; external FWLIB name 'fw_blackbox_pending_text';
+function fw_blackbox_pending_text(): UTF8String;
+begin Result := _fw_str(_fw_blackbox_pending_text()); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

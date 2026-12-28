@@ -3287,6 +3287,28 @@ static int l_fw_speech_set_language(lua_State *L)
 { FwBool r = fw_speech_set_language(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_speech_voice(lua_State *L)
 { int32_t r = fw_speech_voice(); lua_pushinteger(L, r); return 1; }
+static int l_fw_blackbox_start(lua_State *L)
+{ FwBool r = fw_blackbox_start(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_blackbox_stop(lua_State *L)
+{ (void)L; fw_blackbox_stop(); return 0; }
+static int l_fw_blackbox_running(lua_State *L)
+{ FwBool r = fw_blackbox_running(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_blackbox_set_folder(lua_State *L)
+{ fw_blackbox_set_folder(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_blackbox_folder(lua_State *L)
+{ const char *r = fw_blackbox_folder(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_blackbox_set_hang_seconds(lua_State *L)
+{ fw_blackbox_set_hang_seconds((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_blackbox_note(lua_State *L)
+{ fw_blackbox_note(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_blackbox_report(lua_State *L)
+{ FwBool r = fw_blackbox_report(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_blackbox_pending(lua_State *L)
+{ FwBool r = fw_blackbox_pending(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_blackbox_pending_text(lua_State *L)
+{ const char *r = fw_blackbox_pending_text(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_blackbox_dismiss(lua_State *L)
+{ (void)L; fw_blackbox_dismiss(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4961,6 +4983,17 @@ static const luaL_Reg k_funcs[] = {
     { "fw_speech_set_voice", l_fw_speech_set_voice },
     { "fw_speech_set_language", l_fw_speech_set_language },
     { "fw_speech_voice", l_fw_speech_voice },
+    { "fw_blackbox_start", l_fw_blackbox_start },
+    { "fw_blackbox_stop", l_fw_blackbox_stop },
+    { "fw_blackbox_running", l_fw_blackbox_running },
+    { "fw_blackbox_set_folder", l_fw_blackbox_set_folder },
+    { "fw_blackbox_folder", l_fw_blackbox_folder },
+    { "fw_blackbox_set_hang_seconds", l_fw_blackbox_set_hang_seconds },
+    { "fw_blackbox_note", l_fw_blackbox_note },
+    { "fw_blackbox_report", l_fw_blackbox_report },
+    { "fw_blackbox_pending", l_fw_blackbox_pending },
+    { "fw_blackbox_pending_text", l_fw_blackbox_pending_text },
+    { "fw_blackbox_dismiss", l_fw_blackbox_dismiss },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4997,6 +5030,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_INIT_HIGH_DPI", 0x0020u },
     { "FW_INIT_HEADLESS", 0x0040u },
     { "FW_INIT_SHADERS", 0x0080u },
+    { "FW_INIT_BLACKBOX", 0x0100u },
     { "FW_LOG_DEBUG", 0 },
     { "FW_LOG_INFO", 1 },
     { "FW_LOG_WARN", 2 },

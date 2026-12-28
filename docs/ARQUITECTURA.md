@@ -354,6 +354,19 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Opciones:** la pestaña Accesibilidad de `fw_options` tiene "Leer en voz alta".
     - **Repeticiones:** al repetir una partida no habla, pero `fw_speech_last` dice qué hubiera dicho; así las pruebas son mudas y deterministas.
     ✅ (ejemplo 83: menú y diálogo que se leen solos, H dice la vida y V prende o apaga; mismo resultado en C, Python y Pascal; probado con SAPI real, con 2 voces y en silencio)
+90. **Caja negra para cuelgues** (`fw_blackbox.c`, `backend/win32/fw_crash_win32.c`):
+    - **Qué vigila:** con `FW_INIT_BLACKBOX` (o `fw_blackbox_start`) el motor graba la partida en memoria con la grabación de `fw_replay`. Atrapa:
+        - las caídas: excepción no atendida o `abort`;
+        - los cuelgues: un hilo vigilante, sin frames por `fw_blackbox_set_hang_seconds`.
+    - **Qué escribe:** `cajanegra/informe.txt` y `partida.rec`, para repetir con `FW_REPLAY` hasta el momento del problema. El informe trae:
+        - el motivo y el frame;
+        - la pila con `addr2line` listo para copiar (base preferida leída del archivo);
+        - el último error y los últimos 64 mensajes del log (aunque el nivel no los muestre);
+        - las notas del juego (`fw_blackbox_note`).
+    - **La próxima vez:** `fw_blackbox_pending`, `pending_text` y `dismiss` muestran el informe al abrir el juego. Al repetir una partida no hay informe pendiente.
+    - **Backend:** interfaz nueva `FwCrashApi` (SetUnhandledExceptionFilter, SIGABRT y dbghelp StackWalk64) y `make_dir` en la plataforma.
+    - **Python y Pascal:** sus errores los atrapa el lenguaje; con `try` se pasan a `fw_blackbox_report`.
+    ✅ (ejemplo 84: 1 rompe el juego, 2 lo cuelga, I escribe un informe; probado de verdad en C (pila con archivo y línea), Python (traceback) y Pascal (EDivByZero); la repetición da el mismo resultado en los 3)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

@@ -112,6 +112,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_rollback.h](#fw_rollbackh---red-con-rollback-al-estilo-ggpo-juegos-de-accion-y-de) — 22 funciones
 - [fw_prompt.h](#fw_prompth---iconos-de-botones-apreta-a-para-saltar-con-el-boton-que) — 15 funciones
 - [fw_speech.h](#fw_speechh---lectura-en-voz-alta-con-la-voz-del-sistema-en-windows-las) — 18 funciones
+- [fw_blackbox.h](#fw_blackboxh---caja-negra-cuando-el-juego-se-cae-o-se-cuelga-deja-un) — 11 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -173,6 +174,7 @@ fw_shutdown();
 - `FW_INIT_HIGH_DPI = 0x0020u`
 - `FW_INIT_HEADLESS = 0x0040u` — backend nulo: tests sin ventana
 - `FW_INIT_SHADERS = 0x0080u` — renderer GPU: fw_shader.h
+- `FW_INIT_BLACKBOX = 0x0100u` — caja negra de cuelgues: fw_blackbox.h
 - `FW_LOG_DEBUG = 0`
 - `FW_LOG_INFO = 1`
 - `FW_LOG_WARN = 2`
@@ -653,7 +655,7 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
 - `void fw_time_freeze(float seconds)` · [ej. 35](../examples/35_equipo_y_habilidades)
 - `FwBool fw_time_is_frozen(void)`
-- `void fw_sleep_ms(int32_t ms)`
+- `void fw_sleep_ms(int32_t ms)` · [ej. 84](../examples/84_caja_negra)
 - `void fw_set_fixed_step(int32_t steps_per_second)` — 0 = apagado · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `FwBool fw_fixed_update(void)` · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
 - `float fw_fixed_delta(void)` — segundos de cada paso · [ej. 19](../examples/19_entidades_y_tiempo_fijo)
@@ -4921,6 +4923,53 @@ sistema todo sigue andando en silencio (fw_speech_available).
 - `FwBool fw_speech_set_voice(int32_t index)`
 - `FwBool fw_speech_set_language(const char *code)` — la primera voz de ese idioma · [ej. 83](../examples/83_voz)
 - `int32_t fw_speech_voice(void)` — -1 = la del sistema
+
+
+---
+
+## fw_blackbox.h - Caja negra: cuando el juego se cae o se cuelga, deja un
+
+informe para encontrar el error.
+
+Con FW_INIT_BLACKBOX el motor graba la partida desde el principio (solo
+la entrada: pesa poco, unos 4 MB por hora) y vigila. Si el programa se
+cae (acceso invalido a memoria, division por cero, abort) o deja de
+terminar frames por un rato, escribe en la carpeta de la caja negra:
+
+```c
+informe.txt  motivo, frame, la pila de llamadas (con el comando de
+             addr2line para ver archivo y linea), el ultimo error, los
+             ultimos mensajes del log y las notas del juego
+partida.rec  la partida entera: FW_REPLAY=partida.rec la repite igual,
+             hasta el momento del problema
+
+fw_init("Mi juego", 960, 540, FW_INIT_BLACKBOX);
+if (fw_blackbox_pending())               // la vez anterior termino mal
+    mostrar(fw_blackbox_pending_text()), fw_blackbox_dismiss();
+fw_blackbox_note("nivel", "catacumbas 2");
+if (tecla_informar) fw_blackbox_report("el jugador aviso un problema");
+```
+
+La carpeta es "cajanegra" en la carpeta de trabajo (fw_blackbox_set_folder
+la cambia). Repitiendo una partida no se graba otra ni hay informe pendiente.
+Las pilas y la vigilancia estan en Windows; en otros sistemas el informe
+sale sin pila.
+
+Las caidas de C las atrapa el motor. En Python y Pascal los errores los
+atrapa el lenguaje: envolver el juego en try y llamar a fw_blackbox_report
+con el texto del error (los ejemplos muestran como).
+
+- `FwBool fw_blackbox_start(void)` — sin FW_INIT_BLACKBOX: graba desde aca
+- `void fw_blackbox_stop(void)`
+- `FwBool fw_blackbox_running(void)` · [ej. 84](../examples/84_caja_negra)
+- `void fw_blackbox_set_folder(const char *folder)`
+- `const char *fw_blackbox_folder(void)`
+- `void fw_blackbox_set_hang_seconds(float seconds)` — 10; 0 = no vigilar · [ej. 84](../examples/84_caja_negra)
+- `void fw_blackbox_note(const char *key, const char *value)` — va al informe · [ej. 84](../examples/84_caja_negra)
+- `FwBool fw_blackbox_report(const char *reason)` — informe ya mismo · [ej. 84](../examples/84_caja_negra)
+- `FwBool fw_blackbox_pending(void)` — hay un informe de la vez anterior · [ej. 84](../examples/84_caja_negra)
+- `const char *fw_blackbox_pending_text(void)` · [ej. 84](../examples/84_caja_negra)
+- `void fw_blackbox_dismiss(void)` — visto: pasa a informe_visto.txt · [ej. 84](../examples/84_caja_negra)
 
 
 ---

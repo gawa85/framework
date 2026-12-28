@@ -8,3 +8,5 @@ __pycache__/
 error
 # paquetes de recursos que arman los ejemplos (fw_pack_build)
 *.pak
+# informes de la caja negra (fw_blackbox) al probar los ejemplos
+cajanegra/

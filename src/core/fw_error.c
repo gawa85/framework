@@ -17,13 +17,34 @@ static const char *level_name(int32_t level)
     }
 }
 
+/* Los ultimos mensajes, para la caja negra (fw_blackbox) */
+#define TAIL 64
+static char    g_tail[TAIL][200];
+static int32_t g_tail_n, g_tail_at;
+
 static void vlog(int32_t level, const char *fmt, va_list ap)
 {
+    char line[200];                                    /* la caja negra guarda todo, aunque no se muestre */
+    int n = snprintf(line, sizeof line, "[%s] ", level_name(level));
+    va_list copy;
+    va_copy(copy, ap);
+    if (n > 0 && n < (int)sizeof line) vsnprintf(line + n, sizeof line - (size_t)n, fmt, copy);
+    va_end(copy);
+    snprintf(g_tail[g_tail_at], sizeof g_tail[0], "%s", line);
+    g_tail_at = (g_tail_at + 1) % TAIL;
+    if (g_tail_n < TAIL) g_tail_n++;
     if (level < g_min_level) return;
     fprintf(stderr, "[fw %s] ", level_name(level));
     vfprintf(stderr, fmt, ap);
     fputc('\n', stderr);
     fflush(stderr);
+}
+
+int32_t fw__log_tail_count(void) { return g_tail_n; }
+const char *fw__log_tail(int32_t i)                     /* 0 = el mas viejo */
+{
+    if (i < 0 || i >= g_tail_n) return "";
+    return g_tail[(g_tail_at - g_tail_n + i + TAIL) % TAIL];
 }
 
 void fw__logf(int32_t level, const char *fmt, ...)

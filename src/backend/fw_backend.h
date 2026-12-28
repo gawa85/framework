@@ -80,6 +80,8 @@ typedef struct FwPlatformApi {
     FwBool  (*dir_exists)(void *self, const char *path);
     /* Opcional: familia del mando (FW_PAD_STYLE_* de fw_prompt.h; 0 = generico). */
     int32_t (*pad_type)(void *self, int32_t pad);
+    /* Opcional: crear una carpeta (y las de arriba que falten). */
+    FwBool  (*make_dir)(void *self, const char *path);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */
@@ -263,6 +265,22 @@ typedef struct FwSpeechApi {
     FwBool      (*set_voice)(void *self, int32_t index);
 } FwSpeechApi;
 
+/* ---- Cuelgues (caja negra) ------------------------------------------------ *
+ * Opcional. install: cuando el programa se cae (excepcion no atendida,
+ * abort) llama a fn en ese hilo, con el motivo y la pila ya en texto, y
+ * despues deja seguir el cierre normal. watch_*: un hilo vigila que
+ * watch_kick se llame; si pasan 'seconds' sin eso, llama a fn (desde el hilo
+ * vigilante) con la pila del hilo principal. stack_here: la pila de ahora. */
+typedef void (*FwCrashFn)(void *ud, const char *reason, const char *stack);
+typedef struct FwCrashApi {
+    void    (*install)(void *self, FwCrashFn fn, void *ud);
+    void    (*uninstall)(void *self);
+    FwBool  (*watch_start)(void *self, double seconds, FwCrashFn fn, void *ud);
+    void    (*watch_kick)(void *self);
+    void    (*watch_stop)(void *self);
+    int32_t (*stack_here)(void *self, char *out, int32_t cap);
+} FwCrashApi;
+
 typedef struct FwBackend {
     const char          *name;
     void               (*destroy)(struct FwBackend *self_backend); /* libera todo */
@@ -274,6 +292,7 @@ typedef struct FwBackend {
     const FwNetApi      *net;        /* puede ser NULL (sin red)            */
     const FwThreadApi   *threads;    /* puede ser NULL (todo en un hilo)    */
     const FwSpeechApi   *speech;     /* puede ser NULL (sin voz del sistema) */
+    const FwCrashApi    *crash;      /* puede ser NULL (sin caja negra)      */
 } FwBackend;
 
 /* Fabricas: cada backend expone una sola funcion. */

@@ -41,6 +41,7 @@ FW_INIT_NO_AUDIO = 0x0010
 FW_INIT_HIGH_DPI = 0x0020
 FW_INIT_HEADLESS = 0x0040
 FW_INIT_SHADERS = 0x0080
+FW_INIT_BLACKBOX = 0x0100
 FW_LOG_DEBUG = 0
 FW_LOG_INFO = 1
 FW_LOG_WARN = 2
@@ -5443,6 +5444,40 @@ def fw_speech_set_language(code): return _lib.fw_speech_set_language(_s(code))
 _lib.fw_speech_voice.argtypes = []
 _lib.fw_speech_voice.restype = ctypes.c_int32
 def fw_speech_voice(): return _lib.fw_speech_voice()
+# fw_blackbox.h
+_lib.fw_blackbox_start.argtypes = []
+_lib.fw_blackbox_start.restype = ctypes.c_int32
+def fw_blackbox_start(): return _lib.fw_blackbox_start()
+_lib.fw_blackbox_stop.argtypes = []
+_lib.fw_blackbox_stop.restype = None
+def fw_blackbox_stop(): return _lib.fw_blackbox_stop()
+_lib.fw_blackbox_running.argtypes = []
+_lib.fw_blackbox_running.restype = ctypes.c_int32
+def fw_blackbox_running(): return _lib.fw_blackbox_running()
+_lib.fw_blackbox_set_folder.argtypes = [ctypes.c_char_p]
+_lib.fw_blackbox_set_folder.restype = None
+def fw_blackbox_set_folder(folder): return _lib.fw_blackbox_set_folder(_s(folder))
+_lib.fw_blackbox_folder.argtypes = []
+_lib.fw_blackbox_folder.restype = ctypes.c_char_p
+def fw_blackbox_folder(): return (_lib.fw_blackbox_folder() or b'').decode('utf-8')
+_lib.fw_blackbox_set_hang_seconds.argtypes = [ctypes.c_float]
+_lib.fw_blackbox_set_hang_seconds.restype = None
+def fw_blackbox_set_hang_seconds(seconds): return _lib.fw_blackbox_set_hang_seconds(seconds)
+_lib.fw_blackbox_note.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_blackbox_note.restype = None
+def fw_blackbox_note(key, value): return _lib.fw_blackbox_note(_s(key), _s(value))
+_lib.fw_blackbox_report.argtypes = [ctypes.c_char_p]
+_lib.fw_blackbox_report.restype = ctypes.c_int32
+def fw_blackbox_report(reason): return _lib.fw_blackbox_report(_s(reason))
+_lib.fw_blackbox_pending.argtypes = []
+_lib.fw_blackbox_pending.restype = ctypes.c_int32
+def fw_blackbox_pending(): return _lib.fw_blackbox_pending()
+_lib.fw_blackbox_pending_text.argtypes = []
+_lib.fw_blackbox_pending_text.restype = ctypes.c_char_p
+def fw_blackbox_pending_text(): return (_lib.fw_blackbox_pending_text() or b'').decode('utf-8')
+_lib.fw_blackbox_dismiss.argtypes = []
+_lib.fw_blackbox_dismiss.restype = None
+def fw_blackbox_dismiss(): return _lib.fw_blackbox_dismiss()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

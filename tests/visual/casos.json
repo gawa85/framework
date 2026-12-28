@@ -18,6 +18,7 @@
   {"ejemplo": "81_rollback", "partida": "partidas/81_rollback.rec", "cuadros": [80, 105, 160, 210]},
   {"ejemplo": "82_iconos_mando", "partida": "partidas/82_iconos_mando.rec", "cuadros": [40, 110, 200, 275]},
   {"ejemplo": "83_voz", "partida": "partidas/83_voz.rec", "cuadros": [50, 95, 205, 240, 290]},
+  {"ejemplo": "84_caja_negra", "partida": "partidas/84_caja_negra.rec", "cuadros": [60, 120, 200]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

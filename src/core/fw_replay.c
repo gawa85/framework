@@ -115,6 +115,16 @@ FW_API FwBool FW_CALL fw_record_stop(void)
     return FW_TRUE;
 }
 
+/* Caja negra: escribir lo grabado hasta ahora sin parar, o tirarlo */
+bool fw__record_dump(const char *path)
+{
+    if (!RP.recording || !fw__ctx.backend) return false;
+    const FwBackend *b = fw__ctx.backend;
+    return b->platform->save_file(b->self, path && *path ? path : RP.path, RP.buf ? RP.buf : "", RP.len) != 0;
+}
+void fw__record_discard(void) { RP.recording = false; RP.len = 0; }
+const char *fw__record_path(void) { return RP.recording ? RP.path : ""; }
+
 FW_API FwBool  FW_CALL fw_record_is_active(void) { FW_CHECK_INIT(FW_FALSE); return RP.recording; }
 FW_API int64_t FW_CALL fw_record_frames(void)    { FW_CHECK_INIT(0); return RP.rec_frames; }
 
