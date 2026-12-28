@@ -85,7 +85,7 @@ enum {
 };
 
 enum { AHOGADO, HUECO, PESTE, CARCELERO, REY, HEROE, FIGURAS };
-enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES };
+enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES };
 enum { SIN_ARMA = -1, ESPADA, CUCHILLO, MAZO, ESPADON, CUCHILLA, HACHA };
 
 /* Una hoja de personaje: cuadros seguidos del mismo tamano */
@@ -1892,59 +1892,34 @@ static void recargar_textos(void)
     fw_lang_set(idioma);
 }
 
-/* Las opciones (el idioma) van aparte de la partida: valen aunque no haya una */
-static const char *ruta_opciones(void)
+/* Las opciones (sonido, pantalla, idioma y teclas) son las del motor: van en
+ * opciones.json, aparte de la partida. Estas son las teclas que se pueden cambiar. */
+static void preparar_opciones(void)
 {
-    static char ruta[600];
-    snprintf(ruta, sizeof ruta, "%sopciones.json", fw_save_path("fw", "cripta"));
-    return ruta;
-}
-
-static void cargar_opciones(void)
-{
-    if (fw_replay_is_active() || !fw_file_exists(ruta_opciones()))
-        return;                                  /* una repeticion sale siempre igual */
-    FwData opciones = fw_data_load(ruta_opciones());
-    if (!opciones)
-        return;
-    fw_lang_set(fw_data_get_text(opciones, "idioma", "es"));
+    static const char *ACCIONES[] = { "rodar", "fuerte", "desviar", "frasco", "altar", "subir" };
+    char clave[48];
+    for (int i = 0; i < 6; i++) {
+        snprintf(clave, sizeof clave, "acciones.%s", ACCIONES[i]);
+        fw_options_add_action(ACCIONES[i], fw_tr(clave));
+    }
+    fw_ui_set_font(letra);                       /* la interfaz, oscura como todo lo demas */
+    fw_ui_set_color(FW_UI_COLOR_PANEL, fw_rgba(14, 10, 12, 235));
+    fw_ui_set_color(FW_UI_COLOR_TEXT, fw_rgb(200, 180, 150));
+    fw_ui_set_color(FW_UI_COLOR_WIDGET, fw_rgb(36, 26, 28));
+    fw_ui_set_color(FW_UI_COLOR_HOVER, fw_rgb(70, 40, 38));
+    fw_ui_set_color(FW_UI_COLOR_ACCENT, fw_rgb(120, 30, 30));
+    fw_ui_set_color(FW_UI_COLOR_FOCUS, fw_rgb(200, 150, 90));
+    fw_options_load();                           /* en una repeticion no lee nada */
     fw_window_set_title(fw_tr("ventana"));
-    fw_data_free(opciones);
 }
 
-static void guardar_opciones(void)
+static void pantalla_opciones(void)
 {
-    if (fw_replay_is_active())
-        return;
-    FwData opciones = fw_data_create();
-    fw_data_set_text(opciones, "idioma", fw_lang_current());
-    fw_data_save(opciones, ruta_opciones());
-    fw_data_free(opciones);
-}
-
-/* "Idioma: Espanol": el nombre del idioma sale de su "_name" en textos.json */
-static const char *texto_idioma(void)
-{
-    static FwData datos;
-    if (!datos)
-        datos = fw_data_create();
-    int actual = 0;
-    for (int i = 0; i < fw_lang_count(); i++)
-        if (strcmp(fw_lang_code(i), fw_lang_current()) == 0)
-            actual = i;
-    fw_data_set_text(datos, "idioma", fw_lang_name(actual));
-    return fw_tr_vars("menu.idioma", datos);
-}
-
-static void cambiar_idioma(void)
-{
-    int siguiente = 0;
-    for (int i = 0; i < fw_lang_count(); i++)
-        if (strcmp(fw_lang_code(i), fw_lang_current()) == 0)
-            siguiente = (i + 1) % fw_lang_count();
-    fw_lang_set(fw_lang_code(siguiente));
-    fw_window_set_title(fw_tr("ventana"));
-    guardar_opciones();
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 170));
+    if (fw_options_menu(fw_tr("opciones.titulo"))) {
+        fw_window_set_title(fw_tr("ventana"));   /* por si cambio el idioma */
+        estado = MENU;
+    }
 }
 
 /* Abajo del menu: donde quedo la partida guardada y cuanto se jugo */
@@ -1959,7 +1934,7 @@ static void dibujar_ficha_guardada(void)
 }
 
 /* Lo que hace cada opcion del menu principal */
-enum { OP_SEGUIR, OP_NUEVA, OP_HISTORIA, OP_CONTROLES, OP_IDIOMA, OP_SALIR };
+enum { OP_SEGUIR, OP_NUEVA, OP_HISTORIA, OP_CONTROLES, OP_OPCIONES, OP_SALIR };
 
 static void menu_principal(void)
 {
@@ -1978,8 +1953,8 @@ static void menu_principal(void)
     opciones[cantidad++] = fw_tr("menu.historia");
     acciones[cantidad] = OP_CONTROLES;
     opciones[cantidad++] = fw_tr("menu.controles");
-    acciones[cantidad] = OP_IDIOMA;
-    opciones[cantidad++] = texto_idioma();
+    acciones[cantidad] = OP_OPCIONES;
+    opciones[cantidad++] = fw_tr("menu.opciones");
     acciones[cantidad] = OP_SALIR;
     opciones[cantidad++] = fw_tr("menu.salir");
 
@@ -2007,8 +1982,9 @@ static void menu_principal(void)
     case OP_CONTROLES:
         estado = CONTROLES;
         break;
-    case OP_IDIOMA:
-        cambiar_idioma();
+    case OP_OPCIONES:
+        fw_options_menu_reset();
+        estado = OPCIONES;
         break;
     case OP_SALIR:
         fw_quit();
@@ -2171,7 +2147,6 @@ int main(void)
     fw_hotreload_enable(!fw_replay_is_active());
     fw_watch_file(TEXTOS);
     fw_savegame_set_folder(fw_save_path("fw", "cripta"));
-    cargar_opciones();
     fw_post_set_vignette(0.92f, fw_rgb(4, 2, 6));
     fw_post_set_vignette_size(0.22f);
     fw_post_set_grain(0.06f);
@@ -2184,6 +2159,7 @@ int main(void)
     fw_random_randomize();
     preparar_movimientos();
     preparar_acciones();
+    preparar_opciones();
     preparar_baldosas();
     preparar_heroe();
     aplicar_nivel();
@@ -2238,6 +2214,7 @@ int main(void)
         switch (estado) {
         case MENU:      menu_principal(); break;
         case CONTROLES: pantalla_controles(); break;
+        case OPCIONES:  pantalla_opciones(); break;
         case HISTORIA:
         case EPILOGO:   pantalla_relato(); break;
         case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;

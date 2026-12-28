@@ -2243,6 +2243,82 @@ static void test_carga(void)
     remove("prueba_carga.json");
 }
 
+static void test_opciones(void)
+{
+    CHECK(fw_init("OP", 320, 200, FW_INIT_HEADLESS));
+    /* nombres y texto de las asignaciones */
+    CHECK(strcmp(fw_key_name(FW_KEY_W), "W") == 0 && strcmp(fw_key_name(FW_KEY_SPACE), "Espacio") == 0);
+    CHECK(strcmp(fw_key_name(FW_KEY_F5), "F5") == 0 && strcmp(fw_mouse_button_name(FW_MOUSE_RIGHT), "Clic der.") == 0);
+    CHECK(strcmp(fw_pad_button_name(FW_PAD_A), "Pad A") == 0);
+    fw_action_bind_key("saltar", FW_KEY_SPACE);
+    fw_action_bind_pad("saltar", FW_PAD_A);
+    fw_action_bind_axis("derecha", FW_AXIS_LEFT_X, 1);
+    fw_action_bind_wheel("zoom", -1);
+    fw_action_bind_mouse_mod("fuerte", FW_MOUSE_LEFT, FW_KEY_LSHIFT);
+    CHECK(fw_action_count() == 4 && strcmp(fw_action_name(1), "derecha") == 0);
+    CHECK(strcmp(fw_action_get_bindings("saltar"), "k44 p0") == 0);
+    CHECK(strcmp(fw_action_get_bindings("derecha"), "a0+") == 0);
+    CHECK(strcmp(fw_action_get_bindings("zoom"), "w-") == 0);
+    CHECK(strcmp(fw_action_get_bindings("fuerte"), "c1:225") == 0);
+    CHECK(strcmp(fw_action_binding_name("fuerte", 0), "Shift+Clic izq.") == 0);
+    CHECK(strcmp(fw_action_binding_name("derecha", 0), "Stick izq. derecha") == 0);
+    CHECK(fw_action_set_bindings("nueva", "k26 m3 a1- w+ c3:224"));
+    CHECK(fw_action_binding_count("nueva") == 5 && strcmp(fw_action_get_bindings("nueva"), "k26 m3 a1- w+ c3:224") == 0);
+    CHECK(!fw_action_set_bindings("nueva", "k26 zz"));
+    CHECK(fw_action_binding_count("nueva") == 5);                    /* mal escrito: no cambia */
+
+    /* escuchar: la tecla nueva reemplaza las de teclado/mouse, no las del joystick */
+    fw_action_listen("saltar");
+    CHECK(strcmp(fw_action_listening(), "saltar") == 0);
+    fw_frame();
+    CHECK(strcmp(fw_action_listening(), "saltar") == 0);              /* nada apretado: sigue */
+    fw_input_simulate_key_tap(FW_KEY_W);
+    fw_frame();
+    CHECK(strcmp(fw_action_listening(), "") == 0);
+    CHECK(strcmp(fw_action_get_bindings("saltar"), "p0 k26") == 0);
+    CHECK(!fw_action_pressed("saltar"));                               /* no cuenta como apretada */
+    fw_action_listen("saltar");
+    fw_input_simulate_pad_button(0, FW_PAD_Y, FW_TRUE);
+    fw_frame();
+    fw_input_simulate_pad_button(0, FW_PAD_Y, FW_FALSE);
+    CHECK(strcmp(fw_action_get_bindings("saltar"), "k26 p3") == 0 || !fw_pad_is_connected(0));
+    fw_action_listen("saltar");
+    fw_input_simulate_key_tap(FW_KEY_ESCAPE);                          /* Esc cancela */
+    fw_frame();
+    CHECK(strcmp(fw_action_listening(), "") == 0 && fw_action_binding_count("saltar") >= 1);
+    fw_frame();
+
+    /* opciones: se guardan y se aplican */
+    _mkdir("prueba_opciones");
+    fw_savegame_set_folder("prueba_opciones");
+    fw_action_set_bindings("saltar", "k44 p0");                       /* los de fabrica */
+    fw_options_add_action("saltar", "Saltar");
+    CHECK(!fw_options_load());
+    CHECK(fw_options_get("volumen") == 1 && fw_options_get("pantalla_completa") == 0);
+    fw_options_set("musica", 0.25f);
+    CHECK(fabsf(fw_audio_group_volume(FW_AUDIO_MUSIC) - 0.25f) < 0.001f);
+    fw_options_set("volumen", 0.5f);
+    CHECK(fabsf(fw_audio_master_volume() - 0.5f) < 0.001f);
+    fw_options_set("dificultad", 3);                                    /* uno del juego */
+    fw_options_set_text("apodo", "Rodrigo");
+    fw_action_set_bindings("saltar", "k22");
+    fw_options_menu("Opciones");                                       /* el menu se dibuja */
+    fw_options_menu_reset();
+    fw_frame();
+    CHECK(fw_options_save());
+    fw_options_reset();
+    CHECK(fw_options_get("musica") == 1);
+    CHECK(strcmp(fw_action_get_bindings("saltar"), "k44 p0") == 0);
+    fw_options_set_text("apodo", "");
+    fw_action_set_bindings("saltar", "k22");
+    CHECK(fw_options_load());
+    CHECK(fabsf(fw_options_get("musica") - 0.25f) < 0.001f && fw_options_get("dificultad") == 3);
+    CHECK(strcmp(fw_options_get_text("apodo"), "Rodrigo") == 0);
+    fw_quit();
+    remove("prueba_opciones/opciones.json");
+    _rmdir("prueba_opciones");
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4981,6 +5057,7 @@ int main(void)
     RUN(test_vistas);
     RUN(test_shaders);
     RUN(test_carga);
+    RUN(test_opciones);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

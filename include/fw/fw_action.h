@@ -17,8 +17,12 @@
  * cuando se mantuvo lo suficiente (golpe cargado); fw_action_double para el
  * doble click o doble toque.
  *
- * Cambiar controles (menu de opciones): fw_action_clear("saltar") y volver a
- * asignar con la tecla que devuelva fw_last_key_pressed().
+ * Cambiar controles (menu de opciones): fw_action_listen("saltar") espera la
+ * proxima tecla, boton del mouse o del joystick y la pone en lugar de las de
+ * esa familia (teclado y mouse por un lado, joystick por otro); Esc cancela.
+ * fw_action_binding_name da el nombre para mostrar ("Espacio", "Pad A") y
+ * fw_action_get_bindings / fw_action_set_bindings lo pasan a texto para
+ * guardarlo ("k44 p0"). fw_options.h ya hace todo eso con un menu listo.
  * Los estados se calculan una vez por frame, despues de leer los eventos.
  */
 #ifndef FW_ACTION_H
@@ -46,6 +50,19 @@ FW_API float  FW_CALL fw_action_held_time(const char *action);              /* s
 FW_API FwBool FW_CALL fw_action_held(const char *action, float seconds);    /* el frame en que llega a seconds */
 FW_API FwBool FW_CALL fw_action_tapped(const char *action, float max_seconds);   /* se solto antes de max */
 FW_API FwBool FW_CALL fw_action_double(const char *action, float window_seconds); /* 2da vez en la ventana */
+
+/* Cambiar controles */
+FW_API int32_t     FW_CALL fw_action_count(void);
+FW_API const char *FW_CALL fw_action_name(int32_t index);
+FW_API const char *FW_CALL fw_action_binding_name(const char *action, int32_t index);  /* "Espacio" */
+FW_API const char *FW_CALL fw_action_get_bindings(const char *action);   /* texto: "k44 p0" */
+FW_API FwBool      FW_CALL fw_action_set_bindings(const char *action, const char *text);
+FW_API void        FW_CALL fw_action_listen(const char *action);
+FW_API const char *FW_CALL fw_action_listening(void);                     /* "" si nada */
+FW_API void        FW_CALL fw_action_listen_cancel(void);
+FW_API const char *FW_CALL fw_key_name(int32_t key);
+FW_API const char *FW_CALL fw_mouse_button_name(int32_t button);
+FW_API const char *FW_CALL fw_pad_button_name(int32_t button);
 
 FW_EXTERN_C_END
 #endif /* FW_ACTION_H */

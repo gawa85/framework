@@ -1,0 +1,44 @@
+{
+  "es": {
+    "_name": "Español",
+    "ayuda": "Flechas o WASD: moverse   Espacio: campana   Esc: opciones",
+    "volumen": "Volumen: {v}%",
+    "acciones": {
+      "arriba": "Arriba",
+      "abajo": "Abajo",
+      "izquierda": "Izquierda",
+      "derecha": "Derecha",
+      "campana": "Campana"
+    },
+    "opciones": {
+      "titulo": "Opciones"
+    }
+  },
+  "en": {
+    "_name": "English",
+    "ayuda": "Arrows or WASD: move   Space: bell   Esc: options",
+    "volumen": "Volume: {v}%",
+    "opciones": {
+      "titulo": "Options",
+      "sonido": "Sound",
+      "pantalla": "Screen",
+      "controles": "Controls",
+      "volumen": "Master volume",
+      "musica": "Music",
+      "efectos": "Effects",
+      "voces": "Voices",
+      "pantalla_completa": "Fullscreen",
+      "idioma": "Language",
+      "esperando": "Press a key... (Esc cancels)",
+      "restaurar": "Restore controls",
+      "volver": "Back"
+    },
+    "acciones": {
+      "arriba": "Up",
+      "abajo": "Down",
+      "izquierda": "Left",
+      "derecha": "Right",
+      "campana": "Bell"
+    }
+  }
+}

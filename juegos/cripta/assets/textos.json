@@ -51,13 +51,13 @@
       "nueva": "Nueva partida",
       "historia": "La historia",
       "controles": "Controles",
-      "idioma": "Idioma: {idioma}",
       "salir": "Salir",
       "principal": "Menú principal",
       "pausa": "PAUSA",
       "volver": "click para volver",
       "click": "click",
-      "saltar": "Esc: saltar"
+      "saltar": "Esc: saltar",
+      "opciones": "Opciones"
     },
     "controles": {
       "titulo": "CONTROLES",
@@ -68,6 +68,29 @@
       "c4": "Rueda (click), Q  desviar",
       "c5": "Botón atrás, 1    frasco",
       "c6": "WASD  Espacio  R  E altar  U nivel"
+    },
+    "opciones": {
+      "titulo": "OPCIONES",
+      "sonido": "Sonido",
+      "pantalla": "Pantalla",
+      "controles": "Teclas",
+      "volumen": "Volumen",
+      "musica": "Música",
+      "efectos": "Efectos",
+      "voces": "Voces",
+      "pantalla_completa": "Pantalla completa",
+      "idioma": "Idioma",
+      "esperando": "Apretá una tecla (Esc: no)",
+      "restaurar": "Como estaban",
+      "volver": "Volver"
+    },
+    "acciones": {
+      "rodar": "Rodar",
+      "fuerte": "Golpe fuerte",
+      "desviar": "Desviar",
+      "frasco": "Frasco",
+      "altar": "Altar",
+      "subir": "Subir nivel"
     }
   },
   "en": {
@@ -122,13 +145,13 @@
       "nueva": "New game",
       "historia": "The story",
       "controles": "Controls",
-      "idioma": "Language: {idioma}",
       "salir": "Quit",
       "principal": "Main menu",
       "pausa": "PAUSED",
       "volver": "click to go back",
       "click": "click",
-      "saltar": "Esc: skip"
+      "saltar": "Esc: skip",
+      "opciones": "Options"
     },
     "controles": {
       "titulo": "CONTROLS",
@@ -139,6 +162,29 @@
       "c4": "Wheel (click), Q  parry",
       "c5": "Back button, 1    flask",
       "c6": "WASD  Space  R  E altar  U level"
+    },
+    "opciones": {
+      "titulo": "OPTIONS",
+      "sonido": "Sound",
+      "pantalla": "Screen",
+      "controles": "Keys",
+      "volumen": "Volume",
+      "musica": "Music",
+      "efectos": "Effects",
+      "voces": "Voices",
+      "pantalla_completa": "Fullscreen",
+      "idioma": "Language",
+      "esperando": "Press a key (Esc: no)",
+      "restaurar": "Defaults",
+      "volver": "Back"
+    },
+    "acciones": {
+      "rodar": "Roll",
+      "fuerte": "Heavy blow",
+      "desviar": "Parry",
+      "frasco": "Flask",
+      "altar": "Altar",
+      "subir": "Level up"
     }
   }
 }

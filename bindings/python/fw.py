@@ -1554,6 +1554,39 @@ def fw_action_tapped(action, max_seconds): return _lib.fw_action_tapped(_s(actio
 _lib.fw_action_double.argtypes = [ctypes.c_char_p, ctypes.c_float]
 _lib.fw_action_double.restype = ctypes.c_int32
 def fw_action_double(action, window_seconds): return _lib.fw_action_double(_s(action), window_seconds)
+_lib.fw_action_count.argtypes = []
+_lib.fw_action_count.restype = ctypes.c_int32
+def fw_action_count(): return _lib.fw_action_count()
+_lib.fw_action_name.argtypes = [ctypes.c_int32]
+_lib.fw_action_name.restype = ctypes.c_char_p
+def fw_action_name(index): return (_lib.fw_action_name(index) or b'').decode('utf-8')
+_lib.fw_action_binding_name.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_action_binding_name.restype = ctypes.c_char_p
+def fw_action_binding_name(action, index): return (_lib.fw_action_binding_name(_s(action), index) or b'').decode('utf-8')
+_lib.fw_action_get_bindings.argtypes = [ctypes.c_char_p]
+_lib.fw_action_get_bindings.restype = ctypes.c_char_p
+def fw_action_get_bindings(action): return (_lib.fw_action_get_bindings(_s(action)) or b'').decode('utf-8')
+_lib.fw_action_set_bindings.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_action_set_bindings.restype = ctypes.c_int32
+def fw_action_set_bindings(action, text): return _lib.fw_action_set_bindings(_s(action), _s(text))
+_lib.fw_action_listen.argtypes = [ctypes.c_char_p]
+_lib.fw_action_listen.restype = None
+def fw_action_listen(action): return _lib.fw_action_listen(_s(action))
+_lib.fw_action_listening.argtypes = []
+_lib.fw_action_listening.restype = ctypes.c_char_p
+def fw_action_listening(): return (_lib.fw_action_listening() or b'').decode('utf-8')
+_lib.fw_action_listen_cancel.argtypes = []
+_lib.fw_action_listen_cancel.restype = None
+def fw_action_listen_cancel(): return _lib.fw_action_listen_cancel()
+_lib.fw_key_name.argtypes = [ctypes.c_int32]
+_lib.fw_key_name.restype = ctypes.c_char_p
+def fw_key_name(key): return (_lib.fw_key_name(key) or b'').decode('utf-8')
+_lib.fw_mouse_button_name.argtypes = [ctypes.c_int32]
+_lib.fw_mouse_button_name.restype = ctypes.c_char_p
+def fw_mouse_button_name(button): return (_lib.fw_mouse_button_name(button) or b'').decode('utf-8')
+_lib.fw_pad_button_name.argtypes = [ctypes.c_int32]
+_lib.fw_pad_button_name.restype = ctypes.c_char_p
+def fw_pad_button_name(button): return (_lib.fw_pad_button_name(button) or b'').decode('utf-8')
 # fw_anim.h
 _lib.fw_anim_create.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_anim_create.restype = ctypes.c_uint32
@@ -3711,6 +3744,40 @@ def fw_loader_font(path, size_px): return _lib.fw_loader_font(_s(path), size_px)
 _lib.fw_loader_draw.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
 _lib.fw_loader_draw.restype = None
 def fw_loader_draw(font, title): return _lib.fw_loader_draw(font, _s(title))
+# fw_options.h
+_lib.fw_options_load.argtypes = []
+_lib.fw_options_load.restype = ctypes.c_int32
+def fw_options_load(): return _lib.fw_options_load()
+_lib.fw_options_save.argtypes = []
+_lib.fw_options_save.restype = ctypes.c_int32
+def fw_options_save(): return _lib.fw_options_save()
+_lib.fw_options_apply.argtypes = []
+_lib.fw_options_apply.restype = None
+def fw_options_apply(): return _lib.fw_options_apply()
+_lib.fw_options_reset.argtypes = []
+_lib.fw_options_reset.restype = None
+def fw_options_reset(): return _lib.fw_options_reset()
+_lib.fw_options_set.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_options_set.restype = None
+def fw_options_set(name, value): return _lib.fw_options_set(_s(name), value)
+_lib.fw_options_get.argtypes = [ctypes.c_char_p]
+_lib.fw_options_get.restype = ctypes.c_float
+def fw_options_get(name): return _lib.fw_options_get(_s(name))
+_lib.fw_options_set_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_options_set_text.restype = None
+def fw_options_set_text(name, value): return _lib.fw_options_set_text(_s(name), _s(value))
+_lib.fw_options_get_text.argtypes = [ctypes.c_char_p]
+_lib.fw_options_get_text.restype = ctypes.c_char_p
+def fw_options_get_text(name): return (_lib.fw_options_get_text(_s(name)) or b'').decode('utf-8')
+_lib.fw_options_add_action.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_options_add_action.restype = None
+def fw_options_add_action(action, label): return _lib.fw_options_add_action(_s(action), _s(label))
+_lib.fw_options_menu.argtypes = [ctypes.c_char_p]
+_lib.fw_options_menu.restype = ctypes.c_int32
+def fw_options_menu(title): return _lib.fw_options_menu(_s(title))
+_lib.fw_options_menu_reset.argtypes = []
+_lib.fw_options_menu_reset.restype = None
+def fw_options_menu_reset(): return _lib.fw_options_menu_reset()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

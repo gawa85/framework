@@ -44,7 +44,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 37 funciones
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
-- [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 17 funciones
+- [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 28 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 39 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
@@ -84,6 +84,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_view.h](#fw_viewh---varias-camaras-pantalla-dividida-retrovisor-vista-del-mapa) — 12 funciones
 - [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
 - [fw_loader.h](#fw_loaderh---pantalla-de-carga-los-recursos-se-cargan-de-a-poco) — 23 funciones
+- [fw_options.h](#fw_optionsh---opciones-del-juego-sonido-pantalla-idioma-y-controles) — 11 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1205,8 +1206,12 @@ toque corto (al soltar) y fw_action_held("atacar", 0.4f) avisa una vez
 cuando se mantuvo lo suficiente (golpe cargado); fw_action_double para el
 doble click o doble toque.
 
-Cambiar controles (menu de opciones): fw_action_clear("saltar") y volver a
-asignar con la tecla que devuelva fw_last_key_pressed().
+Cambiar controles (menu de opciones): fw_action_listen("saltar") espera la
+proxima tecla, boton del mouse o del joystick y la pone en lugar de las de
+esa familia (teclado y mouse por un lado, joystick por otro); Esc cancela.
+fw_action_binding_name da el nombre para mostrar ("Espacio", "Pad A") y
+fw_action_get_bindings / fw_action_set_bindings lo pasan a texto para
+guardarlo ("k44 p0"). fw_options.h ya hace todo eso con un menu listo.
 Los estados se calculan una vez por frame, despues de leer los eventos.
 
 - `void fw_action_bind_key(const char *action, int32_t key)` · [ej. 15](../examples/15_acciones_y_animaciones)
@@ -1226,6 +1231,17 @@ Los estados se calculan una vez por frame, despues de leer los eventos.
 - `FwBool fw_action_held(const char *action, float seconds)` — el frame en que llega a seconds · [ej. 47](../examples/47_sangre_y_mouse)
 - `FwBool fw_action_tapped(const char *action, float max_seconds)` — se solto antes de max · [ej. 47](../examples/47_sangre_y_mouse)
 - `FwBool fw_action_double(const char *action, float window_seconds)` — 2da vez en la ventana · [ej. 47](../examples/47_sangre_y_mouse)
+- `int32_t fw_action_count(void)`
+- `const char *fw_action_name(int32_t index)`
+- `const char *fw_action_binding_name(const char *action, int32_t index)` — "Espacio"
+- `const char *fw_action_get_bindings(const char *action)` — texto: "k44 p0"
+- `FwBool fw_action_set_bindings(const char *action, const char *text)`
+- `void fw_action_listen(const char *action)`
+- `const char *fw_action_listening(void)` — "" si nada
+- `void fw_action_listen_cancel(void)`
+- `const char *fw_key_name(int32_t key)`
+- `const char *fw_mouse_button_name(int32_t button)`
+- `const char *fw_pad_button_name(int32_t button)`
 
 
 ---
@@ -3319,6 +3335,45 @@ fw_loader_set_min_time evita que la pantalla aparezca y desaparezca.
 - `FwData fw_loader_data(const char *path)`
 - `FwFont fw_loader_font(const char *path, float size_px)` · [ej. 58](../examples/58_pantalla_de_carga)
 - `void fw_loader_draw(FwFont font, const char *title)` · [ej. 58](../examples/58_pantalla_de_carga)
+
+
+---
+
+## fw_options.h - Opciones del juego: sonido, pantalla, idioma y controles.
+
+Lo que todo juego necesita, ya armado: los valores se guardan en
+"opciones.json" (en la carpeta de fw_savegame_set_folder) y se aplican
+solos al cargarlos o cambiarlos. Hay un menu listo hecho con fw_ui.
+
+
+```c
+fw_savegame_set_folder(carpeta);
+fw_options_add_action("saltar", "Saltar");     // aparece en Controles
+fw_options_add_action("atacar", "Atacar");
+fw_options_load();                             // aplica lo guardado
+...
+if (en_opciones && fw_options_menu("Opciones"))  // true al cerrar
+    en_opciones = false;                         // (ya se guardo)
+```
+
+Valores de siempre (0..1): "volumen", "musica", "efectos", "voces",
+"pantalla_completa" (0 o 1). Texto: "idioma". El juego puede guardar los
+suyos con fw_options_set / fw_options_set_text (no salen en el menu).
+Los textos del menu salen de fw_lang si existen las claves
+"opciones.sonido", "opciones.volver", etc.; si no, en castellano.
+Mientras se repite una partida grabada no se lee ni se escribe el archivo.
+
+- `FwBool fw_options_load(void)` — false si no habia archivo · [ej. 59](../examples/59_opciones)
+- `FwBool fw_options_save(void)`
+- `void fw_options_apply(void)`
+- `void fw_options_reset(void)` — todo como al principio
+- `void fw_options_set(const char *name, float value)`
+- `float fw_options_get(const char *name)` · [ej. 59](../examples/59_opciones)
+- `void fw_options_set_text(const char *name, const char *value)`
+- `const char *fw_options_get_text(const char *name)`
+- `void fw_options_add_action(const char *action, const char *label)` · [ej. 59](../examples/59_opciones)
+- `FwBool fw_options_menu(const char *title)` — dibuja; true el frame que se cierra · [ej. 59](../examples/59_opciones)
+- `void fw_options_menu_reset(void)` — vuelve a la primera pestana · [ej. 59](../examples/59_opciones)
 
 
 ---
