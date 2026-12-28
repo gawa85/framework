@@ -4,6 +4,7 @@
   {"ejemplo": "65_ldtk", "partida": "partidas/65_ldtk.rec", "cuadros": [125, 220]},
   {"ejemplo": "66_huesos", "partida": "partidas/66_huesos.rec", "cuadros": [100, 213, 400]},
   {"ejemplo": "67_video", "partida": "partidas/67_video.rec", "cuadros": [40, 180, 400]},
-  {"ejemplo": "69_regresion", "partida": "partidas/69_regresion.rec", "cuadros": [30, 90]}
+  {"ejemplo": "69_regresion", "partida": "partidas/69_regresion.rec", "cuadros": [30, 90]},
+  {"ejemplo": "70_textos_del_mundo", "partida": "partidas/70_textos_del_mundo.rec", "cuadros": [40, 55, 85]}
  ]
 }

@@ -95,6 +95,7 @@ FW_API int32_t FW_CALL fw_draw_text_wrapped(FwFont font, const char *text, float
                                             float max_width, int32_t align, FwColor color)
 {
     FW_CHECK_INIT(0);
+    align = fw__text_resolve_align(font, text, align);           /* inicio / fin segun el idioma */
     DrawCtx d = { font, x, y, max_width, (float)fw_text_line_height(font), align, color };
     return wrap(font, text, max_width, draw_line, &d) * (int32_t)d.lh;
 }

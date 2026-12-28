@@ -133,6 +133,11 @@ void  fw__file_free(void *data);
 bool  fw__file_in_pack(const char *path);
 void *fw__audio_open(const char *path, bool stream);      /* fw_audio.c: sonido o musica */
 void    fw__snapshot_at_exit(const char *screenshot);   /* FW_COMPARE / FW_SCREENSHOT */
+/* Texto bidireccional (fw_bidi.c): tramos de un renglon en orden visual */
+typedef struct FwBidiRun { int32_t start, len; uint8_t level; uint32_t script; } FwBidiRun;
+int32_t fw__bidi_runs(const char *text, int32_t direction, FwBidiRun *runs, int32_t max_runs);
+int32_t fw__bidi_has_rtl(const char *text);
+int32_t fw__text_resolve_align(FwFont font, const char *text, int32_t align);   /* START/END */
 void   *fw__pack_read(const char *pack_path, const char *name, size_t *size);   /* sin montarlo */
 FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 

@@ -19,6 +19,8 @@
 /* Cache de textos: dibujar el mismo string cada frame no lo re-arma. */
 typedef struct CachedText {
     TTF_Font *font;
+    uint32_t  mode;          /* 0 = como venga; si no: direccion y escritura del tramo */
+    uint32_t  script;
     char     *str;
     TTF_Text *text;
     uint64_t  last_used;
@@ -927,10 +929,13 @@ static const FwAudioApi k_audio = {
  * El texto se rasteriza a la resolucion REAL de la ventana (tamano * escala)
  * y se ubica convirtiendo las coords logicas: queda nitido aunque el juego
  * use fw_set_logical_size. Para el juego, todas las medidas son logicas.   */
+#define MAX_FALLBACKS 8
 typedef struct FontWrap {
     TTF_Font *font;
     float     base_size;     /* tamano pedido por el juego (pixeles logicos) */
     float     scale;         /* escala con la que esta rasterizada ahora     */
+    struct FontWrap *fallbacks[MAX_FALLBACKS];   /* se agrandan junto con esta */
+    int       fallback_count;
 } FontWrap;
 
 /* Escala logico->ventana actual; r = rectangulo de la imagen en la ventana. */
@@ -947,6 +952,7 @@ static float text_scale(void *self, SDL_FRect *r)
 
 static void font_fit(void *self, FontWrap *f, float scale)
 {
+    for (int i = 0; i < f->fallback_count; i++) font_fit(self, f->fallbacks[i], scale);
     if (fabsf(f->scale - scale) < 0.001f) return;
     text_cache_purge(self, f->font);                  /* los textos viejos tienen otro tamano */
     TTF_SetFontSize(f->font, f->base_size * scale);
@@ -966,6 +972,7 @@ static void *f_load(void *self, const char *path, float size)
     }
     w->base_size = size;
     w->scale = 1.0f;
+    w->fallback_count = 0;
     return w;
 }
 
@@ -985,6 +992,7 @@ static void *f_load_memory(void *self, void *data, size_t size, float px)
     }
     w->base_size = px;
     w->scale = 1.0f;
+    w->fallback_count = 0;
     return w;
 }
 
@@ -996,12 +1004,12 @@ static void f_free(void *self, void *font)
     free(w);
 }
 
-static TTF_Text *cached_text(void *self, TTF_Font *font, const char *str)
+static TTF_Text *cached_text_ex(void *self, TTF_Font *font, const char *str, uint32_t mode, uint32_t script)
 {
     CachedText *victim = &S->texts[0];
     for (int i = 0; i < TEXT_CACHE; i++) {
         CachedText *c = &S->texts[i];
-        if (c->text && c->font == font && strcmp(c->str, str) == 0) {
+        if (c->text && c->font == font && c->mode == mode && c->script == script && strcmp(c->str, str) == 0) {
             c->last_used = S->frame;
             return c->text;
         }
@@ -1012,18 +1020,25 @@ static TTF_Text *cached_text(void *self, TTF_Font *font, const char *str)
     victim->text = TTF_CreateText(S->engine, font, str, 0);
     victim->str = SDL_strdup(str);
     victim->font = font;
+    victim->mode = mode;
+    victim->script = script;
     victim->last_used = S->frame;
+    if (victim->text && mode) {
+        TTF_SetTextDirection(victim->text, mode == 2 ? TTF_DIRECTION_RTL : TTF_DIRECTION_LTR);
+        if (script) TTF_SetTextScript(victim->text, script);
+    }
     return victim->text;
 }
 
-static void f_draw(void *self, void *font, const char *str, float x, float y, FwColor c)
+static void draw_text_ex(void *self, void *font, const char *str, float x, float y, FwColor c, uint32_t run_mode,
+                         uint32_t script)
 {
     if (!*str) return;
     FontWrap *w = font;
     SDL_FRect r = { 0, 0, 0, 0 };
     float s = text_scale(self, &r);
     font_fit(self, w, s);
-    TTF_Text *t = cached_text(self, w->font, str);
+    TTF_Text *t = cached_text_ex(self, w->font, str, run_mode, script);
     if (!t) return;
     TTF_SetTextColor(t, (Uint8)(c >> 24), (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c);
     if (r.w <= 0) { TTF_DrawRendererText(t, x, y); return; }
@@ -1035,6 +1050,89 @@ static void f_draw(void *self, void *font, const char *str, float x, float y, Fw
     SDL_SetRenderLogicalPresentation(S->renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     TTF_DrawRendererText(t, floorf(r.x + x * s + 0.5f), floorf(r.y + y * s + 0.5f));
     SDL_SetRenderLogicalPresentation(S->renderer, lw, lh, mode);
+}
+
+static void f_draw(void *self, void *font, const char *str, float x, float y, FwColor c)
+{
+    draw_text_ex(self, font, str, x, y, c, 0, 0);
+}
+
+/* Los tramos que arma el nucleo pueden empezar o terminar en espacios, y
+ * SDL_ttf no los dibuja en los bordes: se sacan y se cuentan aparte. */
+typedef struct { char text[1024]; int lead, trail; } TrimmedRun;
+
+static void trim_run(const char *str, TrimmedRun *t)
+{
+    size_t n = strlen(str), a = 0;
+    while (a < n && str[a] == ' ') a++;
+    while (n > a && str[n - 1] == ' ') n--;
+    t->lead = (int)a;
+    t->trail = (int)(strlen(str) - n);
+    size_t len = n - a < sizeof t->text - 1 ? n - a : sizeof t->text - 1;
+    memcpy(t->text, str + a, len);
+    t->text[len] = '\0';
+}
+
+static float space_advance(TTF_Font *font)
+{
+    int advance = 0;
+    TTF_GetGlyphMetrics(font, ' ', NULL, NULL, NULL, NULL, &advance);
+    return (float)advance;
+}
+
+static void f_draw_run(void *self, void *font, const char *str, float x, float y, FwColor c, FwBool rtl,
+                       uint32_t script)
+{
+    FontWrap *w = font;
+    SDL_FRect r;
+    float s = text_scale(self, &r);
+    font_fit(self, w, s);
+    TrimmedRun t;
+    trim_run(str, &t);
+    int before = rtl ? t.trail : t.lead;                     /* los que quedan a la izquierda */
+    draw_text_ex(self, font, t.text, x + (float)before * space_advance(w->font) / s, y, c, rtl ? 2 : 1, script);
+}
+
+static void f_measure_run(void *self, void *font, const char *str, FwBool rtl, uint32_t script, int32_t *w,
+                          int32_t *h)
+{
+    FontWrap *fw_ = font;
+    SDL_FRect r;
+    float s = text_scale(self, &r);
+    font_fit(self, fw_, s);
+    TrimmedRun tr;
+    trim_run(str, &tr);
+    int iw = 0, ih = 0;
+    TTF_Text *t = tr.text[0] ? cached_text_ex(self, fw_->font, tr.text, rtl ? 2 : 1, script) : NULL;
+    if (t) TTF_GetTextSize(t, &iw, &ih);
+    if (!ih) ih = TTF_GetFontHeight(fw_->font);
+    float total = (float)iw + (float)(tr.lead + tr.trail) * space_advance(fw_->font);
+    *w = (int32_t)ceilf(total / s);
+    *h = (int32_t)ceilf((float)ih / s);
+}
+
+static FwBool f_add_fallback(void *self, void *font, void *fallback)
+{
+    FontWrap *w = font, *fb = fallback;
+    if (w->fallback_count >= MAX_FALLBACKS) { fw__set_error("fw_font_add_fallback: demasiados respaldos"); return FW_FALSE; }
+    if (!TTF_AddFallbackFont(w->font, fb->font)) {
+        fw__set_error("fw_font_add_fallback: %s", SDL_GetError());
+        return FW_FALSE;
+    }
+    w->fallbacks[w->fallback_count++] = fb;
+    fb->scale = -1.0f;                                /* que se ajuste en el proximo dibujo */
+    w->scale = -1.0f;
+    text_cache_purge(self, w->font);
+    return FW_TRUE;
+}
+
+static void f_remove_fallback(void *self, void *font, void *fallback)
+{
+    FontWrap *w = font, *fb = fallback;
+    TTF_RemoveFallbackFont(w->font, fb->font);
+    for (int i = 0; i < w->fallback_count; i++)
+        if (w->fallbacks[i] == fb) w->fallbacks[i] = w->fallbacks[--w->fallback_count];
+    text_cache_purge(self, w->font);
 }
 
 static void f_measure(void *self, void *font, const char *str, int32_t *w, int32_t *h)
@@ -1059,7 +1157,8 @@ static int32_t f_height(void *self, void *font)
     return (int32_t)ceilf((float)TTF_GetFontHeight(w->font) / s);
 }
 
-static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory };
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory,
+                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback };
 
 /* ==== Fabrica ============================================================= */
 static void sdl3_destroy(FwBackend *b)
