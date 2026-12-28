@@ -1168,6 +1168,24 @@ static void sdl3_destroy(FwBackend *b)
     free(b);
 }
 
+/* ---- Hilos (SDL_thread / SDL_mutex) ----------------------------------- */
+static int32_t th_cpu_count(void) { return SDL_GetNumLogicalCPUCores(); }
+static void *th_start(int (*fn)(void *), void *data, const char *name) { return SDL_CreateThread(fn, name, data); }
+static void th_join(void *t) { SDL_WaitThread((SDL_Thread *)t, NULL); }
+static void *th_mutex_create(void) { return SDL_CreateMutex(); }
+static void th_lock(void *m) { SDL_LockMutex((SDL_Mutex *)m); }
+static void th_unlock(void *m) { SDL_UnlockMutex((SDL_Mutex *)m); }
+static void th_mutex_free(void *m) { SDL_DestroyMutex((SDL_Mutex *)m); }
+static void *th_signal_create(void) { return SDL_CreateSemaphore(0); }
+static void th_signal_post(void *s) { SDL_SignalSemaphore((SDL_Semaphore *)s); }
+static FwBool th_signal_wait(void *s, int32_t ms) { return SDL_WaitSemaphoreTimeout((SDL_Semaphore *)s, ms) ? FW_TRUE : FW_FALSE; }
+static void th_signal_free(void *s) { SDL_DestroySemaphore((SDL_Semaphore *)s); }
+
+static const FwThreadApi k_threads = {
+    th_cpu_count, th_start, th_join, th_mutex_create, th_lock, th_unlock, th_mutex_free,
+    th_signal_create, th_signal_post, th_signal_wait, th_signal_free,
+};
+
 FwBackend *fw_backend_sdl3_create(void)
 {
     FwBackend *b = calloc(1, sizeof *b);
@@ -1185,5 +1203,6 @@ FwBackend *fw_backend_sdl3_create(void)
     b->audio = &k_audio;
     b->font = &k_font;
     b->net = &fw__net_sockets;          /* la red no pasa por SDL: sockets del sistema */
+    b->threads = &k_threads;
     return b;
 }

@@ -11,6 +11,7 @@
   {"ejemplo": "74_punto_fijo", "lenguajes": ["c"], "partida": "partidas/72_efectos.rec", "cuadros": [100, 400]},
   {"ejemplo": "75_interfaz", "partida": "partidas/75_interfaz.rec", "cuadros": [40, 168, 250]},
   {"ejemplo": "76_mundo_procedural", "partida": "partidas/76_mundo_procedural.rec", "cuadros": [20, 50, 110]},
+  {"ejemplo": "77_multitud", "partida": "partidas/77_multitud.rec", "cuadros": [60, 200]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

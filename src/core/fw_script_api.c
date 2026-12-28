@@ -3027,6 +3027,52 @@ static int l_fw_names_free(lua_State *L)
 { fw_names_free((FwNames)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_names_make(lua_State *L)
 { const char *r = fw_names_make((FwNames)luaL_checkinteger(L, 1), (FwRng)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_space_create(lua_State *L)
+{ FwSpace r = fw_space_create((float)luaL_checknumber(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_space_free(lua_State *L)
+{ fw_space_free((FwSpace)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_space_clear(lua_State *L)
+{ fw_space_clear((FwSpace)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_space_set(lua_State *L)
+{ fw_space_set((FwSpace)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_space_remove(lua_State *L)
+{ fw_space_remove((FwSpace)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_space_has(lua_State *L)
+{ FwBool r = fw_space_has((FwSpace)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_space_count(lua_State *L)
+{ int32_t r = fw_space_count((FwSpace)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_space_query_radius(lua_State *L)
+{ int32_t r = fw_space_query_radius((FwSpace)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_space_query_rect(lua_State *L)
+{ int32_t r = fw_space_query_rect((FwSpace)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_space_result(lua_State *L)
+{ int32_t r = fw_space_result((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_space_nearest(lua_State *L)
+{ int32_t r = fw_space_nearest((FwSpace)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_path_request(lua_State *L)
+{ FwJob r = fw_path_request((FwGrid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), luaL_optstring(L, 6, NULL), arg_bool(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_job_done(lua_State *L)
+{ FwBool r = fw_job_done((FwJob)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_job_wait(lua_State *L)
+{ fw_job_wait((FwJob)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_job_path_length(lua_State *L)
+{ int32_t r = fw_job_path_length((FwJob)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_job_path_col(lua_State *L)
+{ int32_t r = fw_job_path_col((FwJob)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_job_path_row(lua_State *L)
+{ int32_t r = fw_job_path_row((FwJob)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_job_path_cost(lua_State *L)
+{ float r = fw_job_path_cost((FwJob)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_job_free(lua_State *L)
+{ fw_job_free((FwJob)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_jobs_pending(lua_State *L)
+{ int32_t r = fw_jobs_pending(); lua_pushinteger(L, r); return 1; }
+static int l_fw_jobs_wait_all(lua_State *L)
+{ (void)L; fw_jobs_wait_all(); return 0; }
+static int l_fw_jobs_set_threads(lua_State *L)
+{ fw_jobs_set_threads((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_jobs_threads(lua_State *L)
+{ int32_t r = fw_jobs_threads(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4571,6 +4617,29 @@ static const luaL_Reg k_funcs[] = {
     { "fw_names_create", l_fw_names_create },
     { "fw_names_free", l_fw_names_free },
     { "fw_names_make", l_fw_names_make },
+    { "fw_space_create", l_fw_space_create },
+    { "fw_space_free", l_fw_space_free },
+    { "fw_space_clear", l_fw_space_clear },
+    { "fw_space_set", l_fw_space_set },
+    { "fw_space_remove", l_fw_space_remove },
+    { "fw_space_has", l_fw_space_has },
+    { "fw_space_count", l_fw_space_count },
+    { "fw_space_query_radius", l_fw_space_query_radius },
+    { "fw_space_query_rect", l_fw_space_query_rect },
+    { "fw_space_result", l_fw_space_result },
+    { "fw_space_nearest", l_fw_space_nearest },
+    { "fw_path_request", l_fw_path_request },
+    { "fw_job_done", l_fw_job_done },
+    { "fw_job_wait", l_fw_job_wait },
+    { "fw_job_path_length", l_fw_job_path_length },
+    { "fw_job_path_col", l_fw_job_path_col },
+    { "fw_job_path_row", l_fw_job_path_row },
+    { "fw_job_path_cost", l_fw_job_path_cost },
+    { "fw_job_free", l_fw_job_free },
+    { "fw_jobs_pending", l_fw_jobs_pending },
+    { "fw_jobs_wait_all", l_fw_jobs_wait_all },
+    { "fw_jobs_set_threads", l_fw_jobs_set_threads },
+    { "fw_jobs_threads", l_fw_jobs_threads },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

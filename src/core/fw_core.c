@@ -78,6 +78,8 @@ extern const FwSubsystem fw__rich_subsystem;
 extern const FwSubsystem fw__layout_subsystem;
 extern const FwSubsystem fw__drag_subsystem;
 extern const FwSubsystem fw__procgen_subsystem;
+extern const FwSubsystem fw__space_subsystem;
+extern const FwSubsystem fw__jobs_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -155,6 +157,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__layout_subsystem,
     &fw__drag_subsystem,
     &fw__procgen_subsystem,
+    &fw__space_subsystem,
+    &fw__jobs_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

@@ -210,6 +210,26 @@ extern const FwNetApi fw__net_sockets;
 /* En memoria, dentro del mismo proceso (backend null / tests). */
 extern const FwNetApi fw__net_loopback;
 
+/* ---- Hilos: para trabajos en segundo plano (fw_jobs.c) ------------------- *
+ * Primitivas sueltas, sin self (no dependen de la ventana). El nucleo nunca
+ * llama al juego desde otro hilo: solo corre cuentas propias (caminos).
+ * signal es un semaforo: post suma uno, wait espera hasta ms (FW_FALSE si
+ * vencio). Un backend sin hilos deja la tabla en NULL y todo corre en el
+ * hilo principal, en el momento del pedido.                              */
+typedef struct FwThreadApi {
+    int32_t (*cpu_count)(void);
+    void   *(*start)(int (*fn)(void *data), void *data, const char *name);
+    void    (*join)(void *thread);
+    void   *(*mutex_create)(void);
+    void    (*lock)(void *mutex);
+    void    (*unlock)(void *mutex);
+    void    (*mutex_free)(void *mutex);
+    void   *(*signal_create)(void);
+    void    (*signal_post)(void *signal);
+    FwBool  (*signal_wait)(void *signal, int32_t ms);
+    void    (*signal_free)(void *signal);
+} FwThreadApi;
+
 /* ---- Backend completo: composicion de interfaces ------------------------ */
 typedef struct FwBackend {
     const char          *name;
@@ -220,6 +240,7 @@ typedef struct FwBackend {
     const FwAudioApi    *audio;      /* puede ser NULL (FW_INIT_NO_AUDIO)  */
     const FwFontApi     *font;       /* puede ser NULL (sin SDL_ttf)        */
     const FwNetApi      *net;        /* puede ser NULL (sin red)            */
+    const FwThreadApi   *threads;    /* puede ser NULL (todo en un hilo)    */
 } FwBackend;
 
 /* Fabricas: cada backend expone una sola funcion. */
