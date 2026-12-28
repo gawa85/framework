@@ -55,6 +55,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 48 | [clima_y_agua](48_clima_y_agua) | Un patio de noche con charcos y barro: el caballero se refleja ondulado en el agua y deja ondas o huellas (`fw_water_*`). Lluvia con viento, niebla en bancos y tormenta con relámpagos que cambian de a poco (`fw_weather_*`) |
 | 49 | [sonido_ambiente](49_sonido_ambiente) | Afuera llueve; en la cripta hay zumbido, gotas de un lado o del otro y eco; en el estanque todo suena apagado. Cada lugar se funde con el siguiente (`fw_ambience_*`, `fw_audio_set_reverb`, `_muffle`) y no hay archivos: los sonidos salen de recetas (`fw_sound_synth`) |
 | 50 | [sigilo](50_sigilo) | Llegar al cofre sin que te atrapen: cada guardia ve en un cono que las paredes tapan, oye pasos y piedras (`fw_senses_*`) y decide con un cerebro de estados escrito en texto: patrulla, sospecha, persigue, busca (`fw_brain_*`) |
+| 51 | [idiomas](51_idiomas) | Un menú en castellano, inglés y portugués sacado de un `.json`: idioma del sistema, respaldo cuando falta una frase, plurales y huecos `{nombre}` (`fw_lang_*`, `fw_tr*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

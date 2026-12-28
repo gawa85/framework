@@ -1394,6 +1394,23 @@ function fw_senses_last_age(senses: FwSenses): Single; cdecl; external FWLIB;
 procedure fw_senses_forget(senses: FwSenses); cdecl; external FWLIB;
 procedure fw_senses_noise(x: Single; y: Single; radius: Single); cdecl; external FWLIB;
 procedure fw_senses_draw(senses: FwSenses; x: Single; y: Single; facing_deg: Single; color: FwColor); cdecl; external FWLIB;
+{ fw_lang.h }
+function fw_lang_load(const path: UTF8String): FwBool;
+function fw_lang_load_data(data: FwData): FwBool; cdecl; external FWLIB;
+function fw_lang_set(const code: UTF8String): FwBool;
+function fw_lang_current(): UTF8String;
+procedure fw_lang_set_fallback(const code: UTF8String);
+function fw_lang_count(): LongInt; cdecl; external FWLIB;
+function fw_lang_code(index: LongInt): UTF8String;
+function fw_lang_name(index: LongInt): UTF8String;
+function fw_lang_system(): UTF8String;
+procedure fw_lang_clear(); cdecl; external FWLIB;
+function fw_tr(const key: UTF8String): UTF8String;
+function fw_tr_count(const key: UTF8String; n: LongInt): UTF8String;
+function fw_tr_vars(const key: UTF8String; vars: FwData): UTF8String;
+function fw_tr_has(const key: UTF8String): FwBool;
+function fw_lang_missing(): LongInt; cdecl; external FWLIB;
+function fw_utf8_length(const text: UTF8String): LongInt;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2496,6 +2513,54 @@ begin Result := _fw_brain_is(brain, PAnsiChar(state)); end;
 procedure _fw_senses_set_walls(senses: FwSenses; grid: FwGrid; opaque: PAnsiChar); cdecl; external FWLIB name 'fw_senses_set_walls';
 procedure fw_senses_set_walls(senses: FwSenses; grid: FwGrid; const opaque: UTF8String);
 begin _fw_senses_set_walls(senses, grid, PAnsiChar(opaque)); end;
+
+function _fw_lang_load(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_lang_load';
+function fw_lang_load(const path: UTF8String): FwBool;
+begin Result := _fw_lang_load(PAnsiChar(path)); end;
+
+function _fw_lang_set(code: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_lang_set';
+function fw_lang_set(const code: UTF8String): FwBool;
+begin Result := _fw_lang_set(PAnsiChar(code)); end;
+
+function _fw_lang_current(): PAnsiChar; cdecl; external FWLIB name 'fw_lang_current';
+function fw_lang_current(): UTF8String;
+begin Result := _fw_str(_fw_lang_current()); end;
+
+procedure _fw_lang_set_fallback(code: PAnsiChar); cdecl; external FWLIB name 'fw_lang_set_fallback';
+procedure fw_lang_set_fallback(const code: UTF8String);
+begin _fw_lang_set_fallback(PAnsiChar(code)); end;
+
+function _fw_lang_code(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_lang_code';
+function fw_lang_code(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_lang_code(index)); end;
+
+function _fw_lang_name(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_lang_name';
+function fw_lang_name(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_lang_name(index)); end;
+
+function _fw_lang_system(): PAnsiChar; cdecl; external FWLIB name 'fw_lang_system';
+function fw_lang_system(): UTF8String;
+begin Result := _fw_str(_fw_lang_system()); end;
+
+function _fw_tr(key: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_tr';
+function fw_tr(const key: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_tr(PAnsiChar(key))); end;
+
+function _fw_tr_count(key: PAnsiChar; n: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_tr_count';
+function fw_tr_count(const key: UTF8String; n: LongInt): UTF8String;
+begin Result := _fw_str(_fw_tr_count(PAnsiChar(key), n)); end;
+
+function _fw_tr_vars(key: PAnsiChar; vars: FwData): PAnsiChar; cdecl; external FWLIB name 'fw_tr_vars';
+function fw_tr_vars(const key: UTF8String; vars: FwData): UTF8String;
+begin Result := _fw_str(_fw_tr_vars(PAnsiChar(key), vars)); end;
+
+function _fw_tr_has(key: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_tr_has';
+function fw_tr_has(const key: UTF8String): FwBool;
+begin Result := _fw_tr_has(PAnsiChar(key)); end;
+
+function _fw_utf8_length(text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_utf8_length';
+function fw_utf8_length(const text: UTF8String): LongInt;
+begin Result := _fw_utf8_length(PAnsiChar(text)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

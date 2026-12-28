@@ -3357,6 +3357,55 @@ def fw_senses_noise(x, y, radius): return _lib.fw_senses_noise(x, y, radius)
 _lib.fw_senses_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
 _lib.fw_senses_draw.restype = None
 def fw_senses_draw(senses, x, y, facing_deg, color): return _lib.fw_senses_draw(senses, x, y, facing_deg, color)
+# fw_lang.h
+_lib.fw_lang_load.argtypes = [ctypes.c_char_p]
+_lib.fw_lang_load.restype = ctypes.c_int32
+def fw_lang_load(path): return _lib.fw_lang_load(_s(path))
+_lib.fw_lang_load_data.argtypes = [ctypes.c_uint32]
+_lib.fw_lang_load_data.restype = ctypes.c_int32
+def fw_lang_load_data(data): return _lib.fw_lang_load_data(data)
+_lib.fw_lang_set.argtypes = [ctypes.c_char_p]
+_lib.fw_lang_set.restype = ctypes.c_int32
+def fw_lang_set(code): return _lib.fw_lang_set(_s(code))
+_lib.fw_lang_current.argtypes = []
+_lib.fw_lang_current.restype = ctypes.c_char_p
+def fw_lang_current(): return (_lib.fw_lang_current() or b'').decode('utf-8')
+_lib.fw_lang_set_fallback.argtypes = [ctypes.c_char_p]
+_lib.fw_lang_set_fallback.restype = None
+def fw_lang_set_fallback(code): return _lib.fw_lang_set_fallback(_s(code))
+_lib.fw_lang_count.argtypes = []
+_lib.fw_lang_count.restype = ctypes.c_int32
+def fw_lang_count(): return _lib.fw_lang_count()
+_lib.fw_lang_code.argtypes = [ctypes.c_int32]
+_lib.fw_lang_code.restype = ctypes.c_char_p
+def fw_lang_code(index): return (_lib.fw_lang_code(index) or b'').decode('utf-8')
+_lib.fw_lang_name.argtypes = [ctypes.c_int32]
+_lib.fw_lang_name.restype = ctypes.c_char_p
+def fw_lang_name(index): return (_lib.fw_lang_name(index) or b'').decode('utf-8')
+_lib.fw_lang_system.argtypes = []
+_lib.fw_lang_system.restype = ctypes.c_char_p
+def fw_lang_system(): return (_lib.fw_lang_system() or b'').decode('utf-8')
+_lib.fw_lang_clear.argtypes = []
+_lib.fw_lang_clear.restype = None
+def fw_lang_clear(): return _lib.fw_lang_clear()
+_lib.fw_tr.argtypes = [ctypes.c_char_p]
+_lib.fw_tr.restype = ctypes.c_char_p
+def fw_tr(key): return (_lib.fw_tr(_s(key)) or b'').decode('utf-8')
+_lib.fw_tr_count.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_tr_count.restype = ctypes.c_char_p
+def fw_tr_count(key, n): return (_lib.fw_tr_count(_s(key), n) or b'').decode('utf-8')
+_lib.fw_tr_vars.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+_lib.fw_tr_vars.restype = ctypes.c_char_p
+def fw_tr_vars(key, vars): return (_lib.fw_tr_vars(_s(key), vars) or b'').decode('utf-8')
+_lib.fw_tr_has.argtypes = [ctypes.c_char_p]
+_lib.fw_tr_has.restype = ctypes.c_int32
+def fw_tr_has(key): return _lib.fw_tr_has(_s(key))
+_lib.fw_lang_missing.argtypes = []
+_lib.fw_lang_missing.restype = ctypes.c_int32
+def fw_lang_missing(): return _lib.fw_lang_missing()
+_lib.fw_utf8_length.argtypes = [ctypes.c_char_p]
+_lib.fw_utf8_length.restype = ctypes.c_int32
+def fw_utf8_length(text): return _lib.fw_utf8_length(_s(text))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

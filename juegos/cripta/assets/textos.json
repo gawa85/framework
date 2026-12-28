@@ -1,0 +1,144 @@
+{
+  "es": {
+    "_name": "Español",
+    "ventana": "La cripta de los ahogados",
+    "enemigo": {
+      "ahogado": "Ahogado",
+      "hueco": "Hueco de la guardia",
+      "medico": "Médico de la peste",
+      "carcelero": "El Carcelero de las puertas",
+      "rey": "Aldric, el Rey Ahogado"
+    },
+    "nivel": {
+      "patio": "I. El patio de los ahogados",
+      "cripta": "II. La cripta inundada"
+    },
+    "historia": {
+      "p0": "Hubo un tiempo en que la Llama de Vhal ardía sobre el valle, y los muertos dormían.",
+      "p1": "Aldric, el último rey, le temió a su propia muerte. Bajó a la cripta con su guardia y bebió del agua negra que brota bajo el altar.",
+      "p2": "No murió. Pero la Llama se apagó, y desde esa noche llueve sin parar. Los ahogados se levantan del barro.",
+      "p3": "Sos el último de la Orden de la Ceniza. Te marcaron con el sello y te dejaron frente a las puertas del cementerio.",
+      "p4": "Cruzá el patio. Bajá a la cripta. Encontrá al Rey Ahogado... y devolvele el fuego al mundo, o hundite con él."
+    },
+    "epilogo": {
+      "p0": "El Rey Ahogado cae de rodillas. El agua negra se vuelve ceniza entre tus dedos.",
+      "p1": "Arriba, por primera vez en cien años, deja de llover.",
+      "p2": "La Llama vuelve a arder... por ahora."
+    },
+    "aviso": {
+      "esquivado": "esquivado",
+      "desviado": "¡desviado!",
+      "aturdido": "aturdido",
+      "descanso": "Descansaste en el altar",
+      "sin_ecos": "No alcanzan los ecos",
+      "subiste": "Más fuerte y con más aguante",
+      "puertas": "Las puertas de la cripta se abren",
+      "aquieta": "El agua negra se aquieta",
+      "ganaste": "+{n} ecos",
+      "recuperaste": {
+        "one": "Recuperaste un eco",
+        "other": "Recuperaste {n} ecos"
+      },
+      "altar": "E descansar  U nivel ({n})",
+      "caido": "HAS CAÍDO"
+    },
+    "titulo": {
+      "arriba": "LA CRIPTA",
+      "abajo": "de los ahogados"
+    },
+    "menu": {
+      "seguir": "Seguir",
+      "nueva": "Nueva partida",
+      "historia": "La historia",
+      "controles": "Controles",
+      "idioma": "Idioma: {idioma}",
+      "salir": "Salir",
+      "principal": "Menú principal",
+      "pausa": "PAUSA",
+      "volver": "click para volver",
+      "click": "click",
+      "saltar": "Esc: saltar"
+    },
+    "controles": {
+      "titulo": "CONTROLES",
+      "c0": "Click izquierdo   caminar / atacar",
+      "c1": "Doble click       rodar",
+      "c2": "Shift + click     tajo (mantener: cargado)",
+      "c3": "Click derecho     guardia",
+      "c4": "Rueda (click), Q  desviar",
+      "c5": "Botón atrás, 1    frasco",
+      "c6": "WASD  Espacio  R  E altar  U nivel"
+    }
+  },
+  "en": {
+    "_name": "English",
+    "ventana": "The Crypt of the Drowned",
+    "enemigo": {
+      "ahogado": "Drowned",
+      "hueco": "Hollow guard",
+      "medico": "Plague doctor",
+      "carcelero": "The Gate Warden",
+      "rey": "Aldric, the Drowned King"
+    },
+    "nivel": {
+      "patio": "I. The yard of the drowned",
+      "cripta": "II. The flooded crypt"
+    },
+    "historia": {
+      "p0": "There was a time when the Flame of Vhal burned over the valley, and the dead slept.",
+      "p1": "Aldric, the last king, feared his own death. He went down into the crypt with his guard and drank the black water that springs beneath the altar.",
+      "p2": "He did not die. But the Flame went out, and since that night the rain has never stopped. The drowned rise from the mud.",
+      "p3": "You are the last of the Order of Ash. They branded you with the seal and left you before the cemetery gates.",
+      "p4": "Cross the yard. Go down into the crypt. Find the Drowned King... and give the world its fire back, or sink with him."
+    },
+    "epilogo": {
+      "p0": "The Drowned King falls to his knees. The black water turns to ash between your fingers.",
+      "p1": "Above, for the first time in a hundred years, the rain stops.",
+      "p2": "The Flame burns again... for now."
+    },
+    "aviso": {
+      "esquivado": "dodged",
+      "desviado": "parried!",
+      "aturdido": "stunned",
+      "descanso": "You rested at the altar",
+      "sin_ecos": "Not enough echoes",
+      "subiste": "Stronger and tougher",
+      "puertas": "The crypt gates open",
+      "aquieta": "The black water grows still",
+      "ganaste": "+{n} echoes",
+      "recuperaste": {
+        "one": "You recovered one echo",
+        "other": "You recovered {n} echoes"
+      },
+      "altar": "E rest  U level up ({n})",
+      "caido": "YOU FELL"
+    },
+    "titulo": {
+      "arriba": "THE CRYPT",
+      "abajo": "of the drowned"
+    },
+    "menu": {
+      "seguir": "Continue",
+      "nueva": "New game",
+      "historia": "The story",
+      "controles": "Controls",
+      "idioma": "Language: {idioma}",
+      "salir": "Quit",
+      "principal": "Main menu",
+      "pausa": "PAUSED",
+      "volver": "click to go back",
+      "click": "click",
+      "saltar": "Esc: skip"
+    },
+    "controles": {
+      "titulo": "CONTROLS",
+      "c0": "Left click        walk / attack",
+      "c1": "Double click      roll",
+      "c2": "Shift + click     heavy (hold: charged)",
+      "c3": "Right click       guard",
+      "c4": "Wheel (click), Q  parry",
+      "c5": "Back button, 1    flask",
+      "c6": "WASD  Space  R  E altar  U level"
+    }
+  }
+}

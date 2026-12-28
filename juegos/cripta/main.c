@@ -134,12 +134,12 @@ typedef struct {
 } TipoEnemigo;
 
 static const TipoEnemigo TIPOS[] = {
-    /* nombre                       vida velocidad alcance ecos arma       jefe  sangre */
-    { "Ahogado",                    70,  1.3f,     1.3f,   40,  SIN_ARMA,  false, 0x3A1C22E6 },
-    { "Hueco de la guardia",        50,  2.3f,     1.4f,   60,  CUCHILLO,  false, 0x5A5048C8 },
-    { "Medico de la peste",         90,  1.9f,     1.5f,   90,  HACHA,     false, 0x6E0A10E6 },
-    { "El Carcelero de las puertas", 380, 1.7f,    2.0f,   500, MAZO,      true,  0x6E0A10E6 },
-    { "Aldric, el Rey Ahogado",     620, 1.8f,     2.1f,   1200, CUCHILLA, true,  0x1E3A2CF0 },
+    /* nombre (clave en textos.json) vida velocidad alcance ecos arma       jefe  sangre */
+    { "enemigo.ahogado",            70,  1.3f,     1.3f,   40,  SIN_ARMA,  false, 0x3A1C22E6 },
+    { "enemigo.hueco",              50,  2.3f,     1.4f,   60,  CUCHILLO,  false, 0x5A5048C8 },
+    { "enemigo.medico",             90,  1.9f,     1.5f,   90,  HACHA,     false, 0x6E0A10E6 },
+    { "enemigo.carcelero",          380, 1.7f,     2.0f,   500, MAZO,      true,  0x6E0A10E6 },
+    { "enemigo.rey",                620, 1.8f,     2.1f,   1200, CUCHILLA, true,  0x1E3A2CF0 },
 };
 
 /* Un nivel: su mapa y su clima */
@@ -214,29 +214,20 @@ static const char *CRIPTA[] = {
 };
 
 static const Nivel NIVELES[MAX_NIVELES] = {
-    { "I. El patio de los ahogados", PATIO, (int)(sizeof PATIO / sizeof PATIO[0]), true,
+    { "nivel.patio", PATIO, (int)(sizeof PATIO / sizeof PATIO[0]), true,
       0x464A62FF },
-    { "II. La cripta inundada", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
+    { "nivel.cripta", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
       0x100C16FF },
 };
 
 /* La historia: se cuenta con fw_dialog, una pagina por nodo */
+/* Los textos estan en assets/textos.json (castellano e ingles); aca van sus claves */
 static const char *HISTORIA_TEXTO[] = {
-    "Hubo un tiempo en que la Llama de Vhal ardia sobre el valle, y los muertos dormian.",
-    "Aldric, el ultimo rey, le temio a su propia muerte. Bajo a la cripta con su guardia "
-    "y bebio del agua negra que brota bajo el altar.",
-    "No murio. Pero la Llama se apago, y desde esa noche llueve sin parar. "
-    "Los ahogados se levantan del barro.",
-    "Sos el ultimo de la Orden de la Ceniza. Te marcaron con el sello y te dejaron "
-    "frente a las puertas del cementerio.",
-    "Cruza el patio. Baja a la cripta. Encontra al Rey Ahogado... y devolvele el fuego "
-    "al mundo, o hundite con el.",
+    "historia.p0", "historia.p1", "historia.p2", "historia.p3", "historia.p4",
 };
 #define PAGINAS(relato) ((int)(sizeof relato / sizeof relato[0]))
 static const char *EPILOGO_TEXTO[] = {
-    "El Rey Ahogado cae de rodillas. El agua negra se vuelve ceniza entre tus dedos.",
-    "Arriba, por primera vez en cien anos, deja de llover.",
-    "La Llama vuelve a arder... por ahora.",
+    "epilogo.p0", "epilogo.p1", "epilogo.p2",
 };
 
 static FwGrid     mapa;
@@ -732,7 +723,7 @@ static void empezar_partida(void)
     estado = JUGANDO;
     hay_partida = true;
     fw_post_flash(FW_BLACK, 1.5f);                  /* se abre desde lo oscuro */
-    avisar(NIVELES[0].titulo);
+    avisar(fw_tr(NIVELES[0].titulo));
 }
 
 /* ---- Utilidades ------------------------------------------------------------------- */
@@ -774,11 +765,11 @@ static void mostrar_golpe(int resultado, FwFighter quien, float col, float fila,
     FwColor color = es_heroe ? fw_rgb(230, 40, 40) : FW_WHITE;
     switch (resultado) {
     case FW_HIT_DODGED:
-        mostrar(col, fila, "esquivado", fw_rgb(170, 170, 190), 1);
+        mostrar(col, fila, fw_tr("aviso.esquivado"), fw_rgb(170, 170, 190), 1);
         break;
     case FW_HIT_PARRIED:
         sonar(sonido.desvio, col, fila);
-        mostrar(col, fila, "desviado!", FW_YELLOW, 1);
+        mostrar(col, fila, fw_tr("aviso.desviado"), FW_YELLOW, 1);
         fw_camera_shake(3, 0.15f);
         fw_post_flash(fw_rgba(255, 240, 200, 70), 0.1f);
         break;
@@ -971,7 +962,7 @@ static void usar_altar(void)
         return;
     descansar();
     fw_sound_play(sonido.altar);
-    avisar("Descansaste en el altar");
+    avisar(fw_tr("aviso.descanso"));
 }
 
 static void subir_nivel(void)
@@ -980,13 +971,13 @@ static void subir_nivel(void)
     if (!cerca_del_altar())
         return;
     if (ecos < costo) {
-        avisar("No alcanzan los ecos");
+        avisar(fw_tr("aviso.sin_ecos"));
         return;
     }
     ecos -= costo;
     nivel++;
     aplicar_nivel();
-    avisar("Mas fuerte y con mas aguante");
+    avisar(fw_tr("aviso.subiste"));
 }
 
 /* Los controles son acciones: el juego pregunta por "guardia", no por el boton */
@@ -1231,7 +1222,7 @@ static void pensar_enemigo(Enemigo *e, float dt)
         e->despierto = true;
         fw_senses_noise(mundo_x(e->col), mundo_y(e->fila), RUIDO_GRITO * CASILLA);   /* avisa */
         if (TIPOS[e->tipo].jefe) {
-            avisar(TIPOS[e->tipo].nombre);
+            avisar(fw_tr(TIPOS[e->tipo].nombre));
             sonar(sonido.rugido, e->col, e->fila);
             empeorar_clima();
         }
@@ -1266,7 +1257,7 @@ static void golpes_del_enemigo(Enemigo *e)
         return;
     mostrar_golpe(resultado, heroe, heroe_col, heroe_fila, true);
     if (resultado == FW_HIT_PARRIED)
-        mostrar(e->col, e->fila, "aturdido", fw_rgb(200, 200, 255), 1);
+        mostrar(e->col, e->fila, fw_tr("aviso.aturdido"), fw_rgb(200, 200, 255), 1);
     if (resultado >= FW_HIT_TAKEN) {
         heroe_destello = DESTELLO;
         float radio = 2 + fw_fighter_last_damage(heroe) / 15;
@@ -1287,12 +1278,10 @@ static void cobrar(Enemigo *e)
                        mundo_y(e->fila) + fw_random_float(-3, 3), fw_random_float(3, 6),
                        TIPOS[e->tipo].sangre);
     fw_post_flash(fw_rgba(255, 230, 200, 40), 0.15f);
-    char texto[32];
-    snprintf(texto, sizeof texto, "+%d ecos", TIPOS[e->tipo].ecos);
+    const char *texto = fw_tr_count("aviso.ganaste", TIPOS[e->tipo].ecos);
     mostrar(e->col, e->fila - 0.4f, texto, fw_rgb(160, 230, 255), 1);
     if (TIPOS[e->tipo].jefe) {
-        avisar(nivel_actual == 0 ? "Las puertas de la cripta se abren"
-                                 : "El agua negra se aquieta");
+        avisar(fw_tr(nivel_actual == 0 ? "aviso.puertas" : "aviso.aquieta"));
         tormenta_fuerte = false;
         poner_clima(NIVELES[nivel_actual].afuera, false);
     }
@@ -1406,9 +1395,7 @@ static void revisar_mancha(void)
         return;
     hay_mancha = false;
     ecos += mancha_ecos;
-    char texto[40];
-    snprintf(texto, sizeof texto, "Recuperaste %d ecos", mancha_ecos);
-    avisar(texto);
+    avisar(fw_tr_count("aviso.recuperaste", mancha_ecos));
 }
 
 static bool jefes_muertos(void)
@@ -1432,7 +1419,7 @@ static void revisar_salida(void)
     if (nivel_actual + 1 < MAX_NIVELES) {
         cargar_nivel(nivel_actual + 1);
         fw_post_flash(FW_BLACK, 2.0f);
-        avisar(NIVELES[nivel_actual].titulo);
+        avisar(fw_tr(NIVELES[nivel_actual].titulo));
         return;
     }
     hay_partida = false;
@@ -1706,7 +1693,8 @@ static void dibujar_enemigo_marcado(void)
     if (marcado < 0)
         return;
     Enemigo *e = &enemigos[marcado];
-    fw_draw_text(letra, TIPOS[e->tipo].nombre, 72, ALTO_PANTALLA - 30, fw_rgb(220, 200, 160));
+    const char *nombre = fw_tr(TIPOS[e->tipo].nombre);
+    fw_draw_text(letra, nombre, 72, ALTO_PANTALLA - 30, fw_rgb(220, 200, 160));
     dibujar_barra(72, ALTO_PANTALLA - 19, 240, 4, fw_fighter_health(e->luchador),
                   fw_fighter_max_health(e->luchador), fw_rgb(150, 24, 24));
 }
@@ -1734,8 +1722,8 @@ static void dibujar_interfaz(float dt)
     dibujar_enemigo_marcado();
 
     if (cerca_del_altar() && estado == JUGANDO) {
-        snprintf(texto, sizeof texto, "E descansar  U nivel (%d)", COSTO_NIVEL * (nivel + 1));
-        texto_centrado(letra, texto, ALTO_PANTALLA - 48, fw_rgb(150, 170, 240));
+        const char *altar = fw_tr_count("aviso.altar", COSTO_NIVEL * (nivel + 1));
+        texto_centrado(letra, altar, ALTO_PANTALLA - 48, fw_rgb(150, 170, 240));
     }
     if (aviso_tiempo > 0) {
         aviso_tiempo -= dt;
@@ -1745,7 +1733,8 @@ static void dibujar_interfaz(float dt)
         texto_centrado(cabe ? letra_grande : letra, aviso, 52, color);
     }
     if (estado == CAIDO)
-        texto_centrado(letra_grande, "HAS CAIDO", ALTO_PANTALLA / 2 - 8, fw_rgb(160, 16, 16));
+        texto_centrado(letra_grande, fw_tr("aviso.caido"), ALTO_PANTALLA / 2 - 8,
+                       fw_rgb(160, 16, 16));
 
     /* golpe cargado: una barrita que se llena manteniendo shift + click */
     float carga = fw_action_held_time("tajo_aqui") / TOQUE;
@@ -1797,18 +1786,47 @@ static int menu(const char **opciones, int cantidad, float arriba)
 /* El titulo con su sombra, en grande */
 static void dibujar_titulo(void)
 {
-    texto_centrado(letra_grande, "LA CRIPTA", 41, fw_rgb(20, 0, 0));
-    texto_centrado(letra_grande, "LA CRIPTA", 40, fw_rgb(150, 18, 20));
-    texto_centrado(letra, "de los ahogados", 62, fw_rgb(150, 140, 130));
+    texto_centrado(letra_grande, fw_tr("titulo.arriba"), 41, fw_rgb(20, 0, 0));
+    texto_centrado(letra_grande, fw_tr("titulo.arriba"), 40, fw_rgb(150, 18, 20));
+    texto_centrado(letra, fw_tr("titulo.abajo"), 62, fw_rgb(150, 140, 130));
+}
+
+/* "Idioma: Espanol": el nombre del idioma sale de su "_name" en textos.json */
+static const char *texto_idioma(void)
+{
+    static FwData datos;
+    if (!datos)
+        datos = fw_data_create();
+    int actual = 0;
+    for (int i = 0; i < fw_lang_count(); i++)
+        if (strcmp(fw_lang_code(i), fw_lang_current()) == 0)
+            actual = i;
+    fw_data_set_text(datos, "idioma", fw_lang_name(actual));
+    return fw_tr_vars("menu.idioma", datos);
+}
+
+static void cambiar_idioma(void)
+{
+    int siguiente = 0;
+    for (int i = 0; i < fw_lang_count(); i++)
+        if (strcmp(fw_lang_code(i), fw_lang_current()) == 0)
+            siguiente = (i + 1) % fw_lang_count();
+    fw_lang_set(fw_lang_code(siguiente));
+    fw_window_set_title(fw_tr("ventana"));
 }
 
 static void menu_principal(void)
 {
-    const char *opciones[] = { hay_partida ? "Seguir" : "Nueva partida", "La historia", "Controles",
-                               "Salir" };
+    const char *opciones[] = {
+        fw_tr(hay_partida ? "menu.seguir" : "menu.nueva"),
+        fw_tr("menu.historia"),
+        fw_tr("menu.controles"),
+        texto_idioma(),
+        fw_tr("menu.salir"),
+    };
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 60));
     dibujar_titulo();
-    switch (menu(opciones, 4, 104)) {
+    switch (menu(opciones, 5, 104)) {
     case 0:
         if (hay_partida) {
             estado = JUGANDO;
@@ -1825,6 +1843,9 @@ static void menu_principal(void)
         estado = CONTROLES;
         break;
     case 3:
+        cambiar_idioma();
+        break;
+    case 4:
         fw_quit();
         break;
     default:
@@ -1834,9 +1855,9 @@ static void menu_principal(void)
 
 static void menu_pausa(void)
 {
-    const char *opciones[] = { "Seguir", "Menu principal", "Salir" };
+    const char *opciones[] = { fw_tr("menu.seguir"), fw_tr("menu.principal"), fw_tr("menu.salir") };
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 150));
-    texto_centrado(letra_grande, "PAUSA", 60, fw_rgb(200, 180, 150));
+    texto_centrado(letra_grande, fw_tr("menu.pausa"), 60, fw_rgb(200, 180, 150));
     int elegida = menu(opciones, 3, 104);
     if (elegida == 0)
         estado = JUGANDO;
@@ -1853,19 +1874,14 @@ static void menu_pausa(void)
 static void pantalla_controles(void)
 {
     static const char *lineas[] = {
-        "Click izquierdo   caminar / atacar",
-        "Doble click       rodar",
-        "Shift + click     tajo (mantener: cargado)",
-        "Click derecho     guardia",
-        "Rueda (click), Q  desviar",
-        "Boton atras, 1    frasco",
-        "WASD  Espacio  R  E altar  U nivel",
+        "controles.c0", "controles.c1", "controles.c2", "controles.c3",
+        "controles.c4", "controles.c5", "controles.c6",
     };
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 190));
-    texto_centrado(letra_grande, "CONTROLES", 24, fw_rgb(200, 180, 150));
+    texto_centrado(letra_grande, fw_tr("controles.titulo"), 24, fw_rgb(200, 180, 150));
     for (int i = 0; i < (int)(sizeof lineas / sizeof lineas[0]); i++)
-        fw_draw_text(letra, lineas[i], 40, 58 + i * 16, fw_rgb(170, 160, 150));
-    texto_centrado(letra, "click para volver", ALTO_PANTALLA - 20, fw_rgb(90, 80, 80));
+        fw_draw_text(letra, fw_tr(lineas[i]), 40, 58 + i * 16, fw_rgb(170, 160, 150));
+    texto_centrado(letra, fw_tr("menu.volver"), ALTO_PANTALLA - 20, fw_rgb(90, 80, 80));
     if (fw_action_pressed("pausa") || fw_action_pressed("menu_aceptar") ||
         fw_was_mouse_pressed(FW_MOUSE_LEFT))
         estado = MENU;
@@ -1881,7 +1897,7 @@ static void contar(const char **paginas, int cantidad, int despues)
     relato = fw_dialog_create();
     for (int i = 0; i < cantidad; i++) {
         snprintf(nodo, sizeof nodo, "p%d", i);
-        fw_dialog_add_node(relato, nodo, "", paginas[i]);
+        fw_dialog_add_node(relato, nodo, "", fw_tr(paginas[i]));
         if (i + 1 < cantidad) {
             snprintf(siguiente, sizeof siguiente, "p%d", i + 1);
             fw_dialog_add_next(relato, nodo, siguiente, "");
@@ -1910,8 +1926,8 @@ static void pantalla_relato(void)
                          FW_ALIGN_CENTER, fw_rgb(214, 198, 172));
     bool parpadeo = fmodf((float)fw_time(), 1.0f) < 0.6f;
     if (!fw_dialog_is_typing(relato) && parpadeo)
-        texto_centrado(letra, "click", ALTO_PANTALLA - 34, fw_rgb(120, 100, 90));
-    fw_draw_text(letra, "Esc: saltar", ANCHO_PANTALLA - 100, ALTO_PANTALLA - 14,
+        texto_centrado(letra, fw_tr("menu.click"), ALTO_PANTALLA - 34, fw_rgb(120, 100, 90));
+    fw_draw_text(letra, fw_tr("menu.saltar"), ANCHO_PANTALLA - 100, ALTO_PANTALLA - 14,
                  fw_rgb(70, 64, 60));
     if (fw_action_pressed("pausa")) {
         fw_dialog_end(relato);
@@ -1982,6 +1998,7 @@ int main(void)
                  ALTO_PANTALLA * ZOOM_VENTANA, 0))
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
+    fw_lang_load("assets/textos.json");          /* castellano (el primero) e ingles */
     fw_post_set_vignette(0.92f, fw_rgb(4, 2, 6));
     fw_post_set_vignette_size(0.22f);
     fw_post_set_grain(0.06f);

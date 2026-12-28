@@ -1983,6 +1983,38 @@ static int l_fw_senses_noise(lua_State *L)
 { fw_senses_noise((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
 static int l_fw_senses_draw(lua_State *L)
 { fw_senses_draw((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (FwColor)luaL_checkinteger(L, 5)); return 0; }
+static int l_fw_lang_load(lua_State *L)
+{ FwBool r = fw_lang_load(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lang_load_data(lua_State *L)
+{ FwBool r = fw_lang_load_data((FwData)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lang_set(lua_State *L)
+{ FwBool r = fw_lang_set(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lang_current(lua_State *L)
+{ const char *r = fw_lang_current(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lang_set_fallback(lua_State *L)
+{ fw_lang_set_fallback(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_lang_count(lua_State *L)
+{ int32_t r = fw_lang_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lang_code(lua_State *L)
+{ const char *r = fw_lang_code((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lang_name(lua_State *L)
+{ const char *r = fw_lang_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lang_system(lua_State *L)
+{ const char *r = fw_lang_system(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lang_clear(lua_State *L)
+{ (void)L; fw_lang_clear(); return 0; }
+static int l_fw_tr(lua_State *L)
+{ const char *r = fw_tr(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_tr_count(lua_State *L)
+{ const char *r = fw_tr_count(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_tr_vars(lua_State *L)
+{ const char *r = fw_tr_vars(luaL_optstring(L, 1, NULL), (FwData)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_tr_has(lua_State *L)
+{ FwBool r = fw_tr_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lang_missing(lua_State *L)
+{ int32_t r = fw_lang_missing(); lua_pushinteger(L, r); return 1; }
+static int l_fw_utf8_length(lua_State *L)
+{ int32_t r = fw_utf8_length(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3005,6 +3037,22 @@ static const luaL_Reg k_funcs[] = {
     { "fw_senses_forget", l_fw_senses_forget },
     { "fw_senses_noise", l_fw_senses_noise },
     { "fw_senses_draw", l_fw_senses_draw },
+    { "fw_lang_load", l_fw_lang_load },
+    { "fw_lang_load_data", l_fw_lang_load_data },
+    { "fw_lang_set", l_fw_lang_set },
+    { "fw_lang_current", l_fw_lang_current },
+    { "fw_lang_set_fallback", l_fw_lang_set_fallback },
+    { "fw_lang_count", l_fw_lang_count },
+    { "fw_lang_code", l_fw_lang_code },
+    { "fw_lang_name", l_fw_lang_name },
+    { "fw_lang_system", l_fw_lang_system },
+    { "fw_lang_clear", l_fw_lang_clear },
+    { "fw_tr", l_fw_tr },
+    { "fw_tr_count", l_fw_tr_count },
+    { "fw_tr_vars", l_fw_tr_vars },
+    { "fw_tr_has", l_fw_tr_has },
+    { "fw_lang_missing", l_fw_lang_missing },
+    { "fw_utf8_length", l_fw_utf8_length },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

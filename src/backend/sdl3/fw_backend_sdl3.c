@@ -280,10 +280,23 @@ static FwBool p_pref_path(void *self, const char *org, const char *app, char *ou
     return FW_TRUE;
 }
 
+static FwBool p_locale(void *self, char *out, size_t cap)
+{
+    (void)self;
+    int count = 0;
+    SDL_Locale **list = SDL_GetPreferredLocales(&count);
+    if (!list || count == 0 || !list[0]->language) { SDL_free(list); return FW_FALSE; }
+    if (list[0]->country) SDL_snprintf(out, cap, "%s_%s", list[0]->language, list[0]->country);
+    else SDL_strlcpy(out, list[0]->language, cap);
+    SDL_free(list);
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
-    p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path
+    p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
+    p_locale
 };
 
 /* ==== Render ============================================================== */

@@ -1687,6 +1687,56 @@ static void test_cerebro_y_sentidos(void)
     fw_quit();
 }
 
+static void test_idiomas(void)
+{
+    CHECK(fw_init("LG", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_lang_count() == 0 && strcmp(fw_tr("nada"), "nada") == 0 && fw_lang_missing() == 1);
+    FwData d = fw_data_parse(
+        "{ \"es\": { \"_name\": \"Español\", \"menu\": { \"jugar\": \"Jugar\", \"salir\": \"Salir\" },"
+        "            \"monedas\": { \"zero\": \"Sin monedas\", \"one\": \"Una moneda\", \"other\": \"{n} monedas\" },"
+        "            \"hola\": \"¡Hola, {nombre}! Tenés {oro} de oro.\", \"solo_es\": \"año\" },"
+        "  \"en\": { \"_name\": \"English\", \"menu\": { \"jugar\": \"Play\" },"
+        "            \"monedas\": { \"one\": \"One coin\", \"other\": \"{n} coins\" },"
+        "            \"hola\": \"Hello, {nombre}!\" } }");
+    CHECK(d && fw_lang_load_data(d));
+    fw_data_free(d);
+    CHECK(fw_lang_count() == 2 && strcmp(fw_lang_code(1), "en") == 0 && strcmp(fw_lang_name(0), "Español") == 0);
+    CHECK(strcmp(fw_lang_current(), "es") == 0);                    /* el primero */
+    CHECK(strcmp(fw_tr("menu.jugar"), "Jugar") == 0);
+    CHECK(strcmp(fw_tr_count("monedas", 0), "Sin monedas") == 0);
+    CHECK(strcmp(fw_tr_count("monedas", 1), "Una moneda") == 0);
+    CHECK(strcmp(fw_tr_count("monedas", 7), "7 monedas") == 0);
+    FwData vars = fw_data_create();
+    fw_data_set_text(vars, "nombre", "Íñigo");
+    fw_data_set_number(vars, "oro", 12);
+    CHECK(strcmp(fw_tr_vars("hola", vars), "¡Hola, Íñigo! Tenés 12 de oro.") == 0);
+    CHECK(fw_utf8_length("¡Íñigo!") == 7 && fw_utf8_length("") == 0);
+    CHECK(fw_lang_set("en") && !fw_lang_set("fr") && strcmp(fw_lang_current(), "en") == 0);
+    CHECK(strcmp(fw_tr("menu.jugar"), "Play") == 0);
+    CHECK(strcmp(fw_tr("menu.salir"), "Salir") == 0);               /* falta: el de respaldo */
+    CHECK(strcmp(fw_tr_count("monedas", 0), "0 coins") == 0);       /* sin zero: other */
+    CHECK(strcmp(fw_tr_vars("hola", vars), "Hello, Íñigo!") == 0);
+    CHECK(fw_tr_has("solo_es") && !fw_tr_has("no.esta"));
+    int antes = fw_lang_missing();
+    CHECK(strcmp(fw_tr("no.esta"), "no.esta") == 0 && fw_lang_missing() == antes + 1);
+    fw_lang_set_fallback("");
+    CHECK(strcmp(fw_tr("menu.salir"), "menu.salir") == 0);
+    /* un segundo archivo suma claves y pisa las que repite */
+    FwData mas = fw_data_parse("{ \"en\": { \"menu\": { \"salir\": \"Quit\" } }, \"pt\": { \"menu\": { \"jugar\": \"Jogar\" } } }");
+    CHECK(fw_lang_load_data(mas));
+    fw_data_free(mas);
+    CHECK(fw_lang_count() == 3 && strcmp(fw_tr("menu.salir"), "Quit") == 0 && strcmp(fw_tr("menu.jugar"), "Play") == 0);
+    CHECK(!fw_lang_load_data(vars) || fw_lang_count() == 3);        /* no es un objeto de idiomas */
+    const char *a = fw_tr("menu.jugar");
+    const char *b = fw_tr_count("monedas", 2);
+    CHECK(strcmp(a, "Play") == 0 && strcmp(b, "2 coins") == 0);      /* varias en una linea */
+    CHECK(fw_lang_system() != NULL);
+    fw_lang_clear();
+    CHECK(fw_lang_count() == 0 && fw_lang_current()[0] == 0);
+    fw_data_free(vars);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4417,6 +4467,7 @@ int main(void)
     RUN(test_audio);
     RUN(test_sonido_ambiente);
     RUN(test_cerebro_y_sentidos);
+    RUN(test_idiomas);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

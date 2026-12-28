@@ -62,6 +62,8 @@ typedef struct FwPlatformApi {
     /* Carpetas: escriben en out (terminado en separador). FW_FALSE si falla. */
     FwBool  (*base_path)(void *self, char *out, size_t cap);
     FwBool  (*pref_path)(void *self, const char *org, const char *app, char *out, size_t cap);
+    /* Opcional (puede ser NULL): idioma preferido del sistema, "es_AR" o "en". */
+    FwBool  (*locale)(void *self, char *out, size_t cap);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */
