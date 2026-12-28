@@ -3406,6 +3406,52 @@ def fw_lang_missing(): return _lib.fw_lang_missing()
 _lib.fw_utf8_length.argtypes = [ctypes.c_char_p]
 _lib.fw_utf8_length.restype = ctypes.c_int32
 def fw_utf8_length(text): return _lib.fw_utf8_length(_s(text))
+# fw_savegame.h
+_lib.fw_savegame_set_folder.argtypes = [ctypes.c_char_p]
+_lib.fw_savegame_set_folder.restype = None
+def fw_savegame_set_folder(folder): return _lib.fw_savegame_set_folder(_s(folder))
+_lib.fw_savegame_set_version.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_set_version.restype = None
+def fw_savegame_set_version(version): return _lib.fw_savegame_set_version(version)
+_lib.fw_savegame_write.argtypes = [ctypes.c_int32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_savegame_write.restype = ctypes.c_int32
+def fw_savegame_write(slot, data, label): return _lib.fw_savegame_write(slot, data, _s(label))
+_lib.fw_savegame_read.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_read.restype = ctypes.c_uint32
+def fw_savegame_read(slot): return _lib.fw_savegame_read(slot)
+_lib.fw_savegame_exists.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_exists.restype = ctypes.c_int32
+def fw_savegame_exists(slot): return _lib.fw_savegame_exists(slot)
+_lib.fw_savegame_delete.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_delete.restype = ctypes.c_int32
+def fw_savegame_delete(slot): return _lib.fw_savegame_delete(slot)
+_lib.fw_savegame_latest.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_latest.restype = ctypes.c_int32
+def fw_savegame_latest(max_slot): return _lib.fw_savegame_latest(max_slot)
+_lib.fw_savegame_label.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_label.restype = ctypes.c_char_p
+def fw_savegame_label(slot): return (_lib.fw_savegame_label(slot) or b'').decode('utf-8')
+_lib.fw_savegame_date.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_date.restype = ctypes.c_char_p
+def fw_savegame_date(slot): return (_lib.fw_savegame_date(slot) or b'').decode('utf-8')
+_lib.fw_savegame_playtime.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_playtime.restype = ctypes.c_float
+def fw_savegame_playtime(slot): return _lib.fw_savegame_playtime(slot)
+_lib.fw_savegame_version.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_version.restype = ctypes.c_int32
+def fw_savegame_version(slot): return _lib.fw_savegame_version(slot)
+_lib.fw_savegame_clock.argtypes = []
+_lib.fw_savegame_clock.restype = ctypes.c_float
+def fw_savegame_clock(): return _lib.fw_savegame_clock()
+_lib.fw_savegame_set_clock.argtypes = [ctypes.c_float]
+_lib.fw_savegame_set_clock.restype = None
+def fw_savegame_set_clock(seconds): return _lib.fw_savegame_set_clock(seconds)
+_lib.fw_savegame_pause.argtypes = [ctypes.c_int32]
+_lib.fw_savegame_pause.restype = None
+def fw_savegame_pause(paused): return _lib.fw_savegame_pause(paused)
+_lib.fw_format_time.argtypes = [ctypes.c_float]
+_lib.fw_format_time.restype = ctypes.c_char_p
+def fw_format_time(seconds): return (_lib.fw_format_time(seconds) or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

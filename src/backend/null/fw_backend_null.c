@@ -144,11 +144,29 @@ static FwBool p_pref_path(void *self, const char *org, const char *app, char *ou
     return FW_TRUE;
 }
 
+static FwBool p_remove_file(void *self, const char *path)
+{
+    (void)self;
+    if (remove(path) == 0) return FW_TRUE;
+    fw__set_error("No se pudo borrar '%s'", path);
+    return FW_FALSE;
+}
+
+/* Siempre la misma fecha: los tests no dependen del reloj */
+static FwBool p_wall_clock(void *self, int32_t out[6])
+{
+    (void)self;
+    const int32_t fija[6] = { 2026, 1, 2, 3, 4, 5 };
+    memcpy(out, fija, sizeof fija);
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
-    NULL    /* sin idioma del sistema */
+    NULL,   /* sin idioma del sistema */
+    p_remove_file, p_wall_clock
 };
 
 /* ---- Render -------------------------------------------------------------- */

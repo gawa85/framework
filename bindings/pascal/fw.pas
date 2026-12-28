@@ -1411,6 +1411,22 @@ function fw_tr_vars(const key: UTF8String; vars: FwData): UTF8String;
 function fw_tr_has(const key: UTF8String): FwBool;
 function fw_lang_missing(): LongInt; cdecl; external FWLIB;
 function fw_utf8_length(const text: UTF8String): LongInt;
+{ fw_savegame.h }
+procedure fw_savegame_set_folder(const folder: UTF8String);
+procedure fw_savegame_set_version(version: LongInt); cdecl; external FWLIB;
+function fw_savegame_write(slot: LongInt; data: FwData; const label_: UTF8String): FwBool;
+function fw_savegame_read(slot: LongInt): FwData; cdecl; external FWLIB;
+function fw_savegame_exists(slot: LongInt): FwBool; cdecl; external FWLIB;
+function fw_savegame_delete(slot: LongInt): FwBool; cdecl; external FWLIB;
+function fw_savegame_latest(max_slot: LongInt): LongInt; cdecl; external FWLIB;
+function fw_savegame_label(slot: LongInt): UTF8String;
+function fw_savegame_date(slot: LongInt): UTF8String;
+function fw_savegame_playtime(slot: LongInt): Single; cdecl; external FWLIB;
+function fw_savegame_version(slot: LongInt): LongInt; cdecl; external FWLIB;
+function fw_savegame_clock(): Single; cdecl; external FWLIB;
+procedure fw_savegame_set_clock(seconds: Single); cdecl; external FWLIB;
+procedure fw_savegame_pause(paused: FwBool); cdecl; external FWLIB;
+function fw_format_time(seconds: Single): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2561,6 +2577,26 @@ begin Result := _fw_tr_has(PAnsiChar(key)); end;
 function _fw_utf8_length(text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_utf8_length';
 function fw_utf8_length(const text: UTF8String): LongInt;
 begin Result := _fw_utf8_length(PAnsiChar(text)); end;
+
+procedure _fw_savegame_set_folder(folder: PAnsiChar); cdecl; external FWLIB name 'fw_savegame_set_folder';
+procedure fw_savegame_set_folder(const folder: UTF8String);
+begin _fw_savegame_set_folder(PAnsiChar(folder)); end;
+
+function _fw_savegame_write(slot: LongInt; data: FwData; label_: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_savegame_write';
+function fw_savegame_write(slot: LongInt; data: FwData; const label_: UTF8String): FwBool;
+begin Result := _fw_savegame_write(slot, data, PAnsiChar(label_)); end;
+
+function _fw_savegame_label(slot: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_savegame_label';
+function fw_savegame_label(slot: LongInt): UTF8String;
+begin Result := _fw_str(_fw_savegame_label(slot)); end;
+
+function _fw_savegame_date(slot: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_savegame_date';
+function fw_savegame_date(slot: LongInt): UTF8String;
+begin Result := _fw_str(_fw_savegame_date(slot)); end;
+
+function _fw_format_time(seconds: Single): PAnsiChar; cdecl; external FWLIB name 'fw_format_time';
+function fw_format_time(seconds: Single): UTF8String;
+begin Result := _fw_str(_fw_format_time(seconds)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -77,6 +77,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
 - [fw_senses.h](#fw_sensesh---lo-que-un-enemigo-ve-y-oye-y-lo-que-recuerda) — 19 funciones
 - [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
+- [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1537,7 +1538,7 @@ pueden editar a mano o con cualquier herramienta, sin recompilar.
 - `void fw_data_free(FwData data)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_number(FwData data, const char *path, double value)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_text(FwData data, const char *path, const char *value)` · [ej. 51](../examples/51_idiomas)
-- `void fw_data_set_bool(FwData data, const char *path, FwBool value)`
+- `void fw_data_set_bool(FwData data, const char *path, FwBool value)` · [ej. 52](../examples/52_partidas)
 - `void fw_data_set_list(FwData data, const char *path)` — lista vacia (reemplaza) · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_object(FwData data, const char *path)` — objeto vacio (reemplaza)
 - `void fw_data_remove(FwData data, const char *path)`
@@ -2951,6 +2952,56 @@ cuenta). Los textos devueltos duran hasta 8 llamadas mas a fw_tr*.
 - `FwBool fw_tr_has(const char *key)` — esta en el idioma o en el de respaldo · [ej. 51](../examples/51_idiomas)
 - `int32_t fw_lang_missing(void)` — claves pedidas que no estaban · [ej. 51](../examples/51_idiomas)
 - `int32_t fw_utf8_length(const char *text)` · [ej. 51](../examples/51_idiomas)
+
+
+---
+
+## fw_savegame.h - Partidas guardadas en ranuras.
+
+Cada ranura es un archivo (partida_<n>.json) con lo que el juego quiera
+guardar (un FwData) mas una ficha que el motor completa solo: un nombre
+para mostrar, la fecha, el tiempo jugado y la version del formato.
+
+
+```c
+fw_savegame_set_folder(fw_save_path("yo", "mi_juego"));
+...
+FwData d = fw_data_create();
+fw_data_set_number(d, "nivel", 3);
+fw_world_store(mundo);  fw_data_copy(d, "mundo", fw_world_data(mundo), "");
+fw_savegame_write(1, d, "Cripta - nivel 3");
+
+// el menu de cargar
+for (int i = 1; i <= 3; i++)
+    if (fw_savegame_exists(i)) dibujar(fw_savegame_label(i), fw_savegame_date(i), ...);
+
+FwData d = fw_savegame_read(1);      // 0 si no hay o esta roto; se libera con fw_data_free
+if (fw_savegame_version(1) < 2) ...  // migrar partidas viejas
+```
+
+Se escribe primero a un .tmp y despues se renombra: si se corta la luz a
+la mitad queda la partida anterior entera. El tiempo jugado lo cuenta el
+motor (tiempo real, sin pausas ni camara lenta: fw_savegame_pause) y
+sigue desde donde estaba al leer una partida.
+
+Durante una repeticion (fw_replay) las ranuras viven en memoria y empiezan
+vacias: la grabacion sale igual haya o no partidas en el disco, y no las toca.
+
+- `void fw_savegame_set_folder(const char *folder)` — "" = carpeta actual · [ej. 52](../examples/52_partidas)
+- `void fw_savegame_set_version(int32_t version)` — del formato (1 si no se dice) · [ej. 52](../examples/52_partidas)
+- `FwBool fw_savegame_write(int32_t slot, FwData data, const char *label)` · [ej. 52](../examples/52_partidas)
+- `FwData fw_savegame_read(int32_t slot)` — copia: fw_data_free · [ej. 52](../examples/52_partidas)
+- `FwBool fw_savegame_exists(int32_t slot)` · [ej. 52](../examples/52_partidas)
+- `FwBool fw_savegame_delete(int32_t slot)` · [ej. 52](../examples/52_partidas)
+- `int32_t fw_savegame_latest(int32_t max_slot)` — la mas nueva de 0..max; -1 = ninguna · [ej. 52](../examples/52_partidas)
+- `const char *fw_savegame_label(int32_t slot)` · [ej. 52](../examples/52_partidas)
+- `const char *fw_savegame_date(int32_t slot)` — "2026-12-28 21:05" · [ej. 52](../examples/52_partidas)
+- `float fw_savegame_playtime(int32_t slot)` — segundos jugados · [ej. 52](../examples/52_partidas)
+- `int32_t fw_savegame_version(int32_t slot)`
+- `float fw_savegame_clock(void)` · [ej. 52](../examples/52_partidas)
+- `void fw_savegame_set_clock(float seconds)` — partida nueva: 0 · [ej. 52](../examples/52_partidas)
+- `void fw_savegame_pause(FwBool paused)` — en menus no cuenta · [ej. 52](../examples/52_partidas)
+- `const char *fw_format_time(float seconds)` — "1:05:09" o "4:09" · [ej. 52](../examples/52_partidas)
 
 
 ---

@@ -2015,6 +2015,36 @@ static int l_fw_lang_missing(lua_State *L)
 { int32_t r = fw_lang_missing(); lua_pushinteger(L, r); return 1; }
 static int l_fw_utf8_length(lua_State *L)
 { int32_t r = fw_utf8_length(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_savegame_set_folder(lua_State *L)
+{ fw_savegame_set_folder(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_savegame_set_version(lua_State *L)
+{ fw_savegame_set_version((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_savegame_write(lua_State *L)
+{ FwBool r = fw_savegame_write((int32_t)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_savegame_read(lua_State *L)
+{ FwData r = fw_savegame_read((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_savegame_exists(lua_State *L)
+{ FwBool r = fw_savegame_exists((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_savegame_delete(lua_State *L)
+{ FwBool r = fw_savegame_delete((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_savegame_latest(lua_State *L)
+{ int32_t r = fw_savegame_latest((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_savegame_label(lua_State *L)
+{ const char *r = fw_savegame_label((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_savegame_date(lua_State *L)
+{ const char *r = fw_savegame_date((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_savegame_playtime(lua_State *L)
+{ float r = fw_savegame_playtime((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_savegame_version(lua_State *L)
+{ int32_t r = fw_savegame_version((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_savegame_clock(lua_State *L)
+{ float r = fw_savegame_clock(); lua_pushnumber(L, r); return 1; }
+static int l_fw_savegame_set_clock(lua_State *L)
+{ fw_savegame_set_clock((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_savegame_pause(lua_State *L)
+{ fw_savegame_pause(arg_bool(L, 1)); return 0; }
+static int l_fw_format_time(lua_State *L)
+{ const char *r = fw_format_time((float)luaL_checknumber(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3053,6 +3083,21 @@ static const luaL_Reg k_funcs[] = {
     { "fw_tr_has", l_fw_tr_has },
     { "fw_lang_missing", l_fw_lang_missing },
     { "fw_utf8_length", l_fw_utf8_length },
+    { "fw_savegame_set_folder", l_fw_savegame_set_folder },
+    { "fw_savegame_set_version", l_fw_savegame_set_version },
+    { "fw_savegame_write", l_fw_savegame_write },
+    { "fw_savegame_read", l_fw_savegame_read },
+    { "fw_savegame_exists", l_fw_savegame_exists },
+    { "fw_savegame_delete", l_fw_savegame_delete },
+    { "fw_savegame_latest", l_fw_savegame_latest },
+    { "fw_savegame_label", l_fw_savegame_label },
+    { "fw_savegame_date", l_fw_savegame_date },
+    { "fw_savegame_playtime", l_fw_savegame_playtime },
+    { "fw_savegame_version", l_fw_savegame_version },
+    { "fw_savegame_clock", l_fw_savegame_clock },
+    { "fw_savegame_set_clock", l_fw_savegame_set_clock },
+    { "fw_savegame_pause", l_fw_savegame_pause },
+    { "fw_format_time", l_fw_format_time },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

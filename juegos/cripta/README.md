@@ -23,7 +23,8 @@ paredes tapan, oyen tus pasos (más si chapoteás) y el ruido de la pelea, se
 dan vuelta con un "?" y el primero que te ve avisa a los de al lado.
 
 Se juega en castellano o en inglés (opción "Idioma" del menú): todos los
-textos están en `assets/textos.json`.
+textos están en `assets/textos.json`. La partida se guarda sola al descansar en
+un altar y al bajar de nivel; "Seguir" vuelve al último altar.
 
 Toda la sangre queda: en el piso, en las paredes y en las columnas; herido,
 el portador deja un rastro.
@@ -34,13 +35,13 @@ en la cripta, pasos distintos en piedra, agua y barro, el acero de los
 bloqueos y desvíos, el rugido de los jefes y el trueno con cada relámpago.
 
 El objetivo no es el juego sino probar el motor con arte de verdad. De acá
-salieron `fw_lang` (idiomas), `fw_senses` (ver y oír), `fw_ambience` y `fw_sound_synth` (sonido
+salieron `fw_savegame` (partidas), `fw_lang` (idiomas), `fw_senses` (ver y oír), `fw_ambience` y `fw_sound_synth` (sonido
 por lugar), `fw_decal` (marcas que quedan), `fw_water` (reflejos), `fw_weather`
 (clima que cambia), las acciones con tiempos y mouse (`fw_action_tapped`,
 `_held`, `_double`, `_bind_mouse_mod`), `fw_tileset_draw_part` (piso y paredes
 por separado, para meter el agua y la sangre en el medio) y antes
 `FW_SCALE_PIXEL`, `fw_post` y el orden de paredes con `fw_sort`. Ver los
-ejemplos 46 a 51. La versión isométrica dejó `fw_tileset_load`,
+ejemplos 46 a 52. La versión isométrica dejó `fw_tileset_load`,
 `fw_anim_sync` y `fw_iso_set_reveal` (ejemplo 44).
 
 ## Compilar y jugar

@@ -1737,6 +1737,86 @@ static void test_idiomas(void)
     fw_quit();
 }
 
+static void test_partidas(void)
+{
+    CHECK(fw_init("SV", 320, 200, FW_INIT_HEADLESS));
+    fw_savegame_set_folder("");
+    for (int i = 0; i < 4; i++)
+        fw_savegame_delete(i);
+    CHECK(!fw_savegame_exists(1) && fw_savegame_latest(3) == -1 && fw_savegame_version(1) == 0);
+    CHECK(fw_savegame_read(1) == FW_NONE);
+    CHECK(strcmp(fw_savegame_label(2), "") == 0);
+
+    fw_savegame_set_clock(125);
+    FwData d = fw_data_create();
+    fw_data_set_number(d, "nivel", 3);
+    fw_data_set_text(d, "heroe.nombre", "Íñigo");
+    CHECK(fw_savegame_write(1, d, "Cripta - nivel 3"));
+    fw_data_set_number(d, "nivel", 4);
+    fw_savegame_set_version(2);
+    CHECK(fw_savegame_write(2, d, "Nivel 4"));
+    fw_data_free(d);
+
+    CHECK(fw_savegame_exists(1) && fw_savegame_exists(2) && !fw_savegame_exists(3));
+    CHECK(strcmp(fw_savegame_label(1), "Cripta - nivel 3") == 0);
+    CHECK(strcmp(fw_savegame_date(1), "2026-01-02 03:04") == 0);        /* backend null: fecha fija */
+    CHECK(fw_savegame_playtime(1) > 124.9f && fw_savegame_playtime(1) < 125.1f);
+    CHECK(fw_savegame_version(1) == 1 && fw_savegame_version(2) == 2);
+    CHECK(fw_savegame_latest(3) == 2 && fw_savegame_latest(1) == 1);
+
+    fw_savegame_set_clock(0);
+    FwData leida = fw_savegame_read(1);
+    CHECK(leida && fw_data_get_number(leida, "nivel", 0) == 3);
+    CHECK(strcmp(fw_data_get_text(leida, "heroe.nombre", ""), "Íñigo") == 0);
+    CHECK(!fw_data_has(leida, "ficha"));                                /* solo lo del juego */
+    CHECK(fw_savegame_clock() > 124.9f);                                /* el reloj sigue de ahi */
+    fw_data_free(leida);
+
+    /* guardar otra vez en la 1 la vuelve la mas nueva */
+    FwData otra = fw_data_create();
+    CHECK(fw_savegame_write(1, otra, "otra"));
+    fw_data_free(otra);
+    CHECK(fw_savegame_latest(3) == 1 && strcmp(fw_savegame_label(1), "otra") == 0);
+
+    /* el reloj avanza con los frames y no en pausa */
+    fw_savegame_set_clock(10);
+    fw_savegame_pause(FW_TRUE);
+    for (int i = 0; i < 5; i++) fw_frame();
+    CHECK(fw_savegame_clock() == 10);
+    fw_savegame_pause(FW_FALSE);
+    for (int i = 0; i < 5; i++) fw_frame();
+    CHECK(fw_savegame_clock() >= 10);
+
+    /* un archivo roto no se carga (y no rompe nada) */
+    CHECK(fw_file_write_text("partida_3.json", "{ esto no es json"));
+    CHECK(fw_savegame_read(3) == FW_NONE);
+    CHECK(fw_file_write_text("partida_3.json", "[1, 2]"));
+    CHECK(fw_savegame_read(3) == FW_NONE);
+
+    CHECK(strcmp(fw_format_time(65), "1:05") == 0 && strcmp(fw_format_time(3909), "1:05:09") == 0);
+    CHECK(fw_savegame_delete(1) && !fw_savegame_exists(1) && !fw_file_exists("partida_1.json"));
+    CHECK(fw_savegame_delete(1));                                       /* ya no estaba: igual bien */
+    CHECK(fw_savegame_read(-1) == FW_NONE);
+
+    /* en una repeticion las ranuras son de mentira: empiezan vacias y no tocan el disco */
+    FwData real = fw_data_create();
+    CHECK(fw_savegame_write(2, real, "la de verdad"));
+    CHECK(fw_file_write_text("rep_sv.rec", "fw-partida 1\nazar 1\nreloj 0\ns 1\nf 0\nf 0.0166666675\nf 0.0166666675\nf 0.0166666675\n"));
+    CHECK(fw_replay_start("rep_sv.rec"));
+    CHECK(!fw_savegame_exists(2) && fw_savegame_read(2) == FW_NONE);
+    CHECK(fw_savegame_write(2, real, "de mentira") && strcmp(fw_savegame_label(2), "de mentira") == 0);
+    FwData mentira = fw_savegame_read(2);
+    CHECK(mentira != FW_NONE);
+    fw_data_free(mentira);
+    fw_replay_stop();
+    CHECK(strcmp(fw_savegame_label(2), "la de verdad") == 0);
+    fw_data_free(real);
+    remove("rep_sv.rec");
+    for (int i = 0; i < 4; i++)
+        fw_savegame_delete(i);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4468,6 +4548,7 @@ int main(void)
     RUN(test_sonido_ambiente);
     RUN(test_cerebro_y_sentidos);
     RUN(test_idiomas);
+    RUN(test_partidas);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

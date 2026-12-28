@@ -55,6 +55,7 @@
 #define SEPARACION         0.7f    /* casillas: nadie se pisa */
 #define FRASCOS            4
 #define CURA_FRASCO        45
+#define RANURA             0       /* una sola partida guardada, como en los souls */
 #define VISTA_ENEMIGO      6.5f    /* casillas: hasta donde ven */
 #define OPACO              "#wv"   /* las paredes tapan la vista */
 #define RUIDO_PASO         2.5f    /* casillas hasta donde se oye un paso (en agua, mas) */
@@ -710,6 +711,66 @@ static void empeorar_clima(void)
     poner_clima(NIVELES[nivel_actual].afuera, true);
 }
 
+/* ---- Partida guardada -------------------------------------------------------------- */
+/* Se guarda al descansar en un altar y al bajar de nivel (como en los souls):
+ * el nivel, los ecos, los jefes muertos y la mancha de ecos perdidos. */
+
+static void guardar_partida(void)
+{
+    FwData datos = fw_data_create();
+    fw_data_set_number(datos, "lugar", nivel_actual);
+    fw_data_set_number(datos, "nivel", nivel);
+    fw_data_set_number(datos, "ecos", ecos);
+    for (int i = 0; i < cantidad_enemigos; i++) {
+        Enemigo *e = &enemigos[i];
+        if (!TIPOS[e->tipo].jefe || !fw_fighter_is_dead(e->luchador))
+            continue;
+        char clave[24];
+        snprintf(clave, sizeof clave, "jefes.e%d", i);
+        fw_data_set_bool(datos, clave, true);
+    }
+    fw_data_set_bool(datos, "mancha.hay", hay_mancha);
+    fw_data_set_number(datos, "mancha.col", mancha_col);
+    fw_data_set_number(datos, "mancha.fila", mancha_fila);
+    fw_data_set_number(datos, "mancha.ecos", mancha_ecos);
+    fw_savegame_write(RANURA, datos, NIVELES[nivel_actual].titulo);   /* la clave del titulo */
+    fw_data_free(datos);
+}
+
+static void cargar_partida(void)
+{
+    FwData datos = fw_savegame_read(RANURA);
+    if (!datos)
+        return;
+    if (heroe)
+        fw_fighter_free(heroe);
+    preparar_heroe();
+    nivel = (int)fw_data_get_number(datos, "nivel", 0);
+    ecos = (int)fw_data_get_number(datos, "ecos", 0);
+    aplicar_nivel();
+    int lugar = (int)fw_data_get_number(datos, "lugar", 0);
+    cargar_nivel(lugar >= 0 && lugar < MAX_NIVELES ? lugar : 0);
+    for (int i = 0; i < cantidad_enemigos; i++) {
+        char clave[24];
+        snprintf(clave, sizeof clave, "jefes.e%d", i);
+        Enemigo *e = &enemigos[i];
+        if (!fw_data_get_bool(datos, clave, false))
+            continue;
+        fw_fighter_damage(e->luchador, 0, 0, fw_fighter_max_health(e->luchador) * 10, 0, false);
+        e->dio_ecos = true;                       /* sus ecos ya se cobraron */
+    }
+    hay_mancha = fw_data_get_bool(datos, "mancha.hay", false);
+    mancha_col = (float)fw_data_get_number(datos, "mancha.col", 0);
+    mancha_fila = (float)fw_data_get_number(datos, "mancha.fila", 0);
+    mancha_ecos = (int)fw_data_get_number(datos, "mancha.ecos", 0);
+    fw_data_free(datos);
+    descansar();                                  /* se arranca en el altar */
+    estado = JUGANDO;
+    hay_partida = true;
+    fw_post_flash(FW_BLACK, 1.5f);
+    avisar(fw_tr(NIVELES[nivel_actual].titulo));
+}
+
 static void empezar_partida(void)
 {
     if (heroe)
@@ -722,6 +783,7 @@ static void empezar_partida(void)
     cargar_nivel(0);
     estado = JUGANDO;
     hay_partida = true;
+    fw_savegame_set_clock(0);
     fw_post_flash(FW_BLACK, 1.5f);                  /* se abre desde lo oscuro */
     avisar(fw_tr(NIVELES[0].titulo));
 }
@@ -961,6 +1023,7 @@ static void usar_altar(void)
     if (!cerca_del_altar())
         return;
     descansar();
+    guardar_partida();
     fw_sound_play(sonido.altar);
     avisar(fw_tr("aviso.descanso"));
 }
@@ -1418,11 +1481,13 @@ static void revisar_salida(void)
         return;
     if (nivel_actual + 1 < MAX_NIVELES) {
         cargar_nivel(nivel_actual + 1);
+        guardar_partida();
         fw_post_flash(FW_BLACK, 2.0f);
         avisar(fw_tr(NIVELES[nivel_actual].titulo));
         return;
     }
     hay_partida = false;
+    fw_savegame_delete(RANURA);                     /* terminada: no hay nada que seguir */
     contar(EPILOGO_TEXTO, PAGINAS(EPILOGO_TEXTO), MENU);
     estado = EPILOGO;
 }
@@ -1791,6 +1856,36 @@ static void dibujar_titulo(void)
     texto_centrado(letra, fw_tr("titulo.abajo"), 62, fw_rgb(150, 140, 130));
 }
 
+/* Las opciones (el idioma) van aparte de la partida: valen aunque no haya una */
+static const char *ruta_opciones(void)
+{
+    static char ruta[600];
+    snprintf(ruta, sizeof ruta, "%sopciones.json", fw_save_path("fw", "cripta"));
+    return ruta;
+}
+
+static void cargar_opciones(void)
+{
+    if (fw_replay_is_active() || !fw_file_exists(ruta_opciones()))
+        return;                                  /* una repeticion sale siempre igual */
+    FwData opciones = fw_data_load(ruta_opciones());
+    if (!opciones)
+        return;
+    fw_lang_set(fw_data_get_text(opciones, "idioma", "es"));
+    fw_window_set_title(fw_tr("ventana"));
+    fw_data_free(opciones);
+}
+
+static void guardar_opciones(void)
+{
+    if (fw_replay_is_active())
+        return;
+    FwData opciones = fw_data_create();
+    fw_data_set_text(opciones, "idioma", fw_lang_current());
+    fw_data_save(opciones, ruta_opciones());
+    fw_data_free(opciones);
+}
+
 /* "Idioma: Espanol": el nombre del idioma sale de su "_name" en textos.json */
 static const char *texto_idioma(void)
 {
@@ -1813,39 +1908,73 @@ static void cambiar_idioma(void)
             siguiente = (i + 1) % fw_lang_count();
     fw_lang_set(fw_lang_code(siguiente));
     fw_window_set_title(fw_tr("ventana"));
+    guardar_opciones();
 }
+
+/* Abajo del menu: donde quedo la partida guardada y cuanto se jugo */
+static void dibujar_ficha_guardada(void)
+{
+    if (!fw_savegame_exists(RANURA))
+        return;
+    char texto[96];
+    snprintf(texto, sizeof texto, "%s  %s", fw_tr(fw_savegame_label(RANURA)),
+             fw_format_time(fw_savegame_playtime(RANURA)));
+    texto_centrado(letra, texto, ALTO_PANTALLA - 14, fw_rgb(110, 100, 95));
+}
+
+/* Lo que hace cada opcion del menu principal */
+enum { OP_SEGUIR, OP_NUEVA, OP_HISTORIA, OP_CONTROLES, OP_IDIOMA, OP_SALIR };
 
 static void menu_principal(void)
 {
-    const char *opciones[] = {
-        fw_tr(hay_partida ? "menu.seguir" : "menu.nueva"),
-        fw_tr("menu.historia"),
-        fw_tr("menu.controles"),
-        texto_idioma(),
-        fw_tr("menu.salir"),
-    };
+    /* "Seguir" solo si hay una partida (en curso o guardada) */
+    bool se_puede_seguir = hay_partida || fw_savegame_exists(RANURA);
+    int acciones[6];
+    const char *opciones[6];
+    int cantidad = 0;
+    if (se_puede_seguir) {
+        acciones[cantidad] = OP_SEGUIR;
+        opciones[cantidad++] = fw_tr("menu.seguir");
+    }
+    acciones[cantidad] = OP_NUEVA;
+    opciones[cantidad++] = fw_tr("menu.nueva");
+    acciones[cantidad] = OP_HISTORIA;
+    opciones[cantidad++] = fw_tr("menu.historia");
+    acciones[cantidad] = OP_CONTROLES;
+    opciones[cantidad++] = fw_tr("menu.controles");
+    acciones[cantidad] = OP_IDIOMA;
+    opciones[cantidad++] = texto_idioma();
+    acciones[cantidad] = OP_SALIR;
+    opciones[cantidad++] = fw_tr("menu.salir");
+
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 60));
     dibujar_titulo();
-    switch (menu(opciones, 5, 104)) {
-    case 0:
-        if (hay_partida) {
+    dibujar_ficha_guardada();
+    int elegida = menu(opciones, cantidad, 96);
+    if (elegida < 0)
+        return;
+    switch (acciones[elegida]) {
+    case OP_SEGUIR:
+        if (hay_partida)
             estado = JUGANDO;
-        } else {
-            contar(HISTORIA_TEXTO, PAGINAS(HISTORIA_TEXTO), JUGANDO);
-            estado = HISTORIA;
-        }
+        else
+            cargar_partida();
         break;
-    case 1:
+    case OP_NUEVA:
+        contar(HISTORIA_TEXTO, PAGINAS(HISTORIA_TEXTO), JUGANDO);
+        estado = HISTORIA;
+        break;
+    case OP_HISTORIA:
         contar(HISTORIA_TEXTO, PAGINAS(HISTORIA_TEXTO), MENU);
         estado = HISTORIA;
         break;
-    case 2:
+    case OP_CONTROLES:
         estado = CONTROLES;
         break;
-    case 3:
+    case OP_IDIOMA:
         cambiar_idioma();
         break;
-    case 4:
+    case OP_SALIR:
         fw_quit();
         break;
     default:
@@ -1999,6 +2128,8 @@ int main(void)
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
     fw_lang_load("assets/textos.json");          /* castellano (el primero) e ingles */
+    fw_savegame_set_folder(fw_save_path("fw", "cripta"));
+    cargar_opciones();
     fw_post_set_vignette(0.92f, fw_rgb(4, 2, 6));
     fw_post_set_vignette_size(0.22f);
     fw_post_set_grain(0.06f);
@@ -2019,6 +2150,7 @@ int main(void)
 
     while (fw_frame()) {
         float dt = fw_delta();
+        fw_savegame_pause(estado != JUGANDO && estado != CAIDO);   /* el menu no cuenta */
 
         /* entrada y logica */
         if (estado == JUGANDO && fw_action_pressed("pausa")) {

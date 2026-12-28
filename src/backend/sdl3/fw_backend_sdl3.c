@@ -292,11 +292,30 @@ static FwBool p_locale(void *self, char *out, size_t cap)
     return FW_TRUE;
 }
 
+static FwBool p_remove_file(void *self, const char *path)
+{
+    (void)self;
+    if (SDL_RemovePath(path)) return FW_TRUE;
+    fw__set_error("No se pudo borrar '%s': %s", path, SDL_GetError());
+    return FW_FALSE;
+}
+
+static FwBool p_wall_clock(void *self, int32_t out[6])
+{
+    (void)self;
+    SDL_Time ahora;
+    SDL_DateTime f;
+    if (!SDL_GetCurrentTime(&ahora) || !SDL_TimeToDateTime(ahora, &f, true)) return FW_FALSE;
+    out[0] = f.year; out[1] = f.month; out[2] = f.day;
+    out[3] = f.hour; out[4] = f.minute; out[5] = f.second;
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
-    p_locale
+    p_locale, p_remove_file, p_wall_clock
 };
 
 /* ==== Render ============================================================== */
