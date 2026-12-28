@@ -87,6 +87,7 @@ int32_t fw__link_me(void);
 int32_t fw__link_peer_count(void);
 int32_t fw__link_peer(int32_t index);
 float   fw__link_rtt(int32_t peer);                /* segundos */
+bool  fw__rich_has_tags(const char *text);               /* fw_rich.c: para los carteles */
 void  fw__net_pump(void);                                        /* fw_net.c: leer lo que llego ya */
 void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.c: "\1L..." */
 void  fw__lockstep_peer_gone(int32_t peer);

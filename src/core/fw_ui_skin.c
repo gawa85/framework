@@ -180,7 +180,8 @@ static void tooltip(const FwUiStyle *s, FwUiRect r, const char *t, float wrap)
 {
     fw_fill_rect(r.x, r.y, r.w, r.h, 0x0E0F16F0u);
     fw_draw_rect(r.x, r.y, r.w, r.h, s->color[FW_UI_COLOR_ACCENT]);
-    fw_draw_text_wrapped(s->font, t, r.x + s->pad, r.y + s->pad, wrap, FW_ALIGN_LEFT, s->color[FW_UI_COLOR_TEXT]);
+    if (fw__rich_has_tags(t)) fw_rich_draw(s->font, t, r.x + s->pad, r.y + s->pad, wrap, FW_ALIGN_LEFT, s->color[FW_UI_COLOR_TEXT]);
+    else fw_draw_text_wrapped(s->font, t, r.x + s->pad, r.y + s->pad, wrap, FW_ALIGN_LEFT, s->color[FW_UI_COLOR_TEXT]);
 }
 
 const FwUiSkin fw__ui_default_skin = {

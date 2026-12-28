@@ -103,9 +103,12 @@ static void ui_end_frame(void)
     fw_clip_reset();
     float wrap = 220, sw = (float)fw_screen_width(), sh = (float)fw_screen_height();
     /* ancho real: el renglon mas largo (si entra en uno, el ancho del texto) */
-    float tw = fw__ui_text_w(&U.style, U.tip);
+    bool rich = fw__rich_has_tags(U.tip);
+    float tw = rich ? (float)fw_rich_width(U.style.font, U.tip, 0) : fw__ui_text_w(&U.style, U.tip);
     if (!strchr(U.tip, '\n') && tw < wrap) wrap = tw + 1;
-    float h = (float)fw_text_wrap_height(U.style.font, U.tip, wrap) + U.style.pad * 2;
+    if (rich && tw < wrap) wrap = tw + 1;
+    float h = (rich ? (float)fw_rich_height(U.style.font, U.tip, wrap) : (float)fw_text_wrap_height(U.style.font, U.tip, wrap))
+              + U.style.pad * 2;
     float w = wrap + U.style.pad * 2;
     float x = U.mx + 12, y = U.my + 14;
     if (x + w > sw) x = sw - w;

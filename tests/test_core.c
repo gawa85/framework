@@ -5737,6 +5737,102 @@ static void test_fixed(void)
     CHECK(fw_fx_signature() == 0xb5a1da89u);
 }
 
+static void test_interfaz(void)
+{
+    CHECK(fw_init("INT", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    /* texto con formato: letra de depuracion = 8 px por letra */
+    int32_t lh = fw_text_line_height(0);
+    CHECK(fw_rich_length("Danio [b]+12[/b] [c=rojo]fuego[/c]") == 15);
+    CHECK(!strcmp(fw_rich_plain("Danio [b]+12[/b] [c=#ff0000]fuego[/c] [[x]"), "Danio +12 fuego [x]"));
+    CHECK(!strcmp(fw_rich_plain("[desconocida] queda"), "[desconocida] queda"));
+    CHECK(fw_rich_width(0, "hola [c=oro]che[/c]", 0) == 8 * 8);
+    CHECK(fw_rich_width(0, "[b]hola[/b]", 0) == 8 * 4 + 1);         /* la negrita suma 1 */
+    CHECK(fw_rich_height(0, "uno dos tres", 0) == lh);
+    CHECK(fw_rich_height(0, "uno dos tres", 60) == 2 * lh);          /* "uno dos" + "tres" */
+    CHECK(fw_rich_width(0, "uno dos tres", 60) == 7 * 8);
+    CHECK(fw_rich_height(0, "a\nb\nc", 0) == 3 * lh);
+    FwTexture tex = fw_texture_create(32, 16);
+    fw_rich_set_icon("moneda", tex, 0, 0, 32, 16);                 /* el doble de ancho que de alto */
+    CHECK(fw_rich_width(0, "[i=moneda]", 0) == 2 * lh);
+    CHECK(fw_rich_length("x [i=moneda] y") == 5);                  /* los espacios tambien cuentan */
+    CHECK(fw_rich_length("x [i=nadie] y") == 4);                   /* icono que no existe: nada */
+    fw_rich_set_color("sangre", fw_rgb(120, 0, 0));
+    int32_t antes = stats()->draw_calls;
+    CHECK(fw_rich_draw(0, "[c=sangre]una[/c] dos [i=moneda]", 0, 0, 0, FW_ALIGN_LEFT, FW_WHITE) == lh);
+    CHECK(stats()->draw_calls - antes == 3);                         /* dos palabras y un icono */
+    antes = stats()->draw_calls;
+    fw_rich_draw_partial(0, "una dos [i=moneda]", 0, 0, 0, FW_ALIGN_LEFT, FW_WHITE, 5);
+    CHECK(stats()->draw_calls - antes == 2);                         /* "una" y "do" */
+    antes = stats()->draw_calls;
+    fw_rich_draw(0, "[wave]abc[/wave]", 0, 0, 0, FW_ALIGN_LEFT, FW_WHITE);
+    CHECK(stats()->draw_calls - antes == 3);                         /* letra por letra */
+    fw_texture_free(tex);
+
+    /* layout: recortes y anclas sobre la pantalla de 320x200 */
+    fw_layout_screen();
+    fw_layout_cut_top(20);
+    CHECK(fw_layout_y() == 0 && fw_layout_h() == 20 && fw_layout_w() == 320);
+    fw_layout_cut_right(100);
+    CHECK(fw_layout_x() == 220 && fw_layout_y() == 20 && fw_layout_h() == 180);
+    fw_layout_cut_bottom(30);
+    CHECK(fw_layout_y() == 170 && fw_layout_w() == 220);
+    fw_layout_rest();
+    CHECK(fw_layout_x() == 0 && fw_layout_y() == 20 && fw_layout_w() == 220 && fw_layout_h() == 150);
+    fw_layout_grid(2, 3, 3);
+    CHECK(fw_layout_x() == 110 && fw_layout_y() == 70 && fw_layout_h() == 50);
+    fw_layout_push();
+    fw_layout_use();
+    fw_layout_inset(5);
+    fw_layout_rest();
+    CHECK(fw_layout_x() == 115 && fw_layout_w() == 100);
+    fw_layout_pop();
+    fw_layout_rest();
+    CHECK(fw_layout_w() == 220);
+    fw_layout_screen();
+    fw_layout_anchor(FW_ANCHOR_BOTTOM_RIGHT, 40, 30, 4);
+    CHECK(fw_layout_x() == 276 && fw_layout_y() == 166);
+    fw_layout_anchor(FW_ANCHOR_CENTER, 40, 30, 4);
+    CHECK(fw_layout_x() == 140 && fw_layout_y() == 85);
+    fw_layout_cut_top(500);                                          /* no se pasa */
+    CHECK(fw_layout_h() == 200);
+
+    /* arrastrar: de la fuente (0,0,20,20) al destino (100,0,20,20) */
+    FwEvent sobre = { .type = FW_EV_MOUSE_MOVE, .fx = 5, .fy = 5 };
+    FwEvent apreta = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 1 };
+    FwEvent suelta = { .type = FW_EV_MOUSE_BUTTON, .a = FW_MOUSE_LEFT, .b = 0 };
+    FwEvent lejos = { .type = FW_EV_MOUSE_MOVE, .fx = 108, .fy = 6 };
+    FwEvent afuera = { .type = FW_EV_MOUSE_MOVE, .fx = 200, .fy = 150 };
+    push(sobre); push(apreta); CHECK(fw_frame());
+    CHECK(!fw_drag_source(0, 0, 20, 20, 7, 42) && !fw_drag_active());
+    push(lejos); CHECK(fw_frame());
+    CHECK(fw_drag_active() && fw_drag_kind() == 7 && fw_drag_value() == 42);
+    CHECK(fw_drag_x() == 103 && fw_drag_y() == 1);                   /* con el agarre */
+    CHECK(fw_drag_over(100, 0, 20, 20) && !fw_drag_over(0, 0, 20, 20));
+    push(suelta); CHECK(fw_frame());
+    CHECK(!fw_drag_drop(0, 0, 20, 20));
+    CHECK(fw_drag_drop(100, 0, 20, 20));
+    CHECK(!fw_drag_drop(100, 0, 20, 20));                            /* una sola vez */
+    CHECK(fw_frame());
+    CHECK(!fw_drag_missed() && !fw_drag_active());
+    /* soltar en ningun lado */
+    push(sobre); push(apreta); CHECK(fw_frame());
+    fw_drag_source(0, 0, 20, 20, 7, 43);
+    push(afuera); CHECK(fw_frame());
+    push(suelta); CHECK(fw_frame());
+    CHECK(fw_frame());
+    CHECK(fw_drag_missed());
+    CHECK(fw_frame());
+    CHECK(!fw_drag_missed());
+    /* un click sin moverse */
+    push(sobre); push(apreta); CHECK(fw_frame());
+    CHECK(!fw_drag_source(0, 0, 20, 20, 7, 44));
+    push(suelta); CHECK(fw_frame());
+    CHECK(fw_drag_source(0, 0, 20, 20, 7, 44));
+    CHECK(!fw_drag_active());
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6427,6 +6523,7 @@ int main(void)
     RUN(test_replica);
     RUN(test_lobby);
     RUN(test_fixed);
+    RUN(test_interfaz);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

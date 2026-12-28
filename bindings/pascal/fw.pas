@@ -411,6 +411,16 @@ const
   { fw_fixed.h }
   FW_FX_ONE = 65536;
   FW_FX_HALF = 32768;
+  { fw_layout.h }
+  FW_ANCHOR_TOP_LEFT = 0;
+  FW_ANCHOR_TOP = 1;
+  FW_ANCHOR_TOP_RIGHT = 2;
+  FW_ANCHOR_LEFT = 3;
+  FW_ANCHOR_CENTER = 4;
+  FW_ANCHOR_RIGHT = 5;
+  FW_ANCHOR_BOTTOM_LEFT = 6;
+  FW_ANCHOR_BOTTOM = 7;
+  FW_ANCHOR_BOTTOM_RIGHT = 8;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1951,6 +1961,47 @@ function fw_fx_angle_diff(from: LongInt; to_: LongInt): LongInt; cdecl; external
 function fw_fx_length(x: LongInt; y: LongInt): LongInt; cdecl; external FWLIB;
 function fw_fx_distance(x1: LongInt; y1: LongInt; x2: LongInt; y2: LongInt): LongInt; cdecl; external FWLIB;
 function fw_fx_signature(): LongWord; cdecl; external FWLIB;
+{ fw_rich.h }
+procedure fw_rich_set_icon(const name: UTF8String; tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single);
+procedure fw_rich_set_color(const name: UTF8String; color: FwColor);
+function fw_rich_draw(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt;
+function fw_rich_draw_partial(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor; visible: LongInt): LongInt;
+function fw_rich_width(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+function fw_rich_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+function fw_rich_length(const text: UTF8String): LongInt;
+function fw_rich_plain(const text: UTF8String): UTF8String;
+{ fw_layout.h }
+procedure fw_layout_screen(); cdecl; external FWLIB;
+procedure fw_layout_set(x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_layout_anchor(anchor: LongInt; w: Single; h: Single; margin: Single); cdecl; external FWLIB;
+procedure fw_layout_cut_top(h: Single); cdecl; external FWLIB;
+procedure fw_layout_cut_bottom(h: Single); cdecl; external FWLIB;
+procedure fw_layout_cut_left(w: Single); cdecl; external FWLIB;
+procedure fw_layout_cut_right(w: Single); cdecl; external FWLIB;
+procedure fw_layout_inset(pixels: Single); cdecl; external FWLIB;
+procedure fw_layout_rest(); cdecl; external FWLIB;
+procedure fw_layout_grid(cols: LongInt; rows: LongInt; index: LongInt); cdecl; external FWLIB;
+procedure fw_layout_use(); cdecl; external FWLIB;
+procedure fw_layout_push(); cdecl; external FWLIB;
+procedure fw_layout_pop(); cdecl; external FWLIB;
+function fw_layout_x(): Single; cdecl; external FWLIB;
+function fw_layout_y(): Single; cdecl; external FWLIB;
+function fw_layout_w(): Single; cdecl; external FWLIB;
+function fw_layout_h(): Single; cdecl; external FWLIB;
+function fw_layout_hovered(): FwBool; cdecl; external FWLIB;
+{ fw_drag.h }
+function fw_drag_source(x: Single; y: Single; w: Single; h: Single; kind: LongInt; value: LongInt): FwBool; cdecl; external FWLIB;
+function fw_drag_over(x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
+function fw_drag_drop(x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB;
+function fw_drag_missed(): FwBool; cdecl; external FWLIB;
+function fw_drag_active(): FwBool; cdecl; external FWLIB;
+function fw_drag_kind(): LongInt; cdecl; external FWLIB;
+function fw_drag_value(): LongInt; cdecl; external FWLIB;
+function fw_drag_x(): Single; cdecl; external FWLIB;
+function fw_drag_y(): Single; cdecl; external FWLIB;
+function fw_drag_from_x(): Single; cdecl; external FWLIB;
+function fw_drag_from_y(): Single; cdecl; external FWLIB;
+procedure fw_drag_cancel(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3589,6 +3640,38 @@ begin Result := _fw_fx_parse(PAnsiChar(text)); end;
 function _fw_fx_text(value: LongInt; decimals: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_fx_text';
 function fw_fx_text(value: LongInt; decimals: LongInt): UTF8String;
 begin Result := _fw_str(_fw_fx_text(value, decimals)); end;
+
+procedure _fw_rich_set_icon(name: PAnsiChar; tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single); cdecl; external FWLIB name 'fw_rich_set_icon';
+procedure fw_rich_set_icon(const name: UTF8String; tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single);
+begin _fw_rich_set_icon(PAnsiChar(name), tex, src_x, src_y, src_w, src_h); end;
+
+procedure _fw_rich_set_color(name: PAnsiChar; color: FwColor); cdecl; external FWLIB name 'fw_rich_set_color';
+procedure fw_rich_set_color(const name: UTF8String; color: FwColor);
+begin _fw_rich_set_color(PAnsiChar(name), color); end;
+
+function _fw_rich_draw(font: FwFont; text: PAnsiChar; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt; cdecl; external FWLIB name 'fw_rich_draw';
+function fw_rich_draw(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt;
+begin Result := _fw_rich_draw(font, PAnsiChar(text), x, y, max_width, align, color); end;
+
+function _fw_rich_draw_partial(font: FwFont; text: PAnsiChar; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor; visible: LongInt): LongInt; cdecl; external FWLIB name 'fw_rich_draw_partial';
+function fw_rich_draw_partial(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor; visible: LongInt): LongInt;
+begin Result := _fw_rich_draw_partial(font, PAnsiChar(text), x, y, max_width, align, color, visible); end;
+
+function _fw_rich_width(font: FwFont; text: PAnsiChar; max_width: Single): LongInt; cdecl; external FWLIB name 'fw_rich_width';
+function fw_rich_width(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+begin Result := _fw_rich_width(font, PAnsiChar(text), max_width); end;
+
+function _fw_rich_height(font: FwFont; text: PAnsiChar; max_width: Single): LongInt; cdecl; external FWLIB name 'fw_rich_height';
+function fw_rich_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
+begin Result := _fw_rich_height(font, PAnsiChar(text), max_width); end;
+
+function _fw_rich_length(text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_rich_length';
+function fw_rich_length(const text: UTF8String): LongInt;
+begin Result := _fw_rich_length(PAnsiChar(text)); end;
+
+function _fw_rich_plain(text: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_rich_plain';
+function fw_rich_plain(const text: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_rich_plain(PAnsiChar(text))); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

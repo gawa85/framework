@@ -2915,6 +2915,82 @@ static int l_fw_fx_distance(lua_State *L)
 { int32_t r = fw_fx_distance((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
 static int l_fw_fx_signature(lua_State *L)
 { uint32_t r = fw_fx_signature(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_set_icon(lua_State *L)
+{ fw_rich_set_icon(luaL_optstring(L, 1, NULL), (FwTexture)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); return 0; }
+static int l_fw_rich_set_color(lua_State *L)
+{ fw_rich_set_color(luaL_optstring(L, 1, NULL), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rich_draw(lua_State *L)
+{ int32_t r = fw_rich_draw((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (int32_t)luaL_checkinteger(L, 6), (FwColor)luaL_checkinteger(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_draw_partial(lua_State *L)
+{ int32_t r = fw_rich_draw_partial((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (int32_t)luaL_checkinteger(L, 6), (FwColor)luaL_checkinteger(L, 7), (int32_t)luaL_checkinteger(L, 8)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_width(lua_State *L)
+{ int32_t r = fw_rich_width((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_height(lua_State *L)
+{ int32_t r = fw_rich_height((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_length(lua_State *L)
+{ int32_t r = fw_rich_length(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rich_plain(lua_State *L)
+{ const char *r = fw_rich_plain(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_layout_screen(lua_State *L)
+{ (void)L; fw_layout_screen(); return 0; }
+static int l_fw_layout_set(lua_State *L)
+{ fw_layout_set((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_layout_anchor(lua_State *L)
+{ fw_layout_anchor((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_layout_cut_top(lua_State *L)
+{ fw_layout_cut_top((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_layout_cut_bottom(lua_State *L)
+{ fw_layout_cut_bottom((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_layout_cut_left(lua_State *L)
+{ fw_layout_cut_left((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_layout_cut_right(lua_State *L)
+{ fw_layout_cut_right((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_layout_inset(lua_State *L)
+{ fw_layout_inset((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_layout_rest(lua_State *L)
+{ (void)L; fw_layout_rest(); return 0; }
+static int l_fw_layout_grid(lua_State *L)
+{ fw_layout_grid((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_layout_use(lua_State *L)
+{ (void)L; fw_layout_use(); return 0; }
+static int l_fw_layout_push(lua_State *L)
+{ (void)L; fw_layout_push(); return 0; }
+static int l_fw_layout_pop(lua_State *L)
+{ (void)L; fw_layout_pop(); return 0; }
+static int l_fw_layout_x(lua_State *L)
+{ float r = fw_layout_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_layout_y(lua_State *L)
+{ float r = fw_layout_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_layout_w(lua_State *L)
+{ float r = fw_layout_w(); lua_pushnumber(L, r); return 1; }
+static int l_fw_layout_h(lua_State *L)
+{ float r = fw_layout_h(); lua_pushnumber(L, r); return 1; }
+static int l_fw_layout_hovered(lua_State *L)
+{ FwBool r = fw_layout_hovered(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_source(lua_State *L)
+{ FwBool r = fw_drag_source((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5), (int32_t)luaL_checkinteger(L, 6)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_over(lua_State *L)
+{ FwBool r = fw_drag_over((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_drop(lua_State *L)
+{ FwBool r = fw_drag_drop((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_missed(lua_State *L)
+{ FwBool r = fw_drag_missed(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_active(lua_State *L)
+{ FwBool r = fw_drag_active(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_drag_kind(lua_State *L)
+{ int32_t r = fw_drag_kind(); lua_pushinteger(L, r); return 1; }
+static int l_fw_drag_value(lua_State *L)
+{ int32_t r = fw_drag_value(); lua_pushinteger(L, r); return 1; }
+static int l_fw_drag_x(lua_State *L)
+{ float r = fw_drag_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_drag_y(lua_State *L)
+{ float r = fw_drag_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_drag_from_x(lua_State *L)
+{ float r = fw_drag_from_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_drag_from_y(lua_State *L)
+{ float r = fw_drag_from_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_drag_cancel(lua_State *L)
+{ (void)L; fw_drag_cancel(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4403,6 +4479,44 @@ static const luaL_Reg k_funcs[] = {
     { "fw_fx_length", l_fw_fx_length },
     { "fw_fx_distance", l_fw_fx_distance },
     { "fw_fx_signature", l_fw_fx_signature },
+    { "fw_rich_set_icon", l_fw_rich_set_icon },
+    { "fw_rich_set_color", l_fw_rich_set_color },
+    { "fw_rich_draw", l_fw_rich_draw },
+    { "fw_rich_draw_partial", l_fw_rich_draw_partial },
+    { "fw_rich_width", l_fw_rich_width },
+    { "fw_rich_height", l_fw_rich_height },
+    { "fw_rich_length", l_fw_rich_length },
+    { "fw_rich_plain", l_fw_rich_plain },
+    { "fw_layout_screen", l_fw_layout_screen },
+    { "fw_layout_set", l_fw_layout_set },
+    { "fw_layout_anchor", l_fw_layout_anchor },
+    { "fw_layout_cut_top", l_fw_layout_cut_top },
+    { "fw_layout_cut_bottom", l_fw_layout_cut_bottom },
+    { "fw_layout_cut_left", l_fw_layout_cut_left },
+    { "fw_layout_cut_right", l_fw_layout_cut_right },
+    { "fw_layout_inset", l_fw_layout_inset },
+    { "fw_layout_rest", l_fw_layout_rest },
+    { "fw_layout_grid", l_fw_layout_grid },
+    { "fw_layout_use", l_fw_layout_use },
+    { "fw_layout_push", l_fw_layout_push },
+    { "fw_layout_pop", l_fw_layout_pop },
+    { "fw_layout_x", l_fw_layout_x },
+    { "fw_layout_y", l_fw_layout_y },
+    { "fw_layout_w", l_fw_layout_w },
+    { "fw_layout_h", l_fw_layout_h },
+    { "fw_layout_hovered", l_fw_layout_hovered },
+    { "fw_drag_source", l_fw_drag_source },
+    { "fw_drag_over", l_fw_drag_over },
+    { "fw_drag_drop", l_fw_drag_drop },
+    { "fw_drag_missed", l_fw_drag_missed },
+    { "fw_drag_active", l_fw_drag_active },
+    { "fw_drag_kind", l_fw_drag_kind },
+    { "fw_drag_value", l_fw_drag_value },
+    { "fw_drag_x", l_fw_drag_x },
+    { "fw_drag_y", l_fw_drag_y },
+    { "fw_drag_from_x", l_fw_drag_from_x },
+    { "fw_drag_from_y", l_fw_drag_from_y },
+    { "fw_drag_cancel", l_fw_drag_cancel },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4752,6 +4866,15 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_LINK_MAX_MESSAGE", 1000 },
     { "FW_FX_ONE", 65536 },
     { "FW_FX_HALF", 32768 },
+    { "FW_ANCHOR_TOP_LEFT", 0 },
+    { "FW_ANCHOR_TOP", 1 },
+    { "FW_ANCHOR_TOP_RIGHT", 2 },
+    { "FW_ANCHOR_LEFT", 3 },
+    { "FW_ANCHOR_CENTER", 4 },
+    { "FW_ANCHOR_RIGHT", 5 },
+    { "FW_ANCHOR_BOTTOM_LEFT", 6 },
+    { "FW_ANCHOR_BOTTOM", 7 },
+    { "FW_ANCHOR_BOTTOM_RIGHT", 8 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
