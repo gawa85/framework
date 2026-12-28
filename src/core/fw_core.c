@@ -15,6 +15,7 @@ extern const FwSubsystem fw__input_subsystem;
 extern const FwSubsystem fw__texture_subsystem;
 extern const FwSubsystem fw__audio_subsystem;
 extern const FwSubsystem fw__music_subsystem;
+extern const FwSubsystem fw__audio_live_subsystem;
 extern const FwSubsystem fw__text_subsystem;
 extern const FwSubsystem fw__files_subsystem;
 extern const FwSubsystem fw__iso_subsystem;
@@ -105,6 +106,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__texture_subsystem,
     &fw__audio_subsystem,
     &fw__music_subsystem,
+    &fw__audio_live_subsystem,
     &fw__text_subsystem,
     &fw__files_subsystem,
     &fw__iso_subsystem,

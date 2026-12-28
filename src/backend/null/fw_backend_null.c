@@ -494,6 +494,8 @@ static int32_t a_play(void *self, void *snd, float vol, float pan, float pitch, 
     S->stats.last_volume = vol; S->stats.last_pan = pan; S->stats.last_pitch = pitch;
     S->stats.voice_on[s] = true; S->stats.voice_volume[s] = vol; S->stats.voice_pan[s] = pan;
     S->stats.voice_sound[s] = snd;
+    S->stats.voice_filter[s] = NULL;
+    S->stats.voice_data[s] = NULL;
     S->voice_gen[s]++;
     return ((int32_t)S->voice_gen[s] << 8) | (s + 1);
 }
@@ -527,6 +529,14 @@ static void  *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t r
 }
 static void   a_filter(void *self, FwAudioFilter f, void *ud) { S->stats.filter = f; S->stats.filter_data = ud; }
 
+static void a_mfilter(void *self, FwAudioFilter f, void *ud) { S->stats.master_filter = f; S->stats.master_data = ud; }
+static void a_vfilter(void *self, int32_t v, FwAudioFilter f, void *ud)
+{
+    int s = v_slot(self, v);
+    if (s >= 0) { S->stats.voice_filter[s] = f; S->stats.voice_data[s] = ud; }
+}
+static void a_speed(void *self, float r) { S->stats.speed = r; }
+
 static FwBool a_lplay(void *self, void *const *audio, int32_t count, FwBool loop)
 {
     (void)audio; (void)loop;
@@ -550,6 +560,7 @@ static const FwAudioApi k_audio = {
     .load_memory = a_load_memory,
     .layers_play = a_lplay, .layers_stop = a_lstop, .layers_pause = a_lpause,
     .layer_volume = a_lvol, .layers_position = a_lpos,
+    .set_master_filter = a_mfilter, .voice_filter = a_vfilter, .set_speed = a_speed,
 };
 
 void fw_backend_null_end_music(FwBackend *backend, int32_t c)

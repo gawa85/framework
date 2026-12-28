@@ -717,6 +717,27 @@ def fw_audio_reverb_room(): return _lib.fw_audio_reverb_room()
 _lib.fw_audio_muffle.argtypes = []
 _lib.fw_audio_muffle.restype = ctypes.c_float
 def fw_audio_muffle(): return _lib.fw_audio_muffle()
+_lib.fw_audio_stun.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_audio_stun.restype = None
+def fw_audio_stun(seconds, strength): return _lib.fw_audio_stun(seconds, strength)
+_lib.fw_audio_stun_level.argtypes = []
+_lib.fw_audio_stun_level.restype = ctypes.c_float
+def fw_audio_stun_level(): return _lib.fw_audio_stun_level()
+_lib.fw_audio_set_ducking.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_audio_set_ducking.restype = None
+def fw_audio_set_ducking(trigger_group, lowered_group, amount): return _lib.fw_audio_set_ducking(trigger_group, lowered_group, amount)
+_lib.fw_audio_duck_level.argtypes = []
+_lib.fw_audio_duck_level.restype = ctypes.c_float
+def fw_audio_duck_level(): return _lib.fw_audio_duck_level()
+_lib.fw_audio_set_speed.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_speed.restype = None
+def fw_audio_set_speed(ratio): return _lib.fw_audio_set_speed(ratio)
+_lib.fw_audio_speed.argtypes = []
+_lib.fw_audio_speed.restype = ctypes.c_float
+def fw_audio_speed(): return _lib.fw_audio_speed()
+_lib.fw_audio_follow_time_scale.argtypes = [ctypes.c_int32]
+_lib.fw_audio_follow_time_scale.restype = None
+def fw_audio_follow_time_scale(on): return _lib.fw_audio_follow_time_scale(on)
 _lib.fw_sound_load.argtypes = [ctypes.c_char_p]
 _lib.fw_sound_load.restype = ctypes.c_uint32
 def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
@@ -759,6 +780,12 @@ def fw_voice_set_position(voice, x, y): return _lib.fw_voice_set_position(voice,
 _lib.fw_voice_is_playing.argtypes = [ctypes.c_uint32]
 _lib.fw_voice_is_playing.restype = ctypes.c_int32
 def fw_voice_is_playing(voice): return _lib.fw_voice_is_playing(voice)
+_lib.fw_voice_set_muffle.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_voice_set_muffle.restype = None
+def fw_voice_set_muffle(voice, amount): return _lib.fw_voice_set_muffle(voice, amount)
+_lib.fw_voice_set_radio.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_voice_set_radio.restype = None
+def fw_voice_set_radio(voice, amount): return _lib.fw_voice_set_radio(voice, amount)
 _lib.fw_sound_stop_all.argtypes = []
 _lib.fw_sound_stop_all.restype = None
 def fw_sound_stop_all(): return _lib.fw_sound_stop_all()

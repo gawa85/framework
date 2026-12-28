@@ -59,6 +59,24 @@ FW_API float FW_CALL fw_audio_reverb(void);
 FW_API float FW_CALL fw_audio_reverb_room(void);
 FW_API float FW_CALL fw_audio_muffle(void);
 
+/* Sonido en vivo ------------------------------------------------------------ *
+ * Aturdido: despues de una explosion todo (tambien la musica) se oye
+ * apagado y mas bajo, con un pitido, y se recupera en 'seconds'.
+ *   fw_audio_stun(3, 1);
+ * La musica baja sola mientras hablan (o mientras suene otro grupo):
+ *   fw_audio_set_ducking(FW_AUDIO_VOICE, FW_AUDIO_MUSIC, 0.6f);   // 60% menos
+ * Camara lenta: todo el audio mas lento y grave, o siguiendo al juego:
+ *   fw_audio_follow_time_scale(FW_TRUE);        // con fw_set_time_scale
+ * Una sola voz: detras de una pared, o por radio:
+ *   fw_voice_set_muffle(voz, 0.8f);  fw_voice_set_radio(voz, 1);          */
+FW_API void  FW_CALL fw_audio_stun(float seconds, float strength);     /* 0..1; 0 = se recupera ya */
+FW_API float FW_CALL fw_audio_stun_level(void);
+FW_API void  FW_CALL fw_audio_set_ducking(int32_t trigger_group, int32_t lowered_group, float amount);
+FW_API float FW_CALL fw_audio_duck_level(void);                         /* 0 nada .. amount */
+FW_API void  FW_CALL fw_audio_set_speed(float ratio);                   /* 0.25..4 (deja de seguir) */
+FW_API float FW_CALL fw_audio_speed(void);
+FW_API void  FW_CALL fw_audio_follow_time_scale(FwBool on);
+
 /* Efectos ------------------------------------------------------------------- */
 FW_API FwSound FW_CALL fw_sound_load(const char *path);          /* wav, ogg, mp3 */
 FW_API FwSound FW_CALL fw_sound_synth(const char *recipe);       /* hecho con una receta; 0 si esta mal */
@@ -84,6 +102,8 @@ FW_API void   FW_CALL fw_voice_stop(FwVoice voice);
 FW_API void   FW_CALL fw_voice_set_volume(FwVoice voice, float volume);
 FW_API void   FW_CALL fw_voice_set_position(FwVoice voice, float x, float y);
 FW_API FwBool FW_CALL fw_voice_is_playing(FwVoice voice);
+FW_API void   FW_CALL fw_voice_set_muffle(FwVoice voice, float amount);   /* 0..1 detras de algo */
+FW_API void   FW_CALL fw_voice_set_radio(FwVoice voice, float amount);    /* 0..1 como por radio */
 FW_API void   FW_CALL fw_sound_stop_all(void);
 
 /* Musica (una a la vez) ----------------------------------------------------- */

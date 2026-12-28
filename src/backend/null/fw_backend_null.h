@@ -36,6 +36,11 @@ typedef struct FwNullStats {
     int32_t pcm_sounds, last_pcm_frames; /* sonidos hechos en memoria */
     FwAudioFilter filter;               /* filtro de efectos puesto por el nucleo */
     void   *filter_data;
+    FwAudioFilter master_filter;        /* filtro sobre todo (fw_audio_stun) */
+    void   *master_data;
+    FwAudioFilter voice_filter[16];     /* filtro de cada voz */
+    void   *voice_data[16];
+    float   speed;                      /* velocidad de todo el audio */
     void   *voice_sound[16];            /* que sonido suena en cada voz */
     /* shaders de mentira: aceptan cualquier codigo */
     int32_t shaders_live, shader_switches;

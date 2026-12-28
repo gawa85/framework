@@ -172,6 +172,13 @@ typedef struct FwAudioApi {
     void   (*layers_pause)(void *self, FwBool paused);
     void   (*layer_volume)(void *self, int32_t layer, float vol);
     double (*layers_position)(void *self);
+    /* Opcionales: un filtro sobre TODO lo que suena (efectos y musica: el
+     * aturdimiento), uno para una sola voz (NULL lo saca; al reusar la pista
+     * para otro sonido el backend lo saca solo) y la velocidad de todo el
+     * audio (tono y tempo juntos: camara lenta). */
+    void   (*set_master_filter)(void *self, FwAudioFilter filter, void *userdata);
+    void   (*voice_filter)(void *self, int32_t voice, FwAudioFilter filter, void *userdata);
+    void   (*set_speed)(void *self, float ratio);
 } FwAudioApi;
 
 #define FW_MUSIC_CHANNELS 2

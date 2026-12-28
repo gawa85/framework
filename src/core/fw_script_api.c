@@ -189,6 +189,20 @@ static int l_fw_audio_reverb_room(lua_State *L)
 { float r = fw_audio_reverb_room(); lua_pushnumber(L, r); return 1; }
 static int l_fw_audio_muffle(lua_State *L)
 { float r = fw_audio_muffle(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_stun(lua_State *L)
+{ fw_audio_stun((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_audio_stun_level(lua_State *L)
+{ float r = fw_audio_stun_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_set_ducking(lua_State *L)
+{ fw_audio_set_ducking((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_audio_duck_level(lua_State *L)
+{ float r = fw_audio_duck_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_set_speed(lua_State *L)
+{ fw_audio_set_speed((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_audio_speed(lua_State *L)
+{ float r = fw_audio_speed(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_follow_time_scale(lua_State *L)
+{ fw_audio_follow_time_scale(arg_bool(L, 1)); return 0; }
 static int l_fw_sound_load(lua_State *L)
 { FwSound r = fw_sound_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_sound_synth(lua_State *L)
@@ -217,6 +231,10 @@ static int l_fw_voice_set_position(lua_State *L)
 { fw_voice_set_position((FwVoice)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
 static int l_fw_voice_is_playing(lua_State *L)
 { FwBool r = fw_voice_is_playing((FwVoice)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_voice_set_muffle(lua_State *L)
+{ fw_voice_set_muffle((FwVoice)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_voice_set_radio(lua_State *L)
+{ fw_voice_set_radio((FwVoice)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
 static int l_fw_sound_stop_all(lua_State *L)
 { (void)L; fw_sound_stop_all(); return 0; }
 static int l_fw_music_load(lua_State *L)
@@ -3510,6 +3528,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_audio_reverb", l_fw_audio_reverb },
     { "fw_audio_reverb_room", l_fw_audio_reverb_room },
     { "fw_audio_muffle", l_fw_audio_muffle },
+    { "fw_audio_stun", l_fw_audio_stun },
+    { "fw_audio_stun_level", l_fw_audio_stun_level },
+    { "fw_audio_set_ducking", l_fw_audio_set_ducking },
+    { "fw_audio_duck_level", l_fw_audio_duck_level },
+    { "fw_audio_set_speed", l_fw_audio_set_speed },
+    { "fw_audio_speed", l_fw_audio_speed },
+    { "fw_audio_follow_time_scale", l_fw_audio_follow_time_scale },
     { "fw_sound_load", l_fw_sound_load },
     { "fw_sound_synth", l_fw_sound_synth },
     { "fw_sound_sequence", l_fw_sound_sequence },
@@ -3524,6 +3549,8 @@ static const luaL_Reg k_funcs[] = {
     { "fw_voice_set_volume", l_fw_voice_set_volume },
     { "fw_voice_set_position", l_fw_voice_set_position },
     { "fw_voice_is_playing", l_fw_voice_is_playing },
+    { "fw_voice_set_muffle", l_fw_voice_set_muffle },
+    { "fw_voice_set_radio", l_fw_voice_set_radio },
     { "fw_sound_stop_all", l_fw_sound_stop_all },
     { "fw_music_load", l_fw_music_load },
     { "fw_music_free", l_fw_music_free },

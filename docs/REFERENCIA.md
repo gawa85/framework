@@ -31,7 +31,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
 - [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
-- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 37 funciones
+- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 46 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 16 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 16 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
@@ -578,6 +578,13 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `float fw_audio_reverb(void)` · [ej. 49](../examples/49_sonido_ambiente)
 - `float fw_audio_reverb_room(void)`
 - `float fw_audio_muffle(void)` · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_audio_stun(float seconds, float strength)` — 0..1; 0 = se recupera ya · [ej. 87](../examples/87_sonido_en_vivo)
+- `float fw_audio_stun_level(void)` · [ej. 87](../examples/87_sonido_en_vivo)
+- `void fw_audio_set_ducking(int32_t trigger_group, int32_t lowered_group, float amount)` · [ej. 87](../examples/87_sonido_en_vivo)
+- `float fw_audio_duck_level(void)` — 0 nada .. amount · [ej. 87](../examples/87_sonido_en_vivo)
+- `void fw_audio_set_speed(float ratio)` — 0.25..4 (deja de seguir)
+- `float fw_audio_speed(void)` · [ej. 87](../examples/87_sonido_en_vivo)
+- `void fw_audio_follow_time_scale(FwBool on)` · [ej. 87](../examples/87_sonido_en_vivo)
 
 **Efectos**
 
@@ -598,6 +605,8 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `void fw_voice_set_volume(FwVoice voice, float volume)`
 - `void fw_voice_set_position(FwVoice voice, float x, float y)` · [ej. 18](../examples/18_sonido_avanzado)
 - `FwBool fw_voice_is_playing(FwVoice voice)`
+- `void fw_voice_set_muffle(FwVoice voice, float amount)` — 0..1 detras de algo · [ej. 87](../examples/87_sonido_en_vivo)
+- `void fw_voice_set_radio(FwVoice voice, float amount)` — 0..1 como por radio · [ej. 87](../examples/87_sonido_en_vivo)
 - `void fw_sound_stop_all(void)`
 
 **Musica (una a la vez)**

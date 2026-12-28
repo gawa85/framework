@@ -6546,6 +6546,102 @@ static void test_light_normals(void)
     fw_shutdown();
 }
 
+/* energia de una senoidal de 'hz' despues de pasar por un filtro (bloques de 512) */
+static float energia_filtrada(FwAudioFilter filtro, void *datos, float hz, int bloques)
+{
+    static float pcm[512 * 2];
+    float energia = 0, fase = 0;
+    for (int b = 0; b < bloques; b++) {
+        for (int f = 0; f < 512; f++) {
+            pcm[f * 2] = pcm[f * 2 + 1] = 0.5f * sinf(fase);
+            fase += 6.2831853f * hz / 48000.0f;
+        }
+        filtro(datos, pcm, 1024, 2, 48000);
+        if (b < bloques - 4) continue;                       /* solo los ultimos (ya llego al valor) */
+        for (int i = 0; i < 1024; i++) energia += pcm[i] * pcm[i];
+    }
+    return energia;
+}
+
+static void test_audio_live(void)
+{
+    fw_backend_null_set_audio(FW_TRUE);
+    CHECK(fw_init("AL", 320, 200, FW_INIT_HEADLESS));
+    fw_backend_null_set_audio(FW_FALSE);
+    const FwNullStats *st = stats();
+    FwSound pitido = fw_sound_synth("wave=sine freq=440 duration=5");
+    FwSound charla = fw_sound_synth("wave=square freq=200 duration=0.3");
+    fw_sound_set_group(charla, FW_AUDIO_VOICE);
+    /* aturdido: engancha el filtro sobre todo, se llena y se va apagando */
+    CHECK(st->master_filter == NULL && fw_audio_stun_level() == 0);
+    fw_audio_stun(1, 1);
+    CHECK(st->master_filter != NULL && fw_audio_stun_level() == 1);
+    float sin_aturdir = energia_filtrada(st->master_filter, st->master_data, 6000, 8);
+    CHECK(sin_aturdir < 30);                                    /* aturdido: lo agudo casi no pasa */
+    fw_audio_stun(0.5f, 0.3f);                                  /* uno mas suave no lo pisa */
+    CHECK(fw_audio_stun_level() == 1);
+    float antes = 2;
+    int bajo = 1;
+    for (int i = 0; i < 400 && fw_audio_stun_level() > 0; i++) {
+        fw_sleep_ms(5);                                         /* el tiempo del backend null es el real */
+        fw_frame();
+        if (fw_audio_stun_level() > antes) bajo = 0;
+        antes = fw_audio_stun_level();
+    }
+    CHECK(bajo && fw_audio_stun_level() == 0);
+    float despues = energia_filtrada(st->master_filter, st->master_data, 6000, 20);
+    CHECK(despues > 200);                                       /* recuperado: pasa todo */
+    /* musica que baja mientras hablan */
+    fw_audio_set_ducking(FW_AUDIO_VOICE, FW_AUDIO_MUSIC, 0.6f);
+    FwVoice musica = fw_sound_play(pitido);
+    fw_sound_set_group(pitido, FW_AUDIO_MUSIC);
+    FwVoice fondo = fw_sound_play(pitido);
+    fw_frame();
+    CHECK(fw_audio_duck_level() == 0);
+    FwVoice habla = fw_sound_play(charla);
+    for (int i = 0; i < 40; i++) { fw_sleep_ms(5); fw_frame(); }
+    CHECK(fw_audio_duck_level() > 0.59f);
+    CHECK(st->voice_volume[1] < 0.45f && st->voice_volume[0] > 0.99f);   /* baja la musica, no los efectos */
+    fw_voice_stop(habla);                                       /* terminaron de hablar: vuelve despacio */
+    fw_sleep_ms(5);
+    fw_frame();
+    float subiendo = fw_audio_duck_level();
+    CHECK(subiendo > 0.5f && subiendo < 0.6f);
+    for (int i = 0; i < 120 && fw_audio_duck_level() > 0; i++) { fw_sleep_ms(5); fw_frame(); }
+    CHECK(fw_audio_duck_level() == 0 && st->voice_volume[1] > 0.99f);
+    fw_voice_stop(fondo);
+    fw_voice_stop(musica);
+    /* velocidad */
+    fw_audio_set_speed(0.5f);
+    CHECK(st->speed == 0.5f && fw_audio_speed() == 0.5f);
+    fw_audio_follow_time_scale(FW_TRUE);
+    fw_set_time_scale(0.4f);
+    fw_frame();
+    CHECK(st->speed == 0.4f);
+    fw_set_time_scale(0);
+    fw_frame();
+    CHECK(st->speed == 0.25f);                                  /* nunca mas lento que eso */
+    fw_set_time_scale(1);
+    fw_frame();
+    CHECK(st->speed == 1);
+    /* filtros de una voz */
+    FwVoice pared = fw_sound_play(pitido);
+    fw_voice_set_muffle(pared, 1);
+    int slot = (int)(pared & 0xFF) - 1;
+    CHECK(st->voice_filter[slot] != NULL);
+    float apagado = energia_filtrada(st->voice_filter[slot], st->voice_data[slot], 4000, 12);
+    fw_voice_set_muffle(pared, 0);
+    float claro = energia_filtrada(st->voice_filter[slot], st->voice_data[slot], 4000, 12);
+    CHECK(apagado < claro * 0.05f && claro > 500);
+    fw_voice_set_radio(pared, 1);
+    float radio_grave = energia_filtrada(st->voice_filter[slot], st->voice_data[slot], 80, 12);
+    CHECK(radio_grave < claro * 0.2f);                         /* la radio no tiene graves */
+    FwVoice otra = fw_sound_play(pitido);                       /* reusar la pista saca el filtro */
+    (void)otra;
+    fw_voice_set_muffle(0, 1);                                  /* sin voz: no hace nada */
+    fw_shutdown();
+}
+
 static void test_score(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -7437,6 +7533,7 @@ int main(void)
     RUN(test_blackbox);
     RUN(test_console);
     RUN(test_rewind);
+    RUN(test_audio_live);
     RUN(test_speech);
     RUN(test_prompt);
     RUN(test_rollback);

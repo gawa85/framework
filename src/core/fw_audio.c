@@ -96,7 +96,12 @@ static float space_pan(const Track *t)
     return (p < -1 ? -1 : p > 1 ? 1 : p) * 0.8f;     /* nunca en un solo oido */
 }
 
-static float final_gain(const Track *t) { return t->base * g_group[t->group] * distance_gain(t); }
+float fw__audio_duck_gain(int32_t group);          /* fw_audio_live.c */
+
+static float final_gain(const Track *t)
+{
+    return t->base * g_group[t->group] * fw__audio_duck_gain(t->group) * distance_gain(t);
+}
 
 static void apply(const Track *t)
 {
@@ -190,7 +195,25 @@ FW_API float FW_CALL fw_audio_group_volume(int32_t group)
     return group >= 0 && group < FW_AUDIO_GROUPS ? g_group[group] : 0.0f;
 }
 
-float fw__audio_group(int32_t group) { return group >= 0 && group < FW_AUDIO_GROUPS ? g_group[group] : 1.0f; }
+float fw__audio_group(int32_t group)
+{
+    return group >= 0 && group < FW_AUDIO_GROUPS ? g_group[group] * fw__audio_duck_gain(group) : 1.0f;
+}
+
+/* fw_audio_live.c: la musica que baja sola y los filtros de cada voz */
+void fw__audio_reapply_group(int32_t group)
+{
+    for (int32_t i = 0; i < g_ntracks; i++) if (g_tracks[i].group == group) apply(&g_tracks[i]);
+    if (group == FW_AUDIO_MUSIC) fw__music_group_changed();
+}
+
+bool fw__audio_group_playing(int32_t group)
+{
+    for (int32_t i = 0; i < g_ntracks; i++) if (g_tracks[i].group == group) return true;
+    return false;
+}
+
+bool fw__audio_voice_known(FwVoice voice) { return track_of(voice) != NULL; }
 
 /* ==== Oyente ================================================================ */
 FW_API void FW_CALL fw_audio_set_listener(float x, float y) { FW_CHECK_INIT_VOID(); L.fixed = true; L.x = x; L.y = y; }
