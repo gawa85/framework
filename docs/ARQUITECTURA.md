@@ -345,6 +345,15 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Textos:** `fw_prompt_text("{saltar} Saltar")` reemplaza cada acción por su ícono y `fw_prompt_label` da el nombre. Lee las asignaciones de `fw_action`, así un cambio de controles se ve solo.
     - **Forzar:** `fw_prompt_set_device` y `fw_prompt_set_pad_style` fijan el dispositivo o la familia, para las opciones del juego.
     ✅ (ejemplo 82: lista de acciones que cambia entre teclado y mando al tocarlo, con T para ver las familias; mismo resultado en C, Python y Pascal)
+89. **Lectura en voz alta** (`fw_speech.c`, `backend/win32/fw_speech_sapi.c`):
+    - **Voz del sistema:** interfaz nueva `FwSpeechApi`, opcional en el backend. En Windows es SAPI 5 por COM desde C: habla de fondo, en cola o cortando lo anterior, y lista las voces con su idioma (sale del LCID). El backend null tiene una voz de mentira para las pruebas.
+    - **Lectura automática:** con `fw_speech_set_enabled` se lee solo:
+        - el control elegido con teclado o mando en `fw_ui` (nombre y estado: "Música, 80%");
+        - los subtítulos;
+        - cada línea de `fw_dialog` con sus opciones numeradas, y la opción marcada al moverse.
+    - **Opciones:** la pestaña Accesibilidad de `fw_options` tiene "Leer en voz alta".
+    - **Repeticiones:** al repetir una partida no habla, pero `fw_speech_last` dice qué hubiera dicho; así las pruebas son mudas y deterministas.
+    ✅ (ejemplo 83: menú y diálogo que se leen solos, H dice la vida y V prende o apaga; mismo resultado en C, Python y Pascal; probado con SAPI real, con 2 voces y en silencio)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

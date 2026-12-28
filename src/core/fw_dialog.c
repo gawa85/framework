@@ -380,6 +380,21 @@ static void stop(Dialog *d)
 }
 
 /* Entra a un nodo; los que no tienen texto ni opciones solo eligen camino */
+/* Lectura en voz alta: lo que dice y, si hay, las opciones numeradas */
+static void speak_node(Dialog *d, const Node *n)
+{
+    char line[1024];
+    size_t len = (size_t)snprintf(line, sizeof line, "%s", d->full ? d->full : "");
+    for (int32_t j = 0; j < d->nvisible && len < sizeof line - 1; j++) {
+        char *choice = interpolate(d, n->choices[d->visible[j]].text);
+        len += (size_t)snprintf(line + len, sizeof line - len, "%s %d: %s.", j ? "" : " Opciones:", (int)(j + 1),
+                                choice ? choice : "");
+        free(choice);
+        if (len >= sizeof line) len = sizeof line - 1;
+    }
+    fw__speech_line(FW_SPEECH_DIALOG, n->speaker, line);
+}
+
 static void enter(Dialog *d, const char *id)
 {
     for (int hops = 0; hops < 64; hops++) {
@@ -402,6 +417,7 @@ static void enter(Dialog *d, const char *id)
             }
             free(d->full);
             d->full = interpolate(d, n->text);
+            speak_node(d, n);
             d->shown = 0;
             d->selected = 0;
             d->drawn = false;

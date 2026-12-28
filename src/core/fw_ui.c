@@ -437,10 +437,20 @@ FW_API void FW_CALL fw_ui_progress(float v)
     k_skin->progress(&U.style, next_rect(row_h() * 0.6f), v < 0 ? 0 : v > 1 ? 1 : v);
 }
 
+/* Lectura en voz alta del control elegido con teclado o mando */
+static void speak(const Ctl *c, const char *text, const char *state)
+{
+    if (!c->look.focus) return;
+    char line[256];
+    snprintf(line, sizeof line, "%s, %s", text ? text : "", state);
+    fw__speech_focus(line);
+}
+
 FW_API FwBool FW_CALL fw_ui_button(const char *text)
 {
     if (!need_open("fw_ui_button")) return FW_FALSE;
     Ctl c = control(row_h());
+    speak(&c, text, "boton");
     k_skin->button(&U.style, c.r, text ? text : "", c.look);
     return c.clicked || c.accepted;
 }
@@ -451,6 +461,7 @@ FW_API FwBool FW_CALL fw_ui_checkbox(const char *text, FwBool value)
     Ctl c = control(row_h());
     bool on = value != 0;
     if (c.clicked || c.accepted) on = !on;
+    speak(&c, text, on ? "marcado" : "sin marcar");
     k_skin->checkbox(&U.style, c.r, text ? text : "", on, c.look);
     return on;
 }
@@ -470,6 +481,7 @@ FW_API float FW_CALL fw_ui_slider(const char *text, float value, float min, floa
     char shown[32];
     if (fabsf(span) <= 1.0f) snprintf(shown, sizeof shown, "%d%%", (int)lroundf((value - min) / (span ? span : 1) * 100));
     else snprintf(shown, sizeof shown, "%g", (double)roundf(value * 10) / 10);
+    speak(&c, text, shown);
     k_skin->slider(&U.style, c.r, text ? text : "", span ? (value - min) / span : 0, shown, c.look);
     return value;
 }
@@ -499,6 +511,7 @@ FW_API int32_t FW_CALL fw_ui_choice(const char *text, int32_t index, const char 
     if (c.accepted) step = 1;
     index = ((index + step) % n + n) % n;
     option(options, index, buf, sizeof buf);
+    speak(&c, text, buf);
     k_skin->choice(&U.style, c.r, text ? text : "", buf, c.look);
     return index;
 }

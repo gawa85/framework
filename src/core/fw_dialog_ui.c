@@ -53,10 +53,17 @@ FW_API FwBool FW_CALL fw_dialog_update(FwDialog dialog)
     bool typing = fw_dialog_is_typing(dialog);
     bool choices = !typing && d->nvisible > 0;
     if (choices) {
+        int32_t before = d->selected;
         if (fw_was_key_pressed(FW_KEY_UP) || fw_was_key_pressed(FW_KEY_W))
             d->selected = (d->selected + d->nvisible - 1) % d->nvisible;
         if (fw_was_key_pressed(FW_KEY_DOWN) || fw_was_key_pressed(FW_KEY_S))
             d->selected = (d->selected + 1) % d->nvisible;
+        if (d->selected != before) {                                 /* lectura en voz alta */
+            char line[160];
+            snprintf(line, sizeof line, "%d: %s", (int)(d->selected + 1),
+                     fw_dialog_choice_text(dialog, d->selected));
+            fw__speech_line(FW_SPEECH_DIALOG, "", line);
+        }
         for (int32_t i = 0; i < d->nvisible && i < 9; i++) {
             if (!fw_was_key_pressed(FW_KEY_1 + i)) continue;
             fw_dialog_choose(dialog, i);

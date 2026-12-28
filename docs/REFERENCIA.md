@@ -111,6 +111,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_score.h](#fw_scoreh---musica-adaptativa-capas-que-suben-y-bajan-con-el-juego-y) — 21 funciones
 - [fw_rollback.h](#fw_rollbackh---red-con-rollback-al-estilo-ggpo-juegos-de-accion-y-de) — 22 funciones
 - [fw_prompt.h](#fw_prompth---iconos-de-botones-apreta-a-para-saltar-con-el-boton-que) — 15 funciones
+- [fw_speech.h](#fw_speechh---lectura-en-voz-alta-con-la-voz-del-sistema-en-windows-las) — 18 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2138,13 +2139,13 @@ while (fw_dialog_is_active(charla)) ... fw_dialog_update(charla); fw_dialog_draw
 ```
 
 - `FwDialog fw_dialog_create(void)` · [ej. 36](../examples/36_pueblo)
-- `void fw_dialog_free(FwDialog dialog)`
+- `void fw_dialog_free(FwDialog dialog)` · [ej. 83](../examples/83_voz)
 
 **Contenido**
 
 - `FwBool fw_dialog_load(FwDialog dialog, FwData data, const char *path)` · [ej. 36](../examples/36_pueblo)
-- `void fw_dialog_add_node(FwDialog dialog, const char *node, const char *speaker, const char *text)`
-- `void fw_dialog_add_choice(FwDialog dialog, const char *node, const char *text, const char *to, const char *condition, const char *actions)`
+- `void fw_dialog_add_node(FwDialog dialog, const char *node, const char *speaker, const char *text)` · [ej. 83](../examples/83_voz)
+- `void fw_dialog_add_choice(FwDialog dialog, const char *node, const char *text, const char *to, const char *condition, const char *actions)` · [ej. 83](../examples/83_voz)
 - `void fw_dialog_add_next(FwDialog dialog, const char *node, const char *to, const char *condition)` — el primero que se cumple
 - `void fw_dialog_set_actions(FwDialog dialog, const char *node, const char *actions)`
 - `FwBool fw_dialog_has_node(FwDialog dialog, const char *node)`
@@ -2173,7 +2174,7 @@ while (fw_dialog_is_active(charla)) ... fw_dialog_update(charla); fw_dialog_draw
 
 **Texto que se va escribiendo**
 
-- `void fw_dialog_set_speed(FwDialog dialog, float letters_per_second)` — 0 = de una
+- `void fw_dialog_set_speed(FwDialog dialog, float letters_per_second)` — 0 = de una · [ej. 83](../examples/83_voz)
 - `FwBool fw_dialog_is_typing(FwDialog dialog)`
 - `const char *fw_dialog_visible_text(FwDialog dialog)` — lo que ya se escribio
 - `FwBool fw_dialog_update(FwDialog dialog)` · [ej. 36](../examples/36_pueblo)
@@ -4866,6 +4867,60 @@ fw_prompt_set_device fuerza teclado o mando (opciones del juego).
 - `float fw_prompt_draw_pad_button(int32_t button, float x, float y, float size)`
 - `float fw_prompt_text(const char *text, float x, float y, FwColor color)` — "{accion}" · [ej. 82](../examples/82_iconos_mando)
 - `float fw_prompt_text_width(const char *text)`
+
+
+---
+
+## fw_speech.h - Lectura en voz alta con la voz del sistema (en Windows, las
+
+voces de SAPI que trae Windows; no hacen falta archivos).
+
+Para quien no ve bien la pantalla: con fw_speech_set_enabled el motor lee
+solo lo importante, sin que el juego haga nada mas:
+
+```c
+- el control elegido con teclado o mando en fw_ui ("Jugar, boton",
+  "Musica, 80", "Subtitulos, marcado"),
+- los subtitulos (fw_subtitle_show) y los dialogos (fw_dialog), con
+  sus opciones.
+```
+
+fw_speech_set_auto elige cuales. Ademas el juego puede decir lo que
+quiera con fw_speech_say (en cola) o fw_speech_say_now (corta lo anterior).
+
+
+```c
+fw_speech_set_language("es");           // una voz en castellano, si hay
+fw_speech_set_enabled(1);               // o desde fw_options (Accesibilidad)
+fw_speech_say_now("Nivel 2: las catacumbas");
+```
+
+Habla de fondo: el juego no se frena. Al repetir una partida grabada no
+habla (pruebas), pero fw_speech_last dice que hubiera dicho. Sin voz del
+sistema todo sigue andando en silencio (fw_speech_available).
+
+- `FW_SPEECH_UI = 1`
+- `FW_SPEECH_SUBTITLES = 2`
+- `FW_SPEECH_DIALOG = 4`
+- `FW_SPEECH_ALL = 7`
+- `FwBool fw_speech_available(void)`
+- `void fw_speech_set_enabled(FwBool enabled)` — lectura automatica (no) · [ej. 83](../examples/83_voz)
+- `FwBool fw_speech_enabled(void)` · [ej. 83](../examples/83_voz)
+- `void fw_speech_set_auto(int32_t what)` — FW_SPEECH_* (todo)
+- `int32_t fw_speech_auto(void)`
+- `void fw_speech_say(const char *text)` — despues de lo que esta diciendo
+- `void fw_speech_say_now(const char *text)` — corta lo anterior · [ej. 83](../examples/83_voz)
+- `void fw_speech_stop(void)`
+- `FwBool fw_speech_speaking(void)`
+- `const char *fw_speech_last(void)` — lo ultimo que dijo · [ej. 83](../examples/83_voz)
+- `void fw_speech_set_rate(int32_t rate)` — -10 lento .. 10 rapido (0)
+- `void fw_speech_set_volume(float volume)` — 0..1 (1)
+- `int32_t fw_speech_voice_count(void)`
+- `const char *fw_speech_voice_name(int32_t index)`
+- `const char *fw_speech_voice_language(int32_t index)` — "es", "en"...
+- `FwBool fw_speech_set_voice(int32_t index)`
+- `FwBool fw_speech_set_language(const char *code)` — la primera voz de ese idioma · [ej. 83](../examples/83_voz)
+- `int32_t fw_speech_voice(void)` — -1 = la del sistema
 
 
 ---

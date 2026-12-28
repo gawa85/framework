@@ -161,6 +161,7 @@ FW_API void FW_CALL fw_subtitle_show(const char *speaker, const char *text, floa
     snprintf(SB.talk.text, sizeof SB.talk.text, "%s", text);
     snprintf(SB.talk.speaker, sizeof SB.talk.speaker, "%s", speaker ? speaker : "");
     SB.talk.left = seconds > 0 ? seconds : duration(text);
+    fw__speech_line(FW_SPEECH_SUBTITLES, speaker, text);
 }
 
 FW_API void FW_CALL fw_subtitle_clear(void)

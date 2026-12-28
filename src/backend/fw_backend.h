@@ -245,6 +245,24 @@ typedef struct FwThreadApi {
 } FwThreadApi;
 
 /* ---- Backend completo: composicion de interfaces ------------------------ */
+/* ---- Voz del sistema (lectura en voz alta) -------------------------------- *
+ * Texto UTF-8; say no espera (habla de fondo). interrupt: corta lo que se
+ * estaba diciendo; si no, va en cola. rate -10..10, volume 0..100. Las voces
+ * se cuentan desde 0; voice_language: "es", "en"... ("" si no se sabe). */
+typedef struct FwSpeechApi {
+    FwBool      (*open)(void *self);
+    void        (*close)(void *self);
+    FwBool      (*say)(void *self, const char *text, FwBool interrupt);
+    void        (*stop)(void *self);
+    FwBool      (*speaking)(void *self);
+    void        (*set_rate)(void *self, int32_t rate);
+    void        (*set_volume)(void *self, int32_t volume);
+    int32_t     (*voice_count)(void *self);
+    const char *(*voice_name)(void *self, int32_t index);
+    const char *(*voice_language)(void *self, int32_t index);
+    FwBool      (*set_voice)(void *self, int32_t index);
+} FwSpeechApi;
+
 typedef struct FwBackend {
     const char          *name;
     void               (*destroy)(struct FwBackend *self_backend); /* libera todo */
@@ -255,6 +273,7 @@ typedef struct FwBackend {
     const FwFontApi     *font;       /* puede ser NULL (sin SDL_ttf)        */
     const FwNetApi      *net;        /* puede ser NULL (sin red)            */
     const FwThreadApi   *threads;    /* puede ser NULL (todo en un hilo)    */
+    const FwSpeechApi   *speech;     /* puede ser NULL (sin voz del sistema) */
 } FwBackend;
 
 /* Fabricas: cada backend expone una sola funcion. */

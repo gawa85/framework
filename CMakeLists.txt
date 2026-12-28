@@ -110,6 +110,7 @@ set(FW_SOURCES
     src/core/fw_score.c
     src/core/fw_rollback.c
     src/core/fw_prompt.c
+    src/core/fw_speech.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
@@ -132,6 +133,9 @@ if(FW_WITH_SDL3)
     find_package(SDL3_mixer CONFIG REQUIRED)
     find_package(SDL3_ttf CONFIG REQUIRED)
     list(APPEND FW_SOURCES src/backend/sdl3/fw_backend_sdl3.c)
+    if(WIN32)
+        list(APPEND FW_SOURCES src/backend/win32/fw_speech_sapi.c)   # voz de Windows (fw_speech)
+    endif()
 endif()
 
 # Lua 5.4 (third_party/lua, MIT): adentro de fw.dll, para fw_script.
@@ -162,7 +166,7 @@ function(fw_setup target)
         target_link_libraries(${target} PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer SDL3_ttf::SDL3_ttf)
     endif()
     if(WIN32)
-        target_link_libraries(${target} PRIVATE ws2_32)          # sockets (fw_net)
+        target_link_libraries(${target} PRIVATE ws2_32 ole32)    # sockets (fw_net), voz (fw_speech)
     else()
         target_link_libraries(${target} PRIVATE m)
     endif()
