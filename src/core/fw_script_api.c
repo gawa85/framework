@@ -3251,6 +3251,42 @@ static int l_fw_prompt_text(lua_State *L)
 { float r = fw_prompt_text(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwColor)luaL_checkinteger(L, 4)); lua_pushnumber(L, r); return 1; }
 static int l_fw_prompt_text_width(lua_State *L)
 { float r = fw_prompt_text_width(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_speech_available(lua_State *L)
+{ FwBool r = fw_speech_available(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_speech_set_enabled(lua_State *L)
+{ fw_speech_set_enabled(arg_bool(L, 1)); return 0; }
+static int l_fw_speech_enabled(lua_State *L)
+{ FwBool r = fw_speech_enabled(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_speech_set_auto(lua_State *L)
+{ fw_speech_set_auto((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_speech_auto(lua_State *L)
+{ int32_t r = fw_speech_auto(); lua_pushinteger(L, r); return 1; }
+static int l_fw_speech_say(lua_State *L)
+{ fw_speech_say(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_speech_say_now(lua_State *L)
+{ fw_speech_say_now(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_speech_stop(lua_State *L)
+{ (void)L; fw_speech_stop(); return 0; }
+static int l_fw_speech_speaking(lua_State *L)
+{ FwBool r = fw_speech_speaking(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_speech_last(lua_State *L)
+{ const char *r = fw_speech_last(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_speech_set_rate(lua_State *L)
+{ fw_speech_set_rate((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_speech_set_volume(lua_State *L)
+{ fw_speech_set_volume((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_speech_voice_count(lua_State *L)
+{ int32_t r = fw_speech_voice_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_speech_voice_name(lua_State *L)
+{ const char *r = fw_speech_voice_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_speech_voice_language(lua_State *L)
+{ const char *r = fw_speech_voice_language((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_speech_set_voice(lua_State *L)
+{ FwBool r = fw_speech_set_voice((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_speech_set_language(lua_State *L)
+{ FwBool r = fw_speech_set_language(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_speech_voice(lua_State *L)
+{ int32_t r = fw_speech_voice(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4907,6 +4943,24 @@ static const luaL_Reg k_funcs[] = {
     { "fw_prompt_draw_pad_button", l_fw_prompt_draw_pad_button },
     { "fw_prompt_text", l_fw_prompt_text },
     { "fw_prompt_text_width", l_fw_prompt_text_width },
+    { "fw_speech_available", l_fw_speech_available },
+    { "fw_speech_set_enabled", l_fw_speech_set_enabled },
+    { "fw_speech_enabled", l_fw_speech_enabled },
+    { "fw_speech_set_auto", l_fw_speech_set_auto },
+    { "fw_speech_auto", l_fw_speech_auto },
+    { "fw_speech_say", l_fw_speech_say },
+    { "fw_speech_say_now", l_fw_speech_say_now },
+    { "fw_speech_stop", l_fw_speech_stop },
+    { "fw_speech_speaking", l_fw_speech_speaking },
+    { "fw_speech_last", l_fw_speech_last },
+    { "fw_speech_set_rate", l_fw_speech_set_rate },
+    { "fw_speech_set_volume", l_fw_speech_set_volume },
+    { "fw_speech_voice_count", l_fw_speech_voice_count },
+    { "fw_speech_voice_name", l_fw_speech_voice_name },
+    { "fw_speech_voice_language", l_fw_speech_voice_language },
+    { "fw_speech_set_voice", l_fw_speech_set_voice },
+    { "fw_speech_set_language", l_fw_speech_set_language },
+    { "fw_speech_voice", l_fw_speech_voice },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -5279,6 +5333,10 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_PAD_STYLE_XBOX", 1 },
     { "FW_PAD_STYLE_PLAYSTATION", 2 },
     { "FW_PAD_STYLE_NINTENDO", 3 },
+    { "FW_SPEECH_UI", 1 },
+    { "FW_SPEECH_SUBTITLES", 2 },
+    { "FW_SPEECH_DIALOG", 4 },
+    { "FW_SPEECH_ALL", 7 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

@@ -1259,6 +1259,10 @@ static void th_signal_post(void *s) { SDL_SignalSemaphore((SDL_Semaphore *)s); }
 static FwBool th_signal_wait(void *s, int32_t ms) { return SDL_WaitSemaphoreTimeout((SDL_Semaphore *)s, ms) ? FW_TRUE : FW_FALSE; }
 static void th_signal_free(void *s) { SDL_DestroySemaphore((SDL_Semaphore *)s); }
 
+#ifdef _WIN32
+const FwSpeechApi *fw__speech_sapi(void);   /* backend/win32/fw_speech_sapi.c */
+#endif
+
 static const FwThreadApi k_threads = {
     th_cpu_count, th_start, th_join, th_mutex_create, th_lock, th_unlock, th_mutex_free,
     th_signal_create, th_signal_post, th_signal_wait, th_signal_free,
@@ -1282,5 +1286,8 @@ FwBackend *fw_backend_sdl3_create(void)
     b->font = &k_font;
     b->net = &fw__net_sockets;          /* la red no pasa por SDL: sockets del sistema */
     b->threads = &k_threads;
+#ifdef _WIN32
+    b->speech = fw__speech_sapi();
+#endif
     return b;
 }

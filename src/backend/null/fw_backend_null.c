@@ -212,6 +212,28 @@ static FwBool p_dir_exists(void *self, const char *path)
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+/* Voz de mentira: guarda lo ultimo que se dijo; hay dos voces */
+static FwBool v_open(void *self) { (void)self; return FW_TRUE; }
+static void v_close(void *self) { (void)self; }
+static FwBool v_say(void *self, const char *text, FwBool interrupt)
+{
+    S->stats.speech_count++;
+    S->stats.speech_interrupted = interrupt != 0;
+    snprintf(S->stats.speech_last, sizeof S->stats.speech_last, "%s", text ? text : "");
+    return FW_TRUE;
+}
+static void v_stop(void *self) { S->stats.speech_last[0] = 0; }
+static FwBool v_speaking(void *self) { return S->stats.speech_last[0] != 0; }
+static void v_rate(void *self, int32_t r) { S->stats.speech_rate = r; }
+static void v_volume(void *self, int32_t v) { S->stats.speech_volume = v; }
+static int32_t v_count(void *self) { (void)self; return 2; }
+static const char *v_name(void *self, int32_t i) { (void)self; return i == 0 ? "Voz de prueba (ingles)" : i == 1 ? "Voz de prueba (castellano)" : ""; }
+static const char *v_lang(void *self, int32_t i) { (void)self; return i == 0 ? "en" : i == 1 ? "es" : ""; }
+static FwBool v_set_voice(void *self, int32_t i) { if (i < 0 || i > 1) return FW_FALSE; S->stats.speech_voice = i; return FW_TRUE; }
+static const FwSpeechApi k_speech = {
+    v_open, v_close, v_say, v_stop, v_speaking, v_rate, v_volume, v_count, v_name, v_lang, v_set_voice
+};
+
 static int32_t g_pad_type;
 void fw_backend_null_set_pad_type(int32_t type) { g_pad_type = type; }
 static int32_t p_pad_type(void *self, int32_t pad) { (void)self; (void)pad; return g_pad_type; }
@@ -538,6 +560,7 @@ FwBackend *fw_backend_null_create(void)
     b->audio = g_fake_audio ? &k_audio : NULL;
     b->font = &k_font;
     b->net = &fw__net_loopback;
+    b->speech = &k_speech;
     return b;
 }
 

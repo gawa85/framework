@@ -6219,6 +6219,80 @@ static void test_prompt(void)
     fw_shutdown();
 }
 
+static void test_speech(void)
+{
+    CHECK(fw_init("SP", 320, 200, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    CHECK(fw_speech_available() && !fw_speech_enabled() && fw_speech_auto() == FW_SPEECH_ALL);
+    fw_speech_say("hola");
+    CHECK(!strcmp(st->speech_last, "hola") && !st->speech_interrupted && !strcmp(fw_speech_last(), "hola"));
+    fw_speech_say_now("chau");
+    CHECK(st->speech_interrupted && fw_speech_speaking());
+    fw_speech_stop();
+    CHECK(!fw_speech_speaking());
+    /* voces */
+    CHECK(fw_speech_voice_count() == 2 && !strcmp(fw_speech_voice_language(1), "es"));
+    CHECK(fw_speech_set_language("es") && fw_speech_voice() == 1 && st->speech_voice == 1);
+    CHECK(!fw_speech_set_language("ru") && strstr(fw_last_error(), "ru") != NULL);
+    CHECK(!fw_speech_set_voice(7));
+    fw_speech_set_rate(30);
+    fw_speech_set_volume(0.5f);
+    CHECK(st->speech_rate == 10 && st->speech_volume == 50);
+    /* apagada: subtitulos y dialogos no se leen solos */
+    int antes = st->speech_count;
+    fw_subtitle_show("Guardia", "Alto ahi", 2);
+    CHECK(st->speech_count == antes);
+    fw_speech_set_enabled(FW_TRUE);
+    fw_subtitle_show("Guardia", "Alto ahi", 2);
+    CHECK(!strcmp(st->speech_last, "Guardia: Alto ahi"));
+    FwDialog d = fw_dialog_create();
+    fw_dialog_add_node(d, "inicio", "Bruja", "Que buscas?");
+    fw_dialog_add_choice(d, "inicio", "Una pocion", "fin", "", "");
+    fw_dialog_add_choice(d, "inicio", "Nada", "fin", "", "");
+    fw_dialog_add_node(d, "fin", "", "Adios.");
+    CHECK(fw_dialog_start(d, "inicio"));
+    CHECK(!strcmp(st->speech_last, "Bruja: Que buscas? Opciones: 1: Una pocion. 2: Nada.") && st->speech_interrupted);
+    fw_speech_set_auto(FW_SPEECH_UI);
+    fw_subtitle_show("", "no se lee", 1);
+    CHECK(strcmp(st->speech_last, "no se lee") != 0);
+    fw_dialog_free(d);
+    /* la interfaz: lo elegido con teclado se lee una vez */
+    float musica = 0.8f;
+    for (int i = 0; i < 3; i++) {
+        if (i == 1) fw_input_simulate_key_tap(FW_KEY_DOWN);
+        CHECK(fw_frame());
+        fw_ui_begin("Menu", 0, 0, 200);
+        fw_ui_button("Jugar");
+        musica = fw_ui_slider("Musica", musica, 0, 1);
+        fw_ui_end();
+    }
+    fw_ui_set_focus(0);
+    antes = st->speech_count;
+    for (int i = 0; i < 3; i++) {
+        CHECK(fw_frame());
+        fw_ui_begin("Menu", 0, 0, 200);
+        fw_ui_button("Jugar");
+        fw_ui_slider("Musica", musica, 0, 1);
+        fw_ui_end();
+    }
+    CHECK(!strcmp(st->speech_last, "Jugar, boton") && st->speech_count == antes);   /* no se repite */
+    fw_ui_set_focus(1);
+    CHECK(fw_frame());
+    fw_ui_begin("Menu", 0, 0, 200);
+    fw_ui_button("Jugar");
+    fw_ui_slider("Musica", musica, 0, 1);
+    fw_ui_end();
+    CHECK(!strcmp(st->speech_last, "Musica, 80%"));
+    /* opciones: Accesibilidad > Leer en voz alta */
+    fw_options_set("voz", 0);
+    fw_options_apply();
+    CHECK(!fw_speech_enabled());
+    fw_options_set("voz", 1);
+    fw_options_apply();
+    CHECK(fw_speech_enabled());
+    fw_shutdown();
+}
+
 static void test_light_normals(void)
 {
     /* relieve desde el brillo */
@@ -7142,6 +7216,7 @@ int main(void)
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);
+    RUN(test_speech);
     RUN(test_prompt);
     RUN(test_rollback);
     RUN(test_fixed_step);

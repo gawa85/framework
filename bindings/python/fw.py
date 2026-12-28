@@ -411,6 +411,11 @@ FW_PAD_STYLE_GENERIC = 0
 FW_PAD_STYLE_XBOX = 1
 FW_PAD_STYLE_PLAYSTATION = 2
 FW_PAD_STYLE_NINTENDO = 3
+# fw_speech.h
+FW_SPEECH_UI = 1
+FW_SPEECH_SUBTITLES = 2
+FW_SPEECH_DIALOG = 4
+FW_SPEECH_ALL = 7
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5383,6 +5388,61 @@ def fw_prompt_text(text, x, y, color): return _lib.fw_prompt_text(_s(text), x, y
 _lib.fw_prompt_text_width.argtypes = [ctypes.c_char_p]
 _lib.fw_prompt_text_width.restype = ctypes.c_float
 def fw_prompt_text_width(text): return _lib.fw_prompt_text_width(_s(text))
+# fw_speech.h
+_lib.fw_speech_available.argtypes = []
+_lib.fw_speech_available.restype = ctypes.c_int32
+def fw_speech_available(): return _lib.fw_speech_available()
+_lib.fw_speech_set_enabled.argtypes = [ctypes.c_int32]
+_lib.fw_speech_set_enabled.restype = None
+def fw_speech_set_enabled(enabled): return _lib.fw_speech_set_enabled(enabled)
+_lib.fw_speech_enabled.argtypes = []
+_lib.fw_speech_enabled.restype = ctypes.c_int32
+def fw_speech_enabled(): return _lib.fw_speech_enabled()
+_lib.fw_speech_set_auto.argtypes = [ctypes.c_int32]
+_lib.fw_speech_set_auto.restype = None
+def fw_speech_set_auto(what): return _lib.fw_speech_set_auto(what)
+_lib.fw_speech_auto.argtypes = []
+_lib.fw_speech_auto.restype = ctypes.c_int32
+def fw_speech_auto(): return _lib.fw_speech_auto()
+_lib.fw_speech_say.argtypes = [ctypes.c_char_p]
+_lib.fw_speech_say.restype = None
+def fw_speech_say(text): return _lib.fw_speech_say(_s(text))
+_lib.fw_speech_say_now.argtypes = [ctypes.c_char_p]
+_lib.fw_speech_say_now.restype = None
+def fw_speech_say_now(text): return _lib.fw_speech_say_now(_s(text))
+_lib.fw_speech_stop.argtypes = []
+_lib.fw_speech_stop.restype = None
+def fw_speech_stop(): return _lib.fw_speech_stop()
+_lib.fw_speech_speaking.argtypes = []
+_lib.fw_speech_speaking.restype = ctypes.c_int32
+def fw_speech_speaking(): return _lib.fw_speech_speaking()
+_lib.fw_speech_last.argtypes = []
+_lib.fw_speech_last.restype = ctypes.c_char_p
+def fw_speech_last(): return (_lib.fw_speech_last() or b'').decode('utf-8')
+_lib.fw_speech_set_rate.argtypes = [ctypes.c_int32]
+_lib.fw_speech_set_rate.restype = None
+def fw_speech_set_rate(rate): return _lib.fw_speech_set_rate(rate)
+_lib.fw_speech_set_volume.argtypes = [ctypes.c_float]
+_lib.fw_speech_set_volume.restype = None
+def fw_speech_set_volume(volume): return _lib.fw_speech_set_volume(volume)
+_lib.fw_speech_voice_count.argtypes = []
+_lib.fw_speech_voice_count.restype = ctypes.c_int32
+def fw_speech_voice_count(): return _lib.fw_speech_voice_count()
+_lib.fw_speech_voice_name.argtypes = [ctypes.c_int32]
+_lib.fw_speech_voice_name.restype = ctypes.c_char_p
+def fw_speech_voice_name(index): return (_lib.fw_speech_voice_name(index) or b'').decode('utf-8')
+_lib.fw_speech_voice_language.argtypes = [ctypes.c_int32]
+_lib.fw_speech_voice_language.restype = ctypes.c_char_p
+def fw_speech_voice_language(index): return (_lib.fw_speech_voice_language(index) or b'').decode('utf-8')
+_lib.fw_speech_set_voice.argtypes = [ctypes.c_int32]
+_lib.fw_speech_set_voice.restype = ctypes.c_int32
+def fw_speech_set_voice(index): return _lib.fw_speech_set_voice(index)
+_lib.fw_speech_set_language.argtypes = [ctypes.c_char_p]
+_lib.fw_speech_set_language.restype = ctypes.c_int32
+def fw_speech_set_language(code): return _lib.fw_speech_set_language(_s(code))
+_lib.fw_speech_voice.argtypes = []
+_lib.fw_speech_voice.restype = ctypes.c_int32
+def fw_speech_voice(): return _lib.fw_speech_voice()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

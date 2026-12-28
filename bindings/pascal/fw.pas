@@ -442,6 +442,11 @@ const
   FW_PAD_STYLE_XBOX = 1;
   FW_PAD_STYLE_PLAYSTATION = 2;
   FW_PAD_STYLE_NINTENDO = 3;
+  { fw_speech.h }
+  FW_SPEECH_UI = 1;
+  FW_SPEECH_SUBTITLES = 2;
+  FW_SPEECH_DIALOG = 4;
+  FW_SPEECH_ALL = 7;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2161,6 +2166,25 @@ function fw_prompt_draw_key(key: LongInt; x: Single; y: Single; size: Single): S
 function fw_prompt_draw_pad_button(button: LongInt; x: Single; y: Single; size: Single): Single; cdecl; external FWLIB;
 function fw_prompt_text(const text: UTF8String; x: Single; y: Single; color: FwColor): Single;
 function fw_prompt_text_width(const text: UTF8String): Single;
+{ fw_speech.h }
+function fw_speech_available(): FwBool; cdecl; external FWLIB;
+procedure fw_speech_set_enabled(enabled: FwBool); cdecl; external FWLIB;
+function fw_speech_enabled(): FwBool; cdecl; external FWLIB;
+procedure fw_speech_set_auto(what: LongInt); cdecl; external FWLIB;
+function fw_speech_auto(): LongInt; cdecl; external FWLIB;
+procedure fw_speech_say(const text: UTF8String);
+procedure fw_speech_say_now(const text: UTF8String);
+procedure fw_speech_stop(); cdecl; external FWLIB;
+function fw_speech_speaking(): FwBool; cdecl; external FWLIB;
+function fw_speech_last(): UTF8String;
+procedure fw_speech_set_rate(rate: LongInt); cdecl; external FWLIB;
+procedure fw_speech_set_volume(volume: Single); cdecl; external FWLIB;
+function fw_speech_voice_count(): LongInt; cdecl; external FWLIB;
+function fw_speech_voice_name(index: LongInt): UTF8String;
+function fw_speech_voice_language(index: LongInt): UTF8String;
+function fw_speech_set_voice(index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_speech_set_language(const code: UTF8String): FwBool;
+function fw_speech_voice(): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3915,6 +3939,30 @@ begin Result := _fw_prompt_text(PAnsiChar(text), x, y, color); end;
 function _fw_prompt_text_width(text: PAnsiChar): Single; cdecl; external FWLIB name 'fw_prompt_text_width';
 function fw_prompt_text_width(const text: UTF8String): Single;
 begin Result := _fw_prompt_text_width(PAnsiChar(text)); end;
+
+procedure _fw_speech_say(text: PAnsiChar); cdecl; external FWLIB name 'fw_speech_say';
+procedure fw_speech_say(const text: UTF8String);
+begin _fw_speech_say(PAnsiChar(text)); end;
+
+procedure _fw_speech_say_now(text: PAnsiChar); cdecl; external FWLIB name 'fw_speech_say_now';
+procedure fw_speech_say_now(const text: UTF8String);
+begin _fw_speech_say_now(PAnsiChar(text)); end;
+
+function _fw_speech_last(): PAnsiChar; cdecl; external FWLIB name 'fw_speech_last';
+function fw_speech_last(): UTF8String;
+begin Result := _fw_str(_fw_speech_last()); end;
+
+function _fw_speech_voice_name(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_speech_voice_name';
+function fw_speech_voice_name(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_speech_voice_name(index)); end;
+
+function _fw_speech_voice_language(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_speech_voice_language';
+function fw_speech_voice_language(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_speech_voice_language(index)); end;
+
+function _fw_speech_set_language(code: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_speech_set_language';
+function fw_speech_set_language(const code: UTF8String): FwBool;
+begin Result := _fw_speech_set_language(PAnsiChar(code)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

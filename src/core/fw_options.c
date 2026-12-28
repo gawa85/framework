@@ -35,6 +35,7 @@ static void defaults(void)
     fw_data_set_number(OP.data, "carteles", 0);
     fw_data_set_number(OP.data, "temblor", 1);
     fw_data_set_number(OP.data, "destellos", 1);
+    fw_data_set_number(OP.data, "voz", 0);
 }
 
 static bool op_init(void) { memset(&OP, 0, sizeof OP); return true; }
@@ -70,6 +71,7 @@ FW_API void FW_CALL fw_options_apply(void)
     fw_subtitles_set_captions(fw_data_get_number(d, "carteles", 0) > 0.5);
     fw_access_set_shake((float)fw_data_get_number(d, "temblor", 1));
     fw_access_set_flashes((float)fw_data_get_number(d, "destellos", 1));
+    fw_speech_set_enabled(fw_data_get_number(d, "voz", 0) > 0.5);
     const char *lang = fw_data_get_text(d, "idioma", "");
     if (*lang && strcmp(lang, fw_lang_current()) != 0) fw_lang_set(lang);
     for (int i = 0; i < OP.nctl; i++) {
@@ -228,6 +230,7 @@ static void tab_access(void)
     checkbox("carteles", tr("opciones.carteles", "Carteles de sonidos"));
     slider("temblor", tr("opciones.temblor", "Temblor de pantalla"));
     slider("destellos", tr("opciones.destellos", "Destellos"));
+    checkbox("voz", tr("opciones.voz", "Leer en voz alta"));
 }
 
 static void tab_controls(void)
