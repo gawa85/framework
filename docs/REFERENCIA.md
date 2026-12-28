@@ -80,6 +80,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
 - [fw_hotreload.h](#fw_hotreloadh---cambiar-el-arte-y-los-datos-sin-cerrar-el-juego) — 9 funciones
 - [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 7 funciones
+- [fw_cutscene.h](#fw_cutsceneh---escenas-de-cine-escritas-en-texto) — 17 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3076,6 +3077,75 @@ solo lo que cambio). Las partidas guardadas siguen yendo al disco.
 - `int32_t fw_pack_files(void)` — archivos en todos · [ej. 54](../examples/54_paquete)
 - `FwBool fw_pack_has(const char *path)` — esta en algun paquete · [ej. 54](../examples/54_paquete)
 - `int32_t fw_pack_build(const char *folder, const char *pack_path)` · [ej. 54](../examples/54_paquete)
+
+
+---
+
+## fw_cutscene.h - Escenas de cine escritas en texto.
+
+Una cinematica es una lista de pasos, uno por linea. Cada paso espera a
+que termine el anterior; con & adelante arranca junto con el anterior (y
+el siguiente espera a que terminen los dos).
+
+
+```c
+bars on 0.5                    # franjas negras de cine
+camera 400 120 1.5 2           # la camara va a (400, 120) con zoom 1.5 en 2 s
+text "El rey despierta..."     # subtitulo (dura segun lo largo)
+& shake 4 1.2                  # a la vez: tiembla
+event rugido                   # el juego lo recibe con fw_cutscene_event
+wait_signal puerta             # espera a fw_cutscene_signal(c, "puerta")
+text "@historia.p0" 4          # con @: un texto traducido (fw_tr)
+flash 255 255 255 180 0.3
+fade_out 1                     # a negro (fade_out 1 80 0 0: a rojo oscuro)
+wait 0.5
+fade_in 1
+bars off 0.5
+```
+
+Pasos: camera X Y [ZOOM] [SEGUNDOS]   wait SEGUNDOS   text "..." [SEGUNDOS]
+
+```c
+     shake FUERZA SEGUNDOS   flash R G B A SEGUNDOS   fade_out/fade_in SEGUNDOS [R G B]
+     bars on|off [SEGUNDOS]   event NOMBRE [lo que sea]   wait_signal NOMBRE
+     wait_input (Espacio, Enter o click)
+```
+
+El motor la avanza solo (en tiempo real: sigue aunque el juego este en
+pausa con fw_set_time_scale(0)). El juego, cada frame:
+
+
+```c
+if (!fw_cutscene_camera(intro))         // mientras la escena maneja la camara
+    fw_camera_follow(heroe_x, heroe_y, 6);
+...dibujar el mundo...
+fw_camera_reset();
+fw_cutscene_draw(intro);                 // franjas, subtitulo y fundido
+const char *e;
+while (*(e = fw_cutscene_event(intro))) ...   // "rugido"
+```
+
+fw_cutscene_skip la termina ya: los eventos que faltaban igual llegan
+(el juego queda como si se hubiera visto entera) y la camara queda donde
+terminaba.
+
+- `FwCutscene fw_cutscene_create(const char *script)` — 0 si esta mal (fw_last_error: la linea)
+- `FwCutscene fw_cutscene_load(const char *path)` · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_free(FwCutscene cutscene)` · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_play(FwCutscene cutscene)` — desde el principio · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_stop(FwCutscene cutscene)` — se corta (sin eventos) · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_skip(FwCutscene cutscene)` — al final (con eventos) · [ej. 55](../examples/55_cinematica)
+- `FwBool fw_cutscene_playing(FwCutscene cutscene)` · [ej. 55](../examples/55_cinematica)
+- `FwBool fw_cutscene_finished(FwCutscene cutscene)` — termino (o se salteo)
+- `int32_t fw_cutscene_step(FwCutscene cutscene)` — paso actual, desde 0 · [ej. 55](../examples/55_cinematica)
+- `int32_t fw_cutscene_step_count(FwCutscene cutscene)` · [ej. 55](../examples/55_cinematica)
+- `float fw_cutscene_time(FwCutscene cutscene)` — segundos desde play · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_signal(FwCutscene cutscene, const char *name)` · [ej. 55](../examples/55_cinematica)
+- `const char *fw_cutscene_event(FwCutscene cutscene)` — el proximo; "" si no hay · [ej. 55](../examples/55_cinematica)
+- `FwBool fw_cutscene_camera(FwCutscene cutscene)` — true: puso la camara · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_set_font(FwCutscene cutscene, FwFont font)` · [ej. 55](../examples/55_cinematica)
+- `void fw_cutscene_draw(FwCutscene cutscene)` — en coordenadas de pantalla · [ej. 55](../examples/55_cinematica)
+- `const char *fw_cutscene_text(FwCutscene cutscene)` — el subtitulo de ahora ("")
 
 
 ---

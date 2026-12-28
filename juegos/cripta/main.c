@@ -244,6 +244,8 @@ static float      altas_fondo[MAX_MANCHAS_ALTAS];
 static int        altas_tex[MAX_MANCHAS_ALTAS];
 static int        cantidad_altas;
 static float      hasta_la_pisada;
+static FwCutscene escena_jefe;               /* la presentacion de un jefe al despertar */
+static bool       en_escena;
 static float      hasta_la_gota;
 static bool       tormenta_fuerte;
 static FwTileset  baldosas;
@@ -1256,6 +1258,29 @@ static void perseguir(Enemigo *e, float dt)
     mover(&e->col, &e->fila, fw_dir_x(hacia) * paso, fw_dir_y(hacia) * paso);
 }
 
+/* Cuando despierta un jefe: franjas de cine, la camara lo busca y su nombre.
+ * El juego queda quieto (escala de tiempo 0); la escena corre igual. */
+static void presentar_jefe(const Enemigo *e)
+{
+    char guion[512];
+    snprintf(guion, sizeof guion,
+             "bars on 0.4\n"
+             "camera %.1f %.1f 1 0.9\n"           /* hasta el jefe */
+             "text \"@%s\" 1.8\n"                 /* su nombre, traducido */
+             "& shake 3 0.9\n"
+             "camera %.1f %.1f 1 0.6\n"           /* de vuelta al heroe */
+             "bars off 0.4\n",
+             mundo_x(e->col), mundo_y(e->fila) - 10, TIPOS[e->tipo].nombre,
+             mundo_x(heroe_col), mundo_y(heroe_fila) - 10);
+    if (escena_jefe)
+        fw_cutscene_free(escena_jefe);
+    escena_jefe = fw_cutscene_create(guion);
+    fw_cutscene_set_font(escena_jefe, letra);
+    fw_cutscene_play(escena_jefe);
+    fw_set_time_scale(0);
+    en_escena = true;
+}
+
 /* Dormido: mira y escucha. Un ruido lo hace darse vuelta (y muestra "?");
  * se despierta cuando esta seguro de que te vio */
 static bool despertar(Enemigo *e, float dt)
@@ -1286,7 +1311,7 @@ static void pensar_enemigo(Enemigo *e, float dt)
         e->despierto = true;
         fw_senses_noise(mundo_x(e->col), mundo_y(e->fila), RUIDO_GRITO * CASILLA);   /* avisa */
         if (TIPOS[e->tipo].jefe) {
-            avisar(fw_tr(TIPOS[e->tipo].nombre));
+            presentar_jefe(e);
             sonar(sonido.rugido, e->col, e->fila);
             empeorar_clima();
         }
@@ -2172,7 +2197,16 @@ int main(void)
             recargar_textos();
 
         /* entrada y logica */
-        if (estado == JUGANDO && fw_action_pressed("pausa")) {
+        if (en_escena) {                            /* mirando la presentacion de un jefe */
+            bool saltar = fw_action_pressed("pausa") || fw_was_key_pressed(FW_KEY_SPACE) ||
+                          fw_was_mouse_pressed(FW_MOUSE_LEFT);
+            if (saltar)
+                fw_cutscene_skip(escena_jefe);
+            if (!fw_cutscene_playing(escena_jefe)) {
+                en_escena = false;
+                fw_set_time_scale(1);
+            }
+        } else if (estado == JUGANDO && fw_action_pressed("pausa")) {
             estado = PAUSA;
             menu_elegido = 0;
             fw_set_time_scale(0);
@@ -2188,9 +2222,10 @@ int main(void)
         /* dibujo */
         bool en_juego = estado == JUGANDO || estado == CAIDO || estado == PAUSA ||
                         (estado == EPILOGO);
-        if (en_juego)
+        bool camara_de_escena = en_escena && fw_cutscene_camera(escena_jefe);
+        if (en_juego && !camara_de_escena)
             fw_camera_follow(mundo_x(heroe_col), mundo_y(heroe_fila) - 10, 8);
-        else
+        else if (!en_juego)
             pasear_camara();
         dibujar_mundo();
         dibujar_luces();
@@ -2208,6 +2243,8 @@ int main(void)
         case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;
         default:        dibujar_interfaz(dt); break;
         }
+        if (en_escena)
+            fw_cutscene_draw(escena_jefe);          /* franjas y nombre, arriba de todo */
     }
 
     fw_shutdown();

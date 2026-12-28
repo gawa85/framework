@@ -27,7 +27,8 @@ textos están en `assets/textos.json`. La partida se guarda sola al descansar en
 un altar y al bajar de nivel; "Seguir" vuelve al último altar. Con el juego
 abierto se puede retocar el arte o los textos: se ven al guardar el archivo.
 Para repartirlo en un solo archivo: `py ../../tools/empaquetar.py assets cripta.pak`
-(desde esta carpeta); si `cripta.pak` está al lado, el juego lo usa.
+(desde esta carpeta); si `cripta.pak` está al lado, el juego lo usa. Cuando
+despierta un jefe hay una pequeña escena de cine con su nombre (click: saltar).
 
 Toda la sangre queda: en el piso, en las paredes y en las columnas; herido,
 el portador deja un rastro.
@@ -38,13 +39,13 @@ en la cripta, pasos distintos en piedra, agua y barro, el acero de los
 bloqueos y desvíos, el rugido de los jefes y el trueno con cada relámpago.
 
 El objetivo no es el juego sino probar el motor con arte de verdad. De acá
-salieron `fw_pack` (paquete de recursos), `fw_hotreload` (recarga en caliente), `fw_savegame` (partidas), `fw_lang` (idiomas), `fw_senses` (ver y oír), `fw_ambience` y `fw_sound_synth` (sonido
+salieron `fw_cutscene` (cinemáticas), `fw_pack` (paquete de recursos), `fw_hotreload` (recarga en caliente), `fw_savegame` (partidas), `fw_lang` (idiomas), `fw_senses` (ver y oír), `fw_ambience` y `fw_sound_synth` (sonido
 por lugar), `fw_decal` (marcas que quedan), `fw_water` (reflejos), `fw_weather`
 (clima que cambia), las acciones con tiempos y mouse (`fw_action_tapped`,
 `_held`, `_double`, `_bind_mouse_mod`), `fw_tileset_draw_part` (piso y paredes
 por separado, para meter el agua y la sangre en el medio) y antes
 `FW_SCALE_PIXEL`, `fw_post` y el orden de paredes con `fw_sort`. Ver los
-ejemplos 46 a 54. La versión isométrica dejó `fw_tileset_load`,
+ejemplos 46 a 55. La versión isométrica dejó `fw_tileset_load`,
 `fw_anim_sync` y `fw_iso_set_reveal` (ejemplo 44).
 
 ## Compilar y jugar

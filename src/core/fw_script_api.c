@@ -2077,6 +2077,40 @@ static int l_fw_pack_has(lua_State *L)
 { FwBool r = fw_pack_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_pack_build(lua_State *L)
 { int32_t r = fw_pack_build(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_cutscene_create(lua_State *L)
+{ FwCutscene r = fw_cutscene_create(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_cutscene_load(lua_State *L)
+{ FwCutscene r = fw_cutscene_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_cutscene_free(lua_State *L)
+{ fw_cutscene_free((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_cutscene_play(lua_State *L)
+{ fw_cutscene_play((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_cutscene_stop(lua_State *L)
+{ fw_cutscene_stop((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_cutscene_skip(lua_State *L)
+{ fw_cutscene_skip((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_cutscene_playing(lua_State *L)
+{ FwBool r = fw_cutscene_playing((FwCutscene)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_cutscene_finished(lua_State *L)
+{ FwBool r = fw_cutscene_finished((FwCutscene)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_cutscene_step(lua_State *L)
+{ int32_t r = fw_cutscene_step((FwCutscene)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_cutscene_step_count(lua_State *L)
+{ int32_t r = fw_cutscene_step_count((FwCutscene)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_cutscene_time(lua_State *L)
+{ float r = fw_cutscene_time((FwCutscene)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_cutscene_signal(lua_State *L)
+{ fw_cutscene_signal((FwCutscene)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_cutscene_event(lua_State *L)
+{ const char *r = fw_cutscene_event((FwCutscene)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_cutscene_camera(lua_State *L)
+{ FwBool r = fw_cutscene_camera((FwCutscene)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_cutscene_set_font(lua_State *L)
+{ fw_cutscene_set_font((FwCutscene)luaL_checkinteger(L, 1), (FwFont)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_cutscene_draw(lua_State *L)
+{ fw_cutscene_draw((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_cutscene_text(lua_State *L)
+{ const char *r = fw_cutscene_text((FwCutscene)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3146,6 +3180,23 @@ static const luaL_Reg k_funcs[] = {
     { "fw_pack_files", l_fw_pack_files },
     { "fw_pack_has", l_fw_pack_has },
     { "fw_pack_build", l_fw_pack_build },
+    { "fw_cutscene_create", l_fw_cutscene_create },
+    { "fw_cutscene_load", l_fw_cutscene_load },
+    { "fw_cutscene_free", l_fw_cutscene_free },
+    { "fw_cutscene_play", l_fw_cutscene_play },
+    { "fw_cutscene_stop", l_fw_cutscene_stop },
+    { "fw_cutscene_skip", l_fw_cutscene_skip },
+    { "fw_cutscene_playing", l_fw_cutscene_playing },
+    { "fw_cutscene_finished", l_fw_cutscene_finished },
+    { "fw_cutscene_step", l_fw_cutscene_step },
+    { "fw_cutscene_step_count", l_fw_cutscene_step_count },
+    { "fw_cutscene_time", l_fw_cutscene_time },
+    { "fw_cutscene_signal", l_fw_cutscene_signal },
+    { "fw_cutscene_event", l_fw_cutscene_event },
+    { "fw_cutscene_camera", l_fw_cutscene_camera },
+    { "fw_cutscene_set_font", l_fw_cutscene_set_font },
+    { "fw_cutscene_draw", l_fw_cutscene_draw },
+    { "fw_cutscene_text", l_fw_cutscene_text },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
