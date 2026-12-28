@@ -83,6 +83,7 @@ extern const FwSubsystem fw__jobs_subsystem;
 extern const FwSubsystem fw__access_subsystem;
 extern const FwSubsystem fw__subtitles_subsystem;
 extern const FwSubsystem fw__score_subsystem;
+extern const FwSubsystem fw__rollback_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -172,7 +173,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__weather_subsystem,   /* clima sobre el mundo, antes del retoque */
     &fw__post_subsystem,      /* al final del frame retoca todo; antes del panel de depuracion */
     &fw__subtitles_subsystem,
-    &fw__score_subsystem, /* subtitulos: encima del retoque */
+    &fw__score_subsystem,
+    &fw__rollback_subsystem, /* subtitulos: encima del retoque */
     &fw__access_subsystem,    /* filtro de daltonismo: toma todo lo anterior (ultimo que dibuja) */
     &fw__debug_subsystem,
 };

@@ -430,6 +430,9 @@ const
   FW_COLORBLIND_PROTAN = 1;
   FW_COLORBLIND_DEUTAN = 2;
   FW_COLORBLIND_TRITAN = 3;
+  { fw_rollback.h }
+  FW_ROLLBACK_MAX_PLAYERS = 4;
+  FW_ROLLBACK_MAX_AHEAD = 8;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2110,6 +2113,29 @@ function fw_score_on_bar(): FwBool; cdecl; external FWLIB;
 function fw_score_beat_in_bar(): LongInt; cdecl; external FWLIB;
 function fw_score_beats(): Int64; cdecl; external FWLIB;
 procedure fw_score_stinger(sound: FwSound); cdecl; external FWLIB;
+{ fw_rollback.h }
+function fw_rollback_start(players: LongInt; input_delay: LongInt; state_size: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_rollback_stop(); cdecl; external FWLIB;
+function fw_rollback_running(): FwBool; cdecl; external FWLIB;
+function fw_rollback_players(): LongInt; cdecl; external FWLIB;
+function fw_rollback_me(): LongInt; cdecl; external FWLIB;
+procedure fw_rollback_set_rate(fps: LongInt); cdecl; external FWLIB;
+procedure fw_rollback_set_lag(player: LongInt; frames: LongInt); cdecl; external FWLIB;
+procedure fw_rollback_set_input(player: LongInt; buttons: LongInt); cdecl; external FWLIB;
+function fw_rollback_next_frame(): FwBool; cdecl; external FWLIB;
+function fw_rollback_frame(): LongInt; cdecl; external FWLIB;
+function fw_rollback_input(player: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rollback_input_guessed(player: LongInt): FwBool; cdecl; external FWLIB;
+function fw_rollback_resimulating(): FwBool; cdecl; external FWLIB;
+procedure fw_rollback_set(index: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_rollback_get(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rollback_random(max: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rollback_rollbacks(): LongInt; cdecl; external FWLIB;
+function fw_rollback_last_depth(): LongInt; cdecl; external FWLIB;
+function fw_rollback_confirmed_frame(): LongInt; cdecl; external FWLIB;
+function fw_rollback_waiting(): FwBool; cdecl; external FWLIB;
+function fw_rollback_desync_frame(): LongInt; cdecl; external FWLIB;
+function fw_rollback_player_left(player: LongInt): FwBool; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

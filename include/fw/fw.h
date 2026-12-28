@@ -89,6 +89,7 @@
 #include "fw_access.h"
 #include "fw_subtitles.h"
 #include "fw_score.h"
+#include "fw_rollback.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

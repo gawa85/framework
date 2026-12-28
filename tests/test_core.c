@@ -6509,6 +6509,116 @@ static void test_lockstep(void)
     fw_shutdown();
 }
 
+/* simula 'frames' frames nuevos con botones que cambian; devuelve cuantas veces vio cada cosa */
+static int rb_correr(int frames, int *resims, int *adivinados)
+{
+    int simulados = 0;
+    for (int i = 0; i < frames; i++) {
+        fw_rollback_set_input(0, i < 100 ? (i / 3) % 4 : 1);     /* al final quietos: todo se confirma */
+        fw_rollback_set_input(1, i < 100 ? (i / 5) % 3 : 2);
+        while (fw_rollback_next_frame()) {
+            uint32_t a = (uint32_t)fw_rollback_get(0), b = (uint32_t)fw_rollback_get(1);
+            a = a * 31u + (uint32_t)fw_rollback_input(0) + 1u;
+            b = b * 17u + (uint32_t)fw_rollback_input(1) * 3u + (uint32_t)fw_rollback_random(5);
+            fw_rollback_set(0, (int32_t)a);
+            fw_rollback_set(1, (int32_t)b);
+            fw_rollback_set(2, fw_rollback_frame());
+            if (resims && fw_rollback_resimulating()) (*resims)++;
+            if (adivinados && fw_rollback_input_guessed(1)) (*adivinados)++;
+            simulados++;
+        }
+        fw_frame();
+    }
+    return simulados;
+}
+
+static void test_rollback(void)
+{
+    CHECK(fw_init("RB", 320, 200, FW_INIT_HEADLESS));
+    CHECK(!fw_rollback_start(0, 2, 8) && !fw_rollback_start(2, 99, 8) && !fw_rollback_start(2, 2, 0));
+    /* referencia: sin demora */
+    CHECK(fw_rollback_start(2, 2, 8) && fw_rollback_running() && fw_rollback_players() == 2);
+    fw_rollback_set_rate(0);
+    int resims = 0, adiv = 0;
+    CHECK(rb_correr(120, &resims, &adiv) == 120);
+    CHECK(resims == 0 && adiv == 0 && fw_rollback_rollbacks() == 0);
+    int32_t ref0 = fw_rollback_get(0), ref1 = fw_rollback_get(1), ref2 = fw_rollback_get(2);
+    CHECK(ref2 == 119 && fw_rollback_confirmed_frame() == 120);
+    fw_rollback_stop();
+    /* el jugador 1 llega 5 frames tarde: se adivina, se corrige y da lo mismo */
+    CHECK(fw_rollback_start(2, 2, 8));
+    fw_rollback_set_rate(0);
+    fw_rollback_set_lag(1, 5);
+    resims = adiv = 0;
+    int sim = rb_correr(120, &resims, &adiv);
+    CHECK(sim > 120 && resims > 0 && adiv > 0);
+    CHECK(fw_rollback_rollbacks() > 3 && fw_rollback_last_depth() >= 1 && fw_rollback_last_depth() <= 6);
+    CHECK(fw_rollback_get(0) == ref0 && fw_rollback_get(1) == ref1 && fw_rollback_get(2) == ref2);
+    CHECK(fw_rollback_confirmed_frame() < 120 && fw_rollback_confirmed_frame() >= 114);
+    CHECK(fw_rollback_desync_frame() == -1 && !fw_rollback_waiting());
+    fw_rollback_set(99, 1);
+    CHECK(strstr(fw_last_error(), "99") != NULL);
+    fw_rollback_stop();
+    /* demasiado tarde: espera en vez de adivinar de mas */
+    CHECK(fw_rollback_start(2, 0, 4));
+    fw_rollback_set_rate(0);
+    fw_rollback_set_lag(1, 20);
+    bool espero = false;
+    for (int i = 0; i < 40; i++) {
+        while (fw_rollback_next_frame()) {}
+        espero = espero || fw_rollback_waiting();
+        fw_frame();
+    }
+    CHECK(espero && fw_rollback_confirmed_frame() > 0);
+    fw_rollback_stop();
+
+    /* en red: el servidor y un cliente "crudo" */
+    const FwNetApi *n = fw__ctx.backend->net;
+    void *self = fw__ctx.backend->self;
+    char buf[512];
+    CHECK(fw_net_host(5200, 4));
+    int32_t c1 = n->connect(self, "x", 5200);
+    AVANZAR(50, fw_net_peer_count() == 1);
+    while (fw_net_poll() != FW_NET_NONE) {}
+    CHECK(fw_rollback_start(9, 2, 4) && fw_rollback_players() == 2 && fw_rollback_me() == 0);
+    fw_rollback_set_rate(0);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) > 0 && !strcmp(buf, "\1Rs 1 2 2 4"));
+    fw_rollback_set_input(0, 7);
+    fw_rollback_set_input(1, 5);                        /* en red, el de otro no se puede */
+    int vistos_1 = -1;
+    while (fw_rollback_next_frame()) vistos_1 = fw_rollback_input(1);
+    CHECK(vistos_1 == 0);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) > 0 && !strcmp(buf, "\1Ri 0 2 7"));
+    /* el cliente manda botones del frame 2 y un mensaje del juego */
+    net_raw_send(c1, "\1Ri 1 2 3");
+    net_raw_send(c1, "hola");
+    int en_2 = -1;
+    for (int i = 0; i < 6; i++) {
+        while (fw_rollback_next_frame()) if (fw_rollback_frame() == 2) en_2 = fw_rollback_input(1);
+        fw_frame();
+    }
+    CHECK(en_2 == 3);
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && !strcmp(fw_net_event_text(), "hola"));
+    CHECK(fw_net_poll() == FW_NET_NONE);
+    /* un resumen distinto: se desincronizo */
+    CHECK(fw_rollback_desync_frame() == -1);
+    for (int f = 3; f < 20; f++) {
+        snprintf(buf, sizeof buf, "\1Ri 1 %d 3", f);
+        net_raw_send(c1, buf);
+    }
+    for (int i = 0; i < 30; i++) { while (fw_rollback_next_frame()) {} fw_frame(); }
+    net_raw_send(c1, "\1Rc 1 15 12345");
+    for (int i = 0; i < 3; i++) { while (fw_rollback_next_frame()) {} fw_frame(); }
+    CHECK(fw_rollback_desync_frame() == 15);
+    /* el cliente se va */
+    n->close(self, c1);
+    for (int i = 0; i < 20; i++) { while (fw_rollback_next_frame()) {} fw_frame(); }
+    CHECK(fw_rollback_player_left(1));
+    fw_net_close();
+    fw_rollback_stop();
+    fw_shutdown();
+}
+
 static void test_net(void)
 {
     CHECK(fw_init("NET", 320, 200, FW_INIT_HEADLESS));
@@ -6981,6 +7091,7 @@ int main(void)
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);
+    RUN(test_rollback);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

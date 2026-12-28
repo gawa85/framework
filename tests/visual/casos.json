@@ -15,6 +15,7 @@
   {"ejemplo": "78_accesibilidad", "partida": "partidas/78_accesibilidad.rec", "cuadros": [44, 130, 230, 330]},
   {"ejemplo": "79_musica_adaptativa", "partida": "partidas/79_musica_adaptativa.rec", "cuadros": [140, 175, 320, 380]},
   {"ejemplo": "80_relieve", "partida": "partidas/80_relieve.rec", "cuadros": [95, 120, 190, 260]},
+  {"ejemplo": "81_rollback", "partida": "partidas/81_rollback.rec", "cuadros": [80, 105, 160, 210]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

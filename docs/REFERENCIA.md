@@ -109,6 +109,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_access.h](#fw_accessh---accesibilidad-daltonismo-letra-mas-grande-menos-temblor) — 11 funciones
 - [fw_subtitles.h](#fw_subtitlesh---subtitulos-y-carteles-de-sonidos) — 13 funciones
 - [fw_score.h](#fw_scoreh---musica-adaptativa-capas-que-suben-y-bajan-con-el-juego-y) — 21 funciones
+- [fw_rollback.h](#fw_rollbackh---red-con-rollback-al-estilo-ggpo-juegos-de-accion-y-de) — 22 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4746,6 +4747,71 @@ grupo FW_AUDIO_MUSIC.
 - `int32_t fw_score_beat_in_bar(void)` — 0 .. pulsos-1 · [ej. 79](../examples/79_musica_adaptativa)
 - `int64_t fw_score_beats(void)` — pulsos desde que arranco
 - `void fw_score_stinger(FwSound sound)` — suena al empezar el proximo compas · [ej. 79](../examples/79_musica_adaptativa)
+
+
+---
+
+## fw_rollback.h - Red con rollback (al estilo GGPO): juegos de accion y de
+
+pelea en red sin esperar al otro.
+
+Cada maquina simula la partida entera con los botones de todos. Lo mio se
+usa ya; lo del otro todavia no llego, asi que se adivina (los mismos
+botones que la ultima vez). Cuando llega y era otra cosa, el motor vuelve
+al frame equivocado y lo simula de nuevo hasta el presente, en el mismo
+cuadro: el jugador no ve la espera, a lo sumo un salto chico.
+
+Para poder volver, el estado de la simulacion vive en el motor: una lista
+de enteros (fw_rollback_set / fw_rollback_get). Posiciones, vidas, golpes
+y el azar (fw_rollback_random) van ahi, y el juego dibuja leyendo de ahi.
+
+
+```c
+fw_rollback_start(2, 2, 64);                // 2 jugadores, 2 frames de demora, 64 enteros
+while (fw_frame()) {
+    fw_rollback_set_input(fw_rollback_me(), mis_botones());
+    while (fw_rollback_next_frame()) {      // 0, 1 o varios (al corregir)
+        for (int j = 0; j < 2; j++) mover(j, fw_rollback_input(j));
+        ...fw_rollback_get / fw_rollback_set...
+        if (!fw_rollback_resimulating()) sonar_golpes();   // sonidos una sola vez
+    }
+    dibujar();                               // con fw_rollback_get
+}
+```
+
+En red, como fw_lockstep: el servidor llama a fw_rollback_start con los
+clientes ya conectados y cada cliente arranca solo al recibir el aviso.
+Sin red, todos los jugadores son de esta maquina, y fw_rollback_set_lag
+hace como si los botones de uno llegaran tarde (para probar y mostrar).
+Botones: un entero por jugador y frame (bits). Corre a 60 frames por
+segundo (fw_rollback_set_rate). Si el otro se atrasa mas de 8 frames, se
+espera (fw_rollback_waiting). Cada tanto se comparan resumenes del estado
+y fw_rollback_desync_frame avisa si dos maquinas no dan lo mismo.
+
+- `FW_ROLLBACK_MAX_PLAYERS = 4`
+- `FW_ROLLBACK_MAX_AHEAD = 8`
+- `FwBool fw_rollback_start(int32_t players, int32_t input_delay, int32_t state_size)` · [ej. 81](../examples/81_rollback)
+- `void fw_rollback_stop(void)` · [ej. 81](../examples/81_rollback)
+- `FwBool fw_rollback_running(void)` · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_players(void)`
+- `int32_t fw_rollback_me(void)` — mi jugador (servidor y sin red: 0) · [ej. 81](../examples/81_rollback)
+- `void fw_rollback_set_rate(int32_t fps)` — 60; 0 = uno por cada fw_frame
+- `void fw_rollback_set_lag(int32_t player, int32_t frames)` — sin red: simular demora · [ej. 81](../examples/81_rollback)
+- `void fw_rollback_set_input(int32_t player, int32_t buttons)` · [ej. 81](../examples/81_rollback)
+- `FwBool fw_rollback_next_frame(void)` · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_frame(void)` — el frame que se esta simulando · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_input(int32_t player)` — sus botones en ese frame · [ej. 81](../examples/81_rollback)
+- `FwBool fw_rollback_input_guessed(int32_t player)`
+- `FwBool fw_rollback_resimulating(void)` — se esta corrigiendo el pasado · [ej. 81](../examples/81_rollback)
+- `void fw_rollback_set(int32_t index, int32_t value)` · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_get(int32_t index)` · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_random(int32_t max)` — 0..max-1, igual en todas las maquinas · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_rollbacks(void)` — correcciones desde que arranco · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_last_depth(void)` — frames rehechos en la ultima · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_confirmed_frame(void)` — hasta aca no hay nada adivinado · [ej. 81](../examples/81_rollback)
+- `FwBool fw_rollback_waiting(void)` · [ej. 81](../examples/81_rollback)
+- `int32_t fw_rollback_desync_frame(void)` — -1 si van iguales
+- `FwBool fw_rollback_player_left(int32_t player)`
 
 
 ---

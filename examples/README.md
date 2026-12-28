@@ -85,6 +85,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 78 | [accesibilidad](78_accesibilidad) | Corregir o simular daltonismo, letra más grande, subtítulos, carteles de sonidos con el lado de donde vienen, menos temblor y menos destellos (`fw_access_*`, `fw_subtitle*`, `fw_sound_set_caption`) |
 | 79 | [musica_adaptativa](79_musica_adaptativa) | Música en capas que entran según el peligro, pulso y compás para el juego, golpes que esperan el compás y melodías escritas con notas (`fw_score_*`, `fw_sound_sequence`) |
 | 80 | [relieve](80_relieve) | Luces con relieve: mapas de normales sacados del brillo de una textura, altura de las luces y cuánto se marca (`fw_light_normals_*`, `fw_texture_normal_map`, `fw_light_set_height`) |
+| 81 | [rollback](81_rollback) | Red con rollback: se adivinan los botones del otro y se corrige el pasado al llegar, estado guardado en el motor, demora simulada (`fw_rollback_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |
