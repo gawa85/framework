@@ -1474,6 +1474,122 @@ static void test_ui(void)
 static int voice_slot(FwVoice v) { return (int)(v & 0xFF) - 1; }
 static void wait_s(float s) { double t0 = fw_time(); while (fw_time() - t0 < s) { fw_sleep_ms(4); CHECK(fw_frame()); } }
 
+static void test_sonido_ambiente(void)
+{
+    /* recetas: se arman aunque no haya audio (el sonido queda mudo) */
+    float *pcm;
+    int32_t rate, n = fw__synth_render("wave=sine freq=440 duration=0.5", &pcm, &rate);
+    CHECK(rate == 44100 && n == 22050 && pcm);
+    float peak = 0;
+    for (int i = 0; i < n; i++) peak = fabsf(pcm[i]) > peak ? fabsf(pcm[i]) : peak;
+    CHECK(peak > 0.4f && peak <= 0.5001f);                       /* volumen 0.5 por defecto */
+    free(pcm);
+    n = fw__synth_render("wave=noise duration=1 loop|wave=brown duration=0.5 delay=0.2", &pcm, &rate);
+    CHECK(n > 44100 * 0.7 && n < 44100);                          /* el loop se come el fundido */
+    free(pcm);
+    CHECK(fw__synth_render("wave=flauta", &pcm, &rate) == 0 && strstr(fw_last_error(), "flauta"));
+    CHECK(fw__synth_render("duration=99", &pcm, &rate) == 0);
+    CHECK(fw__synth_render("freq=440 sabor=dulce", &pcm, &rate) == 0);
+
+    /* el filtro de sala: sin eco no toca nada; con eco agrega cola */
+    float buf[2048] = { 0 };
+    buf[0] = buf[1] = 1.0f;
+    fw__fx_set(0, 0.5f, 0);
+    fw__fx_process(NULL, buf, 2048, 2, 44100);
+    CHECK(buf[0] == 1.0f && buf[1000] == 0.0f);
+    fw__fx_set(1, 1, 0);
+    float cola = 0;
+    for (int b = 0; b < 20; b++) {                                /* se acerca de a poco */
+        memset(buf, 0, sizeof buf);
+        if (b == 10) buf[0] = buf[1] = 1.0f;
+        fw__fx_process(NULL, buf, 2048, 2, 44100);
+        if (b > 10) for (int i = 0; i < 2048; i++) cola += fabsf(buf[i]);
+    }
+    CHECK(cola > 0.01f);
+    fw__fx_set(0, 0.5f, 1);                                       /* apagado: pasabajos */
+    for (int b = 0; b < 10; b++) {
+        for (int i = 0; i < 2048; i++) buf[i] = (i / 2) % 2 ? 1.0f : -1.0f;   /* lo mas agudo */
+        fw__fx_process(NULL, buf, 2048, 2, 44100);
+    }
+    CHECK(fabsf(buf[2000]) < 0.2f);
+    fw__fx_set(0, 0.5f, 0);
+
+    fw_backend_null_set_audio(FW_TRUE);
+    CHECK(fw_init("AM", 320, 200, FW_INIT_HEADLESS));
+    fw_backend_null_set_audio(FW_FALSE);
+    FwNullStats *st = (FwNullStats *)stats();
+    FwSound lluvia = fw_sound_synth("wave=noise lowpass=2500 crackle=40 duration=1 loop");
+    FwSound gota = fw_sound_synth("wave=sine freq=700 freq_end=1500 duration=0.09");
+    CHECK(lluvia && gota && st->pcm_sounds == 2 && st->last_pcm_frames == 3969);
+    CHECK(!fw_sound_synth("wave=nada") && fw_last_error()[0]);
+
+    /* eco: se engancha el filtro recien cuando hace falta */
+    CHECK(st->filter == NULL);
+    fw_audio_set_reverb(0.5f, 2);
+    CHECK(st->filter != NULL && near(fw_audio_reverb(), 0.5f) && near(fw_audio_reverb_room(), 1));
+    fw_audio_set_reverb(0, 0.5f);
+
+    /* zonas: un patio grande y una cripta adentro (la ultima gana) */
+    FwGrid mapa = fw_grid_create(10, 10, 0);
+    fw_grid_set_cell_size(mapa, 16, 16);
+    for (int r = 6; r < 8; r++) for (int c = 6; c < 8; c++) fw_grid_set(mapa, c, r, '~');
+    CHECK(fw_ambience_zone("patio", 0, 0, 1000, 1000));
+    CHECK(fw_ambience_zone("cripta", 0, 0, 50, 50));
+    CHECK(fw_ambience_zone_cells("charco", mapa, "~"));
+    CHECK(!fw_ambience_zone("", 0, 0, 10, 10) && !fw_ambience_zone("x", 0, 0, 0, 10));
+    CHECK(fw_ambience_loop("patio", lluvia, 0.8f));
+    CHECK(fw_ambience_random("cripta", gota, 0.05f, 0.05f, 1));
+    fw_ambience_reverb("cripta", 0.7f, 0.9f);
+    fw_ambience_muffle("charco", 0.6f);
+    CHECK(!fw_ambience_loop("nada", lluvia, 1) && strstr(fw_last_error(), "nada"));
+    fw_ambience_set_fade(0);
+
+    fw_audio_set_listener(500, 500);
+    CHECK(fw_frame());
+    CHECK(strcmp(fw_ambience_current(), "patio") == 0 && near(fw_ambience_level("patio"), 1));
+    int slot = -1;
+    for (int i = 0; i < 16; i++) if (st->voice_on[i]) slot = i;
+    CHECK(slot >= 0 && near(st->voice_volume[slot], 0.8f));      /* la lluvia, de fondo */
+    CHECK(near(fw_audio_reverb(), 0));
+
+    fw_audio_set_listener(20, 20);                                /* entra a la cripta */
+    int antes = st->sound_plays;
+    CHECK(fw_frame());
+    CHECK(strcmp(fw_ambience_current(), "cripta") == 0 && !st->voice_on[slot]);
+    CHECK(near(fw_audio_reverb(), 0.7f) && near(fw_audio_reverb_room(), 0.9f));
+    wait_s(0.15f);
+    CHECK(st->sound_plays > antes);                               /* gotas sueltas */
+
+    fw_audio_set_listener(fw_grid_cell_x(mapa, 6, 6), fw_grid_cell_y(mapa, 6, 6));
+    CHECK(fw_frame());
+    CHECK(strcmp(fw_ambience_current(), "charco") == 0 && near(fw_audio_muffle(), 0.6f) && near(fw_audio_reverb(), 0));
+
+    /* fundido: a mitad de camino suenan las dos */
+    fw_ambience_set_fade(0.4f);
+    fw_audio_set_listener(500, 500);
+    wait_s(0.12f);
+    float p = fw_ambience_level("patio"), c = fw_ambience_level("charco");
+    CHECK(p > 0.1f && p < 0.9f && c > 0.1f && c < 0.9f);
+    wait_s(0.4f);
+    CHECK(near(fw_ambience_level("patio"), 1) && near(fw_ambience_level("charco"), 0) && near(fw_audio_muffle(), 0));
+
+    /* afuera de todo: la zona por defecto, o nada */
+    fw_ambience_set_fade(0);
+    fw_audio_set_listener(5000, 5000);
+    CHECK(fw_frame() && fw_ambience_current()[0] == 0);
+    fw_ambience_set_default("cripta");
+    CHECK(fw_frame() && strcmp(fw_ambience_current(), "cripta") == 0);
+    fw_ambience_clear();
+    CHECK(fw_frame() && fw_ambience_current()[0] == 0 && near(fw_audio_reverb(), 0));
+    /* el sonido no toca el azar del juego (las partidas grabadas se repiten igual) */
+    uint32_t azar = fw_random_state();
+    fw_sound_set_variation(gota, 0.2f, 0.2f);
+    fw_sound_play(gota);
+    CHECK(fw_random_state() == azar);
+    fw_grid_free(mapa);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4202,6 +4318,7 @@ int main(void)
     RUN(test_bodies);
     RUN(test_ui);
     RUN(test_audio);
+    RUN(test_sonido_ambiente);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

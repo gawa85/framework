@@ -262,13 +262,14 @@ static int    v_slot(void *self, int32_t v)
 }
 static int32_t a_play(void *self, void *snd, float vol, float pan, float pitch, FwBool loop)
 {
-    (void)snd; (void)loop;
+    (void)loop;
     int s = 0;
     while (s < 16 && S->stats.voice_on[s]) s++;
     if (s == 16) s = 0;
     S->stats.sound_plays++;
     S->stats.last_volume = vol; S->stats.last_pan = pan; S->stats.last_pitch = pitch;
     S->stats.voice_on[s] = true; S->stats.voice_volume[s] = vol; S->stats.voice_pan[s] = pan;
+    S->stats.voice_sound[s] = snd;
     S->voice_gen[s]++;
     return ((int32_t)S->voice_gen[s] << 8) | (s + 1);
 }
@@ -284,13 +285,21 @@ static void   a_mpause(void *self, int32_t c, FwBool p) { if (ch_ok(c)) S->stats
 static void   a_mvol(void *self, int32_t c, float g) { if (ch_ok(c)) S->stats.music_volume[c] = g; }
 static FwBool a_mplaying(void *self, int32_t c) { return ch_ok(c) && S->stats.music_on[c]; }
 static void   a_master(void *self, float g) { S->stats.master = g; }
+static void  *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t rate)
+{
+    (void)pcm; (void)rate;
+    S->stats.pcm_sounds++;
+    S->stats.last_pcm_frames = frames;
+    return &k_fake_data;
+}
+static void   a_filter(void *self, FwAudioFilter f, void *ud) { S->stats.filter = f; S->stats.filter_data = ud; }
 
 static const FwAudioApi k_audio = {
     .open = a_open, .close = a_close, .sound_load = a_load, .sound_free = a_free, .sound_play = a_play,
     .voice_stop = a_vstop, .voice_volume = a_vvol, .voice_pan = a_vpan, .voice_playing = a_vplaying,
     .stop_all_sounds = a_stop_all, .music_load = a_load, .music_free = a_free, .music_play = a_mplay,
     .music_stop = a_mstop, .music_pause = a_mpause, .music_volume = a_mvol, .music_playing = a_mplaying,
-    .master_volume = a_master,
+    .master_volume = a_master, .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_filter,
 };
 
 void fw_backend_null_end_music(FwBackend *backend, int32_t c)

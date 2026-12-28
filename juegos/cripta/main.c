@@ -282,6 +282,112 @@ static float      aviso_tiempo;
 
 /* ---- Preparar --------------------------------------------------------------------- */
 
+/* ---- Sonido ------------------------------------------------------------------------ *
+ * Todo sale de recetas (fw_sound_synth): no hay archivos de sonido. */
+static struct {
+    FwSound tajo, carne, bloqueo, desvio, rodar, frasco, altar;
+    FwSound paso_piedra, paso_agua, paso_barro;
+    FwSound muerte, rugido, caida, trueno;
+    FwSound menu_mover, menu_elegir;
+    FwSound lluvia, viento, zumbido, gota, gemido, agua;
+} sonido;
+
+static void cargar_sonidos(void)
+{
+    sonido.tajo = fw_sound_synth("wave=noise highpass=1200 lowpass=5000 duration=0.16 attack=0.04 "
+                                 "release=0.11 volume=0.35");
+    sonido.carne = fw_sound_synth("wave=noise lowpass=900 duration=0.12 release=0.1 volume=0.7"
+                                  "|wave=sine freq=120 freq_end=50 duration=0.12 volume=0.6");
+    sonido.bloqueo = fw_sound_synth("wave=square freq=1200 freq_end=900 duration=0.15 release=0.14 "
+                                    "lowpass=3000 volume=0.22|wave=noise highpass=3000 "
+                                    "duration=0.05 volume=0.3");
+    sonido.desvio = fw_sound_synth("wave=triangle freq=1800 duration=0.5 release=0.45 vibrato=7 "
+                                   "volume=0.3|wave=noise highpass=4000 duration=0.04 volume=0.4");
+    sonido.rodar = fw_sound_synth("wave=noise lowpass=700 duration=0.25 attack=0.05 release=0.15 "
+                                  "volume=0.35");
+    sonido.frasco = fw_sound_synth("wave=sine freq=500 freq_end=900 duration=0.25 vibrato=12 "
+                                   "volume=0.3");
+    sonido.altar = fw_sound_synth("wave=sine freq=440 duration=1.4 release=1.2 volume=0.25"
+                                  "|wave=sine freq=660 duration=1.4 delay=0.12 release=1.2 "
+                                  "volume=0.15");
+    sonido.paso_piedra = fw_sound_synth("wave=noise lowpass=500 duration=0.05 release=0.04 "
+                                        "volume=0.25");
+    sonido.paso_agua = fw_sound_synth("wave=noise lowpass=1500 highpass=300 duration=0.12 "
+                                      "release=0.1 volume=0.3|wave=sine freq=300 freq_end=700 "
+                                      "duration=0.06 volume=0.15");
+    sonido.paso_barro = fw_sound_synth("wave=brown lowpass=300 duration=0.1 release=0.08 "
+                                       "volume=0.5");
+    sonido.muerte = fw_sound_synth("wave=saw freq=180 freq_end=60 duration=0.6 release=0.5 "
+                                   "lowpass=800 volume=0.35|wave=noise lowpass=600 duration=0.3 "
+                                   "volume=0.35");
+    sonido.rugido = fw_sound_synth("wave=saw freq=90 freq_end=55 duration=1.6 attack=0.2 release=1 "
+                                   "lowpass=600 vibrato=9 vibrato_depth=0.08 volume=0.6"
+                                   "|wave=brown lowpass=300 duration=1.6 volume=0.5");
+    sonido.caida = fw_sound_synth("wave=sine freq=110 freq_end=40 duration=2 release=1.5 "
+                                  "volume=0.5");
+    sonido.trueno = fw_sound_synth("wave=brown lowpass=160 duration=3.5 attack=0.02 release=3 "
+                                   "crackle=5 volume=0.9|wave=noise lowpass=1200 duration=0.5 "
+                                   "release=0.45 volume=0.4");
+    sonido.menu_mover = fw_sound_synth("wave=square freq=220 duration=0.04 lowpass=1500 "
+                                       "volume=0.1");
+    sonido.menu_elegir = fw_sound_synth("wave=noise lowpass=600 duration=0.3 release=0.25 "
+                                        "volume=0.4|wave=sine freq=80 duration=0.3 volume=0.5");
+    sonido.lluvia = fw_sound_synth("wave=noise lowpass=3000 highpass=500 crackle=50 duration=2 "
+                                   "volume=0.3 loop");
+    sonido.viento = fw_sound_synth("wave=brown lowpass=500 wobble=0.4 duration=4 volume=0.6 loop");
+    sonido.zumbido = fw_sound_synth("wave=brown lowpass=120 duration=3 volume=0.5 loop");
+    sonido.gota = fw_sound_synth("wave=sine freq=900 freq_end=1700 duration=0.08 release=0.06 "
+                                 "volume=0.5");
+    sonido.gemido = fw_sound_synth("wave=saw freq=140 freq_end=110 duration=1.4 attack=0.4 "
+                                   "release=0.8 lowpass=400 vibrato=4 volume=0.25");
+    sonido.agua = fw_sound_synth("wave=noise lowpass=700 wobble=0.8 duration=3 volume=0.25 loop");
+    fw_sound_set_variation(sonido.tajo, 0.12f, 0.1f);
+    fw_sound_set_variation(sonido.carne, 0.15f, 0.1f);
+    fw_sound_set_variation(sonido.paso_piedra, 0.2f, 0.3f);
+    fw_sound_set_variation(sonido.paso_agua, 0.2f, 0.2f);
+    fw_sound_set_variation(sonido.paso_barro, 0.2f, 0.2f);
+    fw_sound_set_variation(sonido.gota, 0.3f, 0.3f);
+    fw_sound_set_max_voices(sonido.trueno, 2);
+    fw_sound_set_group(sonido.menu_mover, FW_AUDIO_UI);
+    fw_sound_set_group(sonido.menu_elegir, FW_AUDIO_UI);
+}
+
+/* El fondo de cada nivel: afuera lluvia y viento; adentro zumbido, gotas y eco */
+static void poner_ambiente(bool afuera)
+{
+    fw_ambience_clear();
+    float ancho = (float)fw_grid_cols(mapa) * CASILLA;
+    float alto = (float)fw_grid_rows(mapa) * CASILLA;
+    fw_ambience_zone("lugar", 0, 0, ancho, alto);
+    fw_ambience_set_default("lugar");
+    fw_ambience_zone_cells("agua", mapa, "~");
+    if (afuera) {
+        fw_ambience_loop("lugar", sonido.lluvia, 0.8f);
+        fw_ambience_loop("lugar", sonido.viento, 0.5f);
+        fw_ambience_reverb("lugar", 0.08f, 0.3f);
+        fw_ambience_loop("agua", sonido.lluvia, 0.9f);
+        fw_ambience_loop("agua", sonido.agua, 0.6f);
+        fw_ambience_reverb("agua", 0.08f, 0.3f);
+    } else {
+        fw_ambience_loop("lugar", sonido.zumbido, 0.7f);
+        fw_ambience_random("lugar", sonido.gota, 0.5f, 2.0f, 0.7f);
+        fw_ambience_random("lugar", sonido.gemido, 6, 14, 0.6f);
+        fw_ambience_reverb("lugar", 0.6f, 0.9f);
+        fw_ambience_loop("agua", sonido.zumbido, 0.8f);
+        fw_ambience_loop("agua", sonido.agua, 0.7f);
+        fw_ambience_random("agua", sonido.gota, 0.3f, 1.0f, 0.8f);
+        fw_ambience_reverb("agua", 0.75f, 1.0f);
+        fw_ambience_muffle("agua", 0.25f);
+    }
+    fw_ambience_set_fade(1.2f);
+}
+
+/* Un sonido en el lugar de una casilla (se oye de su lado) */
+static void sonar(FwSound sonido_a_tocar, float col, float fila)
+{
+    fw_sound_play_at(sonido_a_tocar, col * CASILLA, fila * CASILLA);
+}
+
 static void preparar_movimientos(void)
 {
     /*                         tipo            prepara activo recupera (segundos) */
@@ -578,6 +684,7 @@ static void cargar_nivel(int numero)
     ensuciar();
     fw_water_setup(mapa, "~");
     fw_light_set_ambient(n->ambiente);
+    poner_ambiente(n->afuera);
     fw_weather_set_transition(0);
     tormenta_fuerte = false;
     poner_clima(n->afuera, false);
@@ -657,17 +764,20 @@ static void mostrar_golpe(int resultado, FwFighter quien, float col, float fila,
         mostrar(col, fila, "esquivado", fw_rgb(170, 170, 190), 1);
         break;
     case FW_HIT_PARRIED:
+        sonar(sonido.desvio, col, fila);
         mostrar(col, fila, "desviado!", FW_YELLOW, 1);
         fw_camera_shake(3, 0.15f);
         fw_post_flash(fw_rgba(255, 240, 200, 70), 0.1f);
         break;
     case FW_HIT_BLOCKED:
+        sonar(sonido.bloqueo, col, fila);
         snprintf(texto, sizeof texto, "%d", dano);
         mostrar(col, fila, texto, fw_rgb(140, 190, 255), 1);
         break;
     case FW_HIT_TAKEN:
     case FW_HIT_STAGGERED:
     case FW_HIT_KILLED:
+        sonar(sonido.carne, col, fila);
         snprintf(texto, sizeof texto, "%d", dano);
         if (fw_fighter_last_multiplier(quien) > 1) {
             snprintf(texto, sizeof texto, "%d!", dano);
@@ -750,10 +860,15 @@ static void pisar(float col, float fila, float dt, bool herido)
     hasta_la_pisada -= dt;
     if (hasta_la_pisada <= 0) {
         hasta_la_pisada = PISADA;
-        if (fw_water_is_at(x, y))
+        if (fw_water_is_at(x, y)) {
             fw_water_ripple(x, y);
-        else if (fw_grid_is(mapa, (int)floorf(col), (int)floorf(fila), ","))
+            sonar(sonido.paso_agua, col, fila);
+        } else if (fw_grid_is(mapa, (int)floorf(col), (int)floorf(fila), ",")) {
             fw_decal_splat(x + fw_random_float(-2, 2), y, 1, fw_rgba(24, 16, 10, 220));
+            sonar(sonido.paso_barro, col, fila);
+        } else {
+            sonar(sonido.paso_piedra, col, fila);
+        }
     }
     hasta_la_gota -= dt;
     if (herido && hasta_la_gota <= 0) {
@@ -811,8 +926,10 @@ static void atacar(int movimiento, float hacia_col, float hacia_fila)
     if (!fw_fighter_is_free(heroe))
         return;
     fw_fighter_set_facing(heroe, fw_angle_to(heroe_col, heroe_fila, hacia_col, hacia_fila));
-    if (fw_fighter_start(heroe, movimiento))
-        camino_largo = 0;
+    if (!fw_fighter_start(heroe, movimiento))
+        return;
+    camino_largo = 0;
+    sonar(sonido.tajo, heroe_col, heroe_fila);
 }
 
 static void tomar_frasco(void)
@@ -821,6 +938,7 @@ static void tomar_frasco(void)
         return;
     frascos--;
     fw_fighter_heal(heroe, CURA_FRASCO);
+    fw_sound_play(sonido.frasco);
     mostrar(heroe_col, heroe_fila, "+45", fw_rgb(90, 230, 110), 1);
     fw_post_flash(fw_rgba(60, 200, 90, 50), 0.3f);
 }
@@ -835,6 +953,7 @@ static void usar_altar(void)
     if (!cerca_del_altar())
         return;
     descansar();
+    fw_sound_play(sonido.altar);
     avisar("Descansaste en el altar");
 }
 
@@ -883,6 +1002,7 @@ static void rodar_hacia(float col, float fila)
 {
     if (!fw_fighter_start(heroe, RODAR))
         return;
+    fw_sound_play(sonido.rodar);
     float hacia = fw_angle_to(heroe_col, heroe_fila, col, fila);
     rodar_col = fw_dir_x(hacia);
     rodar_fila = fw_dir_y(hacia);
@@ -1076,6 +1196,7 @@ static void pensar_enemigo(Enemigo *e, float dt)
         e->despierto = true;
         if (TIPOS[e->tipo].jefe) {
             avisar(TIPOS[e->tipo].nombre);
+            sonar(sonido.rugido, e->col, e->fila);
             empeorar_clima();
         }
     }
@@ -1095,7 +1216,8 @@ static void pensar_enemigo(Enemigo *e, float dt)
     fw_fighter_set_facing(yo, hacia_heroe);
     if (e->pausa > 0)
         return;
-    fw_fighter_start(yo, elegir_ataque(e));
+    if (fw_fighter_start(yo, elegir_ataque(e)))
+        sonar(sonido.tajo, e->col, e->fila);
     e->pausa = fw_random_float(0.4f, 1.4f);
 }
 
@@ -1123,6 +1245,7 @@ static void cobrar(Enemigo *e)
         return;
     e->dio_ecos = true;
     ecos += TIPOS[e->tipo].ecos;
+    sonar(sonido.muerte, e->col, e->fila);
     for (int i = 0; i < 3; i++)                      /* cae en un charco propio */
         fw_decal_splat(mundo_x(e->col) + fw_random_float(-6, 6),
                        mundo_y(e->fila) + fw_random_float(-3, 3), fw_random_float(3, 6),
@@ -1219,6 +1342,7 @@ static void revisar_muerte(float dt)
         mancha_ecos = ecos;
         ecos = 0;
         fw_post_flash(fw_rgba(120, 0, 0, 160), 1.2f);
+        fw_sound_play(sonido.caida);
         for (int i = 0; i < 4; i++)
             fw_decal_splat(mundo_x(heroe_col) + fw_random_float(-7, 7),
                            mundo_y(heroe_fila) + fw_random_float(-3, 3), fw_random_float(3, 6),
@@ -1492,8 +1616,10 @@ static void dibujar_luces(void)
     float relampago = fw_weather_lightning_level();       /* el relampago aclara todo un instante */
     fw_light_set_ambient(fw_color_lerp(NIVELES[nivel_actual].ambiente, fw_rgb(190, 196, 230),
                                        relampago * 0.8f));
-    if (fw_weather_lightning_started())
+    if (fw_weather_lightning_started()) {
         fw_camera_shake(1.5f, 0.4f);
+        fw_sound_play(sonido.trueno);
+    }
     fw_light_add(mundo_x(heroe_col), mundo_y(heroe_fila) - 8, 95, fw_rgba(255, 210, 160, 200));
     for (int i = 0; i < cantidad_braseros; i++) {
         float x = (braseros_col[i] + 0.5f) * CASILLA;
@@ -1601,6 +1727,7 @@ static void dibujar_interfaz(float dt)
  * Devuelve la elegida en este frame, o -1 */
 static int menu(const char **opciones, int cantidad, float arriba)
 {
+    int antes = menu_elegido;
     if (fw_action_pressed("menu_arriba")) menu_elegido = (menu_elegido + cantidad - 1) % cantidad;
     if (fw_action_pressed("menu_abajo")) menu_elegido = (menu_elegido + 1) % cantidad;
     int elegida = -1;
@@ -1624,6 +1751,10 @@ static int menu(const char **opciones, int cantidad, float arriba)
     }
     if (fw_action_pressed("menu_aceptar"))
         elegida = menu_elegido;
+    if (menu_elegido != antes)
+        fw_sound_play(sonido.menu_mover);
+    if (elegida >= 0)
+        fw_sound_play(sonido.menu_elegir);
     return elegida;
 }
 
@@ -1767,6 +1898,7 @@ static void jugar(float dt)
         pisar(heroe_col, heroe_fila, dt, herido);
     }
     fw_fighter_set_position(heroe, heroe_col, heroe_fila);
+    fw_audio_set_listener(mundo_x(heroe_col), mundo_y(heroe_fila));   /* el oido va con el */
     golpes_del_heroe();
     actualizar_enemigos(dt);
     separar_todos();
@@ -1781,6 +1913,7 @@ static void jugar(float dt)
 /* Detras del menu y del relato, el patio de noche, con la camara que pasea */
 static void pasear_camara(void)
 {
+    fw_audio_listener_auto();                       /* se oye desde la camara */
     float t = (float)fw_time();
     float centro_x = fw_grid_cols(mapa) * CASILLA * 0.5f;
     float centro_y = fw_grid_rows(mapa) * CASILLA * 0.5f;
@@ -1821,6 +1954,7 @@ int main(void)
     fw_water_set_color(fw_rgba(130, 150, 170, 170));
     fw_water_set_waves(1, 7, 3);
     cargar_arte();
+    cargar_sonidos();
     fw_random_randomize();
     preparar_movimientos();
     preparar_acciones();

@@ -34,6 +34,9 @@ typedef struct SdlState {
     uint8_t        voice_gen[MAX_VOICES];
     int            next_voice;
     MIX_Track     *music[FW_MUSIC_CHANNELS];
+    MIX_Group     *sfx;              /* las voces (no la musica): pasan por el filtro */
+    FwAudioFilter  filter;
+    void          *filter_data;
     /* texto */
     TTF_TextEngine *engine;
     CachedText      texts[TEXT_CACHE];
@@ -488,7 +491,11 @@ static FwBool a_open(void *self)
     if (!MIX_Init()) { sdl_fail("SDL_mixer"); SDL_QuitSubSystem(SDL_INIT_AUDIO); return FW_FALSE; }
     S->mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
     if (!S->mixer) { sdl_fail("dispositivo de audio"); MIX_Quit(); SDL_QuitSubSystem(SDL_INIT_AUDIO); return FW_FALSE; }
-    for (int i = 0; i < MAX_VOICES; i++) S->voices[i] = MIX_CreateTrack(S->mixer);
+    S->sfx = MIX_CreateGroup(S->mixer);
+    for (int i = 0; i < MAX_VOICES; i++) {
+        S->voices[i] = MIX_CreateTrack(S->mixer);
+        if (S->sfx) MIX_SetTrackGroup(S->voices[i], S->sfx);
+    }
     for (int i = 0; i < FW_MUSIC_CHANNELS; i++) S->music[i] = MIX_CreateTrack(S->mixer);
     return FW_TRUE;
 }
@@ -498,6 +505,8 @@ static void a_close(void *self)
     if (!S->mixer) return;
     MIX_DestroyMixer(S->mixer);          /* destruye tambien sus tracks */
     S->mixer = NULL;
+    S->sfx = NULL;
+    S->filter = NULL;
     memset(S->voices, 0, sizeof S->voices);
     memset(S->music, 0, sizeof S->music);
     MIX_Quit();
@@ -594,6 +603,31 @@ static FwBool a_music_playing(void *self, int32_t ch)
 }
 static void   a_master(void *self, float g)      { MIX_SetMixerGain(S->mixer, g); }
 
+static void *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t rate)
+{
+    SDL_AudioSpec spec = { SDL_AUDIO_F32, 1, rate };
+    MIX_Audio *a = MIX_LoadRawAudio(S->mixer, pcm, (size_t)frames * sizeof(float), &spec);
+    if (!a) fw__set_error("No se pudo crear el sonido: %s", SDL_GetError());
+    return a;
+}
+
+static void SDLCALL sfx_postmix(void *ud, MIX_Group *g, const SDL_AudioSpec *spec, float *pcm, int samples)
+{
+    (void)g;
+    SdlState *s = ud;
+    if (s->filter) s->filter(s->filter_data, pcm, samples, spec->channels, spec->freq);
+}
+
+static void a_set_filter(void *self, FwAudioFilter filter, void *userdata)
+{
+    if (!S->sfx) return;
+    MIX_LockMixer(S->mixer);
+    S->filter = filter;
+    S->filter_data = userdata;
+    MIX_UnlockMixer(S->mixer);
+    MIX_SetGroupPostMixCallback(S->sfx, filter ? sfx_postmix : NULL, S);
+}
+
 static const FwAudioApi k_audio = {
     .open = a_open, .close = a_close,
     .sound_load = a_sound_load, .sound_free = a_free, .sound_play = a_sound_play,
@@ -602,6 +636,7 @@ static const FwAudioApi k_audio = {
     .music_load = a_music_load, .music_free = a_free, .music_play = a_music_play, .music_stop = a_music_stop,
     .music_pause = a_music_pause, .music_volume = a_music_volume, .music_playing = a_music_playing,
     .master_volume = a_master,
+    .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_set_filter,
 };
 
 /* ==== Fuentes (SDL3_ttf) ==================================================

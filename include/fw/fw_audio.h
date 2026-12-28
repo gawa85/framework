@@ -17,6 +17,18 @@
  *
  * Musica: una a la vez, con fundidos o cruzando una con otra:
  *   fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
+ *
+ * La sala: eco (reverberacion) y sonido apagado (detras de una pared, bajo el
+ * agua). Afecta a los efectos, no a la musica; los cambios se oyen suaves.
+ * fw_ambience los cambia solo segun la zona:
+ *   fw_audio_set_reverb(0.6f, 0.9f);              // cripta: mucho eco, sala grande
+ *   fw_audio_set_muffle(0.8f);                    // bajo el agua
+ *
+ * Sonidos sin archivo, con una receta (ver fw_synth.c para todas las claves):
+ *   FwSound gota = fw_sound_synth("wave=sine freq=700 freq_end=1500 duration=0.09");
+ *   FwSound lluvia = fw_sound_synth("wave=noise lowpass=2500 highpass=400 crackle=40 duration=2 loop");
+ *   FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 crackle=6"
+ *                                   "|wave=noise lowpass=900 duration=0.4 volume=0.4");
  */
 #ifndef FW_AUDIO_H
 #define FW_AUDIO_H
@@ -40,8 +52,16 @@ FW_API void FW_CALL fw_audio_set_listener(float x, float y);   /* deja de seguir
 FW_API void FW_CALL fw_audio_listener_auto(void);              /* vuelve a seguir a la camara */
 FW_API void FW_CALL fw_audio_set_hearing_range(float pixels);  /* mas lejos no se oye (400) */
 
+/* La sala (efectos, no musica) ---------------------------------------------- */
+FW_API void  FW_CALL fw_audio_set_reverb(float amount, float room);  /* 0..1 cuanto eco, 0..1 tamano */
+FW_API void  FW_CALL fw_audio_set_muffle(float amount);              /* 0 claro .. 1 muy apagado */
+FW_API float FW_CALL fw_audio_reverb(void);
+FW_API float FW_CALL fw_audio_reverb_room(void);
+FW_API float FW_CALL fw_audio_muffle(void);
+
 /* Efectos ------------------------------------------------------------------- */
 FW_API FwSound FW_CALL fw_sound_load(const char *path);          /* wav, ogg, mp3 */
+FW_API FwSound FW_CALL fw_sound_synth(const char *recipe);       /* hecho con una receta; 0 si esta mal */
 FW_API void    FW_CALL fw_sound_free(FwSound sound);
 FW_API void    FW_CALL fw_sound_set_group(FwSound sound, int32_t group);
 FW_API void    FW_CALL fw_sound_set_variation(FwSound sound, float pitch_range, float volume_range);
