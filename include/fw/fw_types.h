@@ -82,6 +82,8 @@ typedef uint32_t FwShader;   /* un shader de pixeles (fw_shader.h)            */
 typedef uint32_t FwChunks;   /* mundo por pedazos (fw_chunks.h)               */
 typedef uint32_t FwSkeleton; /* esqueleto animado (fw_skeleton.h)             */
 typedef uint32_t FwVideo;    /* un video MPEG-1 (fw_video.h)                  */
+typedef uint32_t FwRigid;    /* cuerpo rigido que gira (fw_rigid.h)           */
+typedef uint32_t FwJoint;    /* union entre cuerpos rigidos (fw_rigid.h)      */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

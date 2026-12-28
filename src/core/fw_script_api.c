@@ -2611,6 +2611,154 @@ static int l_fw_snapshot_diff_h(lua_State *L)
 { int32_t r = fw_snapshot_diff_h(); lua_pushinteger(L, r); return 1; }
 static int l_fw_snapshot_max_delta(lua_State *L)
 { int32_t r = fw_snapshot_max_delta(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_set_gravity(lua_State *L)
+{ fw_rigid_set_gravity((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_set_iterations(lua_State *L)
+{ fw_rigid_set_iterations((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_rigid_set_paused(lua_State *L)
+{ fw_rigid_set_paused(arg_bool(L, 1)); return 0; }
+static int l_fw_rigid_clear(lua_State *L)
+{ (void)L; fw_rigid_clear(); return 0; }
+static int l_fw_rigid_count(lua_State *L)
+{ int32_t r = fw_rigid_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_add_tilemap(lua_State *L)
+{ int32_t r = fw_rigid_add_tilemap((FwTilemap)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_box(lua_State *L)
+{ FwRigid r = fw_rigid_box((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_circle(lua_State *L)
+{ FwRigid r = fw_rigid_circle((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_polygon(lua_State *L)
+{ FwRigid r = fw_rigid_polygon((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_free(lua_State *L)
+{ fw_rigid_free((FwRigid)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_rigid_is_valid(lua_State *L)
+{ FwBool r = fw_rigid_is_valid((FwRigid)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rigid_x(lua_State *L)
+{ float r = fw_rigid_x((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_y(lua_State *L)
+{ float r = fw_rigid_y((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_angle(lua_State *L)
+{ float r = fw_rigid_angle((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_set_position(lua_State *L)
+{ fw_rigid_set_position((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_rigid_set_angle(lua_State *L)
+{ fw_rigid_set_angle((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_vx(lua_State *L)
+{ float r = fw_rigid_vx((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_vy(lua_State *L)
+{ float r = fw_rigid_vy((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_spin(lua_State *L)
+{ float r = fw_rigid_spin((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_set_velocity(lua_State *L)
+{ fw_rigid_set_velocity((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_rigid_set_spin(lua_State *L)
+{ fw_rigid_set_spin((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_apply_impulse(lua_State *L)
+{ fw_rigid_apply_impulse((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_rigid_apply_force(lua_State *L)
+{ fw_rigid_apply_force((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_rigid_apply_torque(lua_State *L)
+{ fw_rigid_apply_torque((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_set_friction(lua_State *L)
+{ fw_rigid_set_friction((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_set_bounce(lua_State *L)
+{ fw_rigid_set_bounce((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_set_damping(lua_State *L)
+{ fw_rigid_set_damping((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_rigid_set_gravity_scale(lua_State *L)
+{ fw_rigid_set_gravity_scale((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rigid_set_fixed_rotation(lua_State *L)
+{ fw_rigid_set_fixed_rotation((FwRigid)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_rigid_set_layers(lua_State *L)
+{ fw_rigid_set_layers((FwRigid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (uint32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_rigid_mass(lua_State *L)
+{ float r = fw_rigid_mass((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_shape(lua_State *L)
+{ int32_t r = fw_rigid_shape((FwRigid)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_radius(lua_State *L)
+{ float r = fw_rigid_radius((FwRigid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_point_count(lua_State *L)
+{ int32_t r = fw_rigid_point_count((FwRigid)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_point_x(lua_State *L)
+{ float r = fw_rigid_point_x((FwRigid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_point_y(lua_State *L)
+{ float r = fw_rigid_point_y((FwRigid)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_touching(lua_State *L)
+{ FwBool r = fw_rigid_touching((FwRigid)luaL_checkinteger(L, 1), (FwRigid)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rigid_contact_count(lua_State *L)
+{ int32_t r = fw_rigid_contact_count((FwRigid)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_hit_count(lua_State *L)
+{ int32_t r = fw_rigid_hit_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_hit_a(lua_State *L)
+{ FwRigid r = fw_rigid_hit_a((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_hit_b(lua_State *L)
+{ FwRigid r = fw_rigid_hit_b((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_hit_speed(lua_State *L)
+{ float r = fw_rigid_hit_speed((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_hit_x(lua_State *L)
+{ float r = fw_rigid_hit_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_hit_y(lua_State *L)
+{ float r = fw_rigid_hit_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_at(lua_State *L)
+{ FwRigid r = fw_rigid_at((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_raycast(lua_State *L)
+{ FwRigid r = fw_rigid_raycast((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rigid_ray_x(lua_State *L)
+{ float r = fw_rigid_ray_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_ray_y(lua_State *L)
+{ float r = fw_rigid_ray_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_ray_normal_x(lua_State *L)
+{ float r = fw_rigid_ray_normal_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_ray_normal_y(lua_State *L)
+{ float r = fw_rigid_ray_normal_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_ray_fraction(lua_State *L)
+{ float r = fw_rigid_ray_fraction(); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_pin(lua_State *L)
+{ FwJoint r = fw_joint_pin((FwRigid)luaL_checkinteger(L, 1), (FwRigid)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_joint_distance(lua_State *L)
+{ FwJoint r = fw_joint_distance((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwRigid)luaL_checkinteger(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6)); lua_pushinteger(L, r); return 1; }
+static int l_fw_joint_mouse(lua_State *L)
+{ FwJoint r = fw_joint_mouse((FwRigid)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_joint_free(lua_State *L)
+{ fw_joint_free((FwJoint)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_joint_is_valid(lua_State *L)
+{ FwBool r = fw_joint_is_valid((FwJoint)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_joint_type(lua_State *L)
+{ int32_t r = fw_joint_type((FwJoint)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_joint_set_target(lua_State *L)
+{ fw_joint_set_target((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_joint_set_motor(lua_State *L)
+{ fw_joint_set_motor((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_joint_set_limits(lua_State *L)
+{ fw_joint_set_limits((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_joint_set_length(lua_State *L)
+{ fw_joint_set_length((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_joint_set_spring(lua_State *L)
+{ fw_joint_set_spring((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_joint_set_rope(lua_State *L)
+{ fw_joint_set_rope((FwJoint)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_joint_set_break_force(lua_State *L)
+{ fw_joint_set_break_force((FwJoint)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_joint_broken(lua_State *L)
+{ FwBool r = fw_joint_broken((FwJoint)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_joint_force(lua_State *L)
+{ float r = fw_joint_force((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_angle(lua_State *L)
+{ float r = fw_joint_angle((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_ax(lua_State *L)
+{ float r = fw_joint_ax((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_ay(lua_State *L)
+{ float r = fw_joint_ay((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_bx(lua_State *L)
+{ float r = fw_joint_bx((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_joint_by(lua_State *L)
+{ float r = fw_joint_by((FwJoint)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rigid_draw(lua_State *L)
+{ fw_rigid_draw((FwRigid)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_joint_draw(lua_State *L)
+{ fw_joint_draw((FwJoint)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rigid_draw_world(lua_State *L)
+{ fw_rigid_draw_world((FwColor)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3947,6 +4095,80 @@ static const luaL_Reg k_funcs[] = {
     { "fw_snapshot_diff_w", l_fw_snapshot_diff_w },
     { "fw_snapshot_diff_h", l_fw_snapshot_diff_h },
     { "fw_snapshot_max_delta", l_fw_snapshot_max_delta },
+    { "fw_rigid_set_gravity", l_fw_rigid_set_gravity },
+    { "fw_rigid_set_iterations", l_fw_rigid_set_iterations },
+    { "fw_rigid_set_paused", l_fw_rigid_set_paused },
+    { "fw_rigid_clear", l_fw_rigid_clear },
+    { "fw_rigid_count", l_fw_rigid_count },
+    { "fw_rigid_add_tilemap", l_fw_rigid_add_tilemap },
+    { "fw_rigid_box", l_fw_rigid_box },
+    { "fw_rigid_circle", l_fw_rigid_circle },
+    { "fw_rigid_polygon", l_fw_rigid_polygon },
+    { "fw_rigid_free", l_fw_rigid_free },
+    { "fw_rigid_is_valid", l_fw_rigid_is_valid },
+    { "fw_rigid_x", l_fw_rigid_x },
+    { "fw_rigid_y", l_fw_rigid_y },
+    { "fw_rigid_angle", l_fw_rigid_angle },
+    { "fw_rigid_set_position", l_fw_rigid_set_position },
+    { "fw_rigid_set_angle", l_fw_rigid_set_angle },
+    { "fw_rigid_vx", l_fw_rigid_vx },
+    { "fw_rigid_vy", l_fw_rigid_vy },
+    { "fw_rigid_spin", l_fw_rigid_spin },
+    { "fw_rigid_set_velocity", l_fw_rigid_set_velocity },
+    { "fw_rigid_set_spin", l_fw_rigid_set_spin },
+    { "fw_rigid_apply_impulse", l_fw_rigid_apply_impulse },
+    { "fw_rigid_apply_force", l_fw_rigid_apply_force },
+    { "fw_rigid_apply_torque", l_fw_rigid_apply_torque },
+    { "fw_rigid_set_friction", l_fw_rigid_set_friction },
+    { "fw_rigid_set_bounce", l_fw_rigid_set_bounce },
+    { "fw_rigid_set_damping", l_fw_rigid_set_damping },
+    { "fw_rigid_set_gravity_scale", l_fw_rigid_set_gravity_scale },
+    { "fw_rigid_set_fixed_rotation", l_fw_rigid_set_fixed_rotation },
+    { "fw_rigid_set_layers", l_fw_rigid_set_layers },
+    { "fw_rigid_mass", l_fw_rigid_mass },
+    { "fw_rigid_shape", l_fw_rigid_shape },
+    { "fw_rigid_radius", l_fw_rigid_radius },
+    { "fw_rigid_point_count", l_fw_rigid_point_count },
+    { "fw_rigid_point_x", l_fw_rigid_point_x },
+    { "fw_rigid_point_y", l_fw_rigid_point_y },
+    { "fw_rigid_touching", l_fw_rigid_touching },
+    { "fw_rigid_contact_count", l_fw_rigid_contact_count },
+    { "fw_rigid_hit_count", l_fw_rigid_hit_count },
+    { "fw_rigid_hit_a", l_fw_rigid_hit_a },
+    { "fw_rigid_hit_b", l_fw_rigid_hit_b },
+    { "fw_rigid_hit_speed", l_fw_rigid_hit_speed },
+    { "fw_rigid_hit_x", l_fw_rigid_hit_x },
+    { "fw_rigid_hit_y", l_fw_rigid_hit_y },
+    { "fw_rigid_at", l_fw_rigid_at },
+    { "fw_rigid_raycast", l_fw_rigid_raycast },
+    { "fw_rigid_ray_x", l_fw_rigid_ray_x },
+    { "fw_rigid_ray_y", l_fw_rigid_ray_y },
+    { "fw_rigid_ray_normal_x", l_fw_rigid_ray_normal_x },
+    { "fw_rigid_ray_normal_y", l_fw_rigid_ray_normal_y },
+    { "fw_rigid_ray_fraction", l_fw_rigid_ray_fraction },
+    { "fw_joint_pin", l_fw_joint_pin },
+    { "fw_joint_distance", l_fw_joint_distance },
+    { "fw_joint_mouse", l_fw_joint_mouse },
+    { "fw_joint_free", l_fw_joint_free },
+    { "fw_joint_is_valid", l_fw_joint_is_valid },
+    { "fw_joint_type", l_fw_joint_type },
+    { "fw_joint_set_target", l_fw_joint_set_target },
+    { "fw_joint_set_motor", l_fw_joint_set_motor },
+    { "fw_joint_set_limits", l_fw_joint_set_limits },
+    { "fw_joint_set_length", l_fw_joint_set_length },
+    { "fw_joint_set_spring", l_fw_joint_set_spring },
+    { "fw_joint_set_rope", l_fw_joint_set_rope },
+    { "fw_joint_set_break_force", l_fw_joint_set_break_force },
+    { "fw_joint_broken", l_fw_joint_broken },
+    { "fw_joint_force", l_fw_joint_force },
+    { "fw_joint_angle", l_fw_joint_angle },
+    { "fw_joint_ax", l_fw_joint_ax },
+    { "fw_joint_ay", l_fw_joint_ay },
+    { "fw_joint_bx", l_fw_joint_bx },
+    { "fw_joint_by", l_fw_joint_by },
+    { "fw_rigid_draw", l_fw_rigid_draw },
+    { "fw_joint_draw", l_fw_joint_draw },
+    { "fw_rigid_draw_world", l_fw_rigid_draw_world },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4273,6 +4495,11 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_EDITOR_PENCIL", 0 },
     { "FW_EDITOR_RECT", 1 },
     { "FW_EDITOR_FILL", 2 },
+    { "FW_RIGID_SHAPE_CIRCLE", 0 },
+    { "FW_RIGID_SHAPE_POLYGON", 1 },
+    { "FW_JOINT_TYPE_PIN", 0 },
+    { "FW_JOINT_TYPE_DISTANCE", 1 },
+    { "FW_JOINT_TYPE_MOUSE", 2 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

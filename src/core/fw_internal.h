@@ -138,6 +138,7 @@ typedef struct FwBidiRun { int32_t start, len; uint8_t level; uint32_t script; }
 int32_t fw__bidi_runs(const char *text, int32_t direction, FwBidiRun *runs, int32_t max_runs);
 int32_t fw__bidi_has_rtl(const char *text);
 int32_t fw__text_resolve_align(FwFont font, const char *text, int32_t align);   /* START/END */
+void    fw__rigid_simulate(float dt);                  /* fw_rigid: avanzar sin fw_frame */
 void   *fw__pack_read(const char *pack_path, const char *name, size_t *size);   /* sin montarlo */
 FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 

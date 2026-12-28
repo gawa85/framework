@@ -2102,6 +2102,199 @@ static void hacer_carpeta(const char *ruta)
 #endif
 }
 
+static void rigid_seconds(float seconds)
+{
+    for (int i = 0; i < (int)(seconds * 60.0f + 0.5f); i++) fw__rigid_simulate(1.0f / 60.0f);
+}
+
+/* Una escena chica: piso, pila de 5 cajas y una pelota; devuelve una "firma" */
+static double rigid_scene_signature(void)
+{
+    fw_rigid_clear();
+    fw_rigid_set_gravity(0, 900);
+    fw_rigid_box(160, 190, 320, 20, 0);
+    for (int i = 0; i < 5; i++) fw_rigid_box(160 + (float)i * 0.5f, 169 - (float)i * 21, 20, 20, 1);
+    FwRigid bola = fw_rigid_circle(100, 20, 8, 1);
+    fw_rigid_set_velocity(bola, 120, 0);
+    rigid_seconds(2);
+    double s = 0;
+    for (int i = 0; i < 1000; i++) {
+        FwRigid h = (FwRigid)i;
+        if (fw_rigid_is_valid(h)) s += fw_rigid_x(h) * 3.1 + fw_rigid_y(h) * 1.7 + fw_rigid_angle(h);
+    }
+    fw_clear_error();
+    return s;
+}
+
+static void test_rigid(void)
+{
+    CHECK(fw_init("RG", 320, 200, FW_INIT_HEADLESS));
+    fw_rigid_set_gravity(0, 900);
+    /* una caja cae y queda quieta sobre el piso */
+    FwRigid piso = fw_rigid_box(160, 190, 320, 20, 0);
+    FwRigid caja = fw_rigid_box(100, 50, 20, 20, 1);
+    CHECK(fabsf(fw_rigid_mass(caja) - 400.0f / 1024.0f) < 1e-4f);
+    CHECK(fw_rigid_mass(piso) == 0);
+    CHECK(fw_rigid_point_count(caja) == 4 && fw_rigid_shape(caja) == FW_RIGID_SHAPE_POLYGON);
+    rigid_seconds(0.1f);
+    CHECK(fw_rigid_vy(caja) > 50);                                   /* cae */
+    rigid_seconds(3);
+    CHECK(fabsf(fw_rigid_y(caja) - 170) < 1.0f);                       /* apoyada (170 = 180 - 10) */
+    CHECK(fabsf(fw_rigid_vy(caja)) < 1.0f);
+    CHECK(fabsf(fw_rigid_angle(caja)) < 0.5f);
+    CHECK(fw_rigid_touching(caja, piso) && fw_rigid_touching(piso, caja));
+    CHECK(fw_rigid_contact_count(caja) == 1);
+    CHECK(fw_rigid_at(100, 170) == caja);
+    CHECK(fw_rigid_at(10, 190) == piso);
+    CHECK(fw_rigid_at(10, 10) == 0);
+
+    /* un rayo hacia abajo pega en la caja y de costado en el piso */
+    CHECK(fw_rigid_raycast(100, 0, 100, 300) == caja);
+    CHECK(fabsf(fw_rigid_ray_y() - 160) < 1.0f);
+    CHECK(fabsf(fw_rigid_ray_normal_y() + 1) < 0.01f);
+    CHECK(fw_rigid_raycast(200, 0, 200, 300) == piso);
+    CHECK(fabsf(fw_rigid_ray_fraction() - 180.0f / 300.0f) < 0.01f);
+    CHECK(fw_rigid_raycast(0, 0, 10, 0) == 0 && fw_rigid_ray_fraction() == 1.0f);
+
+    /* una pila de 5 cajas no se cae */
+    FwRigid pila[5];
+    for (int i = 0; i < 5; i++) pila[i] = fw_rigid_box(250, 169 - (float)i * 20.5f, 20, 20, 1);
+    rigid_seconds(5);
+    for (int i = 0; i < 5; i++) {
+        CHECK(fabsf(fw_rigid_x(pila[i]) - 250) < 1.0f);
+        CHECK(fabsf(fw_rigid_angle(pila[i])) < 1.0f);
+    }
+    CHECK(fabsf(fw_rigid_y(pila[4]) - (170 - 80)) < 3.0f);
+
+    /* golpes: una pelota que rebota */
+    FwRigid bola = fw_rigid_circle(40, 100, 8, 1);
+    fw_rigid_set_bounce(bola, 0.8f);
+    float max_speed = 0, bounced = 0;
+    for (int i = 0; i < 60; i++) {
+        fw__rigid_simulate(1.0f / 60.0f);
+        for (int k = 0; k < fw_rigid_hit_count(); k++)
+            if (fw_rigid_hit_a(k) == bola || fw_rigid_hit_b(k) == bola)
+                if (fw_rigid_hit_speed(k) > max_speed) max_speed = fw_rigid_hit_speed(k);
+        if (fw_rigid_vy(bola) < bounced) bounced = fw_rigid_vy(bola);
+    }
+    CHECK(max_speed > 300);                                             /* cayo 72 px: ~360 px/s */
+    CHECK(bounced < -200);                                              /* y salio para arriba */
+
+    /* capas: dos cuerpos que no se ven atraviesan */
+    FwRigid fantasma = fw_rigid_box(140, 100, 10, 10, 1);
+    fw_rigid_set_layers(fantasma, 2, 1);                                /* choca con 1, pero el piso no con 2 */
+    fw_rigid_set_layers(piso, 1, 1);
+    rigid_seconds(2);
+    CHECK(fw_rigid_y(fantasma) > 300);
+    fw_rigid_set_layers(piso, 1, 0xFFFFFFFFu);
+
+    /* poligonos */
+    FwRigid tri = fw_rigid_polygon(60, 40, "0,-10 10,10 -10,10", 1);
+    CHECK(tri && fw_rigid_point_count(tri) == 3);
+    CHECK(fabsf(fw_rigid_y(tri) - (40 + 10.0f / 3)) < 0.01f);           /* el centro pasa al centroide */
+    CHECK(fw_rigid_polygon(0, 0, "0,0 5,5", 1) == 0);                   /* faltan puntos */
+    CHECK(fw_rigid_polygon(0, 0, "0,0 5,5 10,10", 1) == 0);             /* en linea */
+    FwRigid cuadrado = fw_rigid_polygon(20, 40, "-5,-5 5,-5 0,0 5,5 -5,5", 1);   /* no convexo: envoltura */
+    CHECK(fw_rigid_point_count(cuadrado) == 4);
+    CHECK(fw_rigid_box(0, 0, 0, 5, 1) == 0 && fw_rigid_circle(0, 0, -1, 1) == 0);
+    fw_clear_error();
+
+    /* pendulo: un pin al mundo mantiene la distancia */
+    fw_rigid_clear();
+    CHECK(fw_rigid_count() == 0);
+    FwRigid peso = fw_rigid_circle(150, 50, 6, 1);
+    FwJoint pin = fw_joint_pin(0, peso, 100, 50);
+    CHECK(pin && fw_joint_type(pin) == FW_JOINT_TYPE_PIN);
+    float min_y = 1e9f, max_d = 0;
+    for (int i = 0; i < 120; i++) {
+        fw__rigid_simulate(1.0f / 60.0f);
+        float dx = fw_rigid_x(peso) - 100, dy = fw_rigid_y(peso) - 50;
+        float d = sqrtf(dx * dx + dy * dy);
+        if (fabsf(d - 50) > max_d) max_d = fabsf(d - 50);
+        if (fw_rigid_y(peso) < min_y) min_y = fw_rigid_y(peso);
+    }
+    CHECK(max_d < 1.0f);
+    CHECK(fabsf(fw_joint_ax(pin) - 100) < 1.0f && fabsf(fw_joint_by(pin) - 50) < 1.0f);
+    CHECK(fw_joint_force(pin) > 0);
+
+    /* motor: una rueda clavada al mundo gira a la velocidad pedida */
+    FwRigid rueda = fw_rigid_circle(200, 100, 10, 1);
+    fw_rigid_set_gravity_scale(rueda, 0);
+    FwJoint eje = fw_joint_pin(0, rueda, 200, 100);
+    fw_joint_set_motor(eje, 180, 1e6f);
+    rigid_seconds(1);
+    CHECK(fabsf(fw_rigid_spin(rueda) - 180) < 1.0f);
+    CHECK(fabsf(fw_rigid_x(rueda) - 200) < 0.5f);
+
+    /* limites: un brazo que solo puede girar +-30 grados */
+    FwRigid brazo = fw_rigid_box(330, 100, 60, 6, 1);
+    FwJoint codo = fw_joint_pin(0, brazo, 300, 100);
+    fw_joint_set_limits(codo, -30, 30);
+    rigid_seconds(2);
+    CHECK(fabsf(fw_joint_angle(codo) - 30) < 2.0f);                   /* cayo hasta el tope */
+
+    /* barra, resorte y soga */
+    FwRigid colgado = fw_rigid_box(100, 150, 10, 10, 1);
+    FwJoint barra = fw_joint_distance(0, 100, 100, colgado, 100, 150);
+    CHECK(fw_joint_type(barra) == FW_JOINT_TYPE_DISTANCE);
+    rigid_seconds(1);
+    CHECK(fabsf(fw_rigid_y(colgado) - 150) < 1.0f);
+    fw_joint_set_spring(barra, 2, 0.1f);
+    rigid_seconds(0.25f);
+    CHECK(fw_rigid_y(colgado) > 151);                                   /* el resorte estira */
+    fw_joint_set_spring(barra, 0, 0);
+    fw_joint_set_rope(barra, FW_TRUE);
+    fw_rigid_set_position(colgado, 100, 120);                           /* soga floja: cae libre */
+    fw_rigid_set_velocity(colgado, 0, 0);
+    fw__rigid_simulate(1.0f / 60.0f);
+    CHECK(fw_rigid_vy(colgado) > 10);
+    rigid_seconds(1);
+    CHECK(fabsf(fw_rigid_y(colgado) - 150) < 2.0f);                    /* y la soga la frena */
+
+    /* rotura */
+    FwRigid ancla = fw_rigid_box(250, 150, 30, 30, 4);
+    FwJoint debil = fw_joint_distance(0, 250, 100, ancla, 250, 150);
+    fw_joint_set_break_force(debil, 10);
+    rigid_seconds(0.1f);
+    CHECK(fw_joint_broken(debil));
+    CHECK(fw_joint_force(debil) == 0);
+
+    /* mouse: arrastra hasta el punto */
+    FwRigid arrastrada = fw_rigid_box(50, 50, 10, 10, 1);
+    fw_rigid_set_gravity_scale(arrastrada, 0);
+    FwJoint mano = fw_joint_mouse(arrastrada, 50, 50, 0);
+    fw_joint_set_target(mano, 80, 60);
+    rigid_seconds(2);
+    CHECK(fabsf(fw_rigid_x(arrastrada) - 80) < 1.0f && fabsf(fw_rigid_y(arrastrada) - 60) < 1.0f);
+    CHECK(fw_joint_mouse(fw_rigid_box(0, 0, 5, 5, 0), 0, 0, 0) == 0);  /* uno fijo no se arrastra */
+    fw_clear_error();
+
+    /* al borrar un cuerpo se van sus uniones */
+    fw_rigid_free(rueda);
+    CHECK(!fw_joint_is_valid(eje));
+    CHECK(fw_joint_is_valid(codo));
+    fw_joint_free(codo);
+    CHECK(!fw_joint_is_valid(codo));
+
+    /* mismo inicio, mismo resultado */
+    double s1 = rigid_scene_signature();
+    double s2 = rigid_scene_signature();
+    CHECK(s1 == s2);
+
+    /* cajas fijas desde un tilemap */
+    fw_rigid_clear();
+    CHECK(fw_file_write_text("rg_mapa.tmx",
+        "<map orientation=\"orthogonal\" width=\"4\" height=\"2\" tilewidth=\"16\" tileheight=\"16\">"
+        "<layer name=\"suelo\" width=\"4\" height=\"2\"><data encoding=\"csv\">1,1,0,1,\n0,0,0,0</data></layer></map>"));
+    FwTilemap mapa = fw_tilemap_load("rg_mapa.tmx");
+    CHECK(mapa);
+    CHECK(fw_rigid_add_tilemap(mapa, 0) == 2);                          /* "1,1" y "1" */
+    CHECK(fw_rigid_at(20, 8) != 0 && fw_rigid_at(40, 8) == 0);
+    fw_tilemap_free(mapa);
+    remove("rg_mapa.tmx");
+    fw_shutdown();
+}
+
 static void test_rtl(void)
 {
     CHECK(fw_init("RTL", 320, 200, FW_INIT_HEADLESS));
@@ -5886,6 +6079,7 @@ int main(void)
     RUN(test_mods);
     RUN(test_snapshot);
     RUN(test_rtl);
+    RUN(test_rigid);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

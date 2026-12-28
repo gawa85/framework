@@ -357,6 +357,12 @@ FW_LOCKSTEP_MAX_PLAYERS = 16
 FW_EDITOR_PENCIL = 0
 FW_EDITOR_RECT = 1
 FW_EDITOR_FILL = 2
+# fw_rigid.h
+FW_RIGID_SHAPE_CIRCLE = 0
+FW_RIGID_SHAPE_POLYGON = 1
+FW_JOINT_TYPE_PIN = 0
+FW_JOINT_TYPE_DISTANCE = 1
+FW_JOINT_TYPE_MOUSE = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -4352,6 +4358,229 @@ def fw_snapshot_diff_h(): return _lib.fw_snapshot_diff_h()
 _lib.fw_snapshot_max_delta.argtypes = []
 _lib.fw_snapshot_max_delta.restype = ctypes.c_int32
 def fw_snapshot_max_delta(): return _lib.fw_snapshot_max_delta()
+# fw_rigid.h
+_lib.fw_rigid_set_gravity.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_set_gravity.restype = None
+def fw_rigid_set_gravity(gx, gy): return _lib.fw_rigid_set_gravity(gx, gy)
+_lib.fw_rigid_set_iterations.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_set_iterations.restype = None
+def fw_rigid_set_iterations(iterations): return _lib.fw_rigid_set_iterations(iterations)
+_lib.fw_rigid_set_paused.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_set_paused.restype = None
+def fw_rigid_set_paused(paused): return _lib.fw_rigid_set_paused(paused)
+_lib.fw_rigid_clear.argtypes = []
+_lib.fw_rigid_clear.restype = None
+def fw_rigid_clear(): return _lib.fw_rigid_clear()
+_lib.fw_rigid_count.argtypes = []
+_lib.fw_rigid_count.restype = ctypes.c_int32
+def fw_rigid_count(): return _lib.fw_rigid_count()
+_lib.fw_rigid_add_tilemap.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_rigid_add_tilemap.restype = ctypes.c_int32
+def fw_rigid_add_tilemap(map, layer): return _lib.fw_rigid_add_tilemap(map, layer)
+_lib.fw_rigid_box.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_box.restype = ctypes.c_uint32
+def fw_rigid_box(x, y, w, h, density): return _lib.fw_rigid_box(x, y, w, h, density)
+_lib.fw_rigid_circle.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_circle.restype = ctypes.c_uint32
+def fw_rigid_circle(x, y, radius, density): return _lib.fw_rigid_circle(x, y, radius, density)
+_lib.fw_rigid_polygon.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_rigid_polygon.restype = ctypes.c_uint32
+def fw_rigid_polygon(x, y, points, density): return _lib.fw_rigid_polygon(x, y, _s(points), density)
+_lib.fw_rigid_free.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_free.restype = None
+def fw_rigid_free(body): return _lib.fw_rigid_free(body)
+_lib.fw_rigid_is_valid.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_is_valid.restype = ctypes.c_int32
+def fw_rigid_is_valid(body): return _lib.fw_rigid_is_valid(body)
+_lib.fw_rigid_x.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_x.restype = ctypes.c_float
+def fw_rigid_x(body): return _lib.fw_rigid_x(body)
+_lib.fw_rigid_y.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_y.restype = ctypes.c_float
+def fw_rigid_y(body): return _lib.fw_rigid_y(body)
+_lib.fw_rigid_angle.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_angle.restype = ctypes.c_float
+def fw_rigid_angle(body): return _lib.fw_rigid_angle(body)
+_lib.fw_rigid_set_position.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_set_position.restype = None
+def fw_rigid_set_position(body, x, y): return _lib.fw_rigid_set_position(body, x, y)
+_lib.fw_rigid_set_angle.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_set_angle.restype = None
+def fw_rigid_set_angle(body, degrees): return _lib.fw_rigid_set_angle(body, degrees)
+_lib.fw_rigid_vx.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_vx.restype = ctypes.c_float
+def fw_rigid_vx(body): return _lib.fw_rigid_vx(body)
+_lib.fw_rigid_vy.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_vy.restype = ctypes.c_float
+def fw_rigid_vy(body): return _lib.fw_rigid_vy(body)
+_lib.fw_rigid_spin.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_spin.restype = ctypes.c_float
+def fw_rigid_spin(body): return _lib.fw_rigid_spin(body)
+_lib.fw_rigid_set_velocity.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_set_velocity.restype = None
+def fw_rigid_set_velocity(body, vx, vy): return _lib.fw_rigid_set_velocity(body, vx, vy)
+_lib.fw_rigid_set_spin.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_set_spin.restype = None
+def fw_rigid_set_spin(body, degrees_per_second): return _lib.fw_rigid_set_spin(body, degrees_per_second)
+_lib.fw_rigid_apply_impulse.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_apply_impulse.restype = None
+def fw_rigid_apply_impulse(body, ix, iy, at_x, at_y): return _lib.fw_rigid_apply_impulse(body, ix, iy, at_x, at_y)
+_lib.fw_rigid_apply_force.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_apply_force.restype = None
+def fw_rigid_apply_force(body, fx, fy, at_x, at_y): return _lib.fw_rigid_apply_force(body, fx, fy, at_x, at_y)
+_lib.fw_rigid_apply_torque.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_apply_torque.restype = None
+def fw_rigid_apply_torque(body, torque): return _lib.fw_rigid_apply_torque(body, torque)
+_lib.fw_rigid_set_friction.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_set_friction.restype = None
+def fw_rigid_set_friction(body, friction): return _lib.fw_rigid_set_friction(body, friction)
+_lib.fw_rigid_set_bounce.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_set_bounce.restype = None
+def fw_rigid_set_bounce(body, restitution): return _lib.fw_rigid_set_bounce(body, restitution)
+_lib.fw_rigid_set_damping.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_set_damping.restype = None
+def fw_rigid_set_damping(body, linear, angular): return _lib.fw_rigid_set_damping(body, linear, angular)
+_lib.fw_rigid_set_gravity_scale.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_rigid_set_gravity_scale.restype = None
+def fw_rigid_set_gravity_scale(body, scale): return _lib.fw_rigid_set_gravity_scale(body, scale)
+_lib.fw_rigid_set_fixed_rotation.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_rigid_set_fixed_rotation.restype = None
+def fw_rigid_set_fixed_rotation(body, fixed): return _lib.fw_rigid_set_fixed_rotation(body, fixed)
+_lib.fw_rigid_set_layers.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_rigid_set_layers.restype = None
+def fw_rigid_set_layers(body, category, mask): return _lib.fw_rigid_set_layers(body, category, mask)
+_lib.fw_rigid_mass.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_mass.restype = ctypes.c_float
+def fw_rigid_mass(body): return _lib.fw_rigid_mass(body)
+_lib.fw_rigid_shape.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_shape.restype = ctypes.c_int32
+def fw_rigid_shape(body): return _lib.fw_rigid_shape(body)
+_lib.fw_rigid_radius.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_radius.restype = ctypes.c_float
+def fw_rigid_radius(body): return _lib.fw_rigid_radius(body)
+_lib.fw_rigid_point_count.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_point_count.restype = ctypes.c_int32
+def fw_rigid_point_count(body): return _lib.fw_rigid_point_count(body)
+_lib.fw_rigid_point_x.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_rigid_point_x.restype = ctypes.c_float
+def fw_rigid_point_x(body, index): return _lib.fw_rigid_point_x(body, index)
+_lib.fw_rigid_point_y.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_rigid_point_y.restype = ctypes.c_float
+def fw_rigid_point_y(body, index): return _lib.fw_rigid_point_y(body, index)
+_lib.fw_rigid_touching.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_rigid_touching.restype = ctypes.c_int32
+def fw_rigid_touching(a, b): return _lib.fw_rigid_touching(a, b)
+_lib.fw_rigid_contact_count.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_contact_count.restype = ctypes.c_int32
+def fw_rigid_contact_count(body): return _lib.fw_rigid_contact_count(body)
+_lib.fw_rigid_hit_count.argtypes = []
+_lib.fw_rigid_hit_count.restype = ctypes.c_int32
+def fw_rigid_hit_count(): return _lib.fw_rigid_hit_count()
+_lib.fw_rigid_hit_a.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_hit_a.restype = ctypes.c_uint32
+def fw_rigid_hit_a(index): return _lib.fw_rigid_hit_a(index)
+_lib.fw_rigid_hit_b.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_hit_b.restype = ctypes.c_uint32
+def fw_rigid_hit_b(index): return _lib.fw_rigid_hit_b(index)
+_lib.fw_rigid_hit_speed.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_hit_speed.restype = ctypes.c_float
+def fw_rigid_hit_speed(index): return _lib.fw_rigid_hit_speed(index)
+_lib.fw_rigid_hit_x.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_hit_x.restype = ctypes.c_float
+def fw_rigid_hit_x(index): return _lib.fw_rigid_hit_x(index)
+_lib.fw_rigid_hit_y.argtypes = [ctypes.c_int32]
+_lib.fw_rigid_hit_y.restype = ctypes.c_float
+def fw_rigid_hit_y(index): return _lib.fw_rigid_hit_y(index)
+_lib.fw_rigid_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_at.restype = ctypes.c_uint32
+def fw_rigid_at(x, y): return _lib.fw_rigid_at(x, y)
+_lib.fw_rigid_raycast.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_rigid_raycast.restype = ctypes.c_uint32
+def fw_rigid_raycast(x1, y1, x2, y2): return _lib.fw_rigid_raycast(x1, y1, x2, y2)
+_lib.fw_rigid_ray_x.argtypes = []
+_lib.fw_rigid_ray_x.restype = ctypes.c_float
+def fw_rigid_ray_x(): return _lib.fw_rigid_ray_x()
+_lib.fw_rigid_ray_y.argtypes = []
+_lib.fw_rigid_ray_y.restype = ctypes.c_float
+def fw_rigid_ray_y(): return _lib.fw_rigid_ray_y()
+_lib.fw_rigid_ray_normal_x.argtypes = []
+_lib.fw_rigid_ray_normal_x.restype = ctypes.c_float
+def fw_rigid_ray_normal_x(): return _lib.fw_rigid_ray_normal_x()
+_lib.fw_rigid_ray_normal_y.argtypes = []
+_lib.fw_rigid_ray_normal_y.restype = ctypes.c_float
+def fw_rigid_ray_normal_y(): return _lib.fw_rigid_ray_normal_y()
+_lib.fw_rigid_ray_fraction.argtypes = []
+_lib.fw_rigid_ray_fraction.restype = ctypes.c_float
+def fw_rigid_ray_fraction(): return _lib.fw_rigid_ray_fraction()
+_lib.fw_joint_pin.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_pin.restype = ctypes.c_uint32
+def fw_joint_pin(a, b, x, y): return _lib.fw_joint_pin(a, b, x, y)
+_lib.fw_joint_distance.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_distance.restype = ctypes.c_uint32
+def fw_joint_distance(a, ax, ay, b, bx, by): return _lib.fw_joint_distance(a, ax, ay, b, bx, by)
+_lib.fw_joint_mouse.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_mouse.restype = ctypes.c_uint32
+def fw_joint_mouse(body, x, y, max_force): return _lib.fw_joint_mouse(body, x, y, max_force)
+_lib.fw_joint_free.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_free.restype = None
+def fw_joint_free(joint): return _lib.fw_joint_free(joint)
+_lib.fw_joint_is_valid.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_is_valid.restype = ctypes.c_int32
+def fw_joint_is_valid(joint): return _lib.fw_joint_is_valid(joint)
+_lib.fw_joint_type.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_type.restype = ctypes.c_int32
+def fw_joint_type(joint): return _lib.fw_joint_type(joint)
+_lib.fw_joint_set_target.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_set_target.restype = None
+def fw_joint_set_target(joint, x, y): return _lib.fw_joint_set_target(joint, x, y)
+_lib.fw_joint_set_motor.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_set_motor.restype = None
+def fw_joint_set_motor(joint, degrees_per_second, max_torque): return _lib.fw_joint_set_motor(joint, degrees_per_second, max_torque)
+_lib.fw_joint_set_limits.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_set_limits.restype = None
+def fw_joint_set_limits(joint, min_degrees, max_degrees): return _lib.fw_joint_set_limits(joint, min_degrees, max_degrees)
+_lib.fw_joint_set_length.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_joint_set_length.restype = None
+def fw_joint_set_length(joint, length): return _lib.fw_joint_set_length(joint, length)
+_lib.fw_joint_set_spring.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_joint_set_spring.restype = None
+def fw_joint_set_spring(joint, hz, damping): return _lib.fw_joint_set_spring(joint, hz, damping)
+_lib.fw_joint_set_rope.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_joint_set_rope.restype = None
+def fw_joint_set_rope(joint, rope): return _lib.fw_joint_set_rope(joint, rope)
+_lib.fw_joint_set_break_force.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_joint_set_break_force.restype = None
+def fw_joint_set_break_force(joint, max_force): return _lib.fw_joint_set_break_force(joint, max_force)
+_lib.fw_joint_broken.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_broken.restype = ctypes.c_int32
+def fw_joint_broken(joint): return _lib.fw_joint_broken(joint)
+_lib.fw_joint_force.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_force.restype = ctypes.c_float
+def fw_joint_force(joint): return _lib.fw_joint_force(joint)
+_lib.fw_joint_angle.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_angle.restype = ctypes.c_float
+def fw_joint_angle(joint): return _lib.fw_joint_angle(joint)
+_lib.fw_joint_ax.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_ax.restype = ctypes.c_float
+def fw_joint_ax(joint): return _lib.fw_joint_ax(joint)
+_lib.fw_joint_ay.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_ay.restype = ctypes.c_float
+def fw_joint_ay(joint): return _lib.fw_joint_ay(joint)
+_lib.fw_joint_bx.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_bx.restype = ctypes.c_float
+def fw_joint_bx(joint): return _lib.fw_joint_bx(joint)
+_lib.fw_joint_by.argtypes = [ctypes.c_uint32]
+_lib.fw_joint_by.restype = ctypes.c_float
+def fw_joint_by(joint): return _lib.fw_joint_by(joint)
+_lib.fw_rigid_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_rigid_draw.restype = None
+def fw_rigid_draw(body, fill, line): return _lib.fw_rigid_draw(body, fill, line)
+_lib.fw_joint_draw.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_joint_draw.restype = None
+def fw_joint_draw(joint, color): return _lib.fw_joint_draw(joint, color)
+_lib.fw_rigid_draw_world.argtypes = [ctypes.c_uint32]
+_lib.fw_rigid_draw_world.restype = None
+def fw_rigid_draw_world(line): return _lib.fw_rigid_draw_world(line)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
