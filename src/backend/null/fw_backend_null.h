@@ -26,6 +26,10 @@ typedef struct FwNullStats {
     float   last_src[4], last_dst[4];   /* ultimo dibujo de textura: recorte y destino */
     int32_t last_flip;
     FwColor last_tint;                  /* tinte del ultimo dibujo de textura */
+    int32_t pcm_sounds, last_pcm_frames; /* sonidos hechos en memoria */
+    FwAudioFilter filter;               /* filtro de efectos puesto por el nucleo */
+    void   *filter_data;
+    void   *voice_sound[16];            /* que sonido suena en cada voz */
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

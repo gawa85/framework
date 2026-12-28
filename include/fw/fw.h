@@ -53,6 +53,7 @@
 #include "fw_decal.h"
 #include "fw_weather.h"
 #include "fw_water.h"
+#include "fw_ambience.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

@@ -323,6 +323,8 @@ FW_AUTOTILE_BLOB = 1
 FW_TILESET_ALL = 0
 FW_TILESET_FLOOR = 1
 FW_TILESET_RAISED = 2
+# fw_ambience.h
+FW_AMBIENCE_MAX_ZONES = 32
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -605,9 +607,27 @@ def fw_audio_listener_auto(): return _lib.fw_audio_listener_auto()
 _lib.fw_audio_set_hearing_range.argtypes = [ctypes.c_float]
 _lib.fw_audio_set_hearing_range.restype = None
 def fw_audio_set_hearing_range(pixels): return _lib.fw_audio_set_hearing_range(pixels)
+_lib.fw_audio_set_reverb.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_audio_set_reverb.restype = None
+def fw_audio_set_reverb(amount, room): return _lib.fw_audio_set_reverb(amount, room)
+_lib.fw_audio_set_muffle.argtypes = [ctypes.c_float]
+_lib.fw_audio_set_muffle.restype = None
+def fw_audio_set_muffle(amount): return _lib.fw_audio_set_muffle(amount)
+_lib.fw_audio_reverb.argtypes = []
+_lib.fw_audio_reverb.restype = ctypes.c_float
+def fw_audio_reverb(): return _lib.fw_audio_reverb()
+_lib.fw_audio_reverb_room.argtypes = []
+_lib.fw_audio_reverb_room.restype = ctypes.c_float
+def fw_audio_reverb_room(): return _lib.fw_audio_reverb_room()
+_lib.fw_audio_muffle.argtypes = []
+_lib.fw_audio_muffle.restype = ctypes.c_float
+def fw_audio_muffle(): return _lib.fw_audio_muffle()
 _lib.fw_sound_load.argtypes = [ctypes.c_char_p]
 _lib.fw_sound_load.restype = ctypes.c_uint32
 def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
+_lib.fw_sound_synth.argtypes = [ctypes.c_char_p]
+_lib.fw_sound_synth.restype = ctypes.c_uint32
+def fw_sound_synth(recipe): return _lib.fw_sound_synth(_s(recipe))
 _lib.fw_sound_free.argtypes = [ctypes.c_uint32]
 _lib.fw_sound_free.restype = None
 def fw_sound_free(sound): return _lib.fw_sound_free(sound)
@@ -3199,6 +3219,43 @@ def fw_water_reflect(tex, src_x, src_y, src_w, src_h, x, y, w, h, flip, tint): r
 _lib.fw_water_end.argtypes = []
 _lib.fw_water_end.restype = None
 def fw_water_end(): return _lib.fw_water_end()
+# fw_ambience.h
+_lib.fw_ambience_zone.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ambience_zone.restype = ctypes.c_int32
+def fw_ambience_zone(name, x, y, w, h): return _lib.fw_ambience_zone(_s(name), x, y, w, h)
+_lib.fw_ambience_zone_cells.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_ambience_zone_cells.restype = ctypes.c_int32
+def fw_ambience_zone_cells(name, grid, chars): return _lib.fw_ambience_zone_cells(_s(name), grid, _s(chars))
+_lib.fw_ambience_set_default.argtypes = [ctypes.c_char_p]
+_lib.fw_ambience_set_default.restype = None
+def fw_ambience_set_default(name): return _lib.fw_ambience_set_default(_s(name))
+_lib.fw_ambience_clear.argtypes = []
+_lib.fw_ambience_clear.restype = None
+def fw_ambience_clear(): return _lib.fw_ambience_clear()
+_lib.fw_ambience_loop.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_float]
+_lib.fw_ambience_loop.restype = ctypes.c_int32
+def fw_ambience_loop(zone, sound, volume): return _lib.fw_ambience_loop(_s(zone), sound, volume)
+_lib.fw_ambience_random.argtypes = [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_ambience_random.restype = ctypes.c_int32
+def fw_ambience_random(zone, sound, min_seconds, max_seconds, volume): return _lib.fw_ambience_random(_s(zone), sound, min_seconds, max_seconds, volume)
+_lib.fw_ambience_reverb.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_ambience_reverb.restype = None
+def fw_ambience_reverb(zone, amount, room): return _lib.fw_ambience_reverb(_s(zone), amount, room)
+_lib.fw_ambience_muffle.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_ambience_muffle.restype = None
+def fw_ambience_muffle(zone, amount): return _lib.fw_ambience_muffle(_s(zone), amount)
+_lib.fw_ambience_set_fade.argtypes = [ctypes.c_float]
+_lib.fw_ambience_set_fade.restype = None
+def fw_ambience_set_fade(seconds): return _lib.fw_ambience_set_fade(seconds)
+_lib.fw_ambience_current.argtypes = []
+_lib.fw_ambience_current.restype = ctypes.c_char_p
+def fw_ambience_current(): return (_lib.fw_ambience_current() or b'').decode('utf-8')
+_lib.fw_ambience_level.argtypes = [ctypes.c_char_p]
+_lib.fw_ambience_level.restype = ctypes.c_float
+def fw_ambience_level(zone): return _lib.fw_ambience_level(_s(zone))
+_lib.fw_ambience_set_volume.argtypes = [ctypes.c_float]
+_lib.fw_ambience_set_volume.restype = None
+def fw_ambience_set_volume(volume): return _lib.fw_ambience_set_volume(volume)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

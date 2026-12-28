@@ -341,6 +341,8 @@ const
   FW_TILESET_ALL = 0;
   FW_TILESET_FLOOR = 1;
   FW_TILESET_RAISED = 2;
+  { fw_ambience.h }
+  FW_AMBIENCE_MAX_ZONES = 32;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -444,7 +446,13 @@ function fw_audio_group_volume(group: LongInt): Single; cdecl; external FWLIB;
 procedure fw_audio_set_listener(x: Single; y: Single); cdecl; external FWLIB;
 procedure fw_audio_listener_auto(); cdecl; external FWLIB;
 procedure fw_audio_set_hearing_range(pixels: Single); cdecl; external FWLIB;
+procedure fw_audio_set_reverb(amount: Single; room: Single); cdecl; external FWLIB;
+procedure fw_audio_set_muffle(amount: Single); cdecl; external FWLIB;
+function fw_audio_reverb(): Single; cdecl; external FWLIB;
+function fw_audio_reverb_room(): Single; cdecl; external FWLIB;
+function fw_audio_muffle(): Single; cdecl; external FWLIB;
 function fw_sound_load(const path: UTF8String): FwSound;
+function fw_sound_synth(const recipe: UTF8String): FwSound;
 procedure fw_sound_free(sound: FwSound); cdecl; external FWLIB;
 procedure fw_sound_set_group(sound: FwSound; group: LongInt); cdecl; external FWLIB;
 procedure fw_sound_set_variation(sound: FwSound; pitch_range: Single; volume_range: Single); cdecl; external FWLIB;
@@ -1336,6 +1344,19 @@ procedure fw_water_ripple(x: Single; y: Single); cdecl; external FWLIB;
 procedure fw_water_begin(); cdecl; external FWLIB;
 procedure fw_water_reflect(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; w: Single; h: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
 procedure fw_water_end(); cdecl; external FWLIB;
+{ fw_ambience.h }
+function fw_ambience_zone(const name: UTF8String; x: Single; y: Single; w: Single; h: Single): FwBool;
+function fw_ambience_zone_cells(const name: UTF8String; grid: FwGrid; const chars: UTF8String): FwBool;
+procedure fw_ambience_set_default(const name: UTF8String);
+procedure fw_ambience_clear(); cdecl; external FWLIB;
+function fw_ambience_loop(const zone: UTF8String; sound: FwSound; volume: Single): FwBool;
+function fw_ambience_random(const zone: UTF8String; sound: FwSound; min_seconds: Single; max_seconds: Single; volume: Single): FwBool;
+procedure fw_ambience_reverb(const zone: UTF8String; amount: Single; room: Single);
+procedure fw_ambience_muffle(const zone: UTF8String; amount: Single);
+procedure fw_ambience_set_fade(seconds: Single); cdecl; external FWLIB;
+function fw_ambience_current(): UTF8String;
+function fw_ambience_level(const zone: UTF8String): Single;
+procedure fw_ambience_set_volume(volume: Single); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1434,6 +1455,10 @@ begin Result := _fw_str(_fw_text_input_get()); end;
 function _fw_sound_load(path: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_sound_load';
 function fw_sound_load(const path: UTF8String): FwSound;
 begin Result := _fw_sound_load(PAnsiChar(path)); end;
+
+function _fw_sound_synth(recipe: PAnsiChar): FwSound; cdecl; external FWLIB name 'fw_sound_synth';
+function fw_sound_synth(const recipe: UTF8String): FwSound;
+begin Result := _fw_sound_synth(PAnsiChar(recipe)); end;
 
 function _fw_music_load(path: PAnsiChar): FwMusic; cdecl; external FWLIB name 'fw_music_load';
 function fw_music_load(const path: UTF8String): FwMusic;
@@ -2358,6 +2383,42 @@ begin Result := _fw_replay_start(PAnsiChar(path)); end;
 function _fw_water_setup(grid: FwGrid; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_water_setup';
 function fw_water_setup(grid: FwGrid; const chars: UTF8String): FwBool;
 begin Result := _fw_water_setup(grid, PAnsiChar(chars)); end;
+
+function _fw_ambience_zone(name: PAnsiChar; x: Single; y: Single; w: Single; h: Single): FwBool; cdecl; external FWLIB name 'fw_ambience_zone';
+function fw_ambience_zone(const name: UTF8String; x: Single; y: Single; w: Single; h: Single): FwBool;
+begin Result := _fw_ambience_zone(PAnsiChar(name), x, y, w, h); end;
+
+function _fw_ambience_zone_cells(name: PAnsiChar; grid: FwGrid; chars: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_ambience_zone_cells';
+function fw_ambience_zone_cells(const name: UTF8String; grid: FwGrid; const chars: UTF8String): FwBool;
+begin Result := _fw_ambience_zone_cells(PAnsiChar(name), grid, PAnsiChar(chars)); end;
+
+procedure _fw_ambience_set_default(name: PAnsiChar); cdecl; external FWLIB name 'fw_ambience_set_default';
+procedure fw_ambience_set_default(const name: UTF8String);
+begin _fw_ambience_set_default(PAnsiChar(name)); end;
+
+function _fw_ambience_loop(zone: PAnsiChar; sound: FwSound; volume: Single): FwBool; cdecl; external FWLIB name 'fw_ambience_loop';
+function fw_ambience_loop(const zone: UTF8String; sound: FwSound; volume: Single): FwBool;
+begin Result := _fw_ambience_loop(PAnsiChar(zone), sound, volume); end;
+
+function _fw_ambience_random(zone: PAnsiChar; sound: FwSound; min_seconds: Single; max_seconds: Single; volume: Single): FwBool; cdecl; external FWLIB name 'fw_ambience_random';
+function fw_ambience_random(const zone: UTF8String; sound: FwSound; min_seconds: Single; max_seconds: Single; volume: Single): FwBool;
+begin Result := _fw_ambience_random(PAnsiChar(zone), sound, min_seconds, max_seconds, volume); end;
+
+procedure _fw_ambience_reverb(zone: PAnsiChar; amount: Single; room: Single); cdecl; external FWLIB name 'fw_ambience_reverb';
+procedure fw_ambience_reverb(const zone: UTF8String; amount: Single; room: Single);
+begin _fw_ambience_reverb(PAnsiChar(zone), amount, room); end;
+
+procedure _fw_ambience_muffle(zone: PAnsiChar; amount: Single); cdecl; external FWLIB name 'fw_ambience_muffle';
+procedure fw_ambience_muffle(const zone: UTF8String; amount: Single);
+begin _fw_ambience_muffle(PAnsiChar(zone), amount); end;
+
+function _fw_ambience_current(): PAnsiChar; cdecl; external FWLIB name 'fw_ambience_current';
+function fw_ambience_current(): UTF8String;
+begin Result := _fw_str(_fw_ambience_current()); end;
+
+function _fw_ambience_level(zone: PAnsiChar): Single; cdecl; external FWLIB name 'fw_ambience_level';
+function fw_ambience_level(const zone: UTF8String): Single;
+begin Result := _fw_ambience_level(PAnsiChar(zone)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -107,4 +107,13 @@ void fw__logf(int32_t level, const char *fmt, ...);
 #define FW_CHECK_INIT_VOID() \
     do { if (!fw__ctx.initialized) { fw__set_error("%s: fw no esta inicializado (llamar fw_init primero)", __func__); return; } } while (0)
 
+/* Audio: lo comparten fw_audio.c, fw_audio_fx.c, fw_synth.c y fw_ambience.c */
+void    fw__fx_set(float amount, float room, float muffle);
+void    fw__fx_process(void *userdata, float *pcm, int32_t samples, int32_t channels, int32_t rate);
+int32_t fw__synth_render(const char *recipe, float **out_pcm, int32_t *out_rate);  /* cuadros; 0 = error */
+void    fw__audio_listener(float *x, float *y);
+float   fw__audio_range(void);
+float   fw__audio_random(float min, float max);    /* azar del audio: no toca el del juego */
+FwVoice fw__sound_play_full(FwSound sound, float volume, bool positional, float x, float y, FwBool loop);
+
 #endif /* FW_INTERNAL_H */

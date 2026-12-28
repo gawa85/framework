@@ -94,6 +94,9 @@ typedef struct FwRenderApi {
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */
+/* pcm intercalado: samples = cuadros * canales */
+typedef void (*FwAudioFilter)(void *userdata, float *pcm, int32_t samples, int32_t channels, int32_t rate);
+
 typedef struct FwAudioApi {
     FwBool (*open)(void *self);
     void   (*close)(void *self);
@@ -115,6 +118,11 @@ typedef struct FwAudioApi {
     void   (*music_volume)(void *self, int32_t channel, float vol);
     FwBool (*music_playing)(void *self, int32_t channel);   /* sonando o en pausa (no termino) */
     void   (*master_volume)(void *self, float vol);
+    /* Opcionales (pueden ser NULL): sonido hecho en memoria (mono, float -1..1)
+     * y un filtro que el backend aplica a la mezcla de los efectos (no a la
+     * musica) en el hilo de audio. El filtro lo escribe el nucleo (fw_audio_fx.c). */
+    void  *(*sound_from_pcm)(void *self, const float *pcm, int32_t frames, int32_t rate);
+    void   (*set_sfx_filter)(void *self, FwAudioFilter filter, void *userdata);
 } FwAudioApi;
 
 #define FW_MUSIC_CHANNELS 2

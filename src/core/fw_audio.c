@@ -36,6 +36,20 @@ static float   g_group[FW_AUDIO_GROUPS];
 static Track   g_tracks[MAX_TRACKED];
 static int32_t g_ntracks;
 static struct { bool fixed; float x, y, range; } L;
+static struct { float reverb, room, muffle; bool hooked; } FX;
+/* Azar propio: el sonido no debe cambiar el azar del juego (las partidas
+ * grabadas se repiten igual con o sin parlantes). */
+static uint32_t g_rng = 0x2545F491u;
+
+static float audio_random(float min, float max)
+{
+    g_rng ^= g_rng << 13;
+    g_rng ^= g_rng >> 17;
+    g_rng ^= g_rng << 5;
+    return min + (max - min) * ((g_rng >> 8) * (1.0f / 16777216.0f));
+}
+
+float fw__audio_random(float min, float max) { return audio_random(min, max); }
 static char    g_silent;
 #define SILENT ((void *)&g_silent)
 
@@ -59,6 +73,9 @@ static void listener(float *x, float *y)
     if (L.fixed) { *x = L.x; *y = L.y; }
     else { *x = fw_camera_x(); *y = fw_camera_y(); }
 }
+
+void  fw__audio_listener(float *x, float *y) { listener(x, y); }
+float fw__audio_range(void) { return L.range; }
 
 static float distance_gain(const Track *t)
 {
@@ -113,15 +130,24 @@ static bool audio_init(void)
     for (int i = 0; i < FW_AUDIO_GROUPS; i++) g_group[i] = 1.0f;
     g_ntracks = 0;
     L.fixed = false; L.range = 400;
+    FX.reverb = 0; FX.room = 0.5f; FX.muffle = 0; FX.hooked = false;
+    g_rng = 0x2545F491u;
+    fw__fx_set(0, 0.5f, 0);
     return true;
 }
 
-static void audio_shutdown(void) { fw__pool_clear(&g_sounds, free_sound); g_ntracks = 0; }
+static void audio_shutdown(void)
+{
+    if (A && FX.hooked && A->set_sfx_filter) A->set_sfx_filter(SELF, NULL, NULL);
+    FX.hooked = false;
+    fw__pool_clear(&g_sounds, free_sound);
+    g_ntracks = 0;
+}
 
 static void audio_debug_text(char *out, size_t size)
 {
-    snprintf(out, size, "audio: %s, %d voces, %u sonidos", A ? "si" : "silencio", (int)g_ntracks,
-             (unsigned)fw__pool_live_count(&g_sounds));
+    snprintf(out, size, "audio: %s, %d voces, %u sonidos, eco %.2f, apagado %.2f", A ? "si" : "silencio",
+             (int)g_ntracks, (unsigned)fw__pool_live_count(&g_sounds), FX.reverb, FX.muffle);
 }
 
 const FwSubsystem fw__audio_subsystem = {
@@ -171,6 +197,36 @@ FW_API void FW_CALL fw_audio_set_listener(float x, float y) { FW_CHECK_INIT_VOID
 FW_API void FW_CALL fw_audio_listener_auto(void) { FW_CHECK_INIT_VOID(); L.fixed = false; }
 FW_API void FW_CALL fw_audio_set_hearing_range(float px) { FW_CHECK_INIT_VOID(); L.range = px > 1 ? px : 1; }
 
+/* ==== Sala: eco y sonido apagado ============================================ */
+static void update_fx(void)
+{
+    fw__fx_set(FX.reverb, FX.room, FX.muffle);
+    /* El filtro se engancha recien cuando hace falta: sin eco no cuesta nada. */
+    if (!FX.hooked && (FX.reverb > 0 || FX.muffle > 0) && A && A->set_sfx_filter) {
+        A->set_sfx_filter(SELF, fw__fx_process, NULL);
+        FX.hooked = true;
+    }
+}
+
+FW_API void FW_CALL fw_audio_set_reverb(float amount, float room)
+{
+    FW_CHECK_INIT_VOID();
+    FX.reverb = clamp01(amount);
+    FX.room = clamp01(room);
+    update_fx();
+}
+
+FW_API void FW_CALL fw_audio_set_muffle(float amount)
+{
+    FW_CHECK_INIT_VOID();
+    FX.muffle = clamp01(amount);
+    update_fx();
+}
+
+FW_API float FW_CALL fw_audio_reverb(void) { FW_CHECK_INIT(0.0f); return FX.reverb; }
+FW_API float FW_CALL fw_audio_reverb_room(void) { FW_CHECK_INIT(0.0f); return FX.room; }
+FW_API float FW_CALL fw_audio_muffle(void) { FW_CHECK_INIT(0.0f); return FX.muffle; }
+
 /* ==== Efectos =============================================================== */
 static Sound *get_sound(FwSound h, const char *fn)
 {
@@ -180,18 +236,35 @@ static Sound *get_sound(FwSound h, const char *fn)
     return s;
 }
 
+static FwSound add_sound(void *data, const char *fn)
+{
+    Sound *s = calloc(1, sizeof *s);
+    if (!s) { if (data != SILENT) A->sound_free(SELF, data); fw__set_error("%s: sin memoria", fn); return FW_NONE; }
+    s->data = data; s->group = FW_AUDIO_SFX;
+    FwSound h = fw__pool_add(&g_sounds, s);
+    if (!h) { free_sound(s); fw__set_error("%s: sin memoria", fn); }
+    return h;
+}
+
 FW_API FwSound FW_CALL fw_sound_load(const char *path)
 {
     FW_CHECK_INIT(FW_NONE);
     if (!path) { fw__set_error("fw_sound_load: ruta vacia"); return FW_NONE; }
     void *data = A ? A->sound_load(SELF, path) : SILENT;
     if (!data) return FW_NONE;
-    Sound *s = calloc(1, sizeof *s);
-    if (!s) { if (data != SILENT) A->sound_free(SELF, data); fw__set_error("fw_sound_load: sin memoria"); return FW_NONE; }
-    s->data = data; s->group = FW_AUDIO_SFX;
-    FwSound h = fw__pool_add(&g_sounds, s);
-    if (!h) { free_sound(s); fw__set_error("fw_sound_load: sin memoria"); }
-    return h;
+    return add_sound(data, "fw_sound_load");
+}
+
+FW_API FwSound FW_CALL fw_sound_synth(const char *recipe)
+{
+    FW_CHECK_INIT(FW_NONE);
+    float *pcm;
+    int32_t rate, frames = fw__synth_render(recipe, &pcm, &rate);
+    if (!frames) return FW_NONE;
+    void *data = A && A->sound_from_pcm ? A->sound_from_pcm(SELF, pcm, frames, rate) : SILENT;
+    free(pcm);
+    if (!data) return FW_NONE;
+    return add_sound(data, "fw_sound_synth");
 }
 
 FW_API void FW_CALL fw_sound_free(FwSound sound)
@@ -236,8 +309,8 @@ static FwVoice play(FwSound h, float volume, float pan, float pitch, FwBool loop
             g_ntracks--;
         }
     }
-    if (s->pitch_var > 0) pitch *= 1.0f + fw_random_float(-s->pitch_var, s->pitch_var);
-    if (s->vol_var > 0) volume *= 1.0f + fw_random_float(-s->vol_var, s->vol_var);
+    if (s->pitch_var > 0) pitch *= 1.0f + audio_random(-s->pitch_var, s->pitch_var);
+    if (s->vol_var > 0) volume *= 1.0f + audio_random(-s->vol_var, s->vol_var);
     Track t = { .sound = h, .group = s->group, .base = volume < 0 ? 0 : volume, .pan = pan,
                 .positional = positional, .x = x, .y = y };
     if (positional) pan = space_pan(&t);
@@ -247,6 +320,11 @@ static FwVoice play(FwSound h, float volume, float pan, float pitch, FwBool loop
         g_tracks[g_ntracks++] = t;
     }
     return t.voice;
+}
+
+FwVoice fw__sound_play_full(FwSound sound, float volume, bool positional, float x, float y, FwBool loop)
+{
+    return play(sound, volume, 0.0f, 1.0f, loop, positional, x, y);
 }
 
 FW_API FwVoice FW_CALL fw_sound_play_ex(FwSound sound, float volume, float pan, float pitch, FwBool loop)

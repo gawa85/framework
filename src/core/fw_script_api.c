@@ -179,8 +179,20 @@ static int l_fw_audio_listener_auto(lua_State *L)
 { (void)L; fw_audio_listener_auto(); return 0; }
 static int l_fw_audio_set_hearing_range(lua_State *L)
 { fw_audio_set_hearing_range((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_audio_set_reverb(lua_State *L)
+{ fw_audio_set_reverb((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_audio_set_muffle(lua_State *L)
+{ fw_audio_set_muffle((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_audio_reverb(lua_State *L)
+{ float r = fw_audio_reverb(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_reverb_room(lua_State *L)
+{ float r = fw_audio_reverb_room(); lua_pushnumber(L, r); return 1; }
+static int l_fw_audio_muffle(lua_State *L)
+{ float r = fw_audio_muffle(); lua_pushnumber(L, r); return 1; }
 static int l_fw_sound_load(lua_State *L)
 { FwSound r = fw_sound_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_sound_synth(lua_State *L)
+{ FwSound r = fw_sound_synth(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_sound_free(lua_State *L)
 { fw_sound_free((FwSound)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_sound_set_group(lua_State *L)
@@ -1881,6 +1893,30 @@ static int l_fw_water_reflect(lua_State *L)
 { fw_water_reflect((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (float)luaL_checknumber(L, 9), (int32_t)luaL_checkinteger(L, 10), (FwColor)luaL_checkinteger(L, 11)); return 0; }
 static int l_fw_water_end(lua_State *L)
 { (void)L; fw_water_end(); return 0; }
+static int l_fw_ambience_zone(lua_State *L)
+{ FwBool r = fw_ambience_zone(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_ambience_zone_cells(lua_State *L)
+{ FwBool r = fw_ambience_zone_cells(luaL_optstring(L, 1, NULL), (FwGrid)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_ambience_set_default(lua_State *L)
+{ fw_ambience_set_default(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_ambience_clear(lua_State *L)
+{ (void)L; fw_ambience_clear(); return 0; }
+static int l_fw_ambience_loop(lua_State *L)
+{ FwBool r = fw_ambience_loop(luaL_optstring(L, 1, NULL), (FwSound)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_ambience_random(lua_State *L)
+{ FwBool r = fw_ambience_random(luaL_optstring(L, 1, NULL), (FwSound)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_ambience_reverb(lua_State *L)
+{ fw_ambience_reverb(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_ambience_muffle(lua_State *L)
+{ fw_ambience_muffle(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_ambience_set_fade(lua_State *L)
+{ fw_ambience_set_fade((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_ambience_current(lua_State *L)
+{ const char *r = fw_ambience_current(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_ambience_level(lua_State *L)
+{ float r = fw_ambience_level(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_ambience_set_volume(lua_State *L)
+{ fw_ambience_set_volume((float)luaL_checknumber(L, 1)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2001,7 +2037,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_audio_set_listener", l_fw_audio_set_listener },
     { "fw_audio_listener_auto", l_fw_audio_listener_auto },
     { "fw_audio_set_hearing_range", l_fw_audio_set_hearing_range },
+    { "fw_audio_set_reverb", l_fw_audio_set_reverb },
+    { "fw_audio_set_muffle", l_fw_audio_set_muffle },
+    { "fw_audio_reverb", l_fw_audio_reverb },
+    { "fw_audio_reverb_room", l_fw_audio_reverb_room },
+    { "fw_audio_muffle", l_fw_audio_muffle },
     { "fw_sound_load", l_fw_sound_load },
+    { "fw_sound_synth", l_fw_sound_synth },
     { "fw_sound_free", l_fw_sound_free },
     { "fw_sound_set_group", l_fw_sound_set_group },
     { "fw_sound_set_variation", l_fw_sound_set_variation },
@@ -2852,6 +2894,18 @@ static const luaL_Reg k_funcs[] = {
     { "fw_water_begin", l_fw_water_begin },
     { "fw_water_reflect", l_fw_water_reflect },
     { "fw_water_end", l_fw_water_end },
+    { "fw_ambience_zone", l_fw_ambience_zone },
+    { "fw_ambience_zone_cells", l_fw_ambience_zone_cells },
+    { "fw_ambience_set_default", l_fw_ambience_set_default },
+    { "fw_ambience_clear", l_fw_ambience_clear },
+    { "fw_ambience_loop", l_fw_ambience_loop },
+    { "fw_ambience_random", l_fw_ambience_random },
+    { "fw_ambience_reverb", l_fw_ambience_reverb },
+    { "fw_ambience_muffle", l_fw_ambience_muffle },
+    { "fw_ambience_set_fade", l_fw_ambience_set_fade },
+    { "fw_ambience_current", l_fw_ambience_current },
+    { "fw_ambience_level", l_fw_ambience_level },
+    { "fw_ambience_set_volume", l_fw_ambience_set_volume },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3151,6 +3205,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_TILESET_ALL", 0 },
     { "FW_TILESET_FLOOR", 1 },
     { "FW_TILESET_RAISED", 2 },
+    { "FW_AMBIENCE_MAX_ZONES", 32 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

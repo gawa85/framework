@@ -31,7 +31,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
 - [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 14 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
-- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 30 funciones
+- [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 36 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
@@ -73,6 +73,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_decal.h](#fw_decalh---marcas-que-quedan-en-el-piso-sangre-quemaduras-restos) — 7 funciones
 - [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 12 funciones
 - [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 9 funciones
+- [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -489,6 +490,24 @@ Musica: una a la vez, con fundidos o cruzando una con otra:
 fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 ```
 
+La sala: eco (reverberacion) y sonido apagado (detras de una pared, bajo el
+agua). Afecta a los efectos, no a la musica; los cambios se oyen suaves.
+fw_ambience los cambia solo segun la zona:
+
+```c
+fw_audio_set_reverb(0.6f, 0.9f);              // cripta: mucho eco, sala grande
+fw_audio_set_muffle(0.8f);                    // bajo el agua
+```
+
+Sonidos sin archivo, con una receta (ver fw_synth.c para todas las claves):
+
+```c
+FwSound gota = fw_sound_synth("wave=sine freq=700 freq_end=1500 duration=0.09");
+FwSound lluvia = fw_sound_synth("wave=noise lowpass=2500 highpass=400 crackle=40 duration=2 loop");
+FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 crackle=6"
+                                "|wave=noise lowpass=900 duration=0.4 volume=0.4");
+```
+
 - `FW_AUDIO_SFX = 0` — efectos (por defecto)
 - `FW_AUDIO_MUSIC = 1` — musica
 - `FW_AUDIO_UI = 2` — sonidos de la interfaz
@@ -508,9 +527,18 @@ fw_music_crossfade(musica_jefe, FW_TRUE, 2.0f);
 - `void fw_audio_listener_auto(void)` — vuelve a seguir a la camara · [ej. 18](../examples/18_sonido_avanzado)
 - `void fw_audio_set_hearing_range(float pixels)` — mas lejos no se oye (400) · [ej. 18](../examples/18_sonido_avanzado)
 
+**La sala (efectos, no musica)**
+
+- `void fw_audio_set_reverb(float amount, float room)` — 0..1 cuanto eco, 0..1 tamano
+- `void fw_audio_set_muffle(float amount)` — 0 claro .. 1 muy apagado
+- `float fw_audio_reverb(void)` · [ej. 49](../examples/49_sonido_ambiente)
+- `float fw_audio_reverb_room(void)`
+- `float fw_audio_muffle(void)` · [ej. 49](../examples/49_sonido_ambiente)
+
 **Efectos**
 
 - `FwSound fw_sound_load(const char *path)` — wav, ogg, mp3 · [ej. 06](../examples/06_sonido)
+- `FwSound fw_sound_synth(const char *recipe)` — hecho con una receta; 0 si esta mal · [ej. 49](../examples/49_sonido_ambiente)
 - `void fw_sound_free(FwSound sound)`
 - `void fw_sound_set_group(FwSound sound, int32_t group)` · [ej. 18](../examples/18_sonido_avanzado)
 - `void fw_sound_set_variation(FwSound sound, float pitch_range, float volume_range)` · [ej. 18](../examples/18_sonido_avanzado)
@@ -2720,6 +2748,53 @@ fuego) y queda como reflejo. Usa la camara como todo lo demas.
 - `void fw_water_begin(void)` · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_water_reflect(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float x, float y, float w, float h, int32_t flip, FwColor tint)` · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_water_end(void)` · [ej. 48](../examples/48_clima_y_agua)
+
+
+---
+
+## fw_ambience.h - El sonido de cada lugar: zonas con sonidos de fondo en
+
+loop, sonidos sueltos al azar alrededor (una gota, un cuervo) y el eco de
+la sala. Al pasar de una zona a otra todo se funde solo.
+
+
+```c
+fw_ambience_zone("patio", 0, 0, 640, 360);            // un rectangulo
+fw_ambience_zone_cells("charcos", mapa, "~");          // o casillas del mapa
+fw_ambience_loop("patio", lluvia, 0.6f);               // de fondo, mientras estes ahi
+fw_ambience_random("cripta", gota, 1.5f, 4.0f, 0.7f);  // cada 1.5..4 s, en algun lugar cerca
+fw_ambience_reverb("cripta", 0.6f, 0.9f);              // eco de sala grande
+fw_ambience_muffle("charcos", 0.3f);
+```
+
+Donde esta el oyente (el de fw_audio: la camara o fw_audio_set_listener)
+manda: si hay varias zonas encima gana la ultima creada (la mas chica,
+en general: la sala adentro del patio). Afuera de todas suena la zona por
+defecto (fw_ambience_set_default), si hay. Si alguna zona tiene eco o
+sonido apagado, fw_ambience maneja fw_audio_set_reverb / _set_muffle.
+
+- `FW_AMBIENCE_MAX_ZONES = 32`
+
+**Zonas (por nombre; volver a crearla la redefine)**
+
+- `FwBool fw_ambience_zone(const char *name, float x, float y, float w, float h)` · [ej. 49](../examples/49_sonido_ambiente)
+- `FwBool fw_ambience_zone_cells(const char *name, FwGrid grid, const char *chars)` · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_ambience_set_default(const char *name)` — "" = ninguna · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_ambience_clear(void)` — borra todo y calla · [ej. 49](../examples/49_sonido_ambiente)
+
+**Que suena en cada una (hasta 4 loops y 4 sueltos por zona)**
+
+- `FwBool fw_ambience_loop(const char *zone, FwSound sound, float volume)` · [ej. 49](../examples/49_sonido_ambiente)
+- `FwBool fw_ambience_random(const char *zone, FwSound sound, float min_seconds, float max_seconds, float volume)` · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_ambience_reverb(const char *zone, float amount, float room)` · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_ambience_muffle(const char *zone, float amount)` · [ej. 49](../examples/49_sonido_ambiente)
+
+**Fundidos y consultas**
+
+- `void fw_ambience_set_fade(float seconds)` — al cambiar de zona (1.5) · [ej. 49](../examples/49_sonido_ambiente)
+- `const char *fw_ambience_current(void)` — "" si ninguna · [ej. 49](../examples/49_sonido_ambiente)
+- `float fw_ambience_level(const char *zone)` — 0..1: cuanto suena ahora · [ej. 49](../examples/49_sonido_ambiente)
+- `void fw_ambience_set_volume(float volume)` — todo el ambiente (1) · [ej. 49](../examples/49_sonido_ambiente)
 
 
 ---
