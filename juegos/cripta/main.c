@@ -1088,6 +1088,28 @@ static void rodar_hacia(float col, float fila)
     objetivo = -1;
 }
 
+/* Click mantenido: lo que esta debajo del mouse manda en cada momento. Sobre
+ * un enemigo, lo persigue y le pega una y otra vez (cada golpe sale cuando
+ * termina el anterior); en el piso, camina hacia el mouse y cambia el camino
+ * apenas el mouse pasa a otra casilla. */
+static void click_sostenido(float mouse_x, float mouse_y)
+{
+    int bajo_mouse = enemigo_bajo_mouse(mouse_x, mouse_y);
+    if (bajo_mouse >= 0) {
+        objetivo = bajo_mouse;
+        return;
+    }
+    objetivo = -1;
+    int col = (int)floorf(mouse_x / CASILLA);
+    int fila = (int)floorf(mouse_y / CASILLA);
+    if (col == (int)heroe_col && fila == (int)heroe_fila)
+        return;
+    bool mismo_destino = camino_paso < camino_largo && camino_col[camino_largo - 1] == col &&
+                         camino_fila[camino_largo - 1] == fila;
+    if (!mismo_destino)
+        ir_a(col, fila);
+}
+
 static void entrada_heroe(void)
 {
     float mouse_x = fw_screen_to_world_x(fw_mouse_x(), fw_mouse_y());
@@ -1111,8 +1133,8 @@ static void entrada_heroe(void)
             objetivo = bajo_mouse;
         else
             ir_a((int)floorf(mouse_col), (int)floorf(mouse_fila));
-    } else if (!con_shift && fw_action_down("pisar") && objetivo < 0 && camino_largo == 0) {
-        ir_a((int)floorf(mouse_col), (int)floorf(mouse_fila));   /* mantener: sigue el mouse */
+    } else if (!con_shift && fw_action_down("pisar")) {
+        click_sostenido(mouse_x, mouse_y);                      /* mantener: pega o sigue el mouse */
     }
     if (fw_action_pressed("fuerte"))
         atacar(FUERTE, mouse_col, mouse_fila);
