@@ -5551,6 +5551,49 @@ def fw_cvar_reset(name): return _lib.fw_cvar_reset(_s(name))
 _lib.fw_cvar_set_file.argtypes = [ctypes.c_char_p]
 _lib.fw_cvar_set_file.restype = ctypes.c_int32
 def fw_cvar_set_file(path): return _lib.fw_cvar_set_file(_s(path))
+# fw_rewind.h
+_lib.fw_rewind_start.argtypes = [ctypes.c_float, ctypes.c_int32]
+_lib.fw_rewind_start.restype = ctypes.c_int32
+def fw_rewind_start(seconds, values): return _lib.fw_rewind_start(seconds, values)
+_lib.fw_rewind_stop.argtypes = []
+_lib.fw_rewind_stop.restype = None
+def fw_rewind_stop(): return _lib.fw_rewind_stop()
+_lib.fw_rewind_running.argtypes = []
+_lib.fw_rewind_running.restype = ctypes.c_int32
+def fw_rewind_running(): return _lib.fw_rewind_running()
+_lib.fw_rewind_clear.argtypes = []
+_lib.fw_rewind_clear.restype = None
+def fw_rewind_clear(): return _lib.fw_rewind_clear()
+_lib.fw_rewind_set.argtypes = [ctypes.c_int32, ctypes.c_double]
+_lib.fw_rewind_set.restype = None
+def fw_rewind_set(index, value): return _lib.fw_rewind_set(index, value)
+_lib.fw_rewind_get.argtypes = [ctypes.c_int32]
+_lib.fw_rewind_get.restype = ctypes.c_double
+def fw_rewind_get(index): return _lib.fw_rewind_get(index)
+_lib.fw_rewind_record.argtypes = []
+_lib.fw_rewind_record.restype = None
+def fw_rewind_record(): return _lib.fw_rewind_record()
+_lib.fw_rewind_back.argtypes = [ctypes.c_int32]
+_lib.fw_rewind_back.restype = ctypes.c_int32
+def fw_rewind_back(frames): return _lib.fw_rewind_back(frames)
+_lib.fw_rewind_forward.argtypes = [ctypes.c_int32]
+_lib.fw_rewind_forward.restype = ctypes.c_int32
+def fw_rewind_forward(frames): return _lib.fw_rewind_forward(frames)
+_lib.fw_rewind_at_end.argtypes = []
+_lib.fw_rewind_at_end.restype = ctypes.c_int32
+def fw_rewind_at_end(): return _lib.fw_rewind_at_end()
+_lib.fw_rewind_peek.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rewind_peek.restype = ctypes.c_double
+def fw_rewind_peek(frames_ago, index): return _lib.fw_rewind_peek(frames_ago, index)
+_lib.fw_rewind_count.argtypes = []
+_lib.fw_rewind_count.restype = ctypes.c_int32
+def fw_rewind_count(): return _lib.fw_rewind_count()
+_lib.fw_rewind_position.argtypes = []
+_lib.fw_rewind_position.restype = ctypes.c_int32
+def fw_rewind_position(): return _lib.fw_rewind_position()
+_lib.fw_rewind_seconds.argtypes = []
+_lib.fw_rewind_seconds.restype = ctypes.c_float
+def fw_rewind_seconds(): return _lib.fw_rewind_seconds()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

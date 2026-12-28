@@ -114,6 +114,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_speech.h](#fw_speechh---lectura-en-voz-alta-con-la-voz-del-sistema-en-windows-las) — 18 funciones
 - [fw_blackbox.h](#fw_blackboxh---caja-negra-cuando-el-juego-se-cae-o-se-cuelga-deja-un) — 11 funciones
 - [fw_console.h](#fw_consoleh---consola-de-comandos-y-variables-ajustables-en-vivo) — 23 funciones
+- [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -5034,6 +5035,53 @@ mismo); lo escrito en la consola si se graba y se repite.
 - `FwBool fw_cvar_changed(const char *name)` — cambio en este frame
 - `void fw_cvar_reset(const char *name)` — al valor con que se agrego
 - `FwBool fw_cvar_set_file(const char *path)` — carga lo que haya; guarda al cambiar · [ej. 85](../examples/85_consola)
+
+
+---
+
+## fw_rewind.h - Rebobinar el tiempo: volver unos segundos atras y ver de
+
+nuevo la jugada.
+
+El juego guarda su estado en una fila de numeros por frame; el motor
+guarda los ultimos segundos (y el azar de fw_random, para que lo que
+pase despues de volver sea igual o distinto segun lo que haga el
+jugador, nunca al azar). Para volver, se piden los numeros de antes.
+
+
+```c
+fw_rewind_start(5, 3);                       // 5 segundos, 3 numeros
+while (fw_frame()) {
+    if (fw_is_key_down(FW_KEY_R)) {
+        if (fw_rewind_back(2))              // el doble de rapido
+            x = fw_rewind_get(0), y = fw_rewind_get(1), vida = fw_rewind_get(2);
+    } else {
+        mover();
+        fw_rewind_set(0, x); fw_rewind_set(1, y); fw_rewind_set(2, vida);
+        fw_rewind_record();                  // despues de volver, el futuro se borra
+    }
+}
+```
+
+Ver de nuevo: fw_rewind_back(180) y despues fw_rewind_forward(1) cada
+frame hasta fw_rewind_at_end. Para rastros y fantasmas, fw_rewind_peek
+lee un frame de antes sin moverse. Lo que no este en los numeros
+(particulas, sonidos) no vuelve: el juego decide que guardar.
+
+- `FwBool fw_rewind_start(float seconds, int32_t values)` — a 60 frames por segundo · [ej. 86](../examples/86_rebobinar)
+- `void fw_rewind_stop(void)`
+- `FwBool fw_rewind_running(void)`
+- `void fw_rewind_clear(void)` — olvida lo guardado
+- `void fw_rewind_set(int32_t index, double value)` · [ej. 86](../examples/86_rebobinar)
+- `double fw_rewind_get(int32_t index)` · [ej. 86](../examples/86_rebobinar)
+- `void fw_rewind_record(void)` — guarda la fila (y el azar) · [ej. 86](../examples/86_rebobinar)
+- `int32_t fw_rewind_back(int32_t frames)` — cuantos volvio (0 = no hay mas) · [ej. 86](../examples/86_rebobinar)
+- `int32_t fw_rewind_forward(int32_t frames)` — hacia el presente · [ej. 86](../examples/86_rebobinar)
+- `FwBool fw_rewind_at_end(void)` — en el ultimo guardado · [ej. 86](../examples/86_rebobinar)
+- `double fw_rewind_peek(int32_t frames_ago, int32_t index)` · [ej. 86](../examples/86_rebobinar)
+- `int32_t fw_rewind_count(void)` — frames guardados
+- `int32_t fw_rewind_position(void)` — 0 = el mas viejo; -1 = ninguno
+- `float fw_rewind_seconds(void)` — cuanto se puede volver desde aca · [ej. 86](../examples/86_rebobinar)
 
 
 ---

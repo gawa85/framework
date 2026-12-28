@@ -3357,6 +3357,34 @@ static int l_fw_cvar_reset(lua_State *L)
 { fw_cvar_reset(luaL_optstring(L, 1, NULL)); return 0; }
 static int l_fw_cvar_set_file(lua_State *L)
 { FwBool r = fw_cvar_set_file(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rewind_start(lua_State *L)
+{ FwBool r = fw_rewind_start((float)luaL_checknumber(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rewind_stop(lua_State *L)
+{ (void)L; fw_rewind_stop(); return 0; }
+static int l_fw_rewind_running(lua_State *L)
+{ FwBool r = fw_rewind_running(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rewind_clear(lua_State *L)
+{ (void)L; fw_rewind_clear(); return 0; }
+static int l_fw_rewind_set(lua_State *L)
+{ fw_rewind_set((int32_t)luaL_checkinteger(L, 1), luaL_checknumber(L, 2)); return 0; }
+static int l_fw_rewind_get(lua_State *L)
+{ double r = fw_rewind_get((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rewind_record(lua_State *L)
+{ (void)L; fw_rewind_record(); return 0; }
+static int l_fw_rewind_back(lua_State *L)
+{ int32_t r = fw_rewind_back((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rewind_forward(lua_State *L)
+{ int32_t r = fw_rewind_forward((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rewind_at_end(lua_State *L)
+{ FwBool r = fw_rewind_at_end(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rewind_peek(lua_State *L)
+{ double r = fw_rewind_peek((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rewind_count(lua_State *L)
+{ int32_t r = fw_rewind_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rewind_position(lua_State *L)
+{ int32_t r = fw_rewind_position(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rewind_seconds(lua_State *L)
+{ float r = fw_rewind_seconds(); lua_pushnumber(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -5066,6 +5094,20 @@ static const luaL_Reg k_funcs[] = {
     { "fw_cvar_changed", l_fw_cvar_changed },
     { "fw_cvar_reset", l_fw_cvar_reset },
     { "fw_cvar_set_file", l_fw_cvar_set_file },
+    { "fw_rewind_start", l_fw_rewind_start },
+    { "fw_rewind_stop", l_fw_rewind_stop },
+    { "fw_rewind_running", l_fw_rewind_running },
+    { "fw_rewind_clear", l_fw_rewind_clear },
+    { "fw_rewind_set", l_fw_rewind_set },
+    { "fw_rewind_get", l_fw_rewind_get },
+    { "fw_rewind_record", l_fw_rewind_record },
+    { "fw_rewind_back", l_fw_rewind_back },
+    { "fw_rewind_forward", l_fw_rewind_forward },
+    { "fw_rewind_at_end", l_fw_rewind_at_end },
+    { "fw_rewind_peek", l_fw_rewind_peek },
+    { "fw_rewind_count", l_fw_rewind_count },
+    { "fw_rewind_position", l_fw_rewind_position },
+    { "fw_rewind_seconds", l_fw_rewind_seconds },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

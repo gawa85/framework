@@ -88,6 +88,7 @@ extern const FwSubsystem fw__prompt_subsystem;
 extern const FwSubsystem fw__speech_subsystem;
 extern const FwSubsystem fw__blackbox_subsystem;
 extern const FwSubsystem fw__console_subsystem;
+extern const FwSubsystem fw__rewind_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -183,6 +184,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__speech_subsystem,
     &fw__blackbox_subsystem,
     &fw__access_subsystem,    /* filtro de daltonismo: toma todo lo anterior (ultimo que dibuja) */
+    &fw__rewind_subsystem,
     &fw__console_subsystem,   /* encima de todo, menos el panel de depuracion */
     &fw__debug_subsystem,
 };
