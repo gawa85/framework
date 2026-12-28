@@ -46,6 +46,8 @@ type
   FwChunks = LongWord;
   FwSkeleton = LongWord;
   FwVideo = LongWord;
+  FwRigid = LongWord;
+  FwJoint = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -382,6 +384,12 @@ const
   FW_EDITOR_PENCIL = 0;
   FW_EDITOR_RECT = 1;
   FW_EDITOR_FILL = 2;
+  { fw_rigid.h }
+  FW_RIGID_SHAPE_CIRCLE = 0;
+  FW_RIGID_SHAPE_POLYGON = 1;
+  FW_JOINT_TYPE_PIN = 0;
+  FW_JOINT_TYPE_DISTANCE = 1;
+  FW_JOINT_TYPE_MOUSE = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1764,6 +1772,81 @@ function fw_snapshot_diff_y(): LongInt; cdecl; external FWLIB;
 function fw_snapshot_diff_w(): LongInt; cdecl; external FWLIB;
 function fw_snapshot_diff_h(): LongInt; cdecl; external FWLIB;
 function fw_snapshot_max_delta(): LongInt; cdecl; external FWLIB;
+{ fw_rigid.h }
+procedure fw_rigid_set_gravity(gx: Single; gy: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_iterations(iterations: LongInt); cdecl; external FWLIB;
+procedure fw_rigid_set_paused(paused: FwBool); cdecl; external FWLIB;
+procedure fw_rigid_clear(); cdecl; external FWLIB;
+function fw_rigid_count(): LongInt; cdecl; external FWLIB;
+function fw_rigid_add_tilemap(map: FwTilemap; layer: LongInt): LongInt; cdecl; external FWLIB;
+function fw_rigid_box(x: Single; y: Single; w: Single; h: Single; density: Single): FwRigid; cdecl; external FWLIB;
+function fw_rigid_circle(x: Single; y: Single; radius: Single; density: Single): FwRigid; cdecl; external FWLIB;
+function fw_rigid_polygon(x: Single; y: Single; const points: UTF8String; density: Single): FwRigid;
+procedure fw_rigid_free(body: FwRigid); cdecl; external FWLIB;
+function fw_rigid_is_valid(body: FwRigid): FwBool; cdecl; external FWLIB;
+function fw_rigid_x(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_y(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_angle(body: FwRigid): Single; cdecl; external FWLIB;
+procedure fw_rigid_set_position(body: FwRigid; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_angle(body: FwRigid; degrees: Single); cdecl; external FWLIB;
+function fw_rigid_vx(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_vy(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_spin(body: FwRigid): Single; cdecl; external FWLIB;
+procedure fw_rigid_set_velocity(body: FwRigid; vx: Single; vy: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_spin(body: FwRigid; degrees_per_second: Single); cdecl; external FWLIB;
+procedure fw_rigid_apply_impulse(body: FwRigid; ix: Single; iy: Single; at_x: Single; at_y: Single); cdecl; external FWLIB;
+procedure fw_rigid_apply_force(body: FwRigid; fx: Single; fy: Single; at_x: Single; at_y: Single); cdecl; external FWLIB;
+procedure fw_rigid_apply_torque(body: FwRigid; torque: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_friction(body: FwRigid; friction: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_bounce(body: FwRigid; restitution: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_damping(body: FwRigid; linear: Single; angular: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_gravity_scale(body: FwRigid; scale: Single); cdecl; external FWLIB;
+procedure fw_rigid_set_fixed_rotation(body: FwRigid; fixed: FwBool); cdecl; external FWLIB;
+procedure fw_rigid_set_layers(body: FwRigid; category: LongWord; mask: LongWord); cdecl; external FWLIB;
+function fw_rigid_mass(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_shape(body: FwRigid): LongInt; cdecl; external FWLIB;
+function fw_rigid_radius(body: FwRigid): Single; cdecl; external FWLIB;
+function fw_rigid_point_count(body: FwRigid): LongInt; cdecl; external FWLIB;
+function fw_rigid_point_x(body: FwRigid; index: LongInt): Single; cdecl; external FWLIB;
+function fw_rigid_point_y(body: FwRigid; index: LongInt): Single; cdecl; external FWLIB;
+function fw_rigid_touching(a: FwRigid; b: FwRigid): FwBool; cdecl; external FWLIB;
+function fw_rigid_contact_count(body: FwRigid): LongInt; cdecl; external FWLIB;
+function fw_rigid_hit_count(): LongInt; cdecl; external FWLIB;
+function fw_rigid_hit_a(index: LongInt): FwRigid; cdecl; external FWLIB;
+function fw_rigid_hit_b(index: LongInt): FwRigid; cdecl; external FWLIB;
+function fw_rigid_hit_speed(index: LongInt): Single; cdecl; external FWLIB;
+function fw_rigid_hit_x(index: LongInt): Single; cdecl; external FWLIB;
+function fw_rigid_hit_y(index: LongInt): Single; cdecl; external FWLIB;
+function fw_rigid_at(x: Single; y: Single): FwRigid; cdecl; external FWLIB;
+function fw_rigid_raycast(x1: Single; y1: Single; x2: Single; y2: Single): FwRigid; cdecl; external FWLIB;
+function fw_rigid_ray_x(): Single; cdecl; external FWLIB;
+function fw_rigid_ray_y(): Single; cdecl; external FWLIB;
+function fw_rigid_ray_normal_x(): Single; cdecl; external FWLIB;
+function fw_rigid_ray_normal_y(): Single; cdecl; external FWLIB;
+function fw_rigid_ray_fraction(): Single; cdecl; external FWLIB;
+function fw_joint_pin(a: FwRigid; b: FwRigid; x: Single; y: Single): FwJoint; cdecl; external FWLIB;
+function fw_joint_distance(a: FwRigid; ax: Single; ay: Single; b: FwRigid; bx: Single; by: Single): FwJoint; cdecl; external FWLIB;
+function fw_joint_mouse(body: FwRigid; x: Single; y: Single; max_force: Single): FwJoint; cdecl; external FWLIB;
+procedure fw_joint_free(joint: FwJoint); cdecl; external FWLIB;
+function fw_joint_is_valid(joint: FwJoint): FwBool; cdecl; external FWLIB;
+function fw_joint_type(joint: FwJoint): LongInt; cdecl; external FWLIB;
+procedure fw_joint_set_target(joint: FwJoint; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_joint_set_motor(joint: FwJoint; degrees_per_second: Single; max_torque: Single); cdecl; external FWLIB;
+procedure fw_joint_set_limits(joint: FwJoint; min_degrees: Single; max_degrees: Single); cdecl; external FWLIB;
+procedure fw_joint_set_length(joint: FwJoint; length: Single); cdecl; external FWLIB;
+procedure fw_joint_set_spring(joint: FwJoint; hz: Single; damping: Single); cdecl; external FWLIB;
+procedure fw_joint_set_rope(joint: FwJoint; rope: FwBool); cdecl; external FWLIB;
+procedure fw_joint_set_break_force(joint: FwJoint; max_force: Single); cdecl; external FWLIB;
+function fw_joint_broken(joint: FwJoint): FwBool; cdecl; external FWLIB;
+function fw_joint_force(joint: FwJoint): Single; cdecl; external FWLIB;
+function fw_joint_angle(joint: FwJoint): Single; cdecl; external FWLIB;
+function fw_joint_ax(joint: FwJoint): Single; cdecl; external FWLIB;
+function fw_joint_ay(joint: FwJoint): Single; cdecl; external FWLIB;
+function fw_joint_bx(joint: FwJoint): Single; cdecl; external FWLIB;
+function fw_joint_by(joint: FwJoint): Single; cdecl; external FWLIB;
+procedure fw_rigid_draw(body: FwRigid; fill: FwColor; line: FwColor); cdecl; external FWLIB;
+procedure fw_joint_draw(joint: FwJoint; color: FwColor); cdecl; external FWLIB;
+procedure fw_rigid_draw_world(line: FwColor); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3350,6 +3433,10 @@ begin Result := _fw_snapshot_save(PAnsiChar(png_path)); end;
 function _fw_snapshot_compare(reference_path: PAnsiChar; tolerance: LongInt; diff_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_snapshot_compare';
 function fw_snapshot_compare(const reference_path: UTF8String; tolerance: LongInt; const diff_path: UTF8String): LongInt;
 begin Result := _fw_snapshot_compare(PAnsiChar(reference_path), tolerance, PAnsiChar(diff_path)); end;
+
+function _fw_rigid_polygon(x: Single; y: Single; points: PAnsiChar; density: Single): FwRigid; cdecl; external FWLIB name 'fw_rigid_polygon';
+function fw_rigid_polygon(x: Single; y: Single; const points: UTF8String; density: Single): FwRigid;
+begin Result := _fw_rigid_polygon(x, y, PAnsiChar(points), density); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

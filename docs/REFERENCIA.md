@@ -94,6 +94,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_video.h](#fw_videoh---videos-cinematicas-intros-fondos-animados) — 21 funciones
 - [fw_mods.h](#fw_modsh---mods-contenido-de-los-jugadores-que-tapa-o-suma-archivos) — 13 funciones
 - [fw_snapshot.h](#fw_snapshoth---pruebas-visuales-comparar-la-pantalla-con-una-referencia) — 7 funciones
+- [fw_rigid.h](#fw_rigidh---fisica-de-cuerpos-rigidos-giran-se-apilan-rebotan-y-se-unen) — 74 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3872,6 +3873,144 @@ FW_SCREENSHOT=x.png      con .png la captura sale en PNG (si no, BMP)
 - `int32_t fw_snapshot_diff_w(void)` · [ej. 69](../examples/69_regresion)
 - `int32_t fw_snapshot_diff_h(void)` · [ej. 69](../examples/69_regresion)
 - `int32_t fw_snapshot_max_delta(void)` — el canal que mas cambio · [ej. 69](../examples/69_regresion)
+
+
+---
+
+## fw_rigid.h - Fisica de cuerpos rigidos: giran, se apilan, rebotan y se unen.
+
+Para cajas que caen y se apilan, pelotas, autos con ruedas, puentes de
+soga, pendulos, ragdolls o catapultas. (fw_body sigue siendo lo mejor para
+el personaje de un plataformas: cajas que no giran, saltos con coyote...).
+
+
+```c
+fw_rigid_set_gravity(0, 900);
+FwRigid piso = fw_rigid_box(240, 260, 480, 20, 0);   // densidad 0 = fijo
+FwRigid caja = fw_rigid_box(240, 40, 24, 24, 1);
+FwRigid bola = fw_rigid_circle(200, 0, 10, 1);
+while (fw_frame()) {
+    fw_rigid_draw(caja, relleno, borde);   // o fw_draw_texture_ex con
+    ...                                    // fw_rigid_angle(caja)
+}
+```
+
+Las posiciones son del CENTRO del cuerpo, en pixeles; los angulos en
+grados (como fw_draw_texture_ex). La masa es densidad * area / (32 * 32):
+una caja de 32x32 con densidad 1 pesa 1. fw mueve todo solo al principio
+de cada frame (o en cada paso fijo con fw_set_fixed_step), con pasos
+internos de 1/120 s; con la misma entrada da siempre lo mismo.
+
+Uniones (FwJoint): unen dos cuerpos (0 = el mundo, un punto fijo).
+ - pin: los dos cuerpos giran alrededor de un punto en comun (bisagras,
+
+```c
+ ruedas, pendulos). Con motor gira solo (las ruedas de un auto).
+```
+
+ - distance: mantiene la distancia entre dos puntos (una barra); con
+
+```c
+ resorte rebota; como soga solo impide alejarse.
+```
+
+ - mouse: arrastra un cuerpo hacia un punto, con fuerza limitada.
+Una union con fw_joint_set_break_force se rompe si tiran demasiado.
+
+
+**El mundo**
+
+- `void fw_rigid_set_gravity(float gx, float gy)` · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_set_iterations(int32_t iterations)` — 8 por defecto: mas = pilas mas firmes
+- `void fw_rigid_set_paused(FwBool paused)`
+- `void fw_rigid_clear(void)` — borra todos los cuerpos y uniones · [ej. 71](../examples/71_fisica)
+- `int32_t fw_rigid_count(void)` · [ej. 71](../examples/71_fisica)
+- `int32_t fw_rigid_add_tilemap(FwTilemap map, int32_t layer)`
+
+**Cuerpos (densidad 0 = fijo, no se mueve nunca)**
+
+- `FW_RIGID_SHAPE_CIRCLE = 0`
+- `FW_RIGID_SHAPE_POLYGON = 1`
+- `FwRigid fw_rigid_box(float x, float y, float w, float h, float density)` · [ej. 71](../examples/71_fisica)
+- `FwRigid fw_rigid_circle(float x, float y, float radius, float density)` · [ej. 71](../examples/71_fisica)
+- `FwRigid fw_rigid_polygon(float x, float y, const char *points, float density)` · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_free(FwRigid body)`
+- `FwBool fw_rigid_is_valid(FwRigid body)`
+- `float fw_rigid_x(FwRigid body)`
+- `float fw_rigid_y(FwRigid body)`
+- `float fw_rigid_angle(FwRigid body)` — grados
+- `void fw_rigid_set_position(FwRigid body, float x, float y)`
+- `void fw_rigid_set_angle(FwRigid body, float degrees)`
+- `float fw_rigid_vx(FwRigid body)`
+- `float fw_rigid_vy(FwRigid body)`
+- `float fw_rigid_spin(FwRigid body)` — grados por segundo
+- `void fw_rigid_set_velocity(FwRigid body, float vx, float vy)` · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_set_spin(FwRigid body, float degrees_per_second)`
+- `void fw_rigid_apply_impulse(FwRigid body, float ix, float iy, float at_x, float at_y)`
+- `void fw_rigid_apply_force(FwRigid body, float fx, float fy, float at_x, float at_y)`
+- `void fw_rigid_apply_torque(FwRigid body, float torque)`
+- `void fw_rigid_set_friction(FwRigid body, float friction)` — 0.5 por defecto · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_set_bounce(FwRigid body, float restitution)` — 0..1, 0 por defecto · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_set_damping(FwRigid body, float linear, float angular)`
+- `void fw_rigid_set_gravity_scale(FwRigid body, float scale)`
+- `void fw_rigid_set_fixed_rotation(FwRigid body, FwBool fixed)`
+- `void fw_rigid_set_layers(FwRigid body, uint32_t category, uint32_t mask)`
+- `float fw_rigid_mass(FwRigid body)` · [ej. 71](../examples/71_fisica)
+- `int32_t fw_rigid_shape(FwRigid body)` — FW_RIGID_SHAPE_CIRCLE / POLYGON
+- `float fw_rigid_radius(FwRigid body)`
+- `int32_t fw_rigid_point_count(FwRigid body)` — puntos del poligono
+- `float fw_rigid_point_x(FwRigid body, int32_t index)` — en el mundo, ya girados
+- `float fw_rigid_point_y(FwRigid body, int32_t index)`
+
+**Choques y consultas**
+
+- `FwBool fw_rigid_touching(FwRigid a, FwRigid b)`
+- `int32_t fw_rigid_contact_count(FwRigid body)` — con cuantos se toca
+- `int32_t fw_rigid_hit_count(void)` · [ej. 71](../examples/71_fisica)
+- `FwRigid fw_rigid_hit_a(int32_t index)`
+- `FwRigid fw_rigid_hit_b(int32_t index)`
+- `float fw_rigid_hit_speed(int32_t index)` · [ej. 71](../examples/71_fisica)
+- `float fw_rigid_hit_x(int32_t index)` · [ej. 71](../examples/71_fisica)
+- `float fw_rigid_hit_y(int32_t index)` · [ej. 71](../examples/71_fisica)
+- `FwRigid fw_rigid_at(float x, float y)` — el cuerpo en ese punto (0 = ninguno) · [ej. 71](../examples/71_fisica)
+- `FwRigid fw_rigid_raycast(float x1, float y1, float x2, float y2)`
+- `float fw_rigid_ray_x(void)`
+- `float fw_rigid_ray_y(void)`
+- `float fw_rigid_ray_normal_x(void)`
+- `float fw_rigid_ray_normal_y(void)`
+- `float fw_rigid_ray_fraction(void)`
+
+**Uniones**
+
+- `FW_JOINT_TYPE_PIN = 0`
+- `FW_JOINT_TYPE_DISTANCE = 1`
+- `FW_JOINT_TYPE_MOUSE = 2`
+- `FwJoint fw_joint_pin(FwRigid a, FwRigid b, float x, float y)` · [ej. 71](../examples/71_fisica)
+- `FwJoint fw_joint_distance(FwRigid a, float ax, float ay, FwRigid b, float bx, float by)` · [ej. 71](../examples/71_fisica)
+- `FwJoint fw_joint_mouse(FwRigid body, float x, float y, float max_force)` · [ej. 71](../examples/71_fisica)
+- `void fw_joint_free(FwJoint joint)` · [ej. 71](../examples/71_fisica)
+- `FwBool fw_joint_is_valid(FwJoint joint)` · [ej. 71](../examples/71_fisica)
+- `int32_t fw_joint_type(FwJoint joint)` · [ej. 71](../examples/71_fisica)
+- `void fw_joint_set_target(FwJoint joint, float x, float y)` — mouse · [ej. 71](../examples/71_fisica)
+- `void fw_joint_set_motor(FwJoint joint, float degrees_per_second, float max_torque)` · [ej. 71](../examples/71_fisica)
+- `void fw_joint_set_limits(FwJoint joint, float min_degrees, float max_degrees)`
+- `void fw_joint_set_length(FwJoint joint, float length)`
+- `void fw_joint_set_spring(FwJoint joint, float hz, float damping)`
+- `void fw_joint_set_rope(FwJoint joint, FwBool rope)`
+- `void fw_joint_set_break_force(FwJoint joint, float max_force)` · [ej. 71](../examples/71_fisica)
+- `FwBool fw_joint_broken(FwJoint joint)` · [ej. 71](../examples/71_fisica)
+- `float fw_joint_force(FwJoint joint)` — cuanto tira ahora
+- `float fw_joint_angle(FwJoint joint)` — pin: angulo de b respecto de a
+- `float fw_joint_ax(FwJoint joint)` — donde esta cada punta ahora
+- `float fw_joint_ay(FwJoint joint)`
+- `float fw_joint_bx(FwJoint joint)`
+- `float fw_joint_by(FwJoint joint)`
+
+**Dibujo (para prototipos y depurar)**
+
+- `void fw_rigid_draw(FwRigid body, FwColor fill, FwColor line)` · [ej. 71](../examples/71_fisica)
+- `void fw_joint_draw(FwJoint joint, FwColor color)` · [ej. 71](../examples/71_fisica)
+- `void fw_rigid_draw_world(FwColor line)` — todos los cuerpos y uniones · [ej. 71](../examples/71_fisica)
 
 
 ---
