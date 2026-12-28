@@ -371,6 +371,16 @@ FW_EFFECT_BLOOD = 3
 FW_EFFECT_PIXELATE = 4
 FW_EFFECT_DARKEN = 5
 FW_EFFECT_COUNT = 6
+# fw_link.h
+FW_LINK_NONE = 0
+FW_LINK_CONNECTED = 1
+FW_LINK_DISCONNECTED = 2
+FW_LINK_MESSAGE = 3
+FW_LINK_FOUND = 4
+FW_LINK_FAST = 0
+FW_LINK_RELIABLE = 1
+FW_LINK_SERVER = 1
+FW_LINK_MAX_MESSAGE = 1000
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -4614,6 +4624,162 @@ def fw_effects_begin(): return _lib.fw_effects_begin()
 _lib.fw_effects_end.argtypes = []
 _lib.fw_effects_end.restype = None
 def fw_effects_end(): return _lib.fw_effects_end()
+# fw_link.h
+_lib.fw_link_host.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_link_host.restype = ctypes.c_int32
+def fw_link_host(port, max_peers, name): return _lib.fw_link_host(port, max_peers, _s(name))
+_lib.fw_link_connect.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_link_connect.restype = ctypes.c_int32
+def fw_link_connect(host, port): return _lib.fw_link_connect(_s(host), port)
+_lib.fw_link_close.argtypes = []
+_lib.fw_link_close.restype = None
+def fw_link_close(): return _lib.fw_link_close()
+_lib.fw_link_is_host.argtypes = []
+_lib.fw_link_is_host.restype = ctypes.c_int32
+def fw_link_is_host(): return _lib.fw_link_is_host()
+_lib.fw_link_is_connected.argtypes = []
+_lib.fw_link_is_connected.restype = ctypes.c_int32
+def fw_link_is_connected(): return _lib.fw_link_is_connected()
+_lib.fw_link_me.argtypes = []
+_lib.fw_link_me.restype = ctypes.c_int32
+def fw_link_me(): return _lib.fw_link_me()
+_lib.fw_link_poll.argtypes = []
+_lib.fw_link_poll.restype = ctypes.c_int32
+def fw_link_poll(): return _lib.fw_link_poll()
+_lib.fw_link_event_peer.argtypes = []
+_lib.fw_link_event_peer.restype = ctypes.c_int32
+def fw_link_event_peer(): return _lib.fw_link_event_peer()
+_lib.fw_link_event_text.argtypes = []
+_lib.fw_link_event_text.restype = ctypes.c_char_p
+def fw_link_event_text(): return (_lib.fw_link_event_text() or b'').decode('utf-8')
+_lib.fw_link_event_address.argtypes = []
+_lib.fw_link_event_address.restype = ctypes.c_char_p
+def fw_link_event_address(): return (_lib.fw_link_event_address() or b'').decode('utf-8')
+_lib.fw_link_send.argtypes = [ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_link_send.restype = ctypes.c_int32
+def fw_link_send(peer, text, mode): return _lib.fw_link_send(peer, _s(text), mode)
+_lib.fw_link_broadcast.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_link_broadcast.restype = None
+def fw_link_broadcast(text, mode): return _lib.fw_link_broadcast(_s(text), mode)
+_lib.fw_link_kick.argtypes = [ctypes.c_int32]
+_lib.fw_link_kick.restype = None
+def fw_link_kick(peer): return _lib.fw_link_kick(peer)
+_lib.fw_link_peer_count.argtypes = []
+_lib.fw_link_peer_count.restype = ctypes.c_int32
+def fw_link_peer_count(): return _lib.fw_link_peer_count()
+_lib.fw_link_peer.argtypes = [ctypes.c_int32]
+_lib.fw_link_peer.restype = ctypes.c_int32
+def fw_link_peer(index): return _lib.fw_link_peer(index)
+_lib.fw_link_ping.argtypes = [ctypes.c_int32]
+_lib.fw_link_ping.restype = ctypes.c_float
+def fw_link_ping(peer): return _lib.fw_link_ping(peer)
+_lib.fw_link_discover.argtypes = [ctypes.c_int32]
+_lib.fw_link_discover.restype = ctypes.c_int32
+def fw_link_discover(port): return _lib.fw_link_discover(port)
+_lib.fw_link_simulate.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_link_simulate.restype = None
+def fw_link_simulate(lag_ms, jitter_ms, loss_percent): return _lib.fw_link_simulate(lag_ms, jitter_ms, loss_percent)
+# fw_replica.h
+_lib.fw_replica_set_rate.argtypes = [ctypes.c_int32]
+_lib.fw_replica_set_rate.restype = None
+def fw_replica_set_rate(per_second): return _lib.fw_replica_set_rate(per_second)
+_lib.fw_replica_set_delay.argtypes = [ctypes.c_float]
+_lib.fw_replica_set_delay.restype = None
+def fw_replica_set_delay(ms): return _lib.fw_replica_set_delay(ms)
+_lib.fw_replica_set.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_replica_set.restype = None
+def fw_replica_set(id, x, y, angle, state): return _lib.fw_replica_set(id, x, y, angle, state)
+_lib.fw_replica_remove.argtypes = [ctypes.c_int32]
+_lib.fw_replica_remove.restype = None
+def fw_replica_remove(id): return _lib.fw_replica_remove(id)
+_lib.fw_replica_next_input.argtypes = [ctypes.c_int32]
+_lib.fw_replica_next_input.restype = ctypes.c_int32
+def fw_replica_next_input(peer): return _lib.fw_replica_next_input(peer)
+_lib.fw_replica_input_buttons.argtypes = []
+_lib.fw_replica_input_buttons.restype = ctypes.c_int32
+def fw_replica_input_buttons(): return _lib.fw_replica_input_buttons()
+_lib.fw_replica_input_x.argtypes = []
+_lib.fw_replica_input_x.restype = ctypes.c_float
+def fw_replica_input_x(): return _lib.fw_replica_input_x()
+_lib.fw_replica_input_y.argtypes = []
+_lib.fw_replica_input_y.restype = ctypes.c_float
+def fw_replica_input_y(): return _lib.fw_replica_input_y()
+_lib.fw_replica_send_input.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_replica_send_input.restype = None
+def fw_replica_send_input(buttons, x, y): return _lib.fw_replica_send_input(buttons, x, y)
+_lib.fw_replica_pending_count.argtypes = []
+_lib.fw_replica_pending_count.restype = ctypes.c_int32
+def fw_replica_pending_count(): return _lib.fw_replica_pending_count()
+_lib.fw_replica_pending_buttons.argtypes = [ctypes.c_int32]
+_lib.fw_replica_pending_buttons.restype = ctypes.c_int32
+def fw_replica_pending_buttons(index): return _lib.fw_replica_pending_buttons(index)
+_lib.fw_replica_pending_x.argtypes = [ctypes.c_int32]
+_lib.fw_replica_pending_x.restype = ctypes.c_float
+def fw_replica_pending_x(index): return _lib.fw_replica_pending_x(index)
+_lib.fw_replica_pending_y.argtypes = [ctypes.c_int32]
+_lib.fw_replica_pending_y.restype = ctypes.c_float
+def fw_replica_pending_y(index): return _lib.fw_replica_pending_y(index)
+_lib.fw_replica_count.argtypes = []
+_lib.fw_replica_count.restype = ctypes.c_int32
+def fw_replica_count(): return _lib.fw_replica_count()
+_lib.fw_replica_id.argtypes = [ctypes.c_int32]
+_lib.fw_replica_id.restype = ctypes.c_int32
+def fw_replica_id(index): return _lib.fw_replica_id(index)
+_lib.fw_replica_exists.argtypes = [ctypes.c_int32]
+_lib.fw_replica_exists.restype = ctypes.c_int32
+def fw_replica_exists(id): return _lib.fw_replica_exists(id)
+_lib.fw_replica_x.argtypes = [ctypes.c_int32]
+_lib.fw_replica_x.restype = ctypes.c_float
+def fw_replica_x(id): return _lib.fw_replica_x(id)
+_lib.fw_replica_y.argtypes = [ctypes.c_int32]
+_lib.fw_replica_y.restype = ctypes.c_float
+def fw_replica_y(id): return _lib.fw_replica_y(id)
+_lib.fw_replica_angle.argtypes = [ctypes.c_int32]
+_lib.fw_replica_angle.restype = ctypes.c_float
+def fw_replica_angle(id): return _lib.fw_replica_angle(id)
+_lib.fw_replica_state.argtypes = [ctypes.c_int32]
+_lib.fw_replica_state.restype = ctypes.c_int32
+def fw_replica_state(id): return _lib.fw_replica_state(id)
+_lib.fw_replica_latest_x.argtypes = [ctypes.c_int32]
+_lib.fw_replica_latest_x.restype = ctypes.c_float
+def fw_replica_latest_x(id): return _lib.fw_replica_latest_x(id)
+_lib.fw_replica_latest_y.argtypes = [ctypes.c_int32]
+_lib.fw_replica_latest_y.restype = ctypes.c_float
+def fw_replica_latest_y(id): return _lib.fw_replica_latest_y(id)
+_lib.fw_replica_latest_angle.argtypes = [ctypes.c_int32]
+_lib.fw_replica_latest_angle.restype = ctypes.c_float
+def fw_replica_latest_angle(id): return _lib.fw_replica_latest_angle(id)
+# fw_lobby.h
+_lib.fw_lobby_set_name.argtypes = [ctypes.c_char_p]
+_lib.fw_lobby_set_name.restype = None
+def fw_lobby_set_name(name): return _lib.fw_lobby_set_name(_s(name))
+_lib.fw_lobby_set_ready.argtypes = [ctypes.c_int32]
+_lib.fw_lobby_set_ready.restype = None
+def fw_lobby_set_ready(ready): return _lib.fw_lobby_set_ready(ready)
+_lib.fw_lobby_count.argtypes = []
+_lib.fw_lobby_count.restype = ctypes.c_int32
+def fw_lobby_count(): return _lib.fw_lobby_count()
+_lib.fw_lobby_player.argtypes = [ctypes.c_int32]
+_lib.fw_lobby_player.restype = ctypes.c_int32
+def fw_lobby_player(index): return _lib.fw_lobby_player(index)
+_lib.fw_lobby_name.argtypes = [ctypes.c_int32]
+_lib.fw_lobby_name.restype = ctypes.c_char_p
+def fw_lobby_name(peer): return (_lib.fw_lobby_name(peer) or b'').decode('utf-8')
+_lib.fw_lobby_is_ready.argtypes = [ctypes.c_int32]
+_lib.fw_lobby_is_ready.restype = ctypes.c_int32
+def fw_lobby_is_ready(peer): return _lib.fw_lobby_is_ready(peer)
+_lib.fw_lobby_all_ready.argtypes = []
+_lib.fw_lobby_all_ready.restype = ctypes.c_int32
+def fw_lobby_all_ready(): return _lib.fw_lobby_all_ready()
+_lib.fw_lobby_start.argtypes = [ctypes.c_char_p]
+_lib.fw_lobby_start.restype = None
+def fw_lobby_start(text): return _lib.fw_lobby_start(_s(text))
+_lib.fw_lobby_started.argtypes = []
+_lib.fw_lobby_started.restype = ctypes.c_int32
+def fw_lobby_started(): return _lib.fw_lobby_started()
+_lib.fw_lobby_start_text.argtypes = []
+_lib.fw_lobby_start_text.restype = ctypes.c_char_p
+def fw_lobby_start_text(): return (_lib.fw_lobby_start_text() or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

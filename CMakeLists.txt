@@ -95,6 +95,9 @@ set(FW_SOURCES
     src/core/fw_bidi.c
     src/core/fw_rigid.c
     src/core/fw_effects.c
+    src/core/fw_link.c
+    src/core/fw_replica.c
+    src/core/fw_lobby.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

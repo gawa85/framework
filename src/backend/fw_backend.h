@@ -195,6 +195,13 @@ typedef struct FwNetApi {
     int32_t (*send)(void *self, int32_t sock, const void *data, int32_t len);  /* enviados, -1 cerrado */
     int32_t (*recv)(void *self, int32_t sock, void *buf, int32_t cap);         /* leidos (0 nada), -1 cerrado */
     void    (*close)(void *self, int32_t sock);
+    /* Opcionales: datagramas (UDP). udp_open(0) elige un puerto libre. Las
+     * direcciones viajan como texto "ip:puerto". udp_recv devuelve los bytes
+     * de un datagrama (0 nada) y escribe de donde vino. Se cierran con close.
+     * host "*" en udp_send = a todos en la red local (broadcast). */
+    int32_t (*udp_open)(void *self, int32_t port);
+    int32_t (*udp_send)(void *self, int32_t sock, const char *addr, const void *data, int32_t len);
+    int32_t (*udp_recv)(void *self, int32_t sock, void *buf, int32_t cap, char *from, int32_t from_cap);
 } FwNetApi;
 
 /* Implementacion con sockets del sistema (Winsock / POSIX): no depende de SDL,

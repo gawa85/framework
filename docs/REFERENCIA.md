@@ -96,6 +96,9 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_snapshot.h](#fw_snapshoth---pruebas-visuales-comparar-la-pantalla-con-una-referencia) — 7 funciones
 - [fw_rigid.h](#fw_rigidh---fisica-de-cuerpos-rigidos-giran-se-apilan-rebotan-y-se-unen) — 74 funciones
 - [fw_effects.h](#fw_effectsh---efectos-de-pantalla-listos-sin-escribir-shaders) — 8 funciones
+- [fw_link.h](#fw_linkh---red-para-juegos-de-accion-conexiones-sobre-udp) — 18 funciones
+- [fw_replica.h](#fw_replicah---objetos-que-el-servidor-manda-y-los-clientes-ven-con-fw_link) — 23 funciones
+- [fw_lobby.h](#fw_lobbyh---sala-de-espera-antes-de-la-partida-con-fw_link) — 10 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4053,6 +4056,177 @@ una GPU que acepte el shader, no se ve nada y el juego sigue igual.
 - `void fw_effects_clear(void)`
 - `void fw_effects_begin(void)` · [ej. 72](../examples/72_efectos)
 - `void fw_effects_end(void)` · [ej. 72](../examples/72_efectos)
+
+
+---
+
+## fw_link.h - Red para juegos de accion: conexiones sobre UDP.
+
+fw_net (TCP) entrega todo en orden, pero un paquete perdido frena a los
+que vienen detras: sirve para turnos y lockstep, no para un juego de
+accion. fw_link usa UDP y deja elegir por mensaje:
+
+```c
+- confiable (FW_LINK_RELIABLE): llega seguro y en orden (chat, ordenes,
+  "abrio la puerta"); se reenvia solo hasta que el otro confirma.
+- rapido (FW_LINK_FAST): sale una vez; si se pierde no importa porque
+  ya viene uno mas nuevo (posiciones, lo que se aprieta).
+```
+
+Servidor:                                  Cliente:
+
+```c
+fw_link_host(5000, 8, "Partida de Ana");   fw_link_connect("192.168.0.10", 5000);
+```
+
+Los dos, cada frame (como fw_net):
+
+```c
+while ((ev = fw_link_poll()) != FW_LINK_NONE) {
+    if (ev == FW_LINK_CONNECTED)    ... fw_link_event_peer() entro
+    if (ev == FW_LINK_MESSAGE)      ... fw_link_event_text() de fw_link_event_peer()
+    if (ev == FW_LINK_DISCONNECTED) ... se fue, se corto o no se pudo conectar
+    if (ev == FW_LINK_FOUND)        ... fw_link_discover encontro una partida
+}
+fw_link_send(par, "abrir 3", FW_LINK_RELIABLE);
+fw_link_broadcast("pos 10 20", FW_LINK_FAST);   // servidor: a todos; cliente: al servidor
+```
+
+El servidor es siempre el par FW_LINK_SERVER (1); los clientes reciben
+numeros desde 2 (fw_link_me dice el propio). Si no llega nada en 5
+segundos el par se da por perdido.
+
+Buscar partidas en la red local: fw_link_discover(5000) pregunta a toda la
+red; cada servidor contesta con un FW_LINK_FOUND (fw_link_event_text = su
+nombre, fw_link_event_address = "ip:puerto" para fw_link_connect(dir, 0)).
+
+Probar con una red mala sin salir de casa: fw_link_simulate(150, 30, 10)
+agrega 150 ms (+- 30) y pierde el 10% de lo que sale de esta maquina.
+Para sincronizar objetos con prediccion ver fw_replica.h; para la sala de
+espera, fw_lobby.h.
+
+- `FW_LINK_NONE = 0`
+- `FW_LINK_CONNECTED = 1`
+- `FW_LINK_DISCONNECTED = 2`
+- `FW_LINK_MESSAGE = 3`
+- `FW_LINK_FOUND = 4`
+- `FW_LINK_FAST = 0` — sale una vez, puede perderse
+- `FW_LINK_RELIABLE = 1` — llega seguro y en orden
+- `FW_LINK_SERVER = 1`
+- `FW_LINK_MAX_MESSAGE = 1000` — bytes por mensaje
+- `FwBool fw_link_host(int32_t port, int32_t max_peers, const char *name)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_link_connect(const char *host, int32_t port)` — port 0: host "ip:puerto" · [ej. 73](../examples/73_red_accion)
+- `void fw_link_close(void)`
+- `FwBool fw_link_is_host(void)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_link_is_connected(void)` — cliente: aceptado; servidor: abierto
+- `int32_t fw_link_me(void)` — mi numero (servidor 1, 0 sin conexion) · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_link_poll(void)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_link_event_peer(void)` · [ej. 73](../examples/73_red_accion)
+- `const char *fw_link_event_text(void)`
+- `const char *fw_link_event_address(void)` — FW_LINK_FOUND: "ip:puerto" · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_link_send(int32_t peer, const char *text, int32_t mode)`
+- `void fw_link_broadcast(const char *text, int32_t mode)`
+- `void fw_link_kick(int32_t peer)`
+- `int32_t fw_link_peer_count(void)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_link_peer(int32_t index)` · [ej. 73](../examples/73_red_accion)
+- `float fw_link_ping(int32_t peer)` — ida y vuelta en ms (0 sin medir) · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_link_discover(int32_t port)` · [ej. 73](../examples/73_red_accion)
+- `void fw_link_simulate(float lag_ms, float jitter_ms, float loss_percent)` · [ej. 73](../examples/73_red_accion)
+
+
+---
+
+## fw_replica.h - Objetos que el servidor manda y los clientes ven (con fw_link).
+
+El servidor manda: simula todo y, unas 20 veces por segundo, manda la
+foto de cada objeto (posicion, angulo y un numero de estado libre). Los
+clientes no simulan a los demas: los dibujan un poco en el pasado (100 ms)
+mezclando dos fotos, asi se mueven suave aunque las fotos lleguen a saltos.
+
+Lo propio se predice: el cliente no espera al servidor para moverse. Manda
+lo que aprieta en cada paso (fw_replica_send_input) y lo aplica ya. Cuando
+llega una foto, parte de la posicion que dice el servidor y vuelve a
+aplicar lo que el servidor todavia no proceso; si el servidor no estaba
+de acuerdo (un choque, un empujon) se corrige solo.
+
+Servidor, en cada paso fijo:
+
+```c
+for (cada par conectado)
+    while (fw_replica_next_input(par))
+        mover(jugador_de(par), fw_replica_input_buttons(),
+              fw_replica_input_x(), fw_replica_input_y());   // un paso por entrada
+fw_replica_set(id, x, y, angulo, estado);                    // cada objeto
+fw_replica_remove(id);                                       // los que ya no estan
+```
+
+Cliente, en cada paso fijo (los dos con el mismo paso):
+
+```c
+fw_replica_send_input(botones, mouse_x, mouse_y);
+x = fw_replica_latest_x(mio); y = fw_replica_latest_y(mio);
+for (i = 0; i < fw_replica_pending_count(); i++)
+    mover(&x, &y, fw_replica_pending_buttons(i), ...);       // la prediccion
+```
+
+Dibujar a los demas (los dos): fw_replica_count / fw_replica_id y
+fw_replica_x / _y / _angle / _state (en el cliente, interpolados).
+
+- `void fw_replica_set_rate(int32_t per_second)` — fotos por segundo (20)
+- `void fw_replica_set_delay(float ms)` — cliente: cuanto atras dibujar (100)
+- `void fw_replica_set(int32_t id, float x, float y, float angle, int32_t state)` · [ej. 73](../examples/73_red_accion)
+- `void fw_replica_remove(int32_t id)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_replica_next_input(int32_t peer)` — la proxima entrada de ese par · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_replica_input_buttons(void)` · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_input_x(void)`
+- `float fw_replica_input_y(void)`
+- `void fw_replica_send_input(int32_t buttons, float x, float y)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_replica_pending_count(void)` — entradas que el servidor no confirmo · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_replica_pending_buttons(int32_t index)` · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_pending_x(int32_t index)`
+- `float fw_replica_pending_y(int32_t index)`
+- `int32_t fw_replica_count(void)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_replica_id(int32_t index)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_replica_exists(int32_t id)` · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_x(int32_t id)` — cliente: interpolado · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_y(int32_t id)` · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_angle(int32_t id)`
+- `int32_t fw_replica_state(int32_t id)`
+- `float fw_replica_latest_x(int32_t id)` — la ultima foto, sin interpolar · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_latest_y(int32_t id)` · [ej. 73](../examples/73_red_accion)
+- `float fw_replica_latest_angle(int32_t id)`
+
+
+---
+
+## fw_lobby.h - Sala de espera antes de la partida (con fw_link).
+
+Cada jugador tiene nombre y un "listo". El servidor lleva la lista y se la
+pasa a todos cada vez que cambia; cuando quiere, arranca la partida con un
+texto (el mapa, la semilla...) que les llega a todos.
+
+
+```c
+fw_lobby_set_name("Ana");                 // cualquiera, cuando quiera
+fw_lobby_set_ready(FW_TRUE);
+for (i = 0; i < fw_lobby_count(); i++) {
+    int par = fw_lobby_player(i);         // el numero de fw_link (servidor = 1)
+    dibujar(fw_lobby_name(par), fw_lobby_is_ready(par));
+}
+if (fw_link_is_host() && fw_lobby_all_ready()) fw_lobby_start("mapa 3 semilla 77");
+if (fw_lobby_started()) empezar(fw_lobby_start_text());
+```
+
+- `void fw_lobby_set_name(const char *name)` · [ej. 73](../examples/73_red_accion)
+- `void fw_lobby_set_ready(FwBool ready)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_lobby_count(void)` · [ej. 73](../examples/73_red_accion)
+- `int32_t fw_lobby_player(int32_t index)` — numero de par · [ej. 73](../examples/73_red_accion)
+- `const char *fw_lobby_name(int32_t peer)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_lobby_is_ready(int32_t peer)` · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_lobby_all_ready(void)` — todos listos (y al menos 2) · [ej. 73](../examples/73_red_accion)
+- `void fw_lobby_start(const char *text)` — servidor · [ej. 73](../examples/73_red_accion)
+- `FwBool fw_lobby_started(void)` · [ej. 73](../examples/73_red_accion)
+- `const char *fw_lobby_start_text(void)`
 
 
 ---

@@ -2775,6 +2775,108 @@ static int l_fw_effects_begin(lua_State *L)
 { (void)L; fw_effects_begin(); return 0; }
 static int l_fw_effects_end(lua_State *L)
 { (void)L; fw_effects_end(); return 0; }
+static int l_fw_link_host(lua_State *L)
+{ FwBool r = fw_link_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_connect(lua_State *L)
+{ FwBool r = fw_link_connect(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_close(lua_State *L)
+{ (void)L; fw_link_close(); return 0; }
+static int l_fw_link_is_host(lua_State *L)
+{ FwBool r = fw_link_is_host(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_is_connected(lua_State *L)
+{ FwBool r = fw_link_is_connected(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_me(lua_State *L)
+{ int32_t r = fw_link_me(); lua_pushinteger(L, r); return 1; }
+static int l_fw_link_poll(lua_State *L)
+{ int32_t r = fw_link_poll(); lua_pushinteger(L, r); return 1; }
+static int l_fw_link_event_peer(lua_State *L)
+{ int32_t r = fw_link_event_peer(); lua_pushinteger(L, r); return 1; }
+static int l_fw_link_event_text(lua_State *L)
+{ const char *r = fw_link_event_text(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_link_event_address(lua_State *L)
+{ const char *r = fw_link_event_address(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_link_send(lua_State *L)
+{ FwBool r = fw_link_send((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_broadcast(lua_State *L)
+{ fw_link_broadcast(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_link_kick(lua_State *L)
+{ fw_link_kick((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_link_peer_count(lua_State *L)
+{ int32_t r = fw_link_peer_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_link_peer(lua_State *L)
+{ int32_t r = fw_link_peer((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_link_ping(lua_State *L)
+{ float r = fw_link_ping((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_link_discover(lua_State *L)
+{ FwBool r = fw_link_discover((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_link_simulate(lua_State *L)
+{ fw_link_simulate((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_replica_set_rate(lua_State *L)
+{ fw_replica_set_rate((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_replica_set_delay(lua_State *L)
+{ fw_replica_set_delay((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_replica_set(lua_State *L)
+{ fw_replica_set((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); return 0; }
+static int l_fw_replica_remove(lua_State *L)
+{ fw_replica_remove((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_replica_next_input(lua_State *L)
+{ FwBool r = fw_replica_next_input((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_replica_input_buttons(lua_State *L)
+{ int32_t r = fw_replica_input_buttons(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_input_x(lua_State *L)
+{ float r = fw_replica_input_x(); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_input_y(lua_State *L)
+{ float r = fw_replica_input_y(); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_send_input(lua_State *L)
+{ fw_replica_send_input((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_replica_pending_count(lua_State *L)
+{ int32_t r = fw_replica_pending_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_pending_buttons(lua_State *L)
+{ int32_t r = fw_replica_pending_buttons((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_pending_x(lua_State *L)
+{ float r = fw_replica_pending_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_pending_y(lua_State *L)
+{ float r = fw_replica_pending_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_count(lua_State *L)
+{ int32_t r = fw_replica_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_id(lua_State *L)
+{ int32_t r = fw_replica_id((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_exists(lua_State *L)
+{ FwBool r = fw_replica_exists((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_replica_x(lua_State *L)
+{ float r = fw_replica_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_y(lua_State *L)
+{ float r = fw_replica_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_angle(lua_State *L)
+{ float r = fw_replica_angle((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_state(lua_State *L)
+{ int32_t r = fw_replica_state((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_replica_latest_x(lua_State *L)
+{ float r = fw_replica_latest_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_latest_y(lua_State *L)
+{ float r = fw_replica_latest_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_replica_latest_angle(lua_State *L)
+{ float r = fw_replica_latest_angle((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_lobby_set_name(lua_State *L)
+{ fw_lobby_set_name(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_lobby_set_ready(lua_State *L)
+{ fw_lobby_set_ready(arg_bool(L, 1)); return 0; }
+static int l_fw_lobby_count(lua_State *L)
+{ int32_t r = fw_lobby_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lobby_player(lua_State *L)
+{ int32_t r = fw_lobby_player((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_lobby_name(lua_State *L)
+{ const char *r = fw_lobby_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lobby_is_ready(lua_State *L)
+{ FwBool r = fw_lobby_is_ready((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lobby_all_ready(lua_State *L)
+{ FwBool r = fw_lobby_all_ready(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lobby_start(lua_State *L)
+{ fw_lobby_start(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_lobby_started(lua_State *L)
+{ FwBool r = fw_lobby_started(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lobby_start_text(lua_State *L)
+{ const char *r = fw_lobby_start_text(); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4193,6 +4295,57 @@ static const luaL_Reg k_funcs[] = {
     { "fw_effects_clear", l_fw_effects_clear },
     { "fw_effects_begin", l_fw_effects_begin },
     { "fw_effects_end", l_fw_effects_end },
+    { "fw_link_host", l_fw_link_host },
+    { "fw_link_connect", l_fw_link_connect },
+    { "fw_link_close", l_fw_link_close },
+    { "fw_link_is_host", l_fw_link_is_host },
+    { "fw_link_is_connected", l_fw_link_is_connected },
+    { "fw_link_me", l_fw_link_me },
+    { "fw_link_poll", l_fw_link_poll },
+    { "fw_link_event_peer", l_fw_link_event_peer },
+    { "fw_link_event_text", l_fw_link_event_text },
+    { "fw_link_event_address", l_fw_link_event_address },
+    { "fw_link_send", l_fw_link_send },
+    { "fw_link_broadcast", l_fw_link_broadcast },
+    { "fw_link_kick", l_fw_link_kick },
+    { "fw_link_peer_count", l_fw_link_peer_count },
+    { "fw_link_peer", l_fw_link_peer },
+    { "fw_link_ping", l_fw_link_ping },
+    { "fw_link_discover", l_fw_link_discover },
+    { "fw_link_simulate", l_fw_link_simulate },
+    { "fw_replica_set_rate", l_fw_replica_set_rate },
+    { "fw_replica_set_delay", l_fw_replica_set_delay },
+    { "fw_replica_set", l_fw_replica_set },
+    { "fw_replica_remove", l_fw_replica_remove },
+    { "fw_replica_next_input", l_fw_replica_next_input },
+    { "fw_replica_input_buttons", l_fw_replica_input_buttons },
+    { "fw_replica_input_x", l_fw_replica_input_x },
+    { "fw_replica_input_y", l_fw_replica_input_y },
+    { "fw_replica_send_input", l_fw_replica_send_input },
+    { "fw_replica_pending_count", l_fw_replica_pending_count },
+    { "fw_replica_pending_buttons", l_fw_replica_pending_buttons },
+    { "fw_replica_pending_x", l_fw_replica_pending_x },
+    { "fw_replica_pending_y", l_fw_replica_pending_y },
+    { "fw_replica_count", l_fw_replica_count },
+    { "fw_replica_id", l_fw_replica_id },
+    { "fw_replica_exists", l_fw_replica_exists },
+    { "fw_replica_x", l_fw_replica_x },
+    { "fw_replica_y", l_fw_replica_y },
+    { "fw_replica_angle", l_fw_replica_angle },
+    { "fw_replica_state", l_fw_replica_state },
+    { "fw_replica_latest_x", l_fw_replica_latest_x },
+    { "fw_replica_latest_y", l_fw_replica_latest_y },
+    { "fw_replica_latest_angle", l_fw_replica_latest_angle },
+    { "fw_lobby_set_name", l_fw_lobby_set_name },
+    { "fw_lobby_set_ready", l_fw_lobby_set_ready },
+    { "fw_lobby_count", l_fw_lobby_count },
+    { "fw_lobby_player", l_fw_lobby_player },
+    { "fw_lobby_name", l_fw_lobby_name },
+    { "fw_lobby_is_ready", l_fw_lobby_is_ready },
+    { "fw_lobby_all_ready", l_fw_lobby_all_ready },
+    { "fw_lobby_start", l_fw_lobby_start },
+    { "fw_lobby_started", l_fw_lobby_started },
+    { "fw_lobby_start_text", l_fw_lobby_start_text },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4531,6 +4684,15 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_EFFECT_PIXELATE", 4 },
     { "FW_EFFECT_DARKEN", 5 },
     { "FW_EFFECT_COUNT", 6 },
+    { "FW_LINK_NONE", 0 },
+    { "FW_LINK_CONNECTED", 1 },
+    { "FW_LINK_DISCONNECTED", 2 },
+    { "FW_LINK_MESSAGE", 3 },
+    { "FW_LINK_FOUND", 4 },
+    { "FW_LINK_FAST", 0 },
+    { "FW_LINK_RELIABLE", 1 },
+    { "FW_LINK_SERVER", 1 },
+    { "FW_LINK_MAX_MESSAGE", 1000 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
