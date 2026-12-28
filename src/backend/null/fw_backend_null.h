@@ -35,6 +35,10 @@ typedef struct FwNullStats {
     const void *shader;                 /* el que esta puesto (NULL = el normal) */
     float   shader_params[16];
     int32_t last_shader_format;
+    /* plataforma de mentira: logros y contadores avisados */
+    char    last_achievement[48];
+    int32_t achievements, stat_stores;
+    double  last_stat;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

@@ -197,12 +197,21 @@ static FwBool p_list_dir(void *self, const char *dir,
     return FW_TRUE;
 }
 
+/* Una plataforma de mentira: anota lo que le avisan */
+static void p_achievement(void *self, const char *id)
+{
+    snprintf(S->stats.last_achievement, sizeof S->stats.last_achievement, "%s", id);
+    S->stats.achievements++;
+}
+static void p_stat_store(void *self, const char *name, double value) { (void)name; S->stats.last_stat = value; S->stats.stat_stores++; }
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
-    p_remove_file, p_wall_clock, p_read_range, p_list_dir
+    p_remove_file, p_wall_clock, p_read_range, p_list_dir,
+    p_achievement, p_stat_store
 };
 
 /* ---- Render -------------------------------------------------------------- */

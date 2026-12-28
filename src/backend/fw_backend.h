@@ -72,6 +72,10 @@ typedef struct FwPlatformApi {
     FwBool  (*read_range)(void *self, const char *path, uint64_t offset, void *out, size_t size);
     FwBool  (*list_dir)(void *self, const char *dir,
                         void (*cb)(void *ud, const char *name, FwBool is_dir), void *ud);
+    /* Opcionales: avisar a una plataforma (Steam, consolas) de un logro ganado
+     * o un contador nuevo. Los backends de escritorio no hacen nada. */
+    void    (*achievement_unlock)(void *self, const char *id);
+    void    (*stat_store)(void *self, const char *name, double value);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

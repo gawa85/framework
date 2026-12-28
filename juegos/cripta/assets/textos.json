@@ -57,7 +57,8 @@
       "volver": "click para volver",
       "click": "click",
       "saltar": "Esc: saltar",
-      "opciones": "Opciones"
+      "opciones": "Opciones",
+      "logros": "Logros"
     },
     "controles": {
       "titulo": "CONTROLES",
@@ -91,6 +92,22 @@
       "frasco": "Frasco",
       "altar": "Altar",
       "subir": "Subir nivel"
+    },
+    "logros": {
+      "titulo": "LOGROS",
+      "ganado": "Logro ganado",
+      "primera": "Primera sangre",
+      "primera_d": "Mata a tu primer ahogado.",
+      "carnicero": "Carnicero de la cripta",
+      "carnicero_d": "Mata a 40 enemigos.",
+      "guardian": "Llave de hierro",
+      "guardian_d": "Vence a un guardián.",
+      "descanso": "Brasas",
+      "descanso_d": "Descansa en un altar.",
+      "ahogado": "Uno más en el agua",
+      "ahogado_d": "Caé por primera vez.",
+      "llama": "La Llama",
+      "llama_d": "Llega al final de la cripta."
     }
   },
   "en": {
@@ -151,7 +168,8 @@
       "volver": "click to go back",
       "click": "click",
       "saltar": "Esc: skip",
-      "opciones": "Options"
+      "opciones": "Options",
+      "logros": "Achievements"
     },
     "controles": {
       "titulo": "CONTROLS",
@@ -185,6 +203,22 @@
       "frasco": "Flask",
       "altar": "Altar",
       "subir": "Level up"
+    },
+    "logros": {
+      "titulo": "ACHIEVEMENTS",
+      "ganado": "Achievement unlocked",
+      "primera": "First blood",
+      "primera_d": "Kill your first drowned one.",
+      "carnicero": "Butcher of the crypt",
+      "carnicero_d": "Kill 40 enemies.",
+      "guardian": "Iron key",
+      "guardian_d": "Defeat a guardian.",
+      "descanso": "Embers",
+      "descanso_d": "Rest at an altar.",
+      "ahogado": "One more in the water",
+      "ahogado_d": "Fall for the first time.",
+      "llama": "The Flame",
+      "llama_d": "Reach the end of the crypt."
     }
   }
 }

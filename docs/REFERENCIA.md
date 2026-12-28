@@ -85,6 +85,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
 - [fw_loader.h](#fw_loaderh---pantalla-de-carga-los-recursos-se-cargan-de-a-poco) — 23 funciones
 - [fw_options.h](#fw_optionsh---opciones-del-juego-sonido-pantalla-idioma-y-controles) — 11 funciones
+- [fw_achievement.h](#fw_achievementh---logros-y-contadores-del-jugador) — 22 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3374,6 +3375,58 @@ Mientras se repite una partida grabada no se lee ni se escribe el archivo.
 - `void fw_options_add_action(const char *action, const char *label)` · [ej. 59](../examples/59_opciones)
 - `FwBool fw_options_menu(const char *title)` — dibuja; true el frame que se cierra · [ej. 59](../examples/59_opciones)
 - `void fw_options_menu_reset(void)` — vuelve a la primera pestana · [ej. 59](../examples/59_opciones)
+
+
+---
+
+## fw_achievement.h - Logros y contadores del jugador.
+
+Los contadores juntan lo que pasa en todas las partidas ("enemigos
+muertos", "metros caminados", "mejor tiempo"); los logros se ganan a mano
+o solos cuando un contador llega a la meta. Todo se guarda en logros.json
+(carpeta de fw_savegame_set_folder), aparte de las partidas.
+
+
+```c
+fw_achievement_add("primera_sangre", "Primera sangre", "Mata a un enemigo", 1, FW_FALSE);
+fw_achievement_add("carnicero", "@logros.carnicero", "@logros.carnicero_d", 100, FW_FALSE);
+fw_achievement_bind_counter("carnicero", "muertes");   // se gana con 100 muertes
+fw_achievement_load();
+...
+fw_counter_add("muertes", 1);
+fw_achievement_unlock("primera_sangre");
+...
+fw_achievement_draw_toasts(letra);     // el aviso en la esquina, cada frame
+```
+
+Un nombre o descripcion con "@" adelante sale de fw_lang (fw_tr). Los
+ocultos se ven como "???" hasta ganarlos. fw_achievement_menu muestra la
+lista con fw_ui. Se guarda solo al ganar un logro y al llamar a
+fw_achievement_save. En una repeticion no se lee ni escribe el archivo.
+Una plataforma (Steam, consolas) puede enterarse a traves del backend.
+
+- `void fw_counter_add(const char *name, double amount)` · [ej. 60](../examples/60_logros)
+- `void fw_counter_set(const char *name, double value)`
+- `void fw_counter_max(const char *name, double value)` — guarda si es mayor (record) · [ej. 60](../examples/60_logros)
+- `void fw_counter_min(const char *name, double value)` — guarda si es menor (mejor tiempo) · [ej. 60](../examples/60_logros)
+- `double fw_counter_get(const char *name)` · [ej. 60](../examples/60_logros)
+- `FwBool fw_counter_has(const char *name)` · [ej. 60](../examples/60_logros)
+- `void fw_achievement_add(const char *id, const char *name, const char *description, double goal, FwBool hidden)` · [ej. 60](../examples/60_logros)
+- `void fw_achievement_bind_counter(const char *id, const char *counter)` · [ej. 60](../examples/60_logros)
+- `FwBool fw_achievement_unlock(const char *id)` — true si recien se gano · [ej. 60](../examples/60_logros)
+- `FwBool fw_achievement_unlocked(const char *id)`
+- `float fw_achievement_progress(const char *id)` — 0..1
+- `int32_t fw_achievement_count(void)` · [ej. 60](../examples/60_logros)
+- `int32_t fw_achievement_unlocked_count(void)` · [ej. 60](../examples/60_logros)
+- `const char *fw_achievement_id(int32_t index)`
+- `const char *fw_achievement_name(const char *id)` — "???" si es oculto y no se gano
+- `const char *fw_achievement_description(const char *id)`
+- `const char *fw_achievement_just_unlocked(void)` — uno por llamada; "" si no hay · [ej. 60](../examples/60_logros)
+- `void fw_achievement_reset(void)` — borra logros y contadores · [ej. 60](../examples/60_logros)
+- `FwBool fw_achievement_load(void)` · [ej. 60](../examples/60_logros)
+- `FwBool fw_achievement_save(void)`
+- `void fw_achievement_draw_toasts(FwFont font)` — avisos de "logro ganado" · [ej. 60](../examples/60_logros)
+- `FwBool fw_achievement_menu(const char *title)` — lista; true al cerrar · [ej. 60](../examples/60_logros)
 
 
 ---

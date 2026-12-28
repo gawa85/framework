@@ -85,7 +85,7 @@ enum {
 };
 
 enum { AHOGADO, HUECO, PESTE, CARCELERO, REY, HEROE, FIGURAS };
-enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES };
+enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS };
 enum { SIN_ARMA = -1, ESPADA, CUCHILLO, MAZO, ESPADON, CUCHILLA, HACHA };
 
 /* Una hoja de personaje: cuadros seguidos del mismo tamano */
@@ -1027,6 +1027,7 @@ static void usar_altar(void)
         return;
     descansar();
     guardar_partida();
+    fw_achievement_unlock("descanso");
     fw_sound_play(sonido.altar);
     avisar(fw_tr("aviso.descanso"));
 }
@@ -1361,6 +1362,10 @@ static void cobrar(Enemigo *e)
         return;
     e->dio_ecos = true;
     ecos += TIPOS[e->tipo].ecos;
+    fw_counter_add("muertos", 1);
+    fw_achievement_unlock("primera_sangre");
+    if (TIPOS[e->tipo].jefe)
+        fw_counter_add("jefes", 1);
     sonar(sonido.muerte, e->col, e->fila);
     for (int i = 0; i < 3; i++)                      /* cae en un charco propio */
         fw_decal_splat(mundo_x(e->col) + fw_random_float(-6, 6),
@@ -1450,6 +1455,8 @@ static void revisar_muerte(float dt)
     if (estado == JUGANDO && fw_fighter_is_dead(heroe)) {
         estado = CAIDO;
         tiempo_caido = TIEMPO_CAIDO;
+        fw_counter_add("caidas", 1);
+        fw_achievement_unlock("ahogado");
         hay_mancha = ecos > 0;                         /* la mancha anterior se pierde */
         mancha_col = heroe_col;
         mancha_fila = heroe_fila;
@@ -1516,6 +1523,7 @@ static void revisar_salida(void)
     fw_savegame_delete(RANURA);                     /* terminada: no hay nada que seguir */
     contar(EPILOGO_TEXTO, PAGINAS(EPILOGO_TEXTO), MENU);
     estado = EPILOGO;
+    fw_achievement_unlock("llama");
 }
 
 /* ---- Dibujo ----------------------------------------------------------------------- */
@@ -1913,6 +1921,27 @@ static void preparar_opciones(void)
     fw_window_set_title(fw_tr("ventana"));
 }
 
+/* Logros: duran entre partidas (logros.json). Nombres y textos en textos.json */
+static void preparar_logros(void)
+{
+    fw_achievement_add("primera_sangre", "@logros.primera", "@logros.primera_d", 1, FW_FALSE);
+    fw_achievement_add("carnicero", "@logros.carnicero", "@logros.carnicero_d", 40, FW_FALSE);
+    fw_achievement_bind_counter("carnicero", "muertos");
+    fw_achievement_add("guardian", "@logros.guardian", "@logros.guardian_d", 1, FW_FALSE);
+    fw_achievement_bind_counter("guardian", "jefes");
+    fw_achievement_add("descanso", "@logros.descanso", "@logros.descanso_d", 1, FW_FALSE);
+    fw_achievement_add("ahogado", "@logros.ahogado", "@logros.ahogado_d", 1, FW_TRUE);
+    fw_achievement_add("llama", "@logros.llama", "@logros.llama_d", 1, FW_FALSE);
+    fw_achievement_load();                       /* en una repeticion no lee nada */
+}
+
+static void pantalla_logros(void)
+{
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 170));
+    if (fw_achievement_menu(fw_tr("logros.titulo")))
+        estado = MENU;
+}
+
 static void pantalla_opciones(void)
 {
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 170));
@@ -1934,14 +1963,14 @@ static void dibujar_ficha_guardada(void)
 }
 
 /* Lo que hace cada opcion del menu principal */
-enum { OP_SEGUIR, OP_NUEVA, OP_HISTORIA, OP_CONTROLES, OP_OPCIONES, OP_SALIR };
+enum { OP_SEGUIR, OP_NUEVA, OP_HISTORIA, OP_CONTROLES, OP_OPCIONES, OP_LOGROS, OP_SALIR };
 
 static void menu_principal(void)
 {
     /* "Seguir" solo si hay una partida (en curso o guardada) */
     bool se_puede_seguir = hay_partida || fw_savegame_exists(RANURA);
-    int acciones[6];
-    const char *opciones[6];
+    int acciones[7];
+    const char *opciones[7];
     int cantidad = 0;
     if (se_puede_seguir) {
         acciones[cantidad] = OP_SEGUIR;
@@ -1955,6 +1984,8 @@ static void menu_principal(void)
     opciones[cantidad++] = fw_tr("menu.controles");
     acciones[cantidad] = OP_OPCIONES;
     opciones[cantidad++] = fw_tr("menu.opciones");
+    acciones[cantidad] = OP_LOGROS;
+    opciones[cantidad++] = fw_tr("menu.logros");
     acciones[cantidad] = OP_SALIR;
     opciones[cantidad++] = fw_tr("menu.salir");
 
@@ -1985,6 +2016,9 @@ static void menu_principal(void)
     case OP_OPCIONES:
         fw_options_menu_reset();
         estado = OPCIONES;
+        break;
+    case OP_LOGROS:
+        estado = LOGROS;
         break;
     case OP_SALIR:
         fw_quit();
@@ -2160,6 +2194,7 @@ int main(void)
     preparar_movimientos();
     preparar_acciones();
     preparar_opciones();
+    preparar_logros();
     preparar_baldosas();
     preparar_heroe();
     aplicar_nivel();
@@ -2215,6 +2250,7 @@ int main(void)
         case MENU:      menu_principal(); break;
         case CONTROLES: pantalla_controles(); break;
         case OPCIONES:  pantalla_opciones(); break;
+        case LOGROS:    pantalla_logros(); break;
         case HISTORIA:
         case EPILOGO:   pantalla_relato(); break;
         case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;
@@ -2222,6 +2258,7 @@ int main(void)
         }
         if (en_escena)
             fw_cutscene_draw(escena_jefe);          /* franjas y nombre, arriba de todo */
+        fw_achievement_draw_toasts(letra);           /* "logro ganado", en la esquina */
     }
 
     fw_shutdown();
