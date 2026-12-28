@@ -346,6 +346,8 @@ FW_CHUNK_NONE = 0
 FW_CHUNK_GENERATE = 1
 FW_CHUNK_LOADED = 2
 FW_CHUNK_UNLOADED = 3
+# fw_lockstep.h
+FW_LOCKSTEP_MAX_PLAYERS = 16
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -3948,6 +3950,67 @@ def fw_chunks_draw(chunks): return _lib.fw_chunks_draw(chunks)
 _lib.fw_chunks_draw_tiles.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_chunks_draw_tiles.restype = None
 def fw_chunks_draw_tiles(chunks, tileset): return _lib.fw_chunks_draw_tiles(chunks, tileset)
+# fw_lockstep.h
+_lib.fw_lockstep_start.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_lockstep_start.restype = ctypes.c_int32
+def fw_lockstep_start(tick_rate, delay, seed): return _lib.fw_lockstep_start(tick_rate, delay, seed)
+_lib.fw_lockstep_stop.argtypes = []
+_lib.fw_lockstep_stop.restype = None
+def fw_lockstep_stop(): return _lib.fw_lockstep_stop()
+_lib.fw_lockstep_running.argtypes = []
+_lib.fw_lockstep_running.restype = ctypes.c_int32
+def fw_lockstep_running(): return _lib.fw_lockstep_running()
+_lib.fw_lockstep_players.argtypes = []
+_lib.fw_lockstep_players.restype = ctypes.c_int32
+def fw_lockstep_players(): return _lib.fw_lockstep_players()
+_lib.fw_lockstep_me.argtypes = []
+_lib.fw_lockstep_me.restype = ctypes.c_int32
+def fw_lockstep_me(): return _lib.fw_lockstep_me()
+_lib.fw_lockstep_seed.argtypes = []
+_lib.fw_lockstep_seed.restype = ctypes.c_uint32
+def fw_lockstep_seed(): return _lib.fw_lockstep_seed()
+_lib.fw_lockstep_player_left.argtypes = [ctypes.c_int32]
+_lib.fw_lockstep_player_left.restype = ctypes.c_int32
+def fw_lockstep_player_left(player): return _lib.fw_lockstep_player_left(player)
+_lib.fw_lockstep_send.argtypes = [ctypes.c_char_p]
+_lib.fw_lockstep_send.restype = None
+def fw_lockstep_send(command): return _lib.fw_lockstep_send(_s(command))
+_lib.fw_lockstep_next_tick.argtypes = []
+_lib.fw_lockstep_next_tick.restype = ctypes.c_int32
+def fw_lockstep_next_tick(): return _lib.fw_lockstep_next_tick()
+_lib.fw_lockstep_tick.argtypes = []
+_lib.fw_lockstep_tick.restype = ctypes.c_int32
+def fw_lockstep_tick(): return _lib.fw_lockstep_tick()
+_lib.fw_lockstep_tick_seconds.argtypes = []
+_lib.fw_lockstep_tick_seconds.restype = ctypes.c_float
+def fw_lockstep_tick_seconds(): return _lib.fw_lockstep_tick_seconds()
+_lib.fw_lockstep_command_count.argtypes = []
+_lib.fw_lockstep_command_count.restype = ctypes.c_int32
+def fw_lockstep_command_count(): return _lib.fw_lockstep_command_count()
+_lib.fw_lockstep_command_player.argtypes = [ctypes.c_int32]
+_lib.fw_lockstep_command_player.restype = ctypes.c_int32
+def fw_lockstep_command_player(index): return _lib.fw_lockstep_command_player(index)
+_lib.fw_lockstep_command_text.argtypes = [ctypes.c_int32]
+_lib.fw_lockstep_command_text.restype = ctypes.c_char_p
+def fw_lockstep_command_text(index): return (_lib.fw_lockstep_command_text(index) or b'').decode('utf-8')
+_lib.fw_lockstep_checksum.argtypes = [ctypes.c_uint32]
+_lib.fw_lockstep_checksum.restype = None
+def fw_lockstep_checksum(value): return _lib.fw_lockstep_checksum(value)
+_lib.fw_lockstep_mix.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_lockstep_mix.restype = ctypes.c_uint32
+def fw_lockstep_mix(hash, value): return _lib.fw_lockstep_mix(hash, value)
+_lib.fw_lockstep_desync_tick.argtypes = []
+_lib.fw_lockstep_desync_tick.restype = ctypes.c_int32
+def fw_lockstep_desync_tick(): return _lib.fw_lockstep_desync_tick()
+_lib.fw_lockstep_waiting.argtypes = []
+_lib.fw_lockstep_waiting.restype = ctypes.c_int32
+def fw_lockstep_waiting(): return _lib.fw_lockstep_waiting()
+_lib.fw_lockstep_waiting_for.argtypes = []
+_lib.fw_lockstep_waiting_for.restype = ctypes.c_int32
+def fw_lockstep_waiting_for(): return _lib.fw_lockstep_waiting_for()
+_lib.fw_lockstep_alpha.argtypes = []
+_lib.fw_lockstep_alpha.restype = ctypes.c_float
+def fw_lockstep_alpha(): return _lib.fw_lockstep_alpha()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
