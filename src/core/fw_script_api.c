@@ -791,6 +791,28 @@ static int l_fw_action_tapped(lua_State *L)
 { FwBool r = fw_action_tapped(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_action_double(lua_State *L)
 { FwBool r = fw_action_double(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_action_count(lua_State *L)
+{ int32_t r = fw_action_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_action_name(lua_State *L)
+{ const char *r = fw_action_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_action_binding_name(lua_State *L)
+{ const char *r = fw_action_binding_name(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_action_get_bindings(lua_State *L)
+{ const char *r = fw_action_get_bindings(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_action_set_bindings(lua_State *L)
+{ FwBool r = fw_action_set_bindings(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_action_listen(lua_State *L)
+{ fw_action_listen(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_action_listening(lua_State *L)
+{ const char *r = fw_action_listening(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_action_listen_cancel(lua_State *L)
+{ (void)L; fw_action_listen_cancel(); return 0; }
+static int l_fw_key_name(lua_State *L)
+{ const char *r = fw_key_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mouse_button_name(lua_State *L)
+{ const char *r = fw_mouse_button_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_pad_button_name(lua_State *L)
+{ const char *r = fw_pad_button_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_anim_create(lua_State *L)
 { FwAnimator r = fw_anim_create((FwTexture)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
 static int l_fw_anim_free(lua_State *L)
@@ -2203,6 +2225,28 @@ static int l_fw_loader_font(lua_State *L)
 { FwFont r = fw_loader_font(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_loader_draw(lua_State *L)
 { fw_loader_draw((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_options_load(lua_State *L)
+{ FwBool r = fw_options_load(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_options_save(lua_State *L)
+{ FwBool r = fw_options_save(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_options_apply(lua_State *L)
+{ (void)L; fw_options_apply(); return 0; }
+static int l_fw_options_reset(lua_State *L)
+{ (void)L; fw_options_reset(); return 0; }
+static int l_fw_options_set(lua_State *L)
+{ fw_options_set(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_options_get(lua_State *L)
+{ float r = fw_options_get(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_options_set_text(lua_State *L)
+{ fw_options_set_text(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_options_get_text(lua_State *L)
+{ const char *r = fw_options_get_text(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_options_add_action(lua_State *L)
+{ fw_options_add_action(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_options_menu(lua_State *L)
+{ FwBool r = fw_options_menu(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_options_menu_reset(lua_State *L)
+{ (void)L; fw_options_menu_reset(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2629,6 +2673,17 @@ static const luaL_Reg k_funcs[] = {
     { "fw_action_held", l_fw_action_held },
     { "fw_action_tapped", l_fw_action_tapped },
     { "fw_action_double", l_fw_action_double },
+    { "fw_action_count", l_fw_action_count },
+    { "fw_action_name", l_fw_action_name },
+    { "fw_action_binding_name", l_fw_action_binding_name },
+    { "fw_action_get_bindings", l_fw_action_get_bindings },
+    { "fw_action_set_bindings", l_fw_action_set_bindings },
+    { "fw_action_listen", l_fw_action_listen },
+    { "fw_action_listening", l_fw_action_listening },
+    { "fw_action_listen_cancel", l_fw_action_listen_cancel },
+    { "fw_key_name", l_fw_key_name },
+    { "fw_mouse_button_name", l_fw_mouse_button_name },
+    { "fw_pad_button_name", l_fw_pad_button_name },
     { "fw_anim_create", l_fw_anim_create },
     { "fw_anim_free", l_fw_anim_free },
     { "fw_anim_add", l_fw_anim_add },
@@ -3335,6 +3390,17 @@ static const luaL_Reg k_funcs[] = {
     { "fw_loader_data", l_fw_loader_data },
     { "fw_loader_font", l_fw_loader_font },
     { "fw_loader_draw", l_fw_loader_draw },
+    { "fw_options_load", l_fw_options_load },
+    { "fw_options_save", l_fw_options_save },
+    { "fw_options_apply", l_fw_options_apply },
+    { "fw_options_reset", l_fw_options_reset },
+    { "fw_options_set", l_fw_options_set },
+    { "fw_options_get", l_fw_options_get },
+    { "fw_options_set_text", l_fw_options_set_text },
+    { "fw_options_get_text", l_fw_options_get_text },
+    { "fw_options_add_action", l_fw_options_add_action },
+    { "fw_options_menu", l_fw_options_menu },
+    { "fw_options_menu_reset", l_fw_options_menu_reset },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

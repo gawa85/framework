@@ -92,6 +92,8 @@ static void fill_card(Card *c, FwData doc)
 }
 
 /* Repeticion: ranuras en memoria. Al entrar o salir de una, se olvida todo */
+const char *fw__savegame_folder(void) { return SV.folder; }
+
 static bool in_replay(void)
 {
     bool now = fw_replay_is_active();

@@ -63,6 +63,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 56 | [pantalla_dividida](56_pantalla_dividida) | Dos jugadores, cada uno con su mitad de pantalla y su cámara, más un mapa con el mundo entero; un click pone una bandera en el mundo de la vista que tocó (`fw_view_*`) |
 | 57 | [shaders](57_shaders) | Shaders HLSL propios con la GPU: el lago ondula, el caballero se pone rojo con el golpe y la pantalla entera parece un televisor viejo; sin GPU se ve normal (`FW_INIT_SHADERS`, `fw_shader_*`, `tools/shaders.py`) |
 | 58 | [pantalla_de_carga](58_pantalla_de_carga) | Los recursos y la generación del mapa se cargan de a poco mientras se ve una barra; lo que falta queda anotado (`fw_loader_*`) |
+| 59 | [opciones](59_opciones) | El menú de opciones del motor: volumen, pantalla completa, idioma y cambiar teclas; se guarda y se aplica solo (`fw_options_*`, `fw_action_listen`, `fw_key_name`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

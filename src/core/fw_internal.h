@@ -135,4 +135,7 @@ void   fw__cam_store(void *out);
 void   fw__cam_load(const void *in);
 void   fw__cam_viewport(bool on, float x, float y, float w, float h);
 
+/* Carpeta de las partidas (fw_savegame.c): ahi van tambien las opciones */
+const char *fw__savegame_folder(void);
+
 #endif /* FW_INTERNAL_H */

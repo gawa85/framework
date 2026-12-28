@@ -785,6 +785,17 @@ function fw_action_held_time(const action: UTF8String): Single;
 function fw_action_held(const action: UTF8String; seconds: Single): FwBool;
 function fw_action_tapped(const action: UTF8String; max_seconds: Single): FwBool;
 function fw_action_double(const action: UTF8String; window_seconds: Single): FwBool;
+function fw_action_count(): LongInt; cdecl; external FWLIB;
+function fw_action_name(index: LongInt): UTF8String;
+function fw_action_binding_name(const action: UTF8String; index: LongInt): UTF8String;
+function fw_action_get_bindings(const action: UTF8String): UTF8String;
+function fw_action_set_bindings(const action: UTF8String; const text: UTF8String): FwBool;
+procedure fw_action_listen(const action: UTF8String);
+function fw_action_listening(): UTF8String;
+procedure fw_action_listen_cancel(); cdecl; external FWLIB;
+function fw_key_name(key: LongInt): UTF8String;
+function fw_mouse_button_name(button: LongInt): UTF8String;
+function fw_pad_button_name(button: LongInt): UTF8String;
 { fw_anim.h }
 function fw_anim_create(sheet: FwTexture; frame_w: LongInt; frame_h: LongInt): FwAnimator; cdecl; external FWLIB;
 procedure fw_anim_free(anim: FwAnimator); cdecl; external FWLIB;
@@ -1530,6 +1541,18 @@ function fw_loader_music(const path: UTF8String): FwMusic;
 function fw_loader_data(const path: UTF8String): FwData;
 function fw_loader_font(const path: UTF8String; size_px: Single): FwFont;
 procedure fw_loader_draw(font: FwFont; const title: UTF8String);
+{ fw_options.h }
+function fw_options_load(): FwBool; cdecl; external FWLIB;
+function fw_options_save(): FwBool; cdecl; external FWLIB;
+procedure fw_options_apply(); cdecl; external FWLIB;
+procedure fw_options_reset(); cdecl; external FWLIB;
+procedure fw_options_set(const name: UTF8String; value: Single);
+function fw_options_get(const name: UTF8String): Single;
+procedure fw_options_set_text(const name: UTF8String; const value: UTF8String);
+function fw_options_get_text(const name: UTF8String): UTF8String;
+procedure fw_options_add_action(const action: UTF8String; const label_: UTF8String);
+function fw_options_menu(const title: UTF8String): FwBool;
+procedure fw_options_menu_reset(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -1876,6 +1899,42 @@ begin Result := _fw_action_tapped(PAnsiChar(action), max_seconds); end;
 function _fw_action_double(action: PAnsiChar; window_seconds: Single): FwBool; cdecl; external FWLIB name 'fw_action_double';
 function fw_action_double(const action: UTF8String; window_seconds: Single): FwBool;
 begin Result := _fw_action_double(PAnsiChar(action), window_seconds); end;
+
+function _fw_action_name(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_action_name';
+function fw_action_name(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_action_name(index)); end;
+
+function _fw_action_binding_name(action: PAnsiChar; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_action_binding_name';
+function fw_action_binding_name(const action: UTF8String; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_action_binding_name(PAnsiChar(action), index)); end;
+
+function _fw_action_get_bindings(action: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_action_get_bindings';
+function fw_action_get_bindings(const action: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_action_get_bindings(PAnsiChar(action))); end;
+
+function _fw_action_set_bindings(action: PAnsiChar; text: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_action_set_bindings';
+function fw_action_set_bindings(const action: UTF8String; const text: UTF8String): FwBool;
+begin Result := _fw_action_set_bindings(PAnsiChar(action), PAnsiChar(text)); end;
+
+procedure _fw_action_listen(action: PAnsiChar); cdecl; external FWLIB name 'fw_action_listen';
+procedure fw_action_listen(const action: UTF8String);
+begin _fw_action_listen(PAnsiChar(action)); end;
+
+function _fw_action_listening(): PAnsiChar; cdecl; external FWLIB name 'fw_action_listening';
+function fw_action_listening(): UTF8String;
+begin Result := _fw_str(_fw_action_listening()); end;
+
+function _fw_key_name(key: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_key_name';
+function fw_key_name(key: LongInt): UTF8String;
+begin Result := _fw_str(_fw_key_name(key)); end;
+
+function _fw_mouse_button_name(button: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_mouse_button_name';
+function fw_mouse_button_name(button: LongInt): UTF8String;
+begin Result := _fw_str(_fw_mouse_button_name(button)); end;
+
+function _fw_pad_button_name(button: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_pad_button_name';
+function fw_pad_button_name(button: LongInt): UTF8String;
+begin Result := _fw_str(_fw_pad_button_name(button)); end;
 
 procedure _fw_anim_add(anim: FwAnimator; name: PAnsiChar; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool); cdecl; external FWLIB name 'fw_anim_add';
 procedure fw_anim_add(anim: FwAnimator; const name: UTF8String; first_frame: LongInt; frame_count: LongInt; fps: Single; loop: FwBool);
@@ -2804,6 +2863,30 @@ begin Result := _fw_loader_font(PAnsiChar(path), size_px); end;
 procedure _fw_loader_draw(font: FwFont; title: PAnsiChar); cdecl; external FWLIB name 'fw_loader_draw';
 procedure fw_loader_draw(font: FwFont; const title: UTF8String);
 begin _fw_loader_draw(font, PAnsiChar(title)); end;
+
+procedure _fw_options_set(name: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_options_set';
+procedure fw_options_set(const name: UTF8String; value: Single);
+begin _fw_options_set(PAnsiChar(name), value); end;
+
+function _fw_options_get(name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_options_get';
+function fw_options_get(const name: UTF8String): Single;
+begin Result := _fw_options_get(PAnsiChar(name)); end;
+
+procedure _fw_options_set_text(name: PAnsiChar; value: PAnsiChar); cdecl; external FWLIB name 'fw_options_set_text';
+procedure fw_options_set_text(const name: UTF8String; const value: UTF8String);
+begin _fw_options_set_text(PAnsiChar(name), PAnsiChar(value)); end;
+
+function _fw_options_get_text(name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_options_get_text';
+function fw_options_get_text(const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_options_get_text(PAnsiChar(name))); end;
+
+procedure _fw_options_add_action(action: PAnsiChar; label_: PAnsiChar); cdecl; external FWLIB name 'fw_options_add_action';
+procedure fw_options_add_action(const action: UTF8String; const label_: UTF8String);
+begin _fw_options_add_action(PAnsiChar(action), PAnsiChar(label_)); end;
+
+function _fw_options_menu(title: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_options_menu';
+function fw_options_menu(const title: UTF8String): FwBool;
+begin Result := _fw_options_menu(PAnsiChar(title)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
