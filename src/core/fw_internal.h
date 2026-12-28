@@ -66,6 +66,27 @@ void fw__iso_flush(void);
 /* La textura del backend detras de un handle (NULL si no es valido) */
 void *fw__texture_native(FwTexture tex);
 bool  fw__texture_make_region(FwTexture tex, FwTexture page, int32_t x, int32_t y);   /* fw_atlas.c */
+/* fw_link.c: canales internos (1..3) para replica y sala; el juego usa el 0.
+ * Las funciones reciben el numero de conexion (hay dos, ver fw_link.c). */
+typedef struct FwLinkChannel {
+    void (*message)(int32_t slot, int32_t peer, const uint8_t *data, int32_t len);
+    void (*joined)(int32_t slot, int32_t peer);
+    void (*gone)(int32_t slot, int32_t peer);
+    void (*reset)(int32_t slot);
+} FwLinkChannel;
+#define FW__LINK_CHAN_REPLICA 1
+#define FW__LINK_CHAN_LOBBY   2
+void    fw__link_register(int32_t chan, const FwLinkChannel *handler);
+bool    fw__link_send_raw(int32_t peer, int32_t chan, const void *data, int32_t len, bool reliable);
+int32_t fw__link_slot(void);
+void    fw__link_use(int32_t slot);                /* pruebas: cambiar de conexion */
+void    fw__link_pump_all(void);
+void    fw__link_flush_all(void);
+bool    fw__link_is_host(void);
+int32_t fw__link_me(void);
+int32_t fw__link_peer_count(void);
+int32_t fw__link_peer(int32_t index);
+float   fw__link_rtt(int32_t peer);                /* segundos */
 void  fw__net_pump(void);                                        /* fw_net.c: leer lo que llego ya */
 void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.c: "\1L..." */
 void  fw__lockstep_peer_gone(int32_t peer);

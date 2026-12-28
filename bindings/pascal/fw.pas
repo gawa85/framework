@@ -398,6 +398,16 @@ const
   FW_EFFECT_PIXELATE = 4;
   FW_EFFECT_DARKEN = 5;
   FW_EFFECT_COUNT = 6;
+  { fw_link.h }
+  FW_LINK_NONE = 0;
+  FW_LINK_CONNECTED = 1;
+  FW_LINK_DISCONNECTED = 2;
+  FW_LINK_MESSAGE = 3;
+  FW_LINK_FOUND = 4;
+  FW_LINK_FAST = 0;
+  FW_LINK_RELIABLE = 1;
+  FW_LINK_SERVER = 1;
+  FW_LINK_MAX_MESSAGE = 1000;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1864,6 +1874,60 @@ function fw_effects_active(): FwBool; cdecl; external FWLIB;
 procedure fw_effects_clear(); cdecl; external FWLIB;
 procedure fw_effects_begin(); cdecl; external FWLIB;
 procedure fw_effects_end(); cdecl; external FWLIB;
+{ fw_link.h }
+function fw_link_host(port: LongInt; max_peers: LongInt; const name: UTF8String): FwBool;
+function fw_link_connect(const host: UTF8String; port: LongInt): FwBool;
+procedure fw_link_close(); cdecl; external FWLIB;
+function fw_link_is_host(): FwBool; cdecl; external FWLIB;
+function fw_link_is_connected(): FwBool; cdecl; external FWLIB;
+function fw_link_me(): LongInt; cdecl; external FWLIB;
+function fw_link_poll(): LongInt; cdecl; external FWLIB;
+function fw_link_event_peer(): LongInt; cdecl; external FWLIB;
+function fw_link_event_text(): UTF8String;
+function fw_link_event_address(): UTF8String;
+function fw_link_send(peer: LongInt; const text: UTF8String; mode: LongInt): FwBool;
+procedure fw_link_broadcast(const text: UTF8String; mode: LongInt);
+procedure fw_link_kick(peer: LongInt); cdecl; external FWLIB;
+function fw_link_peer_count(): LongInt; cdecl; external FWLIB;
+function fw_link_peer(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_link_ping(peer: LongInt): Single; cdecl; external FWLIB;
+function fw_link_discover(port: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_link_simulate(lag_ms: Single; jitter_ms: Single; loss_percent: Single); cdecl; external FWLIB;
+{ fw_replica.h }
+procedure fw_replica_set_rate(per_second: LongInt); cdecl; external FWLIB;
+procedure fw_replica_set_delay(ms: Single); cdecl; external FWLIB;
+procedure fw_replica_set(id: LongInt; x: Single; y: Single; angle: Single; state: LongInt); cdecl; external FWLIB;
+procedure fw_replica_remove(id: LongInt); cdecl; external FWLIB;
+function fw_replica_next_input(peer: LongInt): FwBool; cdecl; external FWLIB;
+function fw_replica_input_buttons(): LongInt; cdecl; external FWLIB;
+function fw_replica_input_x(): Single; cdecl; external FWLIB;
+function fw_replica_input_y(): Single; cdecl; external FWLIB;
+procedure fw_replica_send_input(buttons: LongInt; x: Single; y: Single); cdecl; external FWLIB;
+function fw_replica_pending_count(): LongInt; cdecl; external FWLIB;
+function fw_replica_pending_buttons(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_replica_pending_x(index: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_pending_y(index: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_count(): LongInt; cdecl; external FWLIB;
+function fw_replica_id(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_replica_exists(id: LongInt): FwBool; cdecl; external FWLIB;
+function fw_replica_x(id: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_y(id: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_angle(id: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_state(id: LongInt): LongInt; cdecl; external FWLIB;
+function fw_replica_latest_x(id: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_latest_y(id: LongInt): Single; cdecl; external FWLIB;
+function fw_replica_latest_angle(id: LongInt): Single; cdecl; external FWLIB;
+{ fw_lobby.h }
+procedure fw_lobby_set_name(const name: UTF8String);
+procedure fw_lobby_set_ready(ready: FwBool); cdecl; external FWLIB;
+function fw_lobby_count(): LongInt; cdecl; external FWLIB;
+function fw_lobby_player(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_lobby_name(peer: LongInt): UTF8String;
+function fw_lobby_is_ready(peer: LongInt): FwBool; cdecl; external FWLIB;
+function fw_lobby_all_ready(): FwBool; cdecl; external FWLIB;
+procedure fw_lobby_start(const text: UTF8String);
+function fw_lobby_started(): FwBool; cdecl; external FWLIB;
+function fw_lobby_start_text(): UTF8String;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3454,6 +3518,46 @@ begin Result := _fw_snapshot_compare(PAnsiChar(reference_path), tolerance, PAnsi
 function _fw_rigid_polygon(x: Single; y: Single; points: PAnsiChar; density: Single): FwRigid; cdecl; external FWLIB name 'fw_rigid_polygon';
 function fw_rigid_polygon(x: Single; y: Single; const points: UTF8String; density: Single): FwRigid;
 begin Result := _fw_rigid_polygon(x, y, PAnsiChar(points), density); end;
+
+function _fw_link_host(port: LongInt; max_peers: LongInt; name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_link_host';
+function fw_link_host(port: LongInt; max_peers: LongInt; const name: UTF8String): FwBool;
+begin Result := _fw_link_host(port, max_peers, PAnsiChar(name)); end;
+
+function _fw_link_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_link_connect';
+function fw_link_connect(const host: UTF8String; port: LongInt): FwBool;
+begin Result := _fw_link_connect(PAnsiChar(host), port); end;
+
+function _fw_link_event_text(): PAnsiChar; cdecl; external FWLIB name 'fw_link_event_text';
+function fw_link_event_text(): UTF8String;
+begin Result := _fw_str(_fw_link_event_text()); end;
+
+function _fw_link_event_address(): PAnsiChar; cdecl; external FWLIB name 'fw_link_event_address';
+function fw_link_event_address(): UTF8String;
+begin Result := _fw_str(_fw_link_event_address()); end;
+
+function _fw_link_send(peer: LongInt; text: PAnsiChar; mode: LongInt): FwBool; cdecl; external FWLIB name 'fw_link_send';
+function fw_link_send(peer: LongInt; const text: UTF8String; mode: LongInt): FwBool;
+begin Result := _fw_link_send(peer, PAnsiChar(text), mode); end;
+
+procedure _fw_link_broadcast(text: PAnsiChar; mode: LongInt); cdecl; external FWLIB name 'fw_link_broadcast';
+procedure fw_link_broadcast(const text: UTF8String; mode: LongInt);
+begin _fw_link_broadcast(PAnsiChar(text), mode); end;
+
+procedure _fw_lobby_set_name(name: PAnsiChar); cdecl; external FWLIB name 'fw_lobby_set_name';
+procedure fw_lobby_set_name(const name: UTF8String);
+begin _fw_lobby_set_name(PAnsiChar(name)); end;
+
+function _fw_lobby_name(peer: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_lobby_name';
+function fw_lobby_name(peer: LongInt): UTF8String;
+begin Result := _fw_str(_fw_lobby_name(peer)); end;
+
+procedure _fw_lobby_start(text: PAnsiChar); cdecl; external FWLIB name 'fw_lobby_start';
+procedure fw_lobby_start(const text: UTF8String);
+begin _fw_lobby_start(PAnsiChar(text)); end;
+
+function _fw_lobby_start_text(): PAnsiChar; cdecl; external FWLIB name 'fw_lobby_start_text';
+function fw_lobby_start_text(): UTF8String;
+begin Result := _fw_str(_fw_lobby_start_text()); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

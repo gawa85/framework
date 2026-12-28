@@ -7,8 +7,11 @@
 #include <string.h>
 
 #define MAX_LS 64
+typedef struct Dgram { struct Dgram *next; int32_t len, from_port; char data[]; } Dgram;
+
 typedef struct {
-    bool  used, listener, failed;
+    bool  used, listener, failed, udp;
+    Dgram *q_head, *q_tail;          /* udp: datagramas por leer */
     int32_t port, peer;              /* listener: puerto; stream: el otro extremo */
     int32_t pending[16], npending;   /* listener: conexiones por aceptar */
     char *in; int32_t len, cap;      /* stream: lo que llego */
@@ -95,8 +98,85 @@ static void l_close(void *self, int32_t id)
     LSock *s = ls(id);
     if (!s) return;
     free(s->in);
+    while (s->q_head) { Dgram *d = s->q_head; s->q_head = d->next; free(d); }
     if (s->listener) for (int32_t i = 0; i < s->npending; i++) { LSock *p = ls(s->pending[i]); if (p) { free(p->in); p->used = false; } }
     memset(s, 0, sizeof *s);
 }
 
-const FwNetApi fw__net_loopback = { l_listen, l_accept, l_connect, l_status, l_send, l_recv, l_close };
+/* ---- UDP en memoria: "cualquier_host:puerto" llega al udp_open(puerto) ---- */
+static int32_t g_next_port = 50000;
+
+static LSock *udp_on(int32_t port)
+{
+    for (int32_t i = 0; i < MAX_LS; i++) if (g_ls[i].used && g_ls[i].udp && g_ls[i].port == port) return &g_ls[i];
+    return NULL;
+}
+
+static int32_t l_udp_open(void *self, int32_t port)
+{
+    (void)self;
+    if (port == 0) while (udp_on(++g_next_port)) {}
+    if (port == 0) port = g_next_port;
+    if (udp_on(port)) return 0;                                  /* ocupado */
+    int32_t id = alloc_ls();
+    if (id) { ls(id)->udp = true; ls(id)->port = port; }
+    return id;
+}
+
+static void deliver(LSock *to, int32_t from_port, const void *data, int32_t len)
+{
+    Dgram *d = malloc(sizeof *d + (size_t)len);
+    if (!d) return;
+    d->next = NULL; d->len = len; d->from_port = from_port;
+    memcpy(d->data, data, (size_t)len);
+    if (to->q_tail) to->q_tail->next = d; else to->q_head = d;
+    to->q_tail = d;
+}
+
+static int32_t l_udp_send(void *self, int32_t id, const char *addr, const void *data, int32_t len)
+{
+    (void)self;
+    LSock *s = ls(id);
+    const char *colon = addr ? strrchr(addr, ':') : NULL;
+    if (!s || !s->udp || !colon) return -1;
+    int32_t port = atoi(colon + 1);
+    if (colon - addr == 1 && addr[0] == '*') {                   /* broadcast: a todos en ese puerto */
+        for (int32_t i = 0; i < MAX_LS; i++)
+            if (g_ls[i].used && g_ls[i].udp && g_ls[i].port == port) deliver(&g_ls[i], s->port, data, len);
+        return len;
+    }
+    LSock *to = udp_on(port);
+    if (to) deliver(to, s->port, data, len);                    /* si no hay nadie, se pierde (como UDP) */
+    return len;
+}
+
+static int32_t l_udp_recv(void *self, int32_t id, void *buf, int32_t cap, char *from, int32_t from_cap)
+{
+    (void)self;
+    LSock *s = ls(id);
+    if (!s || !s->udp) return -1;
+    Dgram *d = s->q_head;
+    if (!d) return 0;
+    s->q_head = d->next;
+    if (!s->q_head) s->q_tail = NULL;
+    int32_t n = d->len < cap ? d->len : cap;
+    memcpy(buf, d->data, (size_t)n);
+    if (from && from_cap > 0) {
+        char t[32];
+        int32_t k = 0, p = d->from_port;
+        const char *ip = "127.0.0.1:";
+        while (*ip && k < 31) t[k++] = *ip++;
+        char digits[12]; int32_t nd = 0;
+        do { digits[nd++] = (char)('0' + p % 10); p /= 10; } while (p && nd < 11);
+        while (nd && k < 31) t[k++] = digits[--nd];
+        t[k] = '\0';
+        int32_t i = 0;
+        for (; i < from_cap - 1 && t[i]; i++) from[i] = t[i];
+        from[i] = '\0';
+    }
+    free(d);
+    return n;
+}
+
+const FwNetApi fw__net_loopback = { l_listen, l_accept, l_connect, l_status, l_send, l_recv, l_close,
+                                    l_udp_open, l_udp_send, l_udp_recv };

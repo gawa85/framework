@@ -5474,6 +5474,224 @@ static void test_ui_extra(void)
 /* Avanza la fisica hasta que cond() o hasta 'max' frames */
 #define AVANZAR(max, cond) for (int _i = 0; _i < (max) && !(cond); _i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
 
+/* fw_link: servidor y cliente en el mismo programa (dos conexiones) */
+static int32_t link_eventos(int32_t slot, int32_t tipo, char *texto, int cap)
+{
+    fw__link_use(slot);
+    int32_t ev, n = 0;
+    while ((ev = fw_link_poll()) != FW_LINK_NONE) {
+        if (ev == tipo) { n++; if (texto) snprintf(texto, (size_t)cap, "%s", fw_link_event_text()); }
+    }
+    fw__link_use(0);
+    return n;
+}
+
+static void test_link(void)
+{
+    CHECK(fw_init("LINK", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    CHECK(fw_link_host(5200, 4, "Sala de prueba"));
+    CHECK(fw_link_is_host() && fw_link_me() == FW_LINK_SERVER);
+    fw__link_use(1);
+    CHECK(!fw_link_connect("localhost", 0));                  /* falta el puerto */
+    CHECK(fw_link_connect("localhost", 5200));
+    CHECK(!fw_link_is_connected());
+    fw__link_use(0);
+    fw__link_use(1); bool listo = false; fw__link_use(0);
+    for (int i = 0; i < 50 && !listo; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        fw__link_use(1); listo = fw_link_is_connected(); fw__link_use(0);
+    }
+    CHECK(listo);
+    CHECK(link_eventos(0, FW_LINK_CONNECTED, NULL, 0) == 1);
+    CHECK(link_eventos(1, FW_LINK_CONNECTED, NULL, 0) == 1);
+    CHECK(fw_link_peer_count() == 1 && fw_link_peer(0) == 2);
+    fw__link_use(1);
+    CHECK(fw_link_me() == 2 && fw_link_peer(0) == FW_LINK_SERVER);
+    CHECK(fw_link_send(FW_LINK_SERVER, "hola", FW_LINK_RELIABLE));
+    CHECK(!fw_link_send(7, "nadie", FW_LINK_RELIABLE));
+    char largo[1200];
+    memset(largo, 'x', sizeof largo - 1); largo[sizeof largo - 1] = 0;
+    CHECK(!fw_link_send(FW_LINK_SERVER, largo, FW_LINK_FAST));   /* mas de 1000 bytes */
+    fw__link_use(0);
+    fw_link_broadcast("bienvenido", FW_LINK_FAST);
+    char texto[64] = "";
+    for (int i = 0; i < 4; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(link_eventos(0, FW_LINK_MESSAGE, texto, sizeof texto) == 1 && !strcmp(texto, "hola"));
+    CHECK(link_eventos(1, FW_LINK_MESSAGE, texto, sizeof texto) == 1 && !strcmp(texto, "bienvenido"));
+
+    /* red mala: la mitad se pierde y todo se atrasa; lo confiable llega igual y en orden */
+    fw__link_use(1);
+    fw_link_simulate(20, 10, 50);
+    for (int i = 0; i < 40; i++) { char m[16]; snprintf(m, sizeof m, "n%d", i); CHECK(fw_link_send(FW_LINK_SERVER, m, FW_LINK_RELIABLE)); }
+    fw__link_use(0);
+    fw_link_simulate(20, 10, 50);
+    int recibidos = 0;
+    bool en_orden = true;
+    for (int i = 0; i < 400 && recibidos < 40; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        int32_t ev;
+        while ((ev = fw_link_poll()) != FW_LINK_NONE) {
+            if (ev != FW_LINK_MESSAGE) continue;
+            char esperado[16]; snprintf(esperado, sizeof esperado, "n%d", recibidos);
+            if (strcmp(fw_link_event_text(), esperado) != 0) en_orden = false;
+            recibidos++;
+        }
+    }
+    CHECK(recibidos == 40 && en_orden);
+    CHECK(fw_link_ping(2) > 0);                               /* ya midio ida y vuelta */
+    fw_link_simulate(0, 0, 0);
+    fw__link_use(1); fw_link_simulate(0, 0, 0); fw__link_use(0);
+
+    /* el cliente se va: el servidor se entera enseguida (BYE) */
+    fw__link_use(1); fw_link_close(); CHECK(!fw_link_is_connected()); fw__link_use(0);
+    for (int i = 0; i < 3; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(link_eventos(0, FW_LINK_DISCONNECTED, NULL, 0) == 1);
+    CHECK(fw_link_peer_count() == 0);
+
+    /* buscar partidas en la red local */
+    fw__link_use(1);
+    CHECK(fw_link_discover(5200));
+    fw__link_use(0);
+    bool hallada = false;
+    for (int i = 0; i < 10 && !hallada; i++) {
+        fw_sleep_ms(2); CHECK(fw_frame());
+        fw__link_use(1);
+        int32_t ev;
+        while ((ev = fw_link_poll()) != FW_LINK_NONE)
+            if (ev == FW_LINK_FOUND && !strcmp(fw_link_event_text(), "Sala de prueba") &&
+                !strcmp(fw_link_event_address(), "127.0.0.1:5200")) hallada = true;
+        fw__link_use(0);
+    }
+    CHECK(hallada);
+    /* conectarse con la direccion encontrada y echar al cliente */
+    fw__link_use(1); CHECK(fw_link_connect("127.0.0.1:5200", 0)); fw__link_use(0);
+    for (int i = 0; i < 10; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_link_peer_count() == 1);
+    fw_link_kick(fw_link_peer(0));
+    for (int i = 0; i < 3; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw__link_use(1); CHECK(!fw_link_is_connected()); fw__link_use(0);
+    CHECK(link_eventos(1, FW_LINK_DISCONNECTED, NULL, 0) == 1);
+    fw_shutdown();
+}
+
+/* fw_replica y fw_lobby: un servidor y un cliente en el mismo programa */
+static void link_par(void)
+{
+    CHECK(fw_link_host(5300, 4, "R"));
+    fw__link_use(1); CHECK(fw_link_connect("127.0.0.1", 5300)); fw__link_use(0);
+    for (int i = 0; i < 10; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw__link_use(1); CHECK(fw_link_is_connected() && fw_link_me() == 2); fw__link_use(0);
+}
+
+static void test_replica(void)
+{
+    CHECK(fw_init("REP", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    link_par();
+    fw_replica_set_rate(60);
+    fw_replica_set_delay(0);                                  /* sin demora: lo ultimo que llego */
+
+    /* el servidor pone dos objetos; el cliente los ve */
+    fw_replica_set(10, 5, 6, 90, 3);
+    fw_replica_set(11, 100, 0, 0, 0);
+    CHECK(fw_replica_count() == 2 && fw_replica_x(10) == 5);
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    fw__link_use(1);
+    CHECK(fw_replica_count() == 2);
+    CHECK(fw_replica_exists(10) && fw_replica_latest_x(10) == 5 && fw_replica_latest_y(10) == 6);
+    CHECK(fw_replica_state(10) == 3 && fw_replica_angle(10) == 90);
+    fw__link_use(0);
+
+    /* el cliente manda entradas; el servidor las procesa en orden y confirma */
+    fw__link_use(1);
+    fw_replica_send_input(1, 0, 0);
+    fw_replica_send_input(2, 0, 0);
+    fw_replica_send_input(4, 7.5f, 8);
+    CHECK(fw_replica_pending_count() == 3 && fw_replica_pending_buttons(2) == 4);
+    CHECK(fw_replica_pending_x(2) == 7.5f);
+    fw__link_use(0);
+    for (int i = 0; i < 4; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    int suma = 0, cuantas = 0;
+    float ultima_x = 0;
+    while (fw_replica_next_input(2)) { suma += fw_replica_input_buttons(); ultima_x = fw_replica_input_x(); cuantas++; }
+    CHECK(cuantas == 3 && suma == 7 && ultima_x == 7.5f);
+    CHECK(!fw_replica_next_input(2));
+    for (int i = 0; i < 20; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    fw__link_use(1);
+    CHECK(fw_replica_pending_count() == 0);                    /* el servidor ya las confirmo */
+    fw__link_use(0);
+
+    /* con perdida: las entradas viajan repetidas y no se pierde ninguna */
+    fw__link_use(1);
+    fw_link_simulate(0, 0, 40);
+    for (int i = 0; i < 30; i++) { fw_replica_send_input(1, 0, 0); fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw_link_simulate(0, 0, 0);
+    fw_replica_send_input(1, 0, 0);
+    fw__link_use(0);
+    for (int i = 0; i < 4; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    cuantas = 0;
+    while (fw_replica_next_input(2)) cuantas++;
+    CHECK(cuantas >= 28);                                     /* solo se saltean si se pierden 8 seguidas */
+
+    /* interpolacion: con demora, el cliente lo ve entre dos fotos */
+    fw_replica_set_delay(60);
+    for (int i = 0; i < 30; i++) {
+        fw_replica_set(11, 100 + i * 10.0f, 0, 0, 0);
+        fw_sleep_ms(5); CHECK(fw_frame());
+    }
+    fw__link_use(1);
+    float visto = fw_replica_x(11), ultimo = fw_replica_latest_x(11);
+    CHECK(ultimo > 300);
+    CHECK(visto < ultimo && visto > 100);                     /* atras de lo ultimo, pero moviendose */
+    fw__link_use(0);
+
+    /* sacar un objeto llega confiable */
+    fw_replica_remove(10);
+    CHECK(!fw_replica_exists(10));
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    fw__link_use(1); CHECK(!fw_replica_exists(10) && fw_replica_exists(11)); fw__link_use(0);
+
+    /* si el servidor se va, el cliente queda vacio */
+    fw_link_close();
+    for (int i = 0; i < 5; i++) { fw_sleep_ms(4); CHECK(fw_frame()); }
+    fw__link_use(1); CHECK(!fw_link_is_connected() && fw_replica_count() == 0); fw__link_use(0);
+    fw_shutdown();
+}
+
+static void test_lobby(void)
+{
+    CHECK(fw_init("LOB", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    fw_lobby_set_name("Ana");
+    link_par();
+    fw__link_use(1); fw_lobby_set_name("Beto"); fw__link_use(0);
+    for (int i = 0; i < 6; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_lobby_count() == 2);
+    CHECK(fw_lobby_player(0) == 1 && !strcmp(fw_lobby_name(1), "Ana"));
+    CHECK(!strcmp(fw_lobby_name(2), "Beto"));
+    fw__link_use(1);
+    CHECK(fw_lobby_count() == 2 && !strcmp(fw_lobby_name(1), "Ana") && !strcmp(fw_lobby_name(2), "Beto"));
+    fw_lobby_set_ready(FW_TRUE);
+    fw__link_use(0);
+    for (int i = 0; i < 6; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_lobby_is_ready(2) && !fw_lobby_all_ready());
+    fw_lobby_set_ready(FW_TRUE);
+    CHECK(fw_lobby_all_ready());
+    fw__link_use(1); fw_lobby_start("no"); fw__link_use(0);   /* el cliente no puede */
+    CHECK(strstr(fw_last_error(), "solo el servidor") != NULL);
+    fw_lobby_start("mapa 3 semilla 77");
+    for (int i = 0; i < 6; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    fw__link_use(1);
+    CHECK(fw_lobby_started() && !strcmp(fw_lobby_start_text(), "mapa 3 semilla 77"));
+    CHECK(fw_lobby_is_ready(1));
+    fw_link_close();
+    fw__link_use(0);
+    for (int i = 0; i < 6; i++) { fw_sleep_ms(2); CHECK(fw_frame()); }
+    CHECK(fw_lobby_count() == 1);                             /* Beto se fue */
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6160,6 +6378,9 @@ int main(void)
     RUN(test_rtl);
     RUN(test_rigid);
     RUN(test_effects);
+    RUN(test_link);
+    RUN(test_replica);
+    RUN(test_lobby);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
