@@ -106,6 +106,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_procgen.h](#fw_procgenh---generar-contenido-azar-por-semilla-puntos-repartidos) — 18 funciones
 - [fw_space.h](#fw_spaceh---grilla-espacial-propia-que-hay-cerca-de-aca-para-miles) — 11 funciones
 - [fw_jobs.h](#fw_jobsh---trabajos-en-segundo-plano-caminos-calculados-en-otros-hilos) — 12 funciones
+- [fw_access.h](#fw_accessh---accesibilidad-daltonismo-letra-mas-grande-menos-temblor) — 11 funciones
+- [fw_subtitles.h](#fw_subtitlesh---subtitulos-y-carteles-de-sonidos) — 13 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -621,7 +623,7 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
 - `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)` · [ej. 27](../examples/27_interfaz_completa)
 - `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)` · [ej. 27](../examples/27_interfaz_completa)
-- `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado)
+- `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado) · [ej. 78](../examples/78_accesibilidad)
 - `FW_TEXT_AUTO = 0`
 - `FW_TEXT_LTR = 1`
 - `FW_TEXT_RTL = 2`
@@ -4574,6 +4576,91 @@ todavia corre lo cancela (se descarta al terminar).
 - `void fw_jobs_wait_all(void)`
 - `void fw_jobs_set_threads(int32_t count)` · [ej. 77](../examples/77_multitud)
 - `int32_t fw_jobs_threads(void)` — los que hay ahora · [ej. 77](../examples/77_multitud)
+
+
+---
+
+## fw_access.h - Accesibilidad: daltonismo, letra mas grande, menos temblor
+
+y menos destellos. Opciones del jugador que el motor aplica solo.
+
+
+```c
+fw_init("Juego", 640, 360, FW_INIT_SHADERS);           // el filtro usa un shader
+fw_access_set_colorblind(FW_COLORBLIND_DEUTAN, 1);      // corrige los colores
+fw_access_set_text_scale(1.5f);                         // toda fuente cargada, 50% mas grande
+fw_access_set_shake(0);                                 // sin temblores de camara
+fw_access_set_flashes(0.3f);                            // destellos y golpes de pantalla suaves
+```
+
+Daltonismo: el filtro va sobre todo el frame (interfaz incluida). Corregir
+corre los colores que esa persona confunde hacia los que si distingue;
+simular (fw_access_simulate_colorblind) muestra como lo ve, para que quien
+hace el juego revise que nada importante dependa solo del color. Sin
+FW_INIT_SHADERS o sin una GPU que acepte el shader no hace nada.
+
+Letra: las fuentes de fw_font_load (y las que ya estaban cargadas) se
+agrandan; fw_text_width y fw_text_height ya dan las medidas nuevas, asi
+que la interfaz que mide antes de dibujar se acomoda sola. La letra de
+depuracion no cambia.
+
+Temblor: multiplica fw_camera_shake. Destellos: multiplica fw_post_flash
+(tambien los "flash" de las escenas) y los golpes de fw_effects_pulse.
+fw_options guarda todo esto y lo pone en su pestana "Accesibilidad".
+
+- `FW_COLORBLIND_NONE = 0`
+- `FW_COLORBLIND_PROTAN = 1` — no ve bien el rojo
+- `FW_COLORBLIND_DEUTAN = 2` — no ve bien el verde (el mas comun)
+- `FW_COLORBLIND_TRITAN = 3` — no ve bien el azul
+- `void fw_access_set_colorblind(int32_t type, float strength)` — corregir; 0..1 · [ej. 78](../examples/78_accesibilidad)
+- `void fw_access_simulate_colorblind(int32_t type)` — ver como lo ve · [ej. 78](../examples/78_accesibilidad)
+- `int32_t fw_access_colorblind(void)`
+- `FwBool fw_access_simulating(void)`
+- `void fw_access_set_text_scale(float scale)` — 1 = normal (de 0.5 a 3) · [ej. 78](../examples/78_accesibilidad)
+- `float fw_access_text_scale(void)`
+- `void fw_access_set_shake(float amount)` — 0 = sin temblor, 1 = normal · [ej. 78](../examples/78_accesibilidad)
+- `float fw_access_shake(void)`
+- `void fw_access_set_flashes(float amount)` — 0 = sin destellos, 1 = normal · [ej. 78](../examples/78_accesibilidad)
+- `float fw_access_flashes(void)`
+- `void fw_access_reset(void)` — todo normal
+
+
+---
+
+## fw_subtitles.h - Subtitulos y carteles de sonidos.
+
+Lo que se dice y lo que suena, escrito abajo de la pantalla, con fondo
+para que se lea sobre cualquier cosa:
+
+
+```c
+fw_subtitle_show("Rey", "Nadie sale de la cripta.", 0);   // 0 = dura segun lo largo
+fw_sound_set_caption(pasos, "[pasos]");                   // cada vez que suena...
+fw_subtitles_set_captions(true);                          // ...se escribe (si el jugador quiere)
+```
+
+Los carteles de sonidos dicen de que lado vienen: "< [pasos]" si suena a
+la izquierda (fw_sound_play_at o con paneo), "[pasos] >" a la derecha. Si
+el mismo cartel ya esta, se renueva en vez de repetirse.
+
+Se dibujan solos al final del frame, encima de todo (despues de fw_post),
+o donde el juego llame a fw_subtitles_draw. Con una fuente propia
+(fw_subtitles_set_font) siguen el tamano de letra de fw_access; los
+renglones largos se cortan entre palabras. fw_options guarda si se ven.
+
+- `void fw_subtitle_show(const char *speaker, const char *text, float seconds)` · [ej. 78](../examples/78_accesibilidad)
+- `void fw_subtitle_clear(void)`
+- `void fw_subtitles_set_enabled(FwBool on)` — los dialogos (si, al empezar) · [ej. 78](../examples/78_accesibilidad)
+- `FwBool fw_subtitles_enabled(void)`
+- `void fw_sound_set_caption(FwSound sound, const char *text)` — "" = ninguno · [ej. 78](../examples/78_accesibilidad)
+- `void fw_subtitles_set_captions(FwBool on)` — los sonidos (no, al empezar) · [ej. 78](../examples/78_accesibilidad)
+- `FwBool fw_subtitles_captions(void)`
+- `void fw_subtitles_set_font(FwFont font)` — 0 = letra de depuracion · [ej. 78](../examples/78_accesibilidad)
+- `void fw_subtitles_set_colors(FwColor text, FwColor speaker, FwColor background)`
+- `void fw_subtitles_set_margin(float bottom)` — pixeles desde abajo (12)
+- `void fw_subtitles_draw(void)`
+- `int32_t fw_subtitles_count(void)` — renglones a la vista
+- `const char *fw_subtitles_line(int32_t index)` — como se ve ("Rey: ...")
 
 
 ---

@@ -394,6 +394,11 @@ FW_ANCHOR_RIGHT = 5
 FW_ANCHOR_BOTTOM_LEFT = 6
 FW_ANCHOR_BOTTOM = 7
 FW_ANCHOR_BOTTOM_RIGHT = 8
+# fw_access.h
+FW_COLORBLIND_NONE = 0
+FW_COLORBLIND_PROTAN = 1
+FW_COLORBLIND_DEUTAN = 2
+FW_COLORBLIND_TRITAN = 3
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5094,6 +5099,80 @@ def fw_jobs_set_threads(count): return _lib.fw_jobs_set_threads(count)
 _lib.fw_jobs_threads.argtypes = []
 _lib.fw_jobs_threads.restype = ctypes.c_int32
 def fw_jobs_threads(): return _lib.fw_jobs_threads()
+# fw_access.h
+_lib.fw_access_set_colorblind.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_access_set_colorblind.restype = None
+def fw_access_set_colorblind(type, strength): return _lib.fw_access_set_colorblind(type, strength)
+_lib.fw_access_simulate_colorblind.argtypes = [ctypes.c_int32]
+_lib.fw_access_simulate_colorblind.restype = None
+def fw_access_simulate_colorblind(type): return _lib.fw_access_simulate_colorblind(type)
+_lib.fw_access_colorblind.argtypes = []
+_lib.fw_access_colorblind.restype = ctypes.c_int32
+def fw_access_colorblind(): return _lib.fw_access_colorblind()
+_lib.fw_access_simulating.argtypes = []
+_lib.fw_access_simulating.restype = ctypes.c_int32
+def fw_access_simulating(): return _lib.fw_access_simulating()
+_lib.fw_access_set_text_scale.argtypes = [ctypes.c_float]
+_lib.fw_access_set_text_scale.restype = None
+def fw_access_set_text_scale(scale): return _lib.fw_access_set_text_scale(scale)
+_lib.fw_access_text_scale.argtypes = []
+_lib.fw_access_text_scale.restype = ctypes.c_float
+def fw_access_text_scale(): return _lib.fw_access_text_scale()
+_lib.fw_access_set_shake.argtypes = [ctypes.c_float]
+_lib.fw_access_set_shake.restype = None
+def fw_access_set_shake(amount): return _lib.fw_access_set_shake(amount)
+_lib.fw_access_shake.argtypes = []
+_lib.fw_access_shake.restype = ctypes.c_float
+def fw_access_shake(): return _lib.fw_access_shake()
+_lib.fw_access_set_flashes.argtypes = [ctypes.c_float]
+_lib.fw_access_set_flashes.restype = None
+def fw_access_set_flashes(amount): return _lib.fw_access_set_flashes(amount)
+_lib.fw_access_flashes.argtypes = []
+_lib.fw_access_flashes.restype = ctypes.c_float
+def fw_access_flashes(): return _lib.fw_access_flashes()
+_lib.fw_access_reset.argtypes = []
+_lib.fw_access_reset.restype = None
+def fw_access_reset(): return _lib.fw_access_reset()
+# fw_subtitles.h
+_lib.fw_subtitle_show.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_subtitle_show.restype = None
+def fw_subtitle_show(speaker, text, seconds): return _lib.fw_subtitle_show(_s(speaker), _s(text), seconds)
+_lib.fw_subtitle_clear.argtypes = []
+_lib.fw_subtitle_clear.restype = None
+def fw_subtitle_clear(): return _lib.fw_subtitle_clear()
+_lib.fw_subtitles_set_enabled.argtypes = [ctypes.c_int32]
+_lib.fw_subtitles_set_enabled.restype = None
+def fw_subtitles_set_enabled(on): return _lib.fw_subtitles_set_enabled(on)
+_lib.fw_subtitles_enabled.argtypes = []
+_lib.fw_subtitles_enabled.restype = ctypes.c_int32
+def fw_subtitles_enabled(): return _lib.fw_subtitles_enabled()
+_lib.fw_sound_set_caption.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_sound_set_caption.restype = None
+def fw_sound_set_caption(sound, text): return _lib.fw_sound_set_caption(sound, _s(text))
+_lib.fw_subtitles_set_captions.argtypes = [ctypes.c_int32]
+_lib.fw_subtitles_set_captions.restype = None
+def fw_subtitles_set_captions(on): return _lib.fw_subtitles_set_captions(on)
+_lib.fw_subtitles_captions.argtypes = []
+_lib.fw_subtitles_captions.restype = ctypes.c_int32
+def fw_subtitles_captions(): return _lib.fw_subtitles_captions()
+_lib.fw_subtitles_set_font.argtypes = [ctypes.c_uint32]
+_lib.fw_subtitles_set_font.restype = None
+def fw_subtitles_set_font(font): return _lib.fw_subtitles_set_font(font)
+_lib.fw_subtitles_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_subtitles_set_colors.restype = None
+def fw_subtitles_set_colors(text, speaker, background): return _lib.fw_subtitles_set_colors(text, speaker, background)
+_lib.fw_subtitles_set_margin.argtypes = [ctypes.c_float]
+_lib.fw_subtitles_set_margin.restype = None
+def fw_subtitles_set_margin(bottom): return _lib.fw_subtitles_set_margin(bottom)
+_lib.fw_subtitles_draw.argtypes = []
+_lib.fw_subtitles_draw.restype = None
+def fw_subtitles_draw(): return _lib.fw_subtitles_draw()
+_lib.fw_subtitles_count.argtypes = []
+_lib.fw_subtitles_count.restype = ctypes.c_int32
+def fw_subtitles_count(): return _lib.fw_subtitles_count()
+_lib.fw_subtitles_line.argtypes = [ctypes.c_int32]
+_lib.fw_subtitles_line.restype = ctypes.c_char_p
+def fw_subtitles_line(index): return (_lib.fw_subtitles_line(index) or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

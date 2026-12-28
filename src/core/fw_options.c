@@ -29,6 +29,12 @@ static void defaults(void)
     fw_data_set_number(OP.data, "efectos", 1);
     fw_data_set_number(OP.data, "voces", 1);
     fw_data_set_number(OP.data, "pantalla_completa", 0);
+    fw_data_set_number(OP.data, "daltonismo", 0);
+    fw_data_set_number(OP.data, "texto", 1);
+    fw_data_set_number(OP.data, "subtitulos", 1);
+    fw_data_set_number(OP.data, "carteles", 0);
+    fw_data_set_number(OP.data, "temblor", 1);
+    fw_data_set_number(OP.data, "destellos", 1);
 }
 
 static bool op_init(void) { memset(&OP, 0, sizeof OP); return true; }
@@ -58,6 +64,12 @@ FW_API void FW_CALL fw_options_apply(void)
     fw_audio_set_group_volume(FW_AUDIO_VOICE, (float)fw_data_get_number(d, "voces", 1));
     bool full = fw_data_get_number(d, "pantalla_completa", 0) > 0.5;
     if (full != (fw_window_is_fullscreen() != 0)) fw_window_set_fullscreen(full);
+    fw_access_set_colorblind((int32_t)fw_data_get_number(d, "daltonismo", 0), 1);
+    fw_access_set_text_scale((float)fw_data_get_number(d, "texto", 1));
+    fw_subtitles_set_enabled(fw_data_get_number(d, "subtitulos", 1) > 0.5);
+    fw_subtitles_set_captions(fw_data_get_number(d, "carteles", 0) > 0.5);
+    fw_access_set_shake((float)fw_data_get_number(d, "temblor", 1));
+    fw_access_set_flashes((float)fw_data_get_number(d, "destellos", 1));
     const char *lang = fw_data_get_text(d, "idioma", "");
     if (*lang && strcmp(lang, fw_lang_current()) != 0) fw_lang_set(lang);
     for (int i = 0; i < OP.nctl; i++) {
@@ -190,6 +202,34 @@ static void tab_screen(void)
     if (chosen != current) fw_options_set_text("idioma", fw_lang_code(chosen));
 }
 
+static void checkbox(const char *key, const char *label)
+{
+    bool before = fw_data_get_number(data(), key, 0) > 0.5;
+    bool now = fw_ui_checkbox(label, before) != 0;
+    if (now != before) fw_options_set(key, now ? 1.0f : 0.0f);
+}
+
+static void tab_access(void)
+{
+    char list[256];
+    snprintf(list, sizeof list, "%s|%s|%s|%s", tr("opciones.daltonismo_no", "No"),
+             tr("opciones.protan", "Rojo (protanopia)"), tr("opciones.deutan", "Verde (deuteranopia)"),
+             tr("opciones.tritan", "Azul (tritanopia)"));
+    int32_t type = (int32_t)fw_data_get_number(data(), "daltonismo", 0);
+    int32_t chosen = fw_ui_choice(tr("opciones.daltonismo", "Daltonismo"), type, list);
+    if (chosen != type) fw_options_set("daltonismo", (float)chosen);
+    static const float SIZES[] = { 1.0f, 1.25f, 1.5f, 2.0f };
+    float size = (float)fw_data_get_number(data(), "texto", 1);
+    int32_t at = 0;
+    for (int32_t i = 0; i < 4; i++) if (size >= SIZES[i] - 0.01f) at = i;
+    int32_t pick = fw_ui_choice(tr("opciones.texto", "Letra"), at, "100%|125%|150%|200%");
+    if (pick != at) fw_options_set("texto", SIZES[pick]);
+    checkbox("subtitulos", tr("opciones.subtitulos", "Subtitulos"));
+    checkbox("carteles", tr("opciones.carteles", "Carteles de sonidos"));
+    slider("temblor", tr("opciones.temblor", "Temblor de pantalla"));
+    slider("destellos", tr("opciones.destellos", "Destellos"));
+}
+
 static void tab_controls(void)
 {
     const char *listening = fw_action_listening();
@@ -240,12 +280,13 @@ FW_API FwBool FW_CALL fw_options_menu(const char *title)
     float top = fw_screen_height() < 300 ? 4.0f : (float)fw_screen_height() * 0.12f;
     fw_ui_begin(title ? title : tr("opciones.titulo", "Opciones"), -1, top, width);
     char tabs[160];
-    snprintf(tabs, sizeof tabs, "%s|%s", tr("opciones.sonido", "Sonido"), tr("opciones.pantalla", "Pantalla"));
+    snprintf(tabs, sizeof tabs, "%s|%s|%s", tr("opciones.sonido", "Sonido"), tr("opciones.pantalla", "Pantalla"),
+             tr("opciones.accesibilidad", "Accesibilidad"));
     if (OP.nctl) {
         strncat(tabs, "|", sizeof tabs - strlen(tabs) - 1);
         strncat(tabs, tr("opciones.controles", "Controles"), sizeof tabs - strlen(tabs) - 1);
     }
-    int ntabs = OP.nctl ? 3 : 2;
+    int ntabs = OP.nctl ? 4 : 3;
     if (OP.tab >= ntabs) OP.tab = 0;
     int before = OP.tab;
     OP.tab = fw_ui_choice("", OP.tab, tabs);
@@ -253,9 +294,10 @@ FW_API FwBool FW_CALL fw_options_menu(const char *title)
     fw_ui_separator();
     if (OP.tab == 0) tab_sound();
     else if (OP.tab == 1) tab_screen();
+    else if (OP.tab == 2) tab_access();
     else tab_controls();
     fw_ui_separator();
-    if (OP.tab == 2) {                           /* en la misma fila: entra en pantallas chicas */
+    if (OP.tab == 3) {                           /* en la misma fila: entra en pantallas chicas */
         fw_ui_columns(2);
         if (fw_ui_button(tr("opciones.restaurar", "Restaurar controles"))) restore_controls();
     }

@@ -1157,8 +1157,17 @@ static int32_t f_height(void *self, void *font)
     return (int32_t)ceilf((float)TTF_GetFontHeight(w->font) / s);
 }
 
+static void f_set_size(void *self, void *font, float size)
+{
+    FontWrap *f = font;
+    text_cache_purge(self, f->font);
+    f->base_size = size;
+    TTF_SetFontSize(f->font, f->base_size * f->scale);
+}
+
 static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory,
-                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback };
+                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback,
+                                  f_set_size };
 
 /* ==== Fabrica ============================================================= */
 static void sdl3_destroy(FwBackend *b)

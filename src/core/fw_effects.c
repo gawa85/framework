@@ -70,6 +70,7 @@ FW_API void FW_CALL fw_effects_pulse(int32_t effect, float amount, float seconds
 {
     FW_CHECK_INIT_VOID();
     if (!valid(effect, __func__)) return;
+    amount *= fw__access_flashes();                       /* accesibilidad: golpes de pantalla mas suaves */
     if (seconds <= 0 || amount <= 0) { FX.left[effect] = 0; return; }
     if (value(effect) > amount && FX.left[effect] > 0) return;   /* ya hay uno mas fuerte */
     FX.pulse[effect] = amount;

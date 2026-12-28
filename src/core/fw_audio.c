@@ -320,6 +320,10 @@ FW_API void FW_CALL fw_sound_set_max_voices(FwSound h, int32_t count)
 static FwVoice play(FwSound h, float volume, float pan, float pitch, FwBool loop, bool positional, float x, float y)
 {
     Sound *s = get_sound(h, "fw_sound_play");
+    if (s) {                                              /* carteles para quien no oye (fw_subtitles) */
+        Track probe = { .pan = pan, .positional = positional, .x = x, .y = y };
+        fw__subtitles_sound_played(h, space_pan(&probe));
+    }
     if (!s || s->data == SILENT || !A) return FW_NONE;
     if (s->max_voices > 0) {                       /* limite: corta la mas vieja */
         int32_t n = 0, oldest = -1;

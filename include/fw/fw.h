@@ -86,6 +86,8 @@
 #include "fw_procgen.h"
 #include "fw_space.h"
 #include "fw_jobs.h"
+#include "fw_access.h"
+#include "fw_subtitles.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

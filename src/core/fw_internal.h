@@ -23,6 +23,7 @@ typedef struct FwSubsystem {
     /* Depuracion (F1): cada subsistema aporta lo suyo, el nucleo no sabe que hay. */
     void (*debug_draw)(void);                /* en coordenadas de mundo        */
     void (*debug_text)(char *out, size_t size);  /* una linea de estado        */
+    void (*draw_start)(void);                /* el frame ya se puede dibujar (despues del clear) */
 } FwSubsystem;
 
 /* La tabla de subsistemas (para fw_debug, que los recorre sin conocerlos). */
@@ -167,6 +168,18 @@ FwShader fw__shader_from_memory(const void *code, size_t size, int32_t format);
  * modulos que dibujan un rato en una textura propia vuelven aca (no a NULL). */
 void   *fw__screen_target(void);
 void    fw__set_screen_target(void *native);
+void   *fw__screen_base(void);                   /* NULL o el lienzo del filtro de fw_access */
+void    fw__set_screen_base(void *native);
+/* Dibuja una textura del backend en el destino actual, pasando por un shader
+ * (fw_shader.c); w y h van a p[3] */
+void    fw__shader_draw_native(FwShader shader, void *native, int32_t w, int32_t h);
+/* fw_access: cuanto quedan los temblores y los destellos (0..1) */
+float   fw__access_shake(void);
+float   fw__access_flashes(void);
+/* fw_text: tamano de letra (fw_access) */
+void    fw__text_set_scale(float scale);
+/* fw_subtitles: sono algo (para los carteles de sonidos) */
+void    fw__subtitles_sound_played(FwSound sound, float pan);
 void   *fw__pack_read(const char *pack_path, const char *name, size_t *size);   /* sin montarlo */
 FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 

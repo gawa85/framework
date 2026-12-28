@@ -6082,6 +6082,92 @@ static void test_space_jobs(void)
     fw_shutdown();
 }
 
+static void test_accesibilidad(void)
+{
+    CHECK(fw_init("AC", 320, 200, FW_INIT_HEADLESS));
+    /* letra: las fuentes cargadas y las nuevas se agrandan */
+    FwFont chica = fw_font_load("cualquiera.ttf", 10);
+    CHECK(fw_text_height(chica) == 10 && fw_text_width(chica, "hola") == 20);
+    fw_access_set_text_scale(2);
+    CHECK(fw_access_text_scale() == 2 && fw_text_height(chica) == 20 && fw_text_width(chica, "hola") == 40);
+    FwFont nueva = fw_font_load("otra.ttf", 8);
+    CHECK(fw_text_height(nueva) == 16);
+    fw_access_set_text_scale(9);
+    CHECK(fw_access_text_scale() == 3);
+    fw_access_reset();
+    CHECK(fw_text_height(chica) == 10 && fw_text_height(nueva) == 8);
+
+    /* temblor y destellos */
+    fw_access_set_shake(0);
+    fw_camera_shake(10, 1);
+    CHECK(!fw_camera_is_shaking());
+    fw_access_set_shake(0.5f);
+    fw_camera_shake(10, 1);
+    CHECK(fw_camera_is_shaking());
+    fw_access_set_flashes(0);
+    fw_effects_pulse(FW_EFFECT_ABERRATION, 3, 0.5f);
+    CHECK(fw_effects_get(FW_EFFECT_ABERRATION) == 0);
+    fw_access_set_flashes(0.5f);
+    fw_effects_pulse(FW_EFFECT_ABERRATION, 4, 0.5f);
+    CHECK(fabsf(fw_effects_get(FW_EFFECT_ABERRATION) - 2) < 0.01f);
+    fw_access_set_shake(7);
+    CHECK(fw_access_shake() == 1);
+
+    /* daltonismo: sin shaders no hace nada, pero se recuerda */
+    fw_access_set_colorblind(FW_COLORBLIND_DEUTAN, 2);
+    CHECK(fw_access_colorblind() == FW_COLORBLIND_DEUTAN && !fw_access_simulating());
+    fw_access_simulate_colorblind(FW_COLORBLIND_TRITAN);
+    CHECK(fw_access_colorblind() == FW_COLORBLIND_TRITAN && fw_access_simulating());
+    fw_access_set_colorblind(7, 1);
+    CHECK(fw_access_colorblind() == FW_COLORBLIND_TRITAN);
+    fw_frame();
+    fw_access_reset();
+    CHECK(fw_access_colorblind() == 0 && fw_access_flashes() == 1);
+
+    /* subtitulos */
+    CHECK(fw_subtitles_enabled() && !fw_subtitles_captions() && fw_subtitles_count() == 0);
+    fw_subtitle_show("Rey", "Nadie sale de la cripta.", 1);
+    CHECK(fw_subtitles_count() == 1 && !strcmp(fw_subtitles_line(0), "Rey: Nadie sale de la cripta."));
+    fw_subtitle_show("", "Silencio.", 0);
+    CHECK(fw_subtitles_count() == 1 && !strcmp(fw_subtitles_line(0), "Silencio."));
+    fw_subtitles_set_enabled(false);
+    CHECK(fw_subtitles_count() == 0);
+    fw_subtitles_set_enabled(true);
+    /* carteles: con paneo dicen el lado y no se repiten */
+    FwSound pasos = fw_sound_load("pasos.wav");
+    fw_sound_set_caption(pasos, "[pasos]");
+    fw_sound_play_ex(pasos, 1, -1, 1, false);
+    CHECK(fw_subtitles_count() == 1);                           /* sin carteles: solo el dialogo */
+    fw_subtitles_set_captions(true);
+    fw_sound_play_ex(pasos, 1, -1, 1, false);
+    fw_sound_play_ex(pasos, 1, -1, 1, false);
+    fw_sound_play_ex(pasos, 1, 0.9f, 1, false);
+    fw_sound_play(pasos);
+    CHECK(fw_subtitles_count() == 4);
+    CHECK(!strcmp(fw_subtitles_line(0), "< [pasos]") && !strcmp(fw_subtitles_line(1), "[pasos] >"));
+    CHECK(!strcmp(fw_subtitles_line(2), "[pasos]") && !strcmp(fw_subtitles_line(3), "Silencio."));
+    fw_subtitles_draw();
+    double hasta = fw_time() + 3;                               /* a los 3 segundos ya se fueron */
+    while (fw_time() < hasta) { fw_frame(); fw_sleep_ms(5); }
+    CHECK(fw_subtitles_count() == 0);
+    fw_sound_set_caption(pasos, "");
+    fw_sound_play(pasos);
+    CHECK(fw_subtitles_count() == 0);
+    fw_subtitle_show("Rey", "Una frase muy larga que no entra en la pantalla de prueba y se corta.", 0);
+    fw_subtitles_draw();                                         /* corta en renglones sin romperse */
+    fw_subtitle_clear();
+    CHECK(fw_subtitles_count() == 0);
+
+    /* opciones: la pestana nueva guarda y aplica */
+    fw_options_set("texto", 1.5f);
+    fw_options_set("temblor", 0);
+    fw_options_set("carteles", 0);
+    CHECK(fw_access_text_scale() == 1.5f && fw_access_shake() == 0 && !fw_subtitles_captions());
+    fw_options_reset();
+    CHECK(fw_access_text_scale() == 1 && fw_access_shake() == 1);
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6775,6 +6861,7 @@ int main(void)
     RUN(test_interfaz);
     RUN(test_procgen);
     RUN(test_space_jobs);
+    RUN(test_accesibilidad);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

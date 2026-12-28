@@ -407,8 +407,11 @@ static void f_remove_fallback(void *self, void *font, void *fallback)
     S->stats.fallbacks--;
 }
 
+static void f_set_size(void *self, void *font, float size) { (void)self; ((NullFont *)font)->size = (int32_t)size; }
+
 static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory,
-                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback };
+                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback,
+                                  f_set_size };
 
 /* ---- Audio de mentira ------------------------------------------------------
  * Por defecto el backend null NO tiene audio (el nucleo debe tolerar NULL:

@@ -3073,6 +3073,54 @@ static int l_fw_jobs_set_threads(lua_State *L)
 { fw_jobs_set_threads((int32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_jobs_threads(lua_State *L)
 { int32_t r = fw_jobs_threads(); lua_pushinteger(L, r); return 1; }
+static int l_fw_access_set_colorblind(lua_State *L)
+{ fw_access_set_colorblind((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_access_simulate_colorblind(lua_State *L)
+{ fw_access_simulate_colorblind((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_access_colorblind(lua_State *L)
+{ int32_t r = fw_access_colorblind(); lua_pushinteger(L, r); return 1; }
+static int l_fw_access_simulating(lua_State *L)
+{ FwBool r = fw_access_simulating(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_access_set_text_scale(lua_State *L)
+{ fw_access_set_text_scale((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_access_text_scale(lua_State *L)
+{ float r = fw_access_text_scale(); lua_pushnumber(L, r); return 1; }
+static int l_fw_access_set_shake(lua_State *L)
+{ fw_access_set_shake((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_access_shake(lua_State *L)
+{ float r = fw_access_shake(); lua_pushnumber(L, r); return 1; }
+static int l_fw_access_set_flashes(lua_State *L)
+{ fw_access_set_flashes((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_access_flashes(lua_State *L)
+{ float r = fw_access_flashes(); lua_pushnumber(L, r); return 1; }
+static int l_fw_access_reset(lua_State *L)
+{ (void)L; fw_access_reset(); return 0; }
+static int l_fw_subtitle_show(lua_State *L)
+{ fw_subtitle_show(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_subtitle_clear(lua_State *L)
+{ (void)L; fw_subtitle_clear(); return 0; }
+static int l_fw_subtitles_set_enabled(lua_State *L)
+{ fw_subtitles_set_enabled(arg_bool(L, 1)); return 0; }
+static int l_fw_subtitles_enabled(lua_State *L)
+{ FwBool r = fw_subtitles_enabled(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_sound_set_caption(lua_State *L)
+{ fw_sound_set_caption((FwSound)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_subtitles_set_captions(lua_State *L)
+{ fw_subtitles_set_captions(arg_bool(L, 1)); return 0; }
+static int l_fw_subtitles_captions(lua_State *L)
+{ FwBool r = fw_subtitles_captions(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_subtitles_set_font(lua_State *L)
+{ fw_subtitles_set_font((FwFont)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_subtitles_set_colors(lua_State *L)
+{ fw_subtitles_set_colors((FwColor)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_subtitles_set_margin(lua_State *L)
+{ fw_subtitles_set_margin((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_subtitles_draw(lua_State *L)
+{ (void)L; fw_subtitles_draw(); return 0; }
+static int l_fw_subtitles_count(lua_State *L)
+{ int32_t r = fw_subtitles_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_subtitles_line(lua_State *L)
+{ const char *r = fw_subtitles_line((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4640,6 +4688,30 @@ static const luaL_Reg k_funcs[] = {
     { "fw_jobs_wait_all", l_fw_jobs_wait_all },
     { "fw_jobs_set_threads", l_fw_jobs_set_threads },
     { "fw_jobs_threads", l_fw_jobs_threads },
+    { "fw_access_set_colorblind", l_fw_access_set_colorblind },
+    { "fw_access_simulate_colorblind", l_fw_access_simulate_colorblind },
+    { "fw_access_colorblind", l_fw_access_colorblind },
+    { "fw_access_simulating", l_fw_access_simulating },
+    { "fw_access_set_text_scale", l_fw_access_set_text_scale },
+    { "fw_access_text_scale", l_fw_access_text_scale },
+    { "fw_access_set_shake", l_fw_access_set_shake },
+    { "fw_access_shake", l_fw_access_shake },
+    { "fw_access_set_flashes", l_fw_access_set_flashes },
+    { "fw_access_flashes", l_fw_access_flashes },
+    { "fw_access_reset", l_fw_access_reset },
+    { "fw_subtitle_show", l_fw_subtitle_show },
+    { "fw_subtitle_clear", l_fw_subtitle_clear },
+    { "fw_subtitles_set_enabled", l_fw_subtitles_set_enabled },
+    { "fw_subtitles_enabled", l_fw_subtitles_enabled },
+    { "fw_sound_set_caption", l_fw_sound_set_caption },
+    { "fw_subtitles_set_captions", l_fw_subtitles_set_captions },
+    { "fw_subtitles_captions", l_fw_subtitles_captions },
+    { "fw_subtitles_set_font", l_fw_subtitles_set_font },
+    { "fw_subtitles_set_colors", l_fw_subtitles_set_colors },
+    { "fw_subtitles_set_margin", l_fw_subtitles_set_margin },
+    { "fw_subtitles_draw", l_fw_subtitles_draw },
+    { "fw_subtitles_count", l_fw_subtitles_count },
+    { "fw_subtitles_line", l_fw_subtitles_line },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4998,6 +5070,10 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_ANCHOR_BOTTOM_LEFT", 6 },
     { "FW_ANCHOR_BOTTOM", 7 },
     { "FW_ANCHOR_BOTTOM_RIGHT", 8 },
+    { "FW_COLORBLIND_NONE", 0 },
+    { "FW_COLORBLIND_PROTAN", 1 },
+    { "FW_COLORBLIND_DEUTAN", 2 },
+    { "FW_COLORBLIND_TRITAN", 3 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

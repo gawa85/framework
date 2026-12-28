@@ -182,6 +182,8 @@ typedef struct FwFontApi {
                            int32_t *w, int32_t *h);
     FwBool  (*add_fallback)(void *self, void *font, void *fallback);
     void    (*remove_fallback)(void *self, void *font, void *fallback);
+    /* Opcional: cambiar el tamano de una fuente ya cargada (texto mas grande) */
+    void    (*set_size)(void *self, void *font, float size_px);
 } FwFontApi;
 
 /* ---- Red: conexiones de flujo (TCP), siempre no bloqueantes -------------- *

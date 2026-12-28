@@ -57,6 +57,7 @@ FW_API void FW_CALL fw_camera_drag(int32_t button)
 FW_API void FW_CALL fw_camera_shake(float strength, float seconds)
 {
     FW_CHECK_INIT_VOID();
+    strength *= fw__access_shake();                       /* accesibilidad: menos temblor */
     if (seconds <= 0 || strength <= 0) return;
     /* un temblor nuevo no achica uno mas fuerte que ya estaba */
     float now = S.left > 0 ? S.strength * (S.left / S.total) * (S.left / S.total) : 0;
