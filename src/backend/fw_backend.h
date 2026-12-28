@@ -117,6 +117,11 @@ typedef struct FwRenderApi {
     FwBool  (*shader_use)(void *self, void *shader, const float params[16]);
     /* Opcional: pixeles nuevos (0xRRGGBBAA, w * h) para una textura que ya existe. */
     void    (*texture_update)(void *self, void *tex, int32_t w, int32_t h, const uint32_t *rgba);
+    /* Opcionales (pruebas visuales): lo dibujado hasta ahora (malloc, 0xRRGGBBAA,
+     * del tamano real de salida), una imagen a pixeles y pixeles a PNG. */
+    uint32_t *(*read_pixels)(void *self, int32_t *w, int32_t *h);
+    uint32_t *(*image_decode)(void *self, const void *data, int32_t size, int32_t *w, int32_t *h);
+    FwBool    (*image_save)(void *self, const char *path, const uint32_t *rgba, int32_t w, int32_t h);
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */

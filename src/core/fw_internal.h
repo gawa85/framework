@@ -132,6 +132,7 @@ void *fw__file_load(const char *path, size_t *size);
 void  fw__file_free(void *data);
 bool  fw__file_in_pack(const char *path);
 void *fw__audio_open(const char *path, bool stream);      /* fw_audio.c: sonido o musica */
+void    fw__snapshot_at_exit(const char *screenshot);   /* FW_COMPARE / FW_SCREENSHOT */
 void   *fw__pack_read(const char *pack_path, const char *name, size_t *size);   /* sin montarlo */
 FwSound fw__sound_from_pcm(const float *pcm, int32_t frames, int32_t rate, int32_t channels);
 

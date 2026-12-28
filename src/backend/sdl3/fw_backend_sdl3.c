@@ -609,6 +609,51 @@ static FwBool r_screenshot(void *self, const char *path)
     return FW_TRUE;
 }
 
+/* Una superficie cualquiera a pixeles 0xRRGGBBAA (malloc) */
+static uint32_t *surface_pixels(SDL_Surface *s, int32_t *w, int32_t *h)
+{
+    SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA8888);
+    if (!c) { sdl_fail("convertir la imagen"); return NULL; }
+    uint32_t *out = malloc((size_t)c->w * (size_t)c->h * 4);
+    if (out)
+        for (int y = 0; y < c->h; y++)
+            memcpy(out + (size_t)y * (size_t)c->w, (const uint8_t *)c->pixels + (size_t)y * (size_t)c->pitch, (size_t)c->w * 4);
+    *w = c->w;
+    *h = c->h;
+    SDL_DestroySurface(c);
+    return out;
+}
+
+static uint32_t *r_read_pixels(void *self, int32_t *w, int32_t *h)
+{
+    SDL_Surface *s = SDL_RenderReadPixels(S->renderer, NULL);
+    if (!s) { sdl_fail("leer la pantalla"); return NULL; }
+    uint32_t *out = surface_pixels(s, w, h);
+    SDL_DestroySurface(s);
+    return out;
+}
+
+static uint32_t *r_image_decode(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
+{
+    (void)self;
+    SDL_Surface *s = IMG_Load_IO(SDL_IOFromConstMem(data, (size_t)size), true);
+    if (!s) { fw__set_error("No se pudo leer la imagen: %s", SDL_GetError()); return NULL; }
+    uint32_t *out = surface_pixels(s, w, h);
+    SDL_DestroySurface(s);
+    return out;
+}
+
+static FwBool r_image_save(void *self, const char *path, const uint32_t *rgba, int32_t w, int32_t h)
+{
+    (void)self;
+    SDL_Surface *s = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA8888, (void *)rgba, w * 4);
+    if (!s) { sdl_fail("guardar la imagen"); return FW_FALSE; }
+    bool ok = IMG_SavePNG(s, path);
+    SDL_DestroySurface(s);
+    if (!ok) { fw__set_error("No se pudo guardar '%s': %s", path, SDL_GetError()); return FW_FALSE; }
+    return FW_TRUE;
+}
+
 static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba)
 {
     SDL_Texture *t = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STATIC, w, h);
@@ -703,7 +748,7 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
     r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
-    r_tex_update
+    r_tex_update, r_read_pixels, r_image_decode, r_image_save
 };
 
 /* ==== Audio (SDL3_mixer) ================================================== */

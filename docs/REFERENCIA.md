@@ -93,6 +93,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_skeleton.h](#fw_skeletonh---animacion-por-huesos-esqueletos-2d) — 33 funciones
 - [fw_video.h](#fw_videoh---videos-cinematicas-intros-fondos-animados) — 21 funciones
 - [fw_mods.h](#fw_modsh---mods-contenido-de-los-jugadores-que-tapa-o-suma-archivos) — 13 funciones
+- [fw_snapshot.h](#fw_snapshoth---pruebas-visuales-comparar-la-pantalla-con-una-referencia) — 7 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3823,6 +3824,43 @@ cargar de nuevo (volver al menu, reiniciar la escena).
 - `int32_t fw_mods_apply(void)` · [ej. 68](../examples/68_mods)
 - `FwBool fw_mods_save_order(const char *path)` · [ej. 68](../examples/68_mods)
 - `FwBool fw_mods_load_order(const char *path)` · [ej. 68](../examples/68_mods)
+
+
+---
+
+## fw_snapshot.h - Pruebas visuales: comparar la pantalla con una referencia.
+
+Con una partida grabada (fw_replay) cada cuadro sale igual siempre; si
+un cambio en el motor o en el juego cambia como se ve algo, la captura
+de ese cuadro ya no coincide con la guardada. Asi se detecta:
+
+
+```c
+fw_snapshot_save("ref/nivel1.png");             // una vez, cuando esta bien
+int distintos = fw_snapshot_compare("ref/nivel1.png", 0, "diferencias.png");
+// 0 = igual; > 0 pixeles distintos (pintados en diferencias.png); -1 = error
+```
+
+Se llaman despues de dibujar el cuadro (antes del proximo fw_frame). Sin
+tocar el juego, con variables de entorno (para tools/pruebas_visuales.py):
+
+
+```c
+FW_REPLAY=partida.rec FW_MAX_FRAMES=200 FW_COMPARE=ref.png juego
+  -> en el cuadro 200 compara e imprime "FW_COMPARE ref.png: IGUAL" o
+     "FW_COMPARE ref.png: DISTINTO 1234 pixeles" (y deja ref.png.diff.png)
+FW_COMPARE_TOLERANCE=8   cuanto puede variar cada canal (0 por defecto)
+FW_COMPARE_DIFF=d.png    donde dejar la imagen de diferencias
+FW_SCREENSHOT=x.png      con .png la captura sale en PNG (si no, BMP)
+```
+
+- `FwBool fw_snapshot_save(const char *png_path)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_compare(const char *reference_path, int32_t tolerance, const char *diff_path)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_diff_x(void)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_diff_y(void)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_diff_w(void)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_diff_h(void)` · [ej. 69](../examples/69_regresion)
+- `int32_t fw_snapshot_max_delta(void)` — el canal que mas cambio · [ej. 69](../examples/69_regresion)
 
 
 ---

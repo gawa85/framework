@@ -4307,6 +4307,28 @@ def fw_mods_save_order(path): return _lib.fw_mods_save_order(_s(path))
 _lib.fw_mods_load_order.argtypes = [ctypes.c_char_p]
 _lib.fw_mods_load_order.restype = ctypes.c_int32
 def fw_mods_load_order(path): return _lib.fw_mods_load_order(_s(path))
+# fw_snapshot.h
+_lib.fw_snapshot_save.argtypes = [ctypes.c_char_p]
+_lib.fw_snapshot_save.restype = ctypes.c_int32
+def fw_snapshot_save(png_path): return _lib.fw_snapshot_save(_s(png_path))
+_lib.fw_snapshot_compare.argtypes = [ctypes.c_char_p, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_snapshot_compare.restype = ctypes.c_int32
+def fw_snapshot_compare(reference_path, tolerance, diff_path): return _lib.fw_snapshot_compare(_s(reference_path), tolerance, _s(diff_path))
+_lib.fw_snapshot_diff_x.argtypes = []
+_lib.fw_snapshot_diff_x.restype = ctypes.c_int32
+def fw_snapshot_diff_x(): return _lib.fw_snapshot_diff_x()
+_lib.fw_snapshot_diff_y.argtypes = []
+_lib.fw_snapshot_diff_y.restype = ctypes.c_int32
+def fw_snapshot_diff_y(): return _lib.fw_snapshot_diff_y()
+_lib.fw_snapshot_diff_w.argtypes = []
+_lib.fw_snapshot_diff_w.restype = ctypes.c_int32
+def fw_snapshot_diff_w(): return _lib.fw_snapshot_diff_w()
+_lib.fw_snapshot_diff_h.argtypes = []
+_lib.fw_snapshot_diff_h.restype = ctypes.c_int32
+def fw_snapshot_diff_h(): return _lib.fw_snapshot_diff_h()
+_lib.fw_snapshot_max_delta.argtypes = []
+_lib.fw_snapshot_max_delta.restype = ctypes.c_int32
+def fw_snapshot_max_delta(): return _lib.fw_snapshot_max_delta()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

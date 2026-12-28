@@ -2585,6 +2585,20 @@ static int l_fw_mods_save_order(lua_State *L)
 { FwBool r = fw_mods_save_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_mods_load_order(lua_State *L)
 { FwBool r = fw_mods_load_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_snapshot_save(lua_State *L)
+{ FwBool r = fw_snapshot_save(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_snapshot_compare(lua_State *L)
+{ int32_t r = fw_snapshot_compare(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_snapshot_diff_x(lua_State *L)
+{ int32_t r = fw_snapshot_diff_x(); lua_pushinteger(L, r); return 1; }
+static int l_fw_snapshot_diff_y(lua_State *L)
+{ int32_t r = fw_snapshot_diff_y(); lua_pushinteger(L, r); return 1; }
+static int l_fw_snapshot_diff_w(lua_State *L)
+{ int32_t r = fw_snapshot_diff_w(); lua_pushinteger(L, r); return 1; }
+static int l_fw_snapshot_diff_h(lua_State *L)
+{ int32_t r = fw_snapshot_diff_h(); lua_pushinteger(L, r); return 1; }
+static int l_fw_snapshot_max_delta(lua_State *L)
+{ int32_t r = fw_snapshot_max_delta(); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3908,6 +3922,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_mods_apply", l_fw_mods_apply },
     { "fw_mods_save_order", l_fw_mods_save_order },
     { "fw_mods_load_order", l_fw_mods_load_order },
+    { "fw_snapshot_save", l_fw_snapshot_save },
+    { "fw_snapshot_compare", l_fw_snapshot_compare },
+    { "fw_snapshot_diff_x", l_fw_snapshot_diff_x },
+    { "fw_snapshot_diff_y", l_fw_snapshot_diff_y },
+    { "fw_snapshot_diff_w", l_fw_snapshot_diff_w },
+    { "fw_snapshot_diff_h", l_fw_snapshot_diff_h },
+    { "fw_snapshot_max_delta", l_fw_snapshot_max_delta },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
