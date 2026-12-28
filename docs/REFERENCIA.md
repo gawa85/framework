@@ -76,6 +76,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
 - [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
 - [fw_senses.h](#fw_sensesh---lo-que-un-enemigo-ve-y-oye-y-lo-que-recuerda) — 19 funciones
+- [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1530,12 +1531,12 @@ pueden editar a mano o con cualquier herramienta, sin recompilar.
 - `FW_DATA_OBJECT = 6`
 - `FwData fw_data_create(void)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `FwData fw_data_load(const char *path)` — 0 si falla (fw_last_error dice la linea) · [ej. 20](../examples/20_datos_y_profundidad)
-- `FwData fw_data_parse(const char *json_text)`
+- `FwData fw_data_parse(const char *json_text)` · [ej. 51](../examples/51_idiomas)
 - `FwBool fw_data_save(FwData data, const char *path)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `const char *fw_data_to_text(FwData data)` — JSON con sangria
 - `void fw_data_free(FwData data)` · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_number(FwData data, const char *path, double value)` · [ej. 20](../examples/20_datos_y_profundidad)
-- `void fw_data_set_text(FwData data, const char *path, const char *value)`
+- `void fw_data_set_text(FwData data, const char *path, const char *value)` · [ej. 51](../examples/51_idiomas)
 - `void fw_data_set_bool(FwData data, const char *path, FwBool value)`
 - `void fw_data_set_list(FwData data, const char *path)` — lista vacia (reemplaza) · [ej. 20](../examples/20_datos_y_profundidad)
 - `void fw_data_set_object(FwData data, const char *path)` — objeto vacio (reemplaza)
@@ -2904,6 +2905,52 @@ fw_brain_set_number(cerebro, "alerta", fw_senses_awareness(ojos));
 - `void fw_senses_forget(FwSenses senses)` · [ej. 50](../examples/50_sigilo)
 - `void fw_senses_noise(float x, float y, float radius)` · [ej. 50](../examples/50_sigilo)
 - `void fw_senses_draw(FwSenses senses, float x, float y, float facing_deg, FwColor color)` · [ej. 50](../examples/50_sigilo)
+
+
+---
+
+## fw_lang.h - El juego en varios idiomas.
+
+Los textos van en un .json, un objeto por idioma (se pueden anidar: la
+clave "menu.jugar" es "jugar" adentro de "menu"). UTF-8: tildes, eñes y
+lo que haga falta, con una fuente TTF que las tenga (fw_font_load).
+
+
+```c
+{ "es": { "_name": "Español",
+          "menu": { "jugar": "Jugar", "salir": "Salir" },
+          "monedas": { "zero": "Sin monedas", "one": "Una moneda", "other": "{n} monedas" },
+          "hola": "¡Hola, {nombre}!" },
+  "en": { "_name": "English", "menu": { "jugar": "Play", ... }, ... } }
+
+fw_lang_load("textos.json");
+fw_lang_set(fw_lang_system());          // el del sistema, si esta (si no, el primero)
+fw_draw_text(letra, fw_tr("menu.jugar"), x, y, color);
+fw_draw_text(letra, fw_tr_count("monedas", 3), x, y, color);   // "3 monedas"
+fw_tr_vars("hola", datos)               // {nombre} sale de un FwData
+```
+
+Si falta una clave en el idioma elegido se usa el de respaldo
+(fw_lang_set_fallback, el primero cargado si no se dijo), y si tampoco
+esta, la clave misma: se ve en pantalla que falta (y fw_lang_missing la
+cuenta). Los textos devueltos duran hasta 8 llamadas mas a fw_tr*.
+
+- `FwBool fw_lang_load(const char *path)` — se suma a lo cargado · [ej. 51](../examples/51_idiomas)
+- `FwBool fw_lang_load_data(FwData data)` — idem, desde un FwData · [ej. 51](../examples/51_idiomas)
+- `FwBool fw_lang_set(const char *code)` — false si no esta cargado · [ej. 51](../examples/51_idiomas)
+- `const char *fw_lang_current(void)` · [ej. 51](../examples/51_idiomas)
+- `void fw_lang_set_fallback(const char *code)` · [ej. 51](../examples/51_idiomas)
+- `int32_t fw_lang_count(void)` · [ej. 51](../examples/51_idiomas)
+- `const char *fw_lang_code(int32_t index)` — "es", "en"... · [ej. 51](../examples/51_idiomas)
+- `const char *fw_lang_name(int32_t index)` — su "_name", o el codigo · [ej. 51](../examples/51_idiomas)
+- `const char *fw_lang_system(void)` — del sistema: "es"; "" si no se sabe · [ej. 51](../examples/51_idiomas)
+- `void fw_lang_clear(void)` · [ej. 51](../examples/51_idiomas)
+- `const char *fw_tr(const char *key)` · [ej. 51](../examples/51_idiomas)
+- `const char *fw_tr_count(const char *key, int32_t n)` — key.zero / .one / .other, {n} · [ej. 51](../examples/51_idiomas)
+- `const char *fw_tr_vars(const char *key, FwData vars)` — {x} = variable x de vars · [ej. 51](../examples/51_idiomas)
+- `FwBool fw_tr_has(const char *key)` — esta en el idioma o en el de respaldo · [ej. 51](../examples/51_idiomas)
+- `int32_t fw_lang_missing(void)` — claves pedidas que no estaban · [ej. 51](../examples/51_idiomas)
+- `int32_t fw_utf8_length(const char *text)` · [ej. 51](../examples/51_idiomas)
 
 
 ---

@@ -56,6 +56,7 @@
 #include "fw_ambience.h"
 #include "fw_brain.h"
 #include "fw_senses.h"
+#include "fw_lang.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

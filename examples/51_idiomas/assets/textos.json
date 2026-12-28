@@ -1,0 +1,53 @@
+{
+  "es": {
+    "_name": "Español",
+    "titulo": "Ejemplo 51 - Idiomas",
+    "menu": {
+      "jugar": "Jugar",
+      "opciones": "Opciones",
+      "salir": "Salir"
+    },
+    "monedas": {
+      "zero": "No tenés monedas",
+      "one": "Tenés una moneda",
+      "other": "Tenés {n} monedas"
+    },
+    "saludo": "¡Hola, {nombre}! Ya juntaste {oro} de oro.",
+    "solo_aca": "Esta frase solo está en español: sale de respaldo.",
+    "ayuda": "L: idioma   ← →: monedas   Esc: salir",
+    "letras": "«{texto}» tiene {letras} letras"
+  },
+  "en": {
+    "_name": "English",
+    "titulo": "Example 51 - Languages",
+    "menu": {
+      "jugar": "Play",
+      "opciones": "Options",
+      "salir": "Quit"
+    },
+    "monedas": {
+      "zero": "You have no coins",
+      "one": "You have one coin",
+      "other": "You have {n} coins"
+    },
+    "saludo": "Hello, {nombre}! You gathered {oro} gold.",
+    "ayuda": "L: language   ← →: coins   Esc: quit",
+    "letras": "“{texto}” has {letras} letters"
+  },
+  "pt": {
+    "_name": "Português",
+    "titulo": "Exemplo 51 - Idiomas",
+    "menu": {
+      "jugar": "Jogar",
+      "opciones": "Opções",
+      "salir": "Sair"
+    },
+    "monedas": {
+      "one": "Você tem uma moeda",
+      "other": "Você tem {n} moedas"
+    },
+    "saludo": "Olá, {nombre}! Você juntou {oro} de ouro.",
+    "ayuda": "L: idioma   ← →: moedas   Esc: sair",
+    "letras": "«{texto}» tem {letras} letras"
+  }
+}
