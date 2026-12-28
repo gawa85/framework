@@ -100,6 +100,9 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_replica.h](#fw_replicah---objetos-que-el-servidor-manda-y-los-clientes-ven-con-fw_link) — 23 funciones
 - [fw_lobby.h](#fw_lobbyh---sala-de-espera-antes-de-la-partida-con-fw_link) — 10 funciones
 - [fw_fixed.h](#fw_fixedh---numeros-de-punto-fijo-la-misma-cuenta-da-lo-mismo-en-todas-las-maquinas) — 19 funciones
+- [fw_rich.h](#fw_richh---texto-con-formato-colores-negrita-iconos-y-letras-que-se-mueven) — 8 funciones
+- [fw_layout.h](#fw_layouth---acomodar-la-interfaz-sin-sacar-cuentas-de-pixeles) — 18 funciones
+- [fw_drag.h](#fw_dragh---arrastrar-y-soltar-cualquier-cosa-hechizos-a-la-barra-cartas) — 12 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4277,6 +4280,144 @@ fw_fx_int, fw_fx_ratio o fw_fx_parse("1.25").
 - `int32_t fw_fx_length(int32_t x, int32_t y)`
 - `int32_t fw_fx_distance(int32_t x1, int32_t y1, int32_t x2, int32_t y2)` · [ej. 74](../examples/74_punto_fijo)
 - `uint32_t fw_fx_signature(void)` · [ej. 74](../examples/74_punto_fijo)
+
+
+---
+
+## fw_rich.h - Texto con formato: colores, negrita, iconos y letras que se mueven.
+
+```c
+fw_rich_set_icon("oro", objetos, 96, 0, 16, 16);      // una vez
+fw_rich_draw(fuente, "Danio [b]+12[/b] [c=rojo]fuego[/c] [i=oro] 30",
+             x, y, 200, FW_ALIGN_LEFT, FW_WHITE);       // corta renglones a 200 px
+```
+
+Etiquetas:
+
+```c
+[c=#ff8040] [c=#ff804080] [c=oro]  ... [/c]   color (con nombre: fw_rich_set_color)
+[b] ... [/b]                                  negrita
+[i=nombre]                                    icono del alto del renglon
+[wave] ... [/wave]   [shake] ... [/shake]      letras que ondulan / tiemblan
+[[                                            un "[" de verdad
+```
+
+Lo que no es una etiqueta conocida se escribe tal cual. Colores con nombre
+de fabrica: blanco, gris, rojo, verde, azul, amarillo, oro, violeta.
+
+Maquina de escribir: fw_rich_draw_partial muestra solo las primeras
+'visible' letras (un icono cuenta como una); fw_rich_length dice cuantas hay.
+Los carteles de fw_tooltip / fw_ui_tooltip tambien entienden las etiquetas.
+Va de izquierda a derecha (para arabe o hebreo usar fw_draw_text).
+
+- `void fw_rich_set_icon(const char *name, FwTexture tex, float src_x, float src_y, float src_w, float src_h)` · [ej. 75](../examples/75_interfaz)
+- `void fw_rich_set_color(const char *name, FwColor color)`
+- `int32_t fw_rich_draw(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)` · [ej. 75](../examples/75_interfaz)
+- `int32_t fw_rich_draw_partial(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color, int32_t visible)` · [ej. 75](../examples/75_interfaz)
+- `int32_t fw_rich_width(FwFont font, const char *text, float max_width)`
+- `int32_t fw_rich_height(FwFont font, const char *text, float max_width)`
+- `int32_t fw_rich_length(const char *text)` · [ej. 75](../examples/75_interfaz)
+- `const char *fw_rich_plain(const char *text)` — sin etiquetas
+
+
+---
+
+## fw_layout.h - Acomodar la interfaz sin sacar cuentas de pixeles.
+
+Dos formas, que se pueden mezclar:
+
+1. Anclas: una caja de cierto tamano pegada a un borde o al centro de la
+
+```c
+ pantalla (o del area actual), con un margen.
+   fw_layout_screen();
+   fw_layout_anchor(FW_ANCHOR_BOTTOM_RIGHT, 120, 40, 8);
+   dibujar_minimapa(fw_layout_x(), fw_layout_y(), fw_layout_w(), fw_layout_h());
+```
+
+2. Recortes: se parte de un area y se le van cortando tiras. Cada corte
+
+```c
+ deja el pedazo cortado como resultado (fw_layout_x/y/w/h) y achica el
+ area que queda.
+   fw_layout_screen();
+   fw_layout_cut_top(24);      barra_de_arriba(fw_layout_x(), ...);
+   fw_layout_cut_right(160);   panel_lateral(...);
+   fw_layout_cut_bottom(48);   barra_rapida(...);
+   fw_layout_rest();           el_mapa(...);            // lo que sobro
+   fw_layout_grid(4, 2, 5);    // casilla 5 de una grilla de 4x2 en el area
+```
+
+Como todo sale del tamano de la pantalla (fw_screen_width/height), al
+cambiar la ventana la interfaz se reacomoda sola. fw_layout_push/pop
+guardan y recuperan el area (para cortar adentro de un panel).
+
+- `FW_ANCHOR_TOP_LEFT = 0`
+- `FW_ANCHOR_TOP = 1`
+- `FW_ANCHOR_TOP_RIGHT = 2`
+- `FW_ANCHOR_LEFT = 3`
+- `FW_ANCHOR_CENTER = 4`
+- `FW_ANCHOR_RIGHT = 5`
+- `FW_ANCHOR_BOTTOM_LEFT = 6`
+- `FW_ANCHOR_BOTTOM = 7`
+- `FW_ANCHOR_BOTTOM_RIGHT = 8`
+- `void fw_layout_screen(void)` — area = la pantalla · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_set(float x, float y, float w, float h)`
+- `void fw_layout_anchor(int32_t anchor, float w, float h, float margin)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_cut_top(float h)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_cut_bottom(float h)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_cut_left(float w)`
+- `void fw_layout_cut_right(float w)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_inset(float pixels)` — achica el area por los 4 lados · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_rest(void)` — resultado = el area que queda · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_grid(int32_t cols, int32_t rows, int32_t index)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_use(void)` — area = el ultimo resultado · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_push(void)` · [ej. 75](../examples/75_interfaz)
+- `void fw_layout_pop(void)` · [ej. 75](../examples/75_interfaz)
+- `float fw_layout_x(void)` — el ultimo resultado · [ej. 75](../examples/75_interfaz)
+- `float fw_layout_y(void)` · [ej. 75](../examples/75_interfaz)
+- `float fw_layout_w(void)` · [ej. 75](../examples/75_interfaz)
+- `float fw_layout_h(void)` · [ej. 75](../examples/75_interfaz)
+- `FwBool fw_layout_hovered(void)` — el mouse esta en el resultado · [ej. 75](../examples/75_interfaz)
+
+
+---
+
+## fw_drag.h - Arrastrar y soltar cualquier cosa (hechizos a la barra, cartas,
+
+unidades a un grupo). Para objetos que ocupan casillas ya esta fw_inventory.
+
+Lo que se arrastra es un par de numeros: un tipo (que es) y un valor (cual).
+Modo inmediato, con rectangulos de pantalla:
+
+
+```c
+// cada frame, por cada cosa que se puede agarrar:
+if (fw_drag_source(x, y, w, h, TIPO_HECHIZO, hechizo)) ... (fue un click, no un arrastre)
+// por cada lugar donde se puede soltar:
+if (fw_drag_over(x, y, w, h)) resaltar();
+if (fw_drag_drop(x, y, w, h)) poner(fw_drag_kind(), fw_drag_value());
+// lo que se lleva, arriba de todo:
+if (fw_drag_active()) dibujar(fw_drag_value(), fw_drag_x(), fw_drag_y());
+if (fw_drag_missed()) ... (se solto en ningun lado: tirarlo, devolverlo...)
+```
+
+El arrastre empieza cuando el mouse se mueve 4 pixeles con el boton
+apretado; si se suelta antes, fw_drag_source devuelve true (un click).
+fw_drag_from_* dicen de donde salio (para cambiar dos casillas de lugar).
+
+- `FwBool fw_drag_source(float x, float y, float w, float h, int32_t kind, int32_t value)` · [ej. 75](../examples/75_interfaz)
+- `FwBool fw_drag_over(float x, float y, float w, float h)` · [ej. 75](../examples/75_interfaz)
+- `FwBool fw_drag_drop(float x, float y, float w, float h)` · [ej. 75](../examples/75_interfaz)
+- `FwBool fw_drag_missed(void)` — se solto y nadie lo tomo (un frame) · [ej. 75](../examples/75_interfaz)
+- `FwBool fw_drag_active(void)` · [ej. 75](../examples/75_interfaz)
+- `int32_t fw_drag_kind(void)` · [ej. 75](../examples/75_interfaz)
+- `int32_t fw_drag_value(void)` · [ej. 75](../examples/75_interfaz)
+- `float fw_drag_x(void)` — donde dibujarlo (el mouse, con el agarre) · [ej. 75](../examples/75_interfaz)
+- `float fw_drag_y(void)` · [ej. 75](../examples/75_interfaz)
+- `float fw_drag_from_x(void)` — el rectangulo de donde salio
+- `float fw_drag_from_y(void)`
+- `void fw_drag_cancel(void)`
 
 
 ---

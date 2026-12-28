@@ -99,6 +99,9 @@ set(FW_SOURCES
     src/core/fw_replica.c
     src/core/fw_lobby.c
     src/core/fw_fixed.c
+    src/core/fw_rich.c
+    src/core/fw_layout.c
+    src/core/fw_drag.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

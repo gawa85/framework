@@ -9,6 +9,7 @@
   {"ejemplo": "71_fisica", "partida": "partidas/71_fisica.rec", "cuadros": [50, 130, 250]},
   {"ejemplo": "72_efectos", "partida": "partidas/72_efectos.rec", "cuadros": [24, 70, 110, 150, 180]},
   {"ejemplo": "74_punto_fijo", "lenguajes": ["c"], "partida": "partidas/72_efectos.rec", "cuadros": [100, 400]},
+  {"ejemplo": "75_interfaz", "partida": "partidas/75_interfaz.rec", "cuadros": [40, 168, 250]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }
