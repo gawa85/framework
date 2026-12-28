@@ -34,6 +34,7 @@ typedef struct Layer {
     float    freq, freq_end, duration, delay, attack, release, volume;
     float    lowpass, highpass, wobble, crackle, vibrato, vibrato_depth;
     bool     loop;
+    bool     has_duration;    /* la receta dice cuanto dura (percusion): no sigue a la nota */
     uint32_t seed;
 } Layer;
 
@@ -76,7 +77,7 @@ static bool parse_layer(const char *text, size_t len, Layer *L)
         }
         else if (strcmp(key, "freq") == 0) L->freq = v;
         else if (strcmp(key, "freq_end") == 0) L->freq_end = v;
-        else if (strcmp(key, "duration") == 0) L->duration = v;
+        else if (strcmp(key, "duration") == 0) { L->duration = v; L->has_duration = true; }
         else if (strcmp(key, "delay") == 0) L->delay = v;
         else if (strcmp(key, "attack") == 0) L->attack = v;
         else if (strcmp(key, "release") == 0) L->release = v;
@@ -101,9 +102,12 @@ static bool parse_layer(const char *text, size_t len, Layer *L)
 
 static float one_pole(float cutoff) { return 1.0f - expf(-6.2831853f * cutoff / RATE); }
 
-static void render_layer(const Layer *L, float *out)
+static void render_layer_at(const Layer *L, float *out, int32_t start);
+static void render_layer(const Layer *L, float *out) { render_layer_at(L, out, (int32_t)(L->delay * RATE)); }
+
+static void render_layer_at(const Layer *L, float *out, int32_t start)
 {
-    int32_t start = (int32_t)(L->delay * RATE), n = (int32_t)(L->duration * RATE);
+    int32_t n = (int32_t)(L->duration * RATE);
     uint32_t rnd = L->seed;
     float phase = 0, brown = 0, lp1 = 0, lp2 = 0, hp_in = 0, crack = 0;
     float wob_from = 0.6f + 0.4f * rand01(&rnd), wob_to = 0.6f + 0.4f * rand01(&rnd), wob_t = 0;
@@ -186,6 +190,129 @@ int32_t fw__synth_render(const char *recipe, float **out_pcm, int32_t *out_rate)
         n -= xf;
     }
     for (int32_t i = 0; i < n; i++) {   /* nunca pasarse de -1..1 */
+        float s = pcm[i];
+        pcm[i] = s > 1 ? 1 : s < -1 ? -1 : s;
+    }
+    *out_pcm = pcm;
+    *out_rate = RATE;
+    return n;
+}
+
+/* ==== Secuencias: una melodia o un ritmo con un instrumento ================ *
+ * notes: un paso por palabra. "C4", "F#3", "Bb2" = nota; "C3+E3+G3" = acorde;
+ * "-" = la nota anterior sigue un paso mas; "." = silencio; "|" se ignora
+ * (sirve para separar compases). El instrumento es una receta de fw_synth:
+ * su freq es la del La 440 (las notas la transportan) y, si dice duration,
+ * cada golpe dura eso (percusion); si no, lo que dura la nota. El final se
+ * pega al principio: la secuencia se repite sin corte.                     */
+#define SEQ_MAX_SECONDS 60.0f
+#define SEQ_MAX_CHORD   6
+
+static bool note_freq(const char *s, size_t len, float *freq)
+{
+    static const int SEMI[7] = { 9, 11, 0, 2, 4, 5, 7 };      /* A B C D E F G */
+    if (len < 2) return false;
+    char c = s[0];
+    if (c >= 'a' && c <= 'g') c = (char)(c - 32);
+    if (c < 'A' || c > 'G') return false;
+    int semi = SEMI[c - 'A'];
+    size_t i = 1;
+    if (s[i] == '#') { semi++; i++; }
+    else if (s[i] == 'b') { semi--; i++; }
+    if (i >= len) return false;
+    int octave = 0;
+    bool neg = false;
+    if (s[i] == '-') { neg = true; i++; }
+    if (i >= len) return false;
+    for (; i < len; i++) {
+        if (s[i] < '0' || s[i] > '9') return false;
+        octave = octave * 10 + (s[i] - '0');
+    }
+    if (neg) octave = -octave;
+    int midi = (octave + 1) * 12 + semi;
+    *freq = 440.0f * powf(2.0f, (float)(midi - 69) / 12.0f);
+    return true;
+}
+
+typedef struct { float freq[SEQ_MAX_CHORD]; int32_t nfreq, step, steps; } SeqNote;
+
+int32_t fw__synth_sequence(const char *instrument, const char *notes, float bpm, int32_t steps_per_beat,
+                           float **out_pcm, int32_t *out_rate)
+{
+    *out_pcm = NULL;
+    if (!instrument || !*instrument || !notes) { fw__set_error("fw_sound_sequence: falta el instrumento o las notas"); return 0; }
+    if (bpm <= 0 || steps_per_beat <= 0) { fw__set_error("fw_sound_sequence: tempo invalido"); return 0; }
+    Layer inst[MAX_LAYERS];
+    int ni = 0;
+    for (const char *p = instrument; ; ) {
+        const char *bar = strchr(p, '|');
+        size_t len = bar ? (size_t)(bar - p) : strlen(p);
+        if (ni == MAX_LAYERS) { fw__set_error("fw_sound_sequence: mas de %d capas en el instrumento", MAX_LAYERS); return 0; }
+        if (!parse_layer(p, len, &inst[ni])) return 0;
+        ni++;
+        if (!bar) break;
+        p = bar + 1;
+    }
+    /* leer los pasos */
+    int32_t cap = 64, count = 0, step = 0;
+    SeqNote *ev = malloc((size_t)cap * sizeof *ev);
+    if (!ev) return 0;
+    SeqNote *last = NULL;
+    for (const char *p = notes; *p; ) {
+        while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r' || *p == '|') p++;
+        if (!*p) break;
+        const char *w = p;
+        while (*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '\r' && *p != '|') p++;
+        size_t len = (size_t)(p - w);
+        if (len == 1 && *w == '.') { last = NULL; step++; continue; }
+        if (len == 1 && *w == '-') { if (last) last->steps++; step++; continue; }
+        if (count == cap) {
+            cap *= 2;
+            SeqNote *g = realloc(ev, (size_t)cap * sizeof *g);
+            if (!g) { free(ev); return 0; }
+            ev = g;
+        }
+        SeqNote *e = &ev[count];
+        e->nfreq = 0; e->step = step; e->steps = 1;
+        for (const char *q = w; q < p; ) {                    /* acorde: C3+E3+G3 */
+            const char *plus = memchr(q, '+', (size_t)(p - q));
+            size_t nl = plus ? (size_t)(plus - q) : (size_t)(p - q);
+            if (e->nfreq == SEQ_MAX_CHORD || !note_freq(q, nl, &e->freq[e->nfreq])) {
+                fw__set_error("fw_sound_sequence: nota invalida '%.*s'", (int)len, w);
+                free(ev);
+                return 0;
+            }
+            e->nfreq++;
+            q += nl + (plus ? 1 : 0);
+        }
+        count++;
+        last = e;
+        step++;
+    }
+    if (step == 0) { free(ev); fw__set_error("fw_sound_sequence: no hay pasos"); return 0; }
+    float step_s = 60.0f / bpm / (float)steps_per_beat;
+    float total = step * step_s;
+    if (total > SEQ_MAX_SECONDS) { free(ev); fw__set_error("fw_sound_sequence: dura mas de %g s", SEQ_MAX_SECONDS); return 0; }
+    int32_t n = (int32_t)(total * RATE + 0.5f);
+    int32_t tail = (int32_t)(MAX_SECONDS * RATE) + 1;
+    float *pcm = calloc((size_t)n + (size_t)tail, sizeof *pcm);
+    if (!pcm) { free(ev); fw__set_error("fw_sound_sequence: sin memoria"); return 0; }
+    for (int32_t k = 0; k < count; k++) {
+        for (int32_t f = 0; f < ev[k].nfreq; f++)
+            for (int i = 0; i < ni; i++) {
+                Layer L = inst[i];
+                float ratio = ev[k].freq[f] / 440.0f;
+                L.freq *= ratio;
+                if (L.freq_end > 0) L.freq_end *= ratio;
+                if (!L.has_duration) L.duration = ev[k].steps * step_s;
+                if (L.duration > MAX_SECONDS) L.duration = MAX_SECONDS;
+                L.seed += (uint32_t)k * 7919u;
+                render_layer_at(&L, pcm, (int32_t)((float)ev[k].step * step_s * RATE + 0.5f) + (int32_t)(L.delay * RATE));
+            }
+    }
+    free(ev);
+    for (int32_t i = n; i < n + tail; i++) pcm[(i - n) % n] += pcm[i];   /* la cola vuelve al principio */
+    for (int32_t i = 0; i < n; i++) {
         float s = pcm[i];
         pcm[i] = s > 1 ? 1 : s < -1 ? -1 : s;
     }

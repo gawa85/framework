@@ -13,6 +13,7 @@
   {"ejemplo": "76_mundo_procedural", "partida": "partidas/76_mundo_procedural.rec", "cuadros": [20, 50, 110]},
   {"ejemplo": "77_multitud", "partida": "partidas/77_multitud.rec", "cuadros": [60, 200]},
   {"ejemplo": "78_accesibilidad", "partida": "partidas/78_accesibilidad.rec", "cuadros": [44, 130, 230, 330]},
+  {"ejemplo": "79_musica_adaptativa", "partida": "partidas/79_musica_adaptativa.rec", "cuadros": [140, 175, 320, 380]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

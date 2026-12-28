@@ -478,6 +478,19 @@ static void  *a_from_pcm(void *self, const float *pcm, int32_t frames, int32_t r
 }
 static void   a_filter(void *self, FwAudioFilter f, void *ud) { S->stats.filter = f; S->stats.filter_data = ud; }
 
+static FwBool a_lplay(void *self, void *const *audio, int32_t count, FwBool loop)
+{
+    (void)audio; (void)loop;
+    S->stats.layers = count;
+    S->stats.layers_paused = false;
+    for (int i = 0; i < 6; i++) S->stats.layer_volume[i] = 0;
+    return FW_TRUE;
+}
+static void a_lstop(void *self) { S->stats.layers = 0; }
+static void a_lpause(void *self, FwBool p) { S->stats.layers_paused = p != 0; }
+static void a_lvol(void *self, int32_t i, float g) { if (i >= 0 && i < 6) S->stats.layer_volume[i] = g; }
+static double a_lpos(void *self) { (void)self; return -1; }
+
 static const FwAudioApi k_audio = {
     .open = a_open, .close = a_close, .sound_load = a_load, .sound_free = a_free, .sound_play = a_play,
     .voice_stop = a_vstop, .voice_volume = a_vvol, .voice_pan = a_vpan, .voice_playing = a_vplaying,
@@ -486,6 +499,8 @@ static const FwAudioApi k_audio = {
     .master_volume = a_master, .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_filter,
     .sound_from_pcm_channels = a_from_pcm_channels,
     .load_memory = a_load_memory,
+    .layers_play = a_lplay, .layers_stop = a_lstop, .layers_pause = a_lpause,
+    .layer_volume = a_lvol, .layers_position = a_lpos,
 };
 
 void fw_backend_null_end_music(FwBackend *backend, int32_t c)

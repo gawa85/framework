@@ -21,6 +21,9 @@ typedef struct FwNullStats {
     float   voice_volume[16], voice_pan[16];
     bool    music_on[2], music_paused[2];
     float   music_volume[2];
+    int32_t layers;                    /* capas sonando (fw_score) */
+    bool    layers_paused;
+    float   layer_volume[6];
     const void *music_track[2];
     int32_t target_switches, last_tex_blend;
     float   last_src[4], last_dst[4];   /* ultimo dibujo de textura: recorte y destino */

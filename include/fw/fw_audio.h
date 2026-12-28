@@ -62,6 +62,14 @@ FW_API float FW_CALL fw_audio_muffle(void);
 /* Efectos ------------------------------------------------------------------- */
 FW_API FwSound FW_CALL fw_sound_load(const char *path);          /* wav, ogg, mp3 */
 FW_API FwSound FW_CALL fw_sound_synth(const char *recipe);       /* hecho con una receta; 0 si esta mal */
+/* Una melodia o un ritmo: un instrumento (receta) y un paso por palabra:
+ *   fw_sound_sequence("wave=triangle release=0.1 volume=0.3",
+ *                     "C3 - E3 G3 | A3 . G3 - | F3 E3 D3 C3 | G2+B2+D3 - - -", 100, 2);
+ * "C4" nota, "F#3" / "Bb2" alteradas, "C3+E3+G3" acorde, "-" sigue sonando,
+ * "." silencio, "|" solo separa. steps_per_beat: pasos por pulso (2 = corcheas).
+ * Si la receta dice duration, cada golpe dura eso (percusion). Se repite sin corte. */
+FW_API FwSound FW_CALL fw_sound_sequence(const char *instrument, const char *notes, float bpm,
+                                         int32_t steps_per_beat);
 FW_API void    FW_CALL fw_sound_free(FwSound sound);
 FW_API void    FW_CALL fw_sound_set_group(FwSound sound, int32_t group);
 FW_API void    FW_CALL fw_sound_set_variation(FwSound sound, float pitch_range, float volume_range);

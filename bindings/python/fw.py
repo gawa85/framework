@@ -705,6 +705,9 @@ def fw_sound_load(path): return _lib.fw_sound_load(_s(path))
 _lib.fw_sound_synth.argtypes = [ctypes.c_char_p]
 _lib.fw_sound_synth.restype = ctypes.c_uint32
 def fw_sound_synth(recipe): return _lib.fw_sound_synth(_s(recipe))
+_lib.fw_sound_sequence.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_int32]
+_lib.fw_sound_sequence.restype = ctypes.c_uint32
+def fw_sound_sequence(instrument, notes, bpm, steps_per_beat): return _lib.fw_sound_sequence(_s(instrument), _s(notes), bpm, steps_per_beat)
 _lib.fw_sound_free.argtypes = [ctypes.c_uint32]
 _lib.fw_sound_free.restype = None
 def fw_sound_free(sound): return _lib.fw_sound_free(sound)
@@ -5173,6 +5176,70 @@ def fw_subtitles_count(): return _lib.fw_subtitles_count()
 _lib.fw_subtitles_line.argtypes = [ctypes.c_int32]
 _lib.fw_subtitles_line.restype = ctypes.c_char_p
 def fw_subtitles_line(index): return (_lib.fw_subtitles_line(index) or b'').decode('utf-8')
+# fw_score.h
+_lib.fw_score_add_layer.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_score_add_layer.restype = ctypes.c_int32
+def fw_score_add_layer(name, path): return _lib.fw_score_add_layer(_s(name), _s(path))
+_lib.fw_score_add_sound.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+_lib.fw_score_add_sound.restype = ctypes.c_int32
+def fw_score_add_sound(name, sound): return _lib.fw_score_add_sound(_s(name), sound)
+_lib.fw_score_clear.argtypes = []
+_lib.fw_score_clear.restype = None
+def fw_score_clear(): return _lib.fw_score_clear()
+_lib.fw_score_layer_count.argtypes = []
+_lib.fw_score_layer_count.restype = ctypes.c_int32
+def fw_score_layer_count(): return _lib.fw_score_layer_count()
+_lib.fw_score_play.argtypes = [ctypes.c_float]
+_lib.fw_score_play.restype = None
+def fw_score_play(fade_in_seconds): return _lib.fw_score_play(fade_in_seconds)
+_lib.fw_score_stop.argtypes = [ctypes.c_float]
+_lib.fw_score_stop.restype = None
+def fw_score_stop(fade_out_seconds): return _lib.fw_score_stop(fade_out_seconds)
+_lib.fw_score_pause.argtypes = [ctypes.c_int32]
+_lib.fw_score_pause.restype = None
+def fw_score_pause(paused): return _lib.fw_score_pause(paused)
+_lib.fw_score_playing.argtypes = []
+_lib.fw_score_playing.restype = ctypes.c_int32
+def fw_score_playing(): return _lib.fw_score_playing()
+_lib.fw_score_set_layer.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_score_set_layer.restype = None
+def fw_score_set_layer(name, volume, seconds): return _lib.fw_score_set_layer(_s(name), volume, seconds)
+_lib.fw_score_set_layer_on_bar.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_score_set_layer_on_bar.restype = None
+def fw_score_set_layer_on_bar(name, volume, seconds): return _lib.fw_score_set_layer_on_bar(_s(name), volume, seconds)
+_lib.fw_score_layer.argtypes = [ctypes.c_char_p]
+_lib.fw_score_layer.restype = ctypes.c_float
+def fw_score_layer(name): return _lib.fw_score_layer(_s(name))
+_lib.fw_score_layer_range.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_score_layer_range.restype = None
+def fw_score_layer_range(name, from_, to): return _lib.fw_score_layer_range(_s(name), from_, to)
+_lib.fw_score_set_intensity.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_score_set_intensity.restype = None
+def fw_score_set_intensity(intensity, seconds): return _lib.fw_score_set_intensity(intensity, seconds)
+_lib.fw_score_intensity.argtypes = []
+_lib.fw_score_intensity.restype = ctypes.c_float
+def fw_score_intensity(): return _lib.fw_score_intensity()
+_lib.fw_score_set_tempo.argtypes = [ctypes.c_float, ctypes.c_int32]
+_lib.fw_score_set_tempo.restype = None
+def fw_score_set_tempo(bpm, beats_per_bar): return _lib.fw_score_set_tempo(bpm, beats_per_bar)
+_lib.fw_score_position.argtypes = []
+_lib.fw_score_position.restype = ctypes.c_double
+def fw_score_position(): return _lib.fw_score_position()
+_lib.fw_score_on_beat.argtypes = []
+_lib.fw_score_on_beat.restype = ctypes.c_int32
+def fw_score_on_beat(): return _lib.fw_score_on_beat()
+_lib.fw_score_on_bar.argtypes = []
+_lib.fw_score_on_bar.restype = ctypes.c_int32
+def fw_score_on_bar(): return _lib.fw_score_on_bar()
+_lib.fw_score_beat_in_bar.argtypes = []
+_lib.fw_score_beat_in_bar.restype = ctypes.c_int32
+def fw_score_beat_in_bar(): return _lib.fw_score_beat_in_bar()
+_lib.fw_score_beats.argtypes = []
+_lib.fw_score_beats.restype = ctypes.c_int64
+def fw_score_beats(): return _lib.fw_score_beats()
+_lib.fw_score_stinger.argtypes = [ctypes.c_uint32]
+_lib.fw_score_stinger.restype = None
+def fw_score_stinger(sound): return _lib.fw_score_stinger(sound)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

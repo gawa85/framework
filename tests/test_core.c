@@ -6168,6 +6168,88 @@ static void test_accesibilidad(void)
     fw_shutdown();
 }
 
+static void test_score(void)
+{
+    fw_backend_null_set_audio(FW_TRUE);
+    CHECK(fw_init("SC", 320, 200, FW_INIT_HEADLESS));
+    fw_backend_null_set_audio(FW_FALSE);
+    const FwNullStats *st = stats();
+    /* secuencias: notas, acordes, silencios; errores claros */
+    FwSound bajo = fw_sound_sequence("wave=triangle volume=0.3", "C2 - G1 - | A1 . E2+G2 -", 120, 2);
+    CHECK(bajo != FW_NONE);
+    float *pcm;
+    int32_t rate;
+    int32_t n = fw__synth_sequence("wave=sine", "A4 . . .", 60, 1, &pcm, &rate);
+    CHECK(n == 4 * 44100 && rate == 44100);
+    float max_al_principio = 0, max_al_final = 0;
+    for (int i = 0; i < 44100; i++) if (fabsf(pcm[i]) > max_al_principio) max_al_principio = fabsf(pcm[i]);
+    for (int i = 2 * 44100; i < 3 * 44100; i++) if (fabsf(pcm[i]) > max_al_final) max_al_final = fabsf(pcm[i]);
+    CHECK(max_al_principio > 0.3f && max_al_final < 0.001f);   /* suena el primer pulso y despues silencio */
+    free(pcm);
+    CHECK(fw_sound_sequence("wave=sine", "H4", 100, 1) == FW_NONE);
+    CHECK(strstr(fw_last_error(), "H4") != NULL);
+    CHECK(fw_sound_sequence("wave=sine", "", 100, 1) == FW_NONE);
+    FwSound tambor = fw_sound_sequence("wave=noise duration=0.05 lowpass=800", "C3 . C3 C3", 600, 1);
+    CHECK(tambor != FW_NONE);
+
+    /* capas */
+    CHECK(fw_score_add_layer("bajo", "bajo.ogg") == 0);
+    CHECK(fw_score_add_sound("tambores", tambor) == 1);
+    CHECK(fw_score_add_layer("coro", "coro.ogg") == 2);
+    CHECK(fw_score_add_layer("bajo", "") == -1 || fw_score_layer_count() == 4);
+    if (fw_score_layer_count() == 4) fw_score_clear();
+    if (fw_score_layer_count() == 0) {
+        fw_score_add_layer("bajo", "bajo.ogg");
+        fw_score_add_sound("tambores", tambor);
+        fw_score_add_layer("coro", "coro.ogg");
+    }
+    fw_score_layer_range("bajo", -1, 0);
+    fw_score_layer_range("tambores", 0.2f, 0.5f);
+    fw_score_layer_range("coro", 0.6f, 1);
+    fw_score_set_tempo(600, 4);                                 /* 0.1 s por pulso */
+    fw_score_play(0);
+    CHECK(fw_score_playing() && st->layers == 3 && near(st->layer_volume[0], 1) && st->layer_volume[1] == 0);
+    fw_score_set_intensity(0.35f, 0);
+    CHECK(near(fw_score_layer("tambores"), 0.5f) && fw_score_layer("coro") == 0 && fw_score_layer("bajo") == 1);
+    fw_score_set_intensity(1, 0.2f);
+    CHECK(near(fw_score_layer("tambores"), 0.5f));
+    wait_s(0.3f);
+    CHECK(near(fw_score_layer("tambores"), 1) && near(fw_score_layer("coro"), 1) && near(st->layer_volume[2], 1));
+    /* pulso y compas */
+    int beats = 0, bars = 0;
+    double hasta = fw_time() + 0.85;
+    while (fw_time() < hasta) {
+        fw_frame();
+        beats += fw_score_on_beat();
+        bars += fw_score_on_bar();
+        fw_sleep_ms(2);
+    }
+    CHECK(beats >= 7 && beats <= 10 && bars >= 1 && bars <= 3);
+    CHECK(fw_score_beats() >= 8 && fw_score_beat_in_bar() >= 0 && fw_score_beat_in_bar() < 4);
+    /* cambios para el proximo compas */
+    fw_score_set_layer_on_bar("coro", 0, 0);
+    CHECK(near(fw_score_layer("coro"), 1));
+    int frames = 0;
+    while (!fw_score_on_bar() && frames < 2000) { fw_frame(); fw_sleep_ms(2); frames++; }
+    CHECK(fw_score_layer("coro") == 0);
+    fw_score_set_layer("nada", 1, 0);
+    CHECK(strstr(fw_last_error(), "nada") != NULL);
+    /* pausa y fin con fundido */
+    fw_score_pause(true);
+    CHECK(st->layers_paused);
+    int64_t antes = fw_score_beats();
+    wait_s(0.3f);
+    CHECK(fw_score_beats() == antes);
+    fw_score_pause(false);
+    fw_score_stop(0.1f);
+    CHECK(fw_score_playing());
+    wait_s(0.25f);
+    CHECK(!fw_score_playing() && st->layers == 0);
+    fw_score_clear();
+    CHECK(fw_score_layer_count() == 0);
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6862,6 +6944,7 @@ int main(void)
     RUN(test_procgen);
     RUN(test_space_jobs);
     RUN(test_accesibilidad);
+    RUN(test_score);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

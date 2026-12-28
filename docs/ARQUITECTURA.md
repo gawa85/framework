@@ -319,6 +319,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Subtítulos:** de diálogo, con renglones cortados entre palabras, y carteles de sonidos (`fw_sound_set_caption`) que dicen de qué lado vienen.
     - **Opciones:** `fw_options` tiene una pestaña "Accesibilidad" que guarda todo esto.
     ✅ (ejemplo 78: tablero con rojos y verdes, cada opción con una tecla; mismo resultado en C, Python y Pascal)
+85. **Música adaptativa** (`fw_score.c`, `fw_sound_sequence`):
+    - **Capas:** hasta 6 pistas que el backend arranca en el mismo instante y no se desfasan. La interfaz de audio del backend suma, opcionales al final, `layers_play/stop/pause`, `layer_volume` y `layers_position`. En SDL3 el mezclador queda trabado mientras arrancan las pistas.
+    - **Intensidad:** cada capa tiene un rango (`fw_score_layer_range`) y `fw_score_set_intensity` las sube y baja con un fundido. También se puede mover cada capa a mano.
+    - **Pulso y compás:** con el tempo, `fw_score_on_beat` y `fw_score_on_bar` marcan el frame en que empiezan. `fw_score_set_layer_on_bar` y `fw_score_stinger` dejan un cambio o un golpe para el próximo compás. La posición sale del audio, salvo al grabar o repetir una partida: ahí sale del reloj del juego, así la repetición da igual.
+    - **Secuencias:** `fw_sound_sequence` compone sin archivos. Toma un instrumento (una receta de `fw_sound_synth`) y notas, acordes, ligaduras y silencios, y el final se pega al principio.
+    ✅ (ejemplo 79: cuatro capas compuestas con notas que entran con la intensidad, antorchas que laten con el pulso y un golpe en el compás; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

@@ -159,9 +159,19 @@ typedef struct FwAudioApi {
     void  *(*load_memory)(void *self, void *data, size_t size, FwBool stream);
     /* Opcional: como sound_from_pcm pero con canales intercalados (1 o 2). */
     void  *(*sound_from_pcm_channels)(void *self, const float *pcm, int32_t frames, int32_t rate, int32_t channels);
+    /* Opcionales: capas de musica (fw_score.c). Hasta FW_SCORE_LAYERS pistas
+     * que arrancan en el mismo instante (asi siguen juntas); audio = lo que
+     * devuelve music_load o sound_load. position: segundos dentro de la vuelta
+     * de la capa 0 (-1 = no sabe; el nucleo cuenta con su reloj). */
+    FwBool (*layers_play)(void *self, void *const *audio, int32_t count, FwBool loop);
+    void   (*layers_stop)(void *self);
+    void   (*layers_pause)(void *self, FwBool paused);
+    void   (*layer_volume)(void *self, int32_t layer, float vol);
+    double (*layers_position)(void *self);
 } FwAudioApi;
 
 #define FW_MUSIC_CHANNELS 2
+#define FW_SCORE_LAYERS   6
 
 /* ---- Fuentes ------------------------------------------------------------- */
 typedef struct FwFontApi {
