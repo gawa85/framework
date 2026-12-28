@@ -78,6 +78,8 @@ typedef struct FwPlatformApi {
     void    (*stat_store)(void *self, const char *name, double value);
     /* Opcional: existe esa carpeta (para listar sin quejarse si no esta). */
     FwBool  (*dir_exists)(void *self, const char *path);
+    /* Opcional: familia del mando (FW_PAD_STYLE_* de fw_prompt.h; 0 = generico). */
+    int32_t (*pad_type)(void *self, int32_t pad);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

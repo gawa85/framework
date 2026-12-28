@@ -6168,6 +6168,57 @@ static void test_accesibilidad(void)
     fw_shutdown();
 }
 
+static void test_prompt(void)
+{
+    CHECK(fw_init("PR", 320, 200, FW_INIT_HEADLESS));
+    fw_action_bind_key("saltar", FW_KEY_SPACE);
+    fw_action_bind_pad("saltar", FW_PAD_A);
+    fw_action_bind_mouse("atacar", FW_MOUSE_LEFT);
+    fw_action_bind_pad("atacar", FW_PAD_X);
+    fw_action_bind_key("menu", FW_KEY_ESCAPE);
+    fw_action_bind_pad("menu", FW_PAD_START);
+    fw_action_bind_axis("acelerar", FW_AXIS_TRIGGER_R, 1);
+    CHECK(fw_input_device() == FW_DEVICE_KEYBOARD && !fw_input_device_changed());
+    CHECK(!strcmp(fw_prompt_label("saltar"), "Espacio"));
+    CHECK(!strcmp(fw_prompt_label("atacar"), fw_mouse_button_name(FW_MOUSE_LEFT)));
+    CHECK(!strcmp(fw_prompt_label("acelerar"), "RT"));         /* sin teclado: la del mando */
+    CHECK(fw_prompt_draw("saltar", 10, 10, 12) > 12);           /* tecla ancha */
+    /* se toca el mando: cambia todo */
+    fw_input_simulate_pad_button(0, FW_PAD_A, 1);
+    bool cambio = false;
+    for (int i = 0; i < 5 && fw_input_device() != FW_DEVICE_PAD; i++) {
+        CHECK(fw_frame());
+        cambio = cambio || fw_input_device_changed();
+    }
+    CHECK(fw_input_device() == FW_DEVICE_PAD && cambio && fw_input_last_pad() == 0);
+    CHECK(!strcmp(fw_prompt_label("saltar"), "A") && !strcmp(fw_prompt_label("menu"), "Start"));
+    CHECK(fw_prompt_draw("saltar", 10, 10, 12) == 12);
+    CHECK(fw_frame() && !fw_input_device_changed());
+    fw_backend_null_set_pad_type(FW_PAD_STYLE_PLAYSTATION);
+    CHECK(fw_pad_style(0) == FW_PAD_STYLE_PLAYSTATION);
+    CHECK(!strcmp(fw_prompt_label("saltar"), "Cruz") && !strcmp(fw_prompt_label("atacar"), "Cuadrado"));
+    CHECK(!strcmp(fw_prompt_label("menu"), "Options") && !strcmp(fw_prompt_label("acelerar"), "R2"));
+    fw_prompt_set_pad_style(FW_PAD_STYLE_NINTENDO);             /* forzado */
+    CHECK(!strcmp(fw_prompt_label("saltar"), "B") && !strcmp(fw_prompt_label("atacar"), "Y"));
+    fw_prompt_set_pad_style(FW_PAD_STYLE_AUTO);
+    fw_backend_null_set_pad_type(0);
+    /* un temblor del mouse no vuelve al teclado; una tecla si */
+    fw_input_simulate_mouse_move(5, 5);
+    CHECK(fw_frame() && fw_input_device() == FW_DEVICE_PAD);
+    fw_input_simulate_key(FW_KEY_A, 1);
+    CHECK(fw_frame() && fw_input_device() == FW_DEVICE_KEYBOARD && fw_input_device_changed());
+    fw_prompt_set_device(FW_DEVICE_PAD);
+    CHECK(fw_prompt_device() == FW_DEVICE_PAD && !strcmp(fw_prompt_label("saltar"), "A"));
+    fw_prompt_set_device(FW_DEVICE_AUTO);
+    /* texto con iconos */
+    float solo = fw_prompt_text_width("Saltar");
+    float con = fw_prompt_text_width("{saltar} Saltar");
+    CHECK(solo == 6 * 8 && con > solo + 12);
+    CHECK(fw_prompt_text("{saltar} Saltar", 0, 0, FW_WHITE) == con);
+    CHECK(fw_prompt_text_width("{nada}") == 0 && fw_prompt_text_width("sin cerrar {x") > 0);
+    fw_shutdown();
+}
+
 static void test_light_normals(void)
 {
     /* relieve desde el brillo */
@@ -7091,6 +7142,7 @@ int main(void)
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);
+    RUN(test_prompt);
     RUN(test_rollback);
     RUN(test_fixed_step);
     RUN(test_entities);

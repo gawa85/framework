@@ -338,6 +338,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Red:** viaja por `fw_net` con mensajes `\1R` que el juego no ve, en estrella como el lockstep. Hay resúmenes del estado cada 15 frames confirmados (`fw_rollback_desync_frame`) y se espera si el otro va más de 8 frames atrás.
     - **Sin red:** `fw_rollback_set_lag` simula la demora de un jugador local para probar.
     ✅ (ejemplo 81: dos luchadores, el segundo con 0, 4 u 8 frames de demora y el contador de correcciones; H/C para jugar en red; mismo resultado en C, Python y Pascal; probado también con dos procesos en red)
+88. **Íconos de botones según el mando** (`fw_prompt.c`):
+    - **Qué se está usando:** el motor mira con qué se jugó por última vez (`fw_input_device`, `fw_input_device_changed`). Un temblor del mouse no cuenta.
+    - **Familia del mando:** la da el backend con `pad_type`, nuevo y opcional al final de la interfaz de plataforma. En SDL3 sale de `SDL_GetGamepadType`: Xbox, PlayStation, Nintendo o genérico.
+    - **Dibujo:** los íconos son figuras, sin imágenes: teclas con su nombre o flechas, el mouse con el botón marcado, y en los mandos los colores y símbolos de cada familia. Los botones van por posición, así el de abajo es A, cruz o B según la familia.
+    - **Textos:** `fw_prompt_text("{saltar} Saltar")` reemplaza cada acción por su ícono y `fw_prompt_label` da el nombre. Lee las asignaciones de `fw_action`, así un cambio de controles se ve solo.
+    - **Forzar:** `fw_prompt_set_device` y `fw_prompt_set_pad_style` fijan el dispositivo o la familia, para las opciones del juego.
+    ✅ (ejemplo 82: lista de acciones que cambia entre teclado y mando al tocarlo, con T para ver las familias; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

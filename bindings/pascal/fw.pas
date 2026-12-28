@@ -433,6 +433,15 @@ const
   { fw_rollback.h }
   FW_ROLLBACK_MAX_PLAYERS = 4;
   FW_ROLLBACK_MAX_AHEAD = 8;
+  { fw_prompt.h }
+  FW_DEVICE_AUTO = -1;
+  FW_DEVICE_KEYBOARD = 0;
+  FW_DEVICE_PAD = 1;
+  FW_PAD_STYLE_AUTO = -1;
+  FW_PAD_STYLE_GENERIC = 0;
+  FW_PAD_STYLE_XBOX = 1;
+  FW_PAD_STYLE_PLAYSTATION = 2;
+  FW_PAD_STYLE_NINTENDO = 3;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2136,6 +2145,22 @@ function fw_rollback_confirmed_frame(): LongInt; cdecl; external FWLIB;
 function fw_rollback_waiting(): FwBool; cdecl; external FWLIB;
 function fw_rollback_desync_frame(): LongInt; cdecl; external FWLIB;
 function fw_rollback_player_left(player: LongInt): FwBool; cdecl; external FWLIB;
+{ fw_prompt.h }
+function fw_input_device(): LongInt; cdecl; external FWLIB;
+function fw_input_device_changed(): FwBool; cdecl; external FWLIB;
+function fw_input_last_pad(): LongInt; cdecl; external FWLIB;
+function fw_pad_style(pad: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_prompt_set_device(device: LongInt); cdecl; external FWLIB;
+procedure fw_prompt_set_pad_style(style: LongInt); cdecl; external FWLIB;
+function fw_prompt_device(): LongInt; cdecl; external FWLIB;
+function fw_prompt_pad_style(): LongInt; cdecl; external FWLIB;
+procedure fw_prompt_set_font(font: FwFont); cdecl; external FWLIB;
+function fw_prompt_label(const action: UTF8String): UTF8String;
+function fw_prompt_draw(const action: UTF8String; x: Single; y: Single; size: Single): Single;
+function fw_prompt_draw_key(key: LongInt; x: Single; y: Single; size: Single): Single; cdecl; external FWLIB;
+function fw_prompt_draw_pad_button(button: LongInt; x: Single; y: Single; size: Single): Single; cdecl; external FWLIB;
+function fw_prompt_text(const text: UTF8String; x: Single; y: Single; color: FwColor): Single;
+function fw_prompt_text_width(const text: UTF8String): Single;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3874,6 +3899,22 @@ begin Result := _fw_score_layer(PAnsiChar(name)); end;
 procedure _fw_score_layer_range(name: PAnsiChar; from: Single; to_: Single); cdecl; external FWLIB name 'fw_score_layer_range';
 procedure fw_score_layer_range(const name: UTF8String; from: Single; to_: Single);
 begin _fw_score_layer_range(PAnsiChar(name), from, to_); end;
+
+function _fw_prompt_label(action: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_prompt_label';
+function fw_prompt_label(const action: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_prompt_label(PAnsiChar(action))); end;
+
+function _fw_prompt_draw(action: PAnsiChar; x: Single; y: Single; size: Single): Single; cdecl; external FWLIB name 'fw_prompt_draw';
+function fw_prompt_draw(const action: UTF8String; x: Single; y: Single; size: Single): Single;
+begin Result := _fw_prompt_draw(PAnsiChar(action), x, y, size); end;
+
+function _fw_prompt_text(text: PAnsiChar; x: Single; y: Single; color: FwColor): Single; cdecl; external FWLIB name 'fw_prompt_text';
+function fw_prompt_text(const text: UTF8String; x: Single; y: Single; color: FwColor): Single;
+begin Result := _fw_prompt_text(PAnsiChar(text), x, y, color); end;
+
+function _fw_prompt_text_width(text: PAnsiChar): Single; cdecl; external FWLIB name 'fw_prompt_text_width';
+function fw_prompt_text_width(const text: UTF8String): Single;
+begin Result := _fw_prompt_text_width(PAnsiChar(text)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
