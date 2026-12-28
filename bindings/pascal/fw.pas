@@ -232,6 +232,11 @@ const
   FW_ALIGN_LEFT = 0;
   FW_ALIGN_CENTER = 1;
   FW_ALIGN_RIGHT = 2;
+  FW_ALIGN_START = 3;
+  FW_ALIGN_END = 4;
+  FW_TEXT_AUTO = 0;
+  FW_TEXT_LTR = 1;
+  FW_TEXT_RTL = 2;
   { fw_grid.h }
   FW_GRID_SQUARE = 0;
   FW_GRID_HEX = 1;
@@ -521,6 +526,12 @@ procedure fw_draw_text_aligned(font: FwFont; const text: UTF8String; x: Single; 
 function fw_draw_text_wrapped(font: FwFont; const text: UTF8String; x: Single; y: Single; max_width: Single; align: LongInt; color: FwColor): LongInt;
 function fw_text_wrap_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
 function fw_text_line_height(font: FwFont): LongInt; cdecl; external FWLIB;
+procedure fw_font_set_direction(font: FwFont; direction: LongInt); cdecl; external FWLIB;
+function fw_font_direction(font: FwFont): LongInt; cdecl; external FWLIB;
+function fw_font_add_fallback(font: FwFont; fallback: FwFont): FwBool; cdecl; external FWLIB;
+procedure fw_font_remove_fallback(font: FwFont; fallback: FwFont); cdecl; external FWLIB;
+function fw_text_direction(const text: UTF8String): LongInt;
+function fw_text_visual(const text: UTF8String; direction: LongInt): UTF8String;
 { fw_time.h }
 function fw_delta(): Single; cdecl; external FWLIB;
 function fw_delta_unscaled(): Single; cdecl; external FWLIB;
@@ -1887,6 +1898,14 @@ begin Result := _fw_draw_text_wrapped(font, PAnsiChar(text), x, y, max_width, al
 function _fw_text_wrap_height(font: FwFont; text: PAnsiChar; max_width: Single): LongInt; cdecl; external FWLIB name 'fw_text_wrap_height';
 function fw_text_wrap_height(font: FwFont; const text: UTF8String; max_width: Single): LongInt;
 begin Result := _fw_text_wrap_height(font, PAnsiChar(text), max_width); end;
+
+function _fw_text_direction(text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_text_direction';
+function fw_text_direction(const text: UTF8String): LongInt;
+begin Result := _fw_text_direction(PAnsiChar(text)); end;
+
+function _fw_text_visual(text: PAnsiChar; direction: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_text_visual';
+function fw_text_visual(const text: UTF8String; direction: LongInt): UTF8String;
+begin Result := _fw_str(_fw_text_visual(PAnsiChar(text), direction)); end;
 
 function _fw_random_pick(weights: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_random_pick';
 function fw_random_pick(const weights: UTF8String): LongInt;

@@ -257,6 +257,18 @@ static int l_fw_text_wrap_height(lua_State *L)
 { int32_t r = fw_text_wrap_height((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
 static int l_fw_text_line_height(lua_State *L)
 { int32_t r = fw_text_line_height((FwFont)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_font_set_direction(lua_State *L)
+{ fw_font_set_direction((FwFont)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_font_direction(lua_State *L)
+{ int32_t r = fw_font_direction((FwFont)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_font_add_fallback(lua_State *L)
+{ FwBool r = fw_font_add_fallback((FwFont)luaL_checkinteger(L, 1), (FwFont)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_font_remove_fallback(lua_State *L)
+{ fw_font_remove_fallback((FwFont)luaL_checkinteger(L, 1), (FwFont)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_text_direction(lua_State *L)
+{ int32_t r = fw_text_direction(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_text_visual(lua_State *L)
+{ const char *r = fw_text_visual(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_delta(lua_State *L)
 { float r = fw_delta(); lua_pushnumber(L, r); return 1; }
 static int l_fw_delta_unscaled(lua_State *L)
@@ -2758,6 +2770,12 @@ static const luaL_Reg k_funcs[] = {
     { "fw_draw_text_wrapped", l_fw_draw_text_wrapped },
     { "fw_text_wrap_height", l_fw_text_wrap_height },
     { "fw_text_line_height", l_fw_text_line_height },
+    { "fw_font_set_direction", l_fw_font_set_direction },
+    { "fw_font_direction", l_fw_font_direction },
+    { "fw_font_add_fallback", l_fw_font_add_fallback },
+    { "fw_font_remove_fallback", l_fw_font_remove_fallback },
+    { "fw_text_direction", l_fw_text_direction },
+    { "fw_text_visual", l_fw_text_visual },
     { "fw_delta", l_fw_delta },
     { "fw_delta_unscaled", l_fw_delta_unscaled },
     { "fw_time", l_fw_time },
@@ -4125,6 +4143,11 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_ALIGN_LEFT", 0 },
     { "FW_ALIGN_CENTER", 1 },
     { "FW_ALIGN_RIGHT", 2 },
+    { "FW_ALIGN_START", 3 },
+    { "FW_ALIGN_END", 4 },
+    { "FW_TEXT_AUTO", 0 },
+    { "FW_TEXT_LTR", 1 },
+    { "FW_TEXT_RTL", 2 },
     { "FW_GRID_SQUARE", 0 },
     { "FW_GRID_HEX", 1 },
     { "FW_GRID_ISO", 2 },

@@ -1,0 +1,15 @@
+Fuentes de este ejemplo
+
+DejaVuSans.ttf: DejaVu Fonts (licencia libre de Bitstream Vera / dominio publico),
+la misma de los otros ejemplos. Tiene latin, arabe y hebreo.
+
+NotoSansJP-recorte.ttf: un recorte de Noto Sans JP (Google Fonts, SIL Open Font
+License 1.1, ver OFL-NotoSansJP.txt) con solo las letras japonesas que usa
+textos.json, en peso 400. Se hizo con fontTools:
+
+  fonttools varLib.instancer "NotoSansJP[wght].ttf" wght=400 -o jp400.ttf
+  fonttools subset jp400.ttf --text-file=letras.txt --layout-features='*' \
+      --output-file=NotoSansJP-recorte.ttf
+
+Si se cambian los textos japoneses hay que rehacer el recorte (o usar la fuente
+completa, de unos 9 MB).

@@ -32,7 +32,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 36 funciones
-- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 10 funciones
+- [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 16 funciones
 - [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
@@ -604,10 +604,21 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `FW_ALIGN_LEFT = 0`
 - `FW_ALIGN_CENTER = 1`
 - `FW_ALIGN_RIGHT = 2`
+- `FW_ALIGN_START = 3`
+- `FW_ALIGN_END = 4`
 - `void fw_draw_text_aligned(FwFont font, const char *text, float x, float y, int32_t align, FwColor color)` · [ej. 07](../examples/07_texto_y_menu)
 - `int32_t fw_draw_text_wrapped(FwFont font, const char *text, float x, float y, float max_width, int32_t align, FwColor color)` · [ej. 27](../examples/27_interfaz_completa)
 - `int32_t fw_text_wrap_height(FwFont font, const char *text, float max_width)` · [ej. 27](../examples/27_interfaz_completa)
 - `int32_t fw_text_line_height(FwFont font)` — alto de renglon (con interlineado)
+- `FW_TEXT_AUTO = 0`
+- `FW_TEXT_LTR = 1`
+- `FW_TEXT_RTL = 2`
+- `void fw_font_set_direction(FwFont font, int32_t direction)` · [ej. 70](../examples/70_textos_del_mundo)
+- `int32_t fw_font_direction(FwFont font)` · [ej. 70](../examples/70_textos_del_mundo)
+- `FwBool fw_font_add_fallback(FwFont font, FwFont fallback)` · [ej. 70](../examples/70_textos_del_mundo)
+- `void fw_font_remove_fallback(FwFont font, FwFont fallback)` · [ej. 70](../examples/70_textos_del_mundo)
+- `int32_t fw_text_direction(const char *text)` · [ej. 70](../examples/70_textos_del_mundo)
+- `const char *fw_text_visual(const char *text, int32_t direction)`
 
 
 ---

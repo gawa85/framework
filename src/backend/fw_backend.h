@@ -172,6 +172,16 @@ typedef struct FwFontApi {
     int32_t (*line_height)(void *self, void *font);
     /* Opcional: fuente desde memoria (un paquete). Se queda con data (malloc). */
     void   *(*load_memory)(void *self, void *data, size_t size, float size_px);
+    /* Opcionales: un tramo de texto con direccion (rtl) y escritura (etiqueta
+     * ISO 15924 como 'Arab' en 4 bytes; 0 = que la adivine), para el texto
+     * bidireccional que arma el nucleo; y fuentes de respaldo (las letras que
+     * a font le faltan salen de fallback). */
+    void    (*draw_run)(void *self, void *font, const char *text, float x, float y, FwColor c,
+                        FwBool rtl, uint32_t script);
+    void    (*measure_run)(void *self, void *font, const char *text, FwBool rtl, uint32_t script,
+                           int32_t *w, int32_t *h);
+    FwBool  (*add_fallback)(void *self, void *font, void *fallback);
+    void    (*remove_fallback)(void *self, void *font, void *fallback);
 } FwFontApi;
 
 /* ---- Red: conexiones de flujo (TCP), siempre no bloqueantes -------------- *

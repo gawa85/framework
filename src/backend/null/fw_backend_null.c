@@ -222,7 +222,7 @@ static const FwPlatformApi k_platform = {
 };
 
 /* ---- Render -------------------------------------------------------------- */
-static FwBool r_begin(void *self)   { S->stats.frames_begun++; return FW_TRUE; }
+static FwBool r_begin(void *self)   { S->stats.frames_begun++; S->stats.text_runs[0] = '\0'; return FW_TRUE; }
 static void   r_present(void *self) { S->stats.frames_presented++; }
 static void   r_clear(void *self, FwColor c) { S->stats.clears++; S->stats.last_clear = c; }
 static void   r_logical(void *self, int32_t w, int32_t h, int32_t m) { (void)self; (void)w; (void)h; (void)m; }
@@ -382,7 +382,33 @@ static void f_measure(void *self, void *font, const char *t, int32_t *w, int32_t
 }
 static int32_t f_height(void *self, void *font) { (void)self; return ((NullFont *)font)->size; }
 
-static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory };
+static void f_draw_run(void *self, void *font, const char *t, float x, float y, FwColor c, FwBool rtl,
+                       uint32_t script)
+{
+    (void)font; (void)x; (void)y; (void)c; (void)script;
+    S->stats.draw_calls++;
+    size_t used = strlen(S->stats.text_runs);
+    snprintf(S->stats.text_runs + used, sizeof S->stats.text_runs - used, "%s:%s|", rtl ? "R" : "L", t);
+}
+static void f_measure_run(void *self, void *font, const char *t, FwBool rtl, uint32_t script, int32_t *w, int32_t *h)
+{
+    (void)rtl; (void)script;
+    f_measure(self, font, t, w, h);
+}
+static FwBool f_add_fallback(void *self, void *font, void *fallback)
+{
+    (void)font; (void)fallback;
+    S->stats.fallbacks++;
+    return FW_TRUE;
+}
+static void f_remove_fallback(void *self, void *font, void *fallback)
+{
+    (void)font; (void)fallback;
+    S->stats.fallbacks--;
+}
+
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory,
+                                  f_draw_run, f_measure_run, f_add_fallback, f_remove_fallback };
 
 /* ---- Audio de mentira ------------------------------------------------------
  * Por defecto el backend null NO tiene audio (el nucleo debe tolerar NULL:

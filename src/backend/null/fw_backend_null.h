@@ -43,6 +43,9 @@ typedef struct FwNullStats {
     int32_t  texture_updates;
     uint32_t last_update_pixel;
     int32_t  last_pcm_channels;
+    /* texto bidireccional: tramos dibujados en el cuadro ("R:texto|L:texto|") y respaldos */
+    char     text_runs[512];
+    int32_t  fallbacks;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

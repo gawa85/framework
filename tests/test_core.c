@@ -2102,6 +2102,62 @@ static void hacer_carpeta(const char *ruta)
 #endif
 }
 
+static void test_rtl(void)
+{
+    CHECK(fw_init("RTL", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_text_direction("hola") == FW_TEXT_LTR);
+    CHECK(fw_text_direction("שלום") == FW_TEXT_RTL);
+    CHECK(fw_text_direction("123 مرحبا") == FW_TEXT_RTL);           /* los numeros no deciden */
+    CHECK(fw_text_direction("") == FW_TEXT_LTR);
+    CHECK(!strcmp(fw_text_visual("abc", FW_TEXT_AUTO), "abc"));
+    CHECK(!strcmp(fw_text_visual("שלום", FW_TEXT_AUTO), "םולש"));
+    CHECK(!strcmp(fw_text_visual("hola שלום mundo", FW_TEXT_AUTO), "hola םולש mundo"));
+    CHECK(!strcmp(fw_text_visual("שלום 123", FW_TEXT_AUTO), "123 םולש"));
+    CHECK(!strcmp(fw_text_visual("(שלום)", FW_TEXT_AUTO), "(םולש)"));        /* parentesis espejados */
+    CHECK(!strcmp(fw_text_visual("אב 1.5 גד", FW_TEXT_AUTO), "דג 1.5 בא"));   /* 1.5 es un numero */
+    CHECK(!strcmp(fw_text_visual("אב cd", FW_TEXT_AUTO), "cd בא"));
+    CHECK(!strcmp(fw_text_visual("אב cd", FW_TEXT_LTR), "בא cd"));           /* parrafo forzado */
+
+    FwFont f = fw_font_load("cualquiera.ttf", 10);
+    CHECK(f != FW_NONE);
+    CHECK(fw_frame());
+    fw_draw_text(f, "hola שלום mundo", 0, 0, FW_WHITE);
+    CHECK(!strcmp(stats()->text_runs, "L:hola |R:שלום|L: mundo|"));
+    CHECK(fw_frame());
+    fw_draw_text(f, "שלום 123", 0, 0, FW_WHITE);
+    CHECK(!strcmp(stats()->text_runs, "L:123|R:שלום |"));
+    CHECK(fw_text_width(f, "שלום 123") == fw_text_width(f, "123") + fw_text_width(f, "שלום "));
+    CHECK(fw_frame());
+    fw_draw_text(f, "abc", 0, 0, FW_WHITE);                         /* sin letras RTL: como siempre */
+    CHECK(!strcmp(stats()->text_runs, ""));
+    fw_font_set_direction(f, FW_TEXT_RTL);
+    CHECK(fw_font_direction(f) == FW_TEXT_RTL);
+    fw_draw_text(f, "abc", 0, 0, FW_WHITE);
+    CHECK(!strcmp(stats()->text_runs, "L:abc|"));
+    fw_font_set_direction(f, 99);
+    CHECK(fw_font_direction(f) == FW_TEXT_AUTO);
+
+    /* respaldos */
+    FwFont g = fw_font_load("japonesa.ttf", 10);
+    FwFont h = fw_font_load("otra.ttf", 10);
+    CHECK(fw_font_add_fallback(f, g));
+    CHECK(fw_font_add_fallback(f, g));                              /* repetido: no suma */
+    CHECK(stats()->fallbacks == 1);
+    CHECK(fw_font_add_fallback(g, h));
+    CHECK(!fw_font_add_fallback(h, f));                             /* h -> f -> g -> h: circulo */
+    CHECK(!fw_font_add_fallback(f, f));
+    CHECK(!fw_font_add_fallback(f, 9999));
+    CHECK(stats()->fallbacks == 2);
+    fw_font_free(g);                                                /* suelta los dos enlaces */
+    CHECK(stats()->fallbacks == 0);
+    CHECK(fw_font_add_fallback(f, h));
+    fw_font_remove_fallback(f, h);
+    CHECK(stats()->fallbacks == 0);
+    fw_font_remove_fallback(f, h);                                  /* ya no estaba: nada */
+    CHECK(stats()->fallbacks == 0);
+    fw_shutdown();
+}
+
 static void test_snapshot(void)
 {
     CHECK(fw_init("SN", 64, 32, FW_INIT_HEADLESS));
@@ -5829,6 +5885,7 @@ int main(void)
     RUN(test_video);
     RUN(test_mods);
     RUN(test_snapshot);
+    RUN(test_rtl);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

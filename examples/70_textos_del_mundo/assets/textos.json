@@ -1,0 +1,44 @@
+{
+ "idiomas": [
+  {
+   "nombre": "Español",
+   "titulo": "La Cripta",
+   "menu": [
+    "Nueva partida",
+    "Opciones",
+    "Salir"
+   ],
+   "parrafo": "Bajá al piso 3 de 10 y encontrá la llave (la de hierro). Aria te espera en la puerta."
+  },
+  {
+   "nombre": "العربية",
+   "titulo": "السرداب",
+   "menu": [
+    "لعبة جديدة",
+    "الخيارات",
+    "خروج"
+   ],
+   "parrafo": "انزل إلى الطابق 3 من 10 وابحث عن المفتاح (الحديدي). Aria تنتظرك عند الباب."
+  },
+  {
+   "nombre": "עברית",
+   "titulo": "הקריפטה",
+   "menu": [
+    "משחק חדש",
+    "אפשרויות",
+    "יציאה"
+   ],
+   "parrafo": "רדו לקומה 3 מתוך 10 ומצאו את המפתח (מברזל). Aria מחכה לכם בדלת."
+  },
+  {
+   "nombre": "日本語",
+   "titulo": "地下墓地",
+   "menu": [
+    "ニューゲーム",
+    "オプション",
+    "終了"
+   ],
+   "parrafo": "10階のうち3階まで降りて、鍵（鉄の鍵）を見つけよう。Ariaが扉の前で待っている。"
+  }
+ ]
+}

@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { C_LINES, C_POINTS, C_RECT, C_TRIS, C_TEX, C_DTEXT, C_FONT };
+enum { C_LINES, C_POINTS, C_RECT, C_TRIS, C_TEX, C_DTEXT, C_FONT, C_FONT_RUN };
 
 typedef struct {
     int32_t kind, blend, seq;
@@ -128,6 +128,15 @@ static void r_font(void *self, void *font, const char *text, float x, float y, F
     if (k) { k->off = off; k->ptr = font; k->dst[0] = x; k->dst[1] = y; }
 }
 
+static void r_font_run(void *self, void *font, const char *text, float x, float y, FwColor c, FwBool rtl,
+                       uint32_t script)
+{
+    (void)self;
+    int32_t off = store_t(text);
+    Cmd *k = off >= 0 ? push(C_FONT_RUN, c) : NULL;
+    if (k) { k->off = off; k->ptr = font; k->dst[0] = x; k->dst[1] = y; k->flip = rtl; k->count = (int32_t)script; }
+}
+
 /* ---- Reproducir ordenado ------------------------------------------------------- */
 static int by_depth(const void *a, const void *b)
 {
@@ -157,6 +166,9 @@ static void replay(void)
         case C_TEX:    R->texture_draw(self, k->ptr, k->has_src ? k->src : NULL, k->dst, k->ox, k->oy, k->angle, k->flip, k->color); break;
         case C_DTEXT:  R->debug_text(self, S.t + k->off, k->dst[0], k->dst[1], k->color); break;
         case C_FONT:   if (S.real_font) S.real_font->draw(self, k->ptr, S.t + k->off, k->dst[0], k->dst[1], k->color); break;
+        case C_FONT_RUN:
+            S.real_font->draw_run(self, k->ptr, S.t + k->off, k->dst[0], k->dst[1], k->color, k->flip, (uint32_t)k->count);
+            break;
         }
     }
     /* dejar el backend como el nucleo cree que esta */
@@ -201,7 +213,7 @@ FW_API void FW_CALL fw_sort_begin(void)
     S.rec.set_blend = r_blend; S.rec.set_clip = r_clip;
     S.rec.lines = r_lines; S.rec.points = r_points; S.rec.triangles = r_tris;
     S.rec.fill_rect = r_rect; S.rec.texture_draw = r_tex; S.rec.debug_text = r_dtext;
-    if (S.real_font) { S.rec_font = *S.real_font; S.rec_font.draw = r_font; b->font = &S.rec_font; }
+    if (S.real_font) { S.rec_font = *S.real_font; S.rec_font.draw = r_font; if (S.real_font->draw_run) S.rec_font.draw_run = r_font_run; b->font = &S.rec_font; }
     b->render = &S.rec;
     S.blend = fw__blend_mode();
     S.clip_on = FW_FALSE;

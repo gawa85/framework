@@ -207,6 +207,11 @@ FW_AUDIO_GROUPS = 8
 FW_ALIGN_LEFT = 0
 FW_ALIGN_CENTER = 1
 FW_ALIGN_RIGHT = 2
+FW_ALIGN_START = 3
+FW_ALIGN_END = 4
+FW_TEXT_AUTO = 0
+FW_TEXT_LTR = 1
+FW_TEXT_RTL = 2
 # fw_grid.h
 FW_GRID_SQUARE = 0
 FW_GRID_HEX = 1
@@ -755,6 +760,24 @@ def fw_text_wrap_height(font, text, max_width): return _lib.fw_text_wrap_height(
 _lib.fw_text_line_height.argtypes = [ctypes.c_uint32]
 _lib.fw_text_line_height.restype = ctypes.c_int32
 def fw_text_line_height(font): return _lib.fw_text_line_height(font)
+_lib.fw_font_set_direction.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_font_set_direction.restype = None
+def fw_font_set_direction(font, direction): return _lib.fw_font_set_direction(font, direction)
+_lib.fw_font_direction.argtypes = [ctypes.c_uint32]
+_lib.fw_font_direction.restype = ctypes.c_int32
+def fw_font_direction(font): return _lib.fw_font_direction(font)
+_lib.fw_font_add_fallback.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_font_add_fallback.restype = ctypes.c_int32
+def fw_font_add_fallback(font, fallback): return _lib.fw_font_add_fallback(font, fallback)
+_lib.fw_font_remove_fallback.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_font_remove_fallback.restype = None
+def fw_font_remove_fallback(font, fallback): return _lib.fw_font_remove_fallback(font, fallback)
+_lib.fw_text_direction.argtypes = [ctypes.c_char_p]
+_lib.fw_text_direction.restype = ctypes.c_int32
+def fw_text_direction(text): return _lib.fw_text_direction(_s(text))
+_lib.fw_text_visual.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_text_visual.restype = ctypes.c_char_p
+def fw_text_visual(text, direction): return (_lib.fw_text_visual(_s(text), direction) or b'').decode('utf-8')
 # fw_time.h
 _lib.fw_delta.argtypes = []
 _lib.fw_delta.restype = ctypes.c_float
