@@ -30,6 +30,11 @@ typedef struct FwNullStats {
     FwAudioFilter filter;               /* filtro de efectos puesto por el nucleo */
     void   *filter_data;
     void   *voice_sound[16];            /* que sonido suena en cada voz */
+    /* shaders de mentira: aceptan cualquier codigo */
+    int32_t shaders_live, shader_switches;
+    const void *shader;                 /* el que esta puesto (NULL = el normal) */
+    float   shader_params[16];
+    int32_t last_shader_format;
 } FwNullStats;
 
 /* Que los proximos backends null tengan un audio de mentira que anota todo

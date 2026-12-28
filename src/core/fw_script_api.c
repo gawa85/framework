@@ -2135,6 +2135,28 @@ static int l_fw_view_width(lua_State *L)
 { float r = fw_view_width((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_view_height(lua_State *L)
 { float r = fw_view_height((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_shader_supported(lua_State *L)
+{ FwBool r = fw_shader_supported(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_shader_formats(lua_State *L)
+{ int32_t r = fw_shader_formats(); lua_pushinteger(L, r); return 1; }
+static int l_fw_shader_load(lua_State *L)
+{ FwShader r = fw_shader_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shader_free(lua_State *L)
+{ fw_shader_free((FwShader)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_shader_set(lua_State *L)
+{ fw_shader_set((FwShader)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_shader_get(lua_State *L)
+{ float r = fw_shader_get((FwShader)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_shader_begin(lua_State *L)
+{ fw_shader_begin((FwShader)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_shader_end(lua_State *L)
+{ (void)L; fw_shader_end(); return 0; }
+static int l_fw_shader_current(lua_State *L)
+{ FwShader r = fw_shader_current(); lua_pushinteger(L, r); return 1; }
+static int l_fw_shader_screen_begin(lua_State *L)
+{ (void)L; fw_shader_screen_begin(); return 0; }
+static int l_fw_shader_screen_end(lua_State *L)
+{ fw_shader_screen_end((FwShader)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3233,6 +3255,17 @@ static const luaL_Reg k_funcs[] = {
     { "fw_view_y", l_fw_view_y },
     { "fw_view_width", l_fw_view_width },
     { "fw_view_height", l_fw_view_height },
+    { "fw_shader_supported", l_fw_shader_supported },
+    { "fw_shader_formats", l_fw_shader_formats },
+    { "fw_shader_load", l_fw_shader_load },
+    { "fw_shader_free", l_fw_shader_free },
+    { "fw_shader_set", l_fw_shader_set },
+    { "fw_shader_get", l_fw_shader_get },
+    { "fw_shader_begin", l_fw_shader_begin },
+    { "fw_shader_end", l_fw_shader_end },
+    { "fw_shader_current", l_fw_shader_current },
+    { "fw_shader_screen_begin", l_fw_shader_screen_begin },
+    { "fw_shader_screen_end", l_fw_shader_screen_end },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3268,6 +3301,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_INIT_NO_AUDIO", 0x0010u },
     { "FW_INIT_HIGH_DPI", 0x0020u },
     { "FW_INIT_HEADLESS", 0x0040u },
+    { "FW_INIT_SHADERS", 0x0080u },
     { "FW_LOG_DEBUG", 0 },
     { "FW_LOG_INFO", 1 },
     { "FW_LOG_WARN", 2 },
@@ -3534,6 +3568,10 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_TILESET_RAISED", 2 },
     { "FW_AMBIENCE_MAX_ZONES", 32 },
     { "FW_MAX_VIEWS", 4 },
+    { "FW_SHADER_FORMAT_SPIRV", 0x1u },
+    { "FW_SHADER_FORMAT_DXIL", 0x2u },
+    { "FW_SHADER_FORMAT_MSL", 0x4u },
+    { "FW_SHADER_PARAMS", 12 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

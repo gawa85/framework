@@ -101,6 +101,14 @@ typedef struct FwRenderApi {
     void  *(*texture_from_pixels)(void *self, int32_t w, int32_t h, const uint32_t *rgba);
     /* Como se mezcla la textura al dibujarla (FW_BLEND_*). */
     void   (*texture_blend)(void *self, void *tex, int32_t mode);
+    /* Shaders (opcionales, pueden ser NULL). formats: FW_SHADER_FORMAT_* que
+     * acepta la GPU (0 = sin shaders). create copia el codigo. use: el shader
+     * para lo que se dibuje despues (NULL = el normal) y sus 64 bytes de
+     * parametros (cbuffer b0, space3). */
+    int32_t (*shader_formats)(void *self);
+    void   *(*shader_create)(void *self, const void *code, size_t size, int32_t format);
+    void    (*shader_free)(void *self, void *shader);
+    FwBool  (*shader_use)(void *self, void *shader, const float params[16]);
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */
