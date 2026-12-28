@@ -246,11 +246,23 @@ static FwSound add_sound(void *data, const char *fn)
     return h;
 }
 
+/* Del paquete (si esta ahi y el backend sabe leer de memoria) o del disco */
+void *fw__audio_open(const char *path, bool stream)
+{
+    if (fw__file_in_pack(path)) {
+        if (!A->load_memory) { fw__set_error("'%s': este backend no lee audio de un paquete", path); return NULL; }
+        size_t size = 0;
+        void *bytes = fw__file_load(path, &size);
+        return bytes ? A->load_memory(SELF, bytes, size, stream) : NULL;   /* se queda con bytes */
+    }
+    return stream ? A->music_load(SELF, path) : A->sound_load(SELF, path);
+}
+
 FW_API FwSound FW_CALL fw_sound_load(const char *path)
 {
     FW_CHECK_INIT(FW_NONE);
     if (!path) { fw__set_error("fw_sound_load: ruta vacia"); return FW_NONE; }
-    void *data = A ? A->sound_load(SELF, path) : SILENT;
+    void *data = A ? fw__audio_open(path, false) : SILENT;
     if (!data) return FW_NONE;
     return add_sound(data, "fw_sound_load");
 }

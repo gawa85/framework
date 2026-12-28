@@ -6,3 +6,5 @@ __pycache__/
 *.ppu
 # archivo local con datos sensibles: no versionar
 error
+# paquetes de recursos que arman los ejemplos (fw_pack_build)
+*.pak

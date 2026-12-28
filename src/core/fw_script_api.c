@@ -2063,6 +2063,20 @@ static int l_fw_watch_changed(lua_State *L)
 { FwBool r = fw_watch_changed(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_watch_forget(lua_State *L)
 { fw_watch_forget(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_pack_mount(lua_State *L)
+{ FwBool r = fw_pack_mount(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_unmount(lua_State *L)
+{ fw_pack_unmount(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_pack_unmount_all(lua_State *L)
+{ (void)L; fw_pack_unmount_all(); return 0; }
+static int l_fw_pack_count(lua_State *L)
+{ int32_t r = fw_pack_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_files(lua_State *L)
+{ int32_t r = fw_pack_files(); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_has(lua_State *L)
+{ FwBool r = fw_pack_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_build(lua_State *L)
+{ int32_t r = fw_pack_build(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3125,6 +3139,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_watch_file", l_fw_watch_file },
     { "fw_watch_changed", l_fw_watch_changed },
     { "fw_watch_forget", l_fw_watch_forget },
+    { "fw_pack_mount", l_fw_pack_mount },
+    { "fw_pack_unmount", l_fw_pack_unmount },
+    { "fw_pack_unmount_all", l_fw_pack_unmount_all },
+    { "fw_pack_count", l_fw_pack_count },
+    { "fw_pack_files", l_fw_pack_files },
+    { "fw_pack_has", l_fw_pack_has },
+    { "fw_pack_build", l_fw_pack_build },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

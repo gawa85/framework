@@ -78,11 +78,11 @@ FW_API FwTexture FW_CALL fw_texture_load(const char *path)
     FW_CHECK_INIT(FW_NONE);
     if (!path) { fw__set_error("fw_texture_load: ruta vacia"); return FW_NONE; }
     size_t size = 0;
-    void *data = B->platform->load_file(B->self, path, &size);
+    void *data = fw__file_load(path, &size);
     if (!data) return FW_NONE;
     int32_t w = 0, h = 0;
     void *n = B->render->texture_load(B->self, data, (int32_t)size, &w, &h);
-    B->platform->free_file(B->self, data);
+    fw__file_free(data);
     if (!n) { fw__logf(FW_LOG_ERROR, "  (archivo: %s)", path); return FW_NONE; }
     FwTexture tex = wrap(n, w, h);
     if (tex) fw__hotreload_track(path, FW__WATCH_TEXTURE, tex);   /* si cambia el archivo, se recarga */
@@ -96,11 +96,11 @@ bool fw__texture_reload(FwTexture tex, const char *path)
     Tex *t = fw__pool_get(&g_pool, tex);
     if (!t) return false;
     size_t size = 0;
-    void *data = B->platform->load_file(B->self, path, &size);
+    void *data = fw__file_load(path, &size);
     if (!data) return false;
     int32_t w = 0, h = 0;
     void *n = B->render->texture_load(B->self, data, (int32_t)size, &w, &h);
-    B->platform->free_file(B->self, data);
+    fw__file_free(data);
     if (!n) return false;
     B->render->texture_free(B->self, t->native);
     t->native = n; t->w = w; t->h = h;
@@ -200,8 +200,8 @@ FW_API void FW_CALL fw_window_set_icon(const char *image_path)
 {
     FW_CHECK_INIT_VOID();
     size_t size = 0;
-    void *data = B->platform->load_file(B->self, image_path ? image_path : "", &size);
+    void *data = fw__file_load(image_path ? image_path : "", &size);
     if (!data) return;
     B->platform->set_icon(B->self, data, (int32_t)size);
-    B->platform->free_file(B->self, data);
+    fw__file_free(data);
 }

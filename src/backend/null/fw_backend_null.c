@@ -2,6 +2,8 @@
 #include "fw_backend_null.h"
 #include "core/fw_internal.h"
 #include <stdio.h>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -161,12 +163,46 @@ static FwBool p_wall_clock(void *self, int32_t out[6])
     return FW_TRUE;
 }
 
+static FwBool p_read_range(void *self, const char *path, uint64_t offset, void *out, size_t size)
+{
+    (void)self;
+    FILE *f = fopen(path, "rb");
+    if (!f) { fw__set_error("No se pudo abrir '%s'", path); return FW_FALSE; }
+#ifdef _WIN32
+    bool ok = _fseeki64(f, (long long)offset, SEEK_SET) == 0;
+#else
+    bool ok = fseeko(f, (off_t)offset, SEEK_SET) == 0;
+#endif
+    ok = ok && fread(out, 1, size, f) == size;
+    fclose(f);
+    if (!ok) fw__set_error("No se pudo leer '%s'", path);
+    return ok;
+}
+
+static FwBool p_list_dir(void *self, const char *dir,
+                         void (*cb)(void *ud, const char *name, FwBool is_dir), void *ud)
+{
+    (void)self;
+    DIR *d = opendir(dir);
+    if (!d) { fw__set_error("No se pudo leer la carpeta '%s'", dir); return FW_FALSE; }
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        char full[1024];
+        snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
+        struct stat st;
+        cb(ud, e->d_name, stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+    }
+    closedir(d);
+    return FW_TRUE;
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
-    p_remove_file, p_wall_clock
+    p_remove_file, p_wall_clock, p_read_range, p_list_dir
 };
 
 /* ---- Render -------------------------------------------------------------- */
@@ -247,6 +283,12 @@ static void *f_load(void *self, const char *path, float size)
     return f;
 }
 static void f_free(void *self, void *font) { (void)self; free(font); }
+static void *f_load_memory(void *self, void *data, size_t size, float px)
+{
+    (void)size;
+    free(data);
+    return f_load(self, "", px);
+}
 static void f_draw(void *self, void *font, const char *t, float x, float y, FwColor c)
 {
     (void)font; (void)t; (void)x; (void)y; (void)c;
@@ -261,7 +303,7 @@ static void f_measure(void *self, void *font, const char *t, int32_t *w, int32_t
 }
 static int32_t f_height(void *self, void *font) { (void)self; return ((NullFont *)font)->size; }
 
-static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height };
+static const FwFontApi k_font = { f_load, f_free, f_draw, f_measure, f_height, f_load_memory };
 
 /* ---- Audio de mentira ------------------------------------------------------
  * Por defecto el backend null NO tiene audio (el nucleo debe tolerar NULL:
@@ -274,6 +316,12 @@ static FwBool a_open(void *self) { S->stats.master = 1; return FW_TRUE; }
 static void   a_close(void *self) { (void)self; }
 static void  *a_load(void *self, const char *path) { (void)self; (void)path; return &k_fake_data; }
 static void   a_free(void *self, void *p) { (void)self; (void)p; }
+static void  *a_load_memory(void *self, void *data, size_t size, FwBool stream)
+{
+    (void)self; (void)size; (void)stream;
+    free(data);
+    return &k_fake_data;
+}
 static int    v_slot(void *self, int32_t v)
 {
     int s = (v & 0xFF) - 1;
@@ -319,6 +367,7 @@ static const FwAudioApi k_audio = {
     .stop_all_sounds = a_stop_all, .music_load = a_load, .music_free = a_free, .music_play = a_mplay,
     .music_stop = a_mstop, .music_pause = a_mpause, .music_volume = a_mvol, .music_playing = a_mplaying,
     .master_volume = a_master, .sound_from_pcm = a_from_pcm, .set_sfx_filter = a_filter,
+    .load_memory = a_load_memory,
 };
 
 void fw_backend_null_end_music(FwBackend *backend, int32_t c)

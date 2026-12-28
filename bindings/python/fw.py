@@ -3480,6 +3480,28 @@ def fw_watch_changed(path): return _lib.fw_watch_changed(_s(path))
 _lib.fw_watch_forget.argtypes = [ctypes.c_char_p]
 _lib.fw_watch_forget.restype = None
 def fw_watch_forget(path): return _lib.fw_watch_forget(_s(path))
+# fw_pack.h
+_lib.fw_pack_mount.argtypes = [ctypes.c_char_p]
+_lib.fw_pack_mount.restype = ctypes.c_int32
+def fw_pack_mount(pack_path): return _lib.fw_pack_mount(_s(pack_path))
+_lib.fw_pack_unmount.argtypes = [ctypes.c_char_p]
+_lib.fw_pack_unmount.restype = None
+def fw_pack_unmount(pack_path): return _lib.fw_pack_unmount(_s(pack_path))
+_lib.fw_pack_unmount_all.argtypes = []
+_lib.fw_pack_unmount_all.restype = None
+def fw_pack_unmount_all(): return _lib.fw_pack_unmount_all()
+_lib.fw_pack_count.argtypes = []
+_lib.fw_pack_count.restype = ctypes.c_int32
+def fw_pack_count(): return _lib.fw_pack_count()
+_lib.fw_pack_files.argtypes = []
+_lib.fw_pack_files.restype = ctypes.c_int32
+def fw_pack_files(): return _lib.fw_pack_files()
+_lib.fw_pack_has.argtypes = [ctypes.c_char_p]
+_lib.fw_pack_has.restype = ctypes.c_int32
+def fw_pack_has(path): return _lib.fw_pack_has(_s(path))
+_lib.fw_pack_build.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_pack_build.restype = ctypes.c_int32
+def fw_pack_build(folder, pack_path): return _lib.fw_pack_build(_s(folder), _s(pack_path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

@@ -38,7 +38,7 @@ FW_API const char *FW_CALL fw_save_path(const char *org, const char *app)
 FW_API FwBool FW_CALL fw_file_exists(const char *path)
 {
     FW_CHECK_INIT(FW_FALSE);
-    return path && *path && B->platform->file_exists(B->self, path);
+    return path && *path && (fw__file_in_pack(path) || B->platform->file_exists(B->self, path));
 }
 
 FW_API const char *FW_CALL fw_file_read_text(const char *path)
@@ -48,14 +48,14 @@ FW_API const char *FW_CALL fw_file_read_text(const char *path)
     g_text = NULL;
     if (!path || !*path) { fw__set_error("fw_file_read_text: ruta vacia"); return ""; }
     size_t size = 0;
-    void *data = B->platform->load_file(B->self, path, &size);
+    void *data = fw__file_load(path, &size);
     if (!data) return "";
     g_text = malloc(size + 1);
     if (g_text) {
         memcpy(g_text, data, size);
         g_text[size] = '\0';
     }
-    B->platform->free_file(B->self, data);
+    fw__file_free(data);
     return g_text ? g_text : "";
 }
 

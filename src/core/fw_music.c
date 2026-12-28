@@ -87,7 +87,7 @@ FW_API FwMusic FW_CALL fw_music_load(const char *path)
 {
     FW_CHECK_INIT(FW_NONE);
     if (!path) { fw__set_error("fw_music_load: ruta vacia"); return FW_NONE; }
-    void *m = A ? A->music_load(SELF, path) : SILENT;
+    void *m = A ? fw__audio_open(path, true) : SILENT;
     if (!m) return FW_NONE;
     FwMusic h = fw__pool_add(&g_music, m);
     if (!h) { free_music(m); fw__set_error("fw_music_load: sin memoria"); }
