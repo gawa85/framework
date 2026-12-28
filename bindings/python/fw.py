@@ -325,6 +325,8 @@ FW_TILESET_FLOOR = 1
 FW_TILESET_RAISED = 2
 # fw_ambience.h
 FW_AMBIENCE_MAX_ZONES = 32
+# fw_view.h
+FW_MAX_VIEWS = 4
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -3554,6 +3556,43 @@ def fw_cutscene_draw(cutscene): return _lib.fw_cutscene_draw(cutscene)
 _lib.fw_cutscene_text.argtypes = [ctypes.c_uint32]
 _lib.fw_cutscene_text.restype = ctypes.c_char_p
 def fw_cutscene_text(cutscene): return (_lib.fw_cutscene_text(cutscene) or b'').decode('utf-8')
+# fw_view.h
+_lib.fw_view_set.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_view_set.restype = None
+def fw_view_set(view, x, y, w, h): return _lib.fw_view_set(view, x, y, w, h)
+_lib.fw_view_split.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_view_split.restype = None
+def fw_view_split(count, stacked): return _lib.fw_view_split(count, stacked)
+_lib.fw_view_clear.argtypes = []
+_lib.fw_view_clear.restype = None
+def fw_view_clear(): return _lib.fw_view_clear()
+_lib.fw_view_count.argtypes = []
+_lib.fw_view_count.restype = ctypes.c_int32
+def fw_view_count(): return _lib.fw_view_count()
+_lib.fw_view_begin.argtypes = [ctypes.c_int32]
+_lib.fw_view_begin.restype = None
+def fw_view_begin(view): return _lib.fw_view_begin(view)
+_lib.fw_view_end.argtypes = []
+_lib.fw_view_end.restype = None
+def fw_view_end(): return _lib.fw_view_end()
+_lib.fw_view_current.argtypes = []
+_lib.fw_view_current.restype = ctypes.c_int32
+def fw_view_current(): return _lib.fw_view_current()
+_lib.fw_view_at.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_view_at.restype = ctypes.c_int32
+def fw_view_at(screen_x, screen_y): return _lib.fw_view_at(screen_x, screen_y)
+_lib.fw_view_x.argtypes = [ctypes.c_int32]
+_lib.fw_view_x.restype = ctypes.c_float
+def fw_view_x(view): return _lib.fw_view_x(view)
+_lib.fw_view_y.argtypes = [ctypes.c_int32]
+_lib.fw_view_y.restype = ctypes.c_float
+def fw_view_y(view): return _lib.fw_view_y(view)
+_lib.fw_view_width.argtypes = [ctypes.c_int32]
+_lib.fw_view_width.restype = ctypes.c_float
+def fw_view_width(view): return _lib.fw_view_width(view)
+_lib.fw_view_height.argtypes = [ctypes.c_int32]
+_lib.fw_view_height.restype = ctypes.c_float
+def fw_view_height(view): return _lib.fw_view_height(view)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

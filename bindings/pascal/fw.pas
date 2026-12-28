@@ -346,6 +346,8 @@ const
   FW_TILESET_RAISED = 2;
   { fw_ambience.h }
   FW_AMBIENCE_MAX_ZONES = 32;
+  { fw_view.h }
+  FW_MAX_VIEWS = 4;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1464,6 +1466,19 @@ function fw_cutscene_camera(cutscene: FwCutscene): FwBool; cdecl; external FWLIB
 procedure fw_cutscene_set_font(cutscene: FwCutscene; font: FwFont); cdecl; external FWLIB;
 procedure fw_cutscene_draw(cutscene: FwCutscene); cdecl; external FWLIB;
 function fw_cutscene_text(cutscene: FwCutscene): UTF8String;
+{ fw_view.h }
+procedure fw_view_set(view: LongInt; x: Single; y: Single; w: Single; h: Single); cdecl; external FWLIB;
+procedure fw_view_split(count: LongInt; stacked: FwBool); cdecl; external FWLIB;
+procedure fw_view_clear(); cdecl; external FWLIB;
+function fw_view_count(): LongInt; cdecl; external FWLIB;
+procedure fw_view_begin(view: LongInt); cdecl; external FWLIB;
+procedure fw_view_end(); cdecl; external FWLIB;
+function fw_view_current(): LongInt; cdecl; external FWLIB;
+function fw_view_at(screen_x: Single; screen_y: Single): LongInt; cdecl; external FWLIB;
+function fw_view_x(view: LongInt): Single; cdecl; external FWLIB;
+function fw_view_y(view: LongInt): Single; cdecl; external FWLIB;
+function fw_view_width(view: LongInt): Single; cdecl; external FWLIB;
+function fw_view_height(view: LongInt): Single; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

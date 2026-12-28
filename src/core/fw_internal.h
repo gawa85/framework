@@ -129,4 +129,10 @@ void  fw__file_free(void *data);
 bool  fw__file_in_pack(const char *path);
 void *fw__audio_open(const char *path, bool stream);      /* fw_audio.c: sonido o musica */
 
+/* Camara por vista (fw_graphics.c, la usa fw_view.c) */
+size_t fw__cam_state_size(void);
+void   fw__cam_store(void *out);
+void   fw__cam_load(const void *in);
+void   fw__cam_viewport(bool on, float x, float y, float w, float h);
+
 #endif /* FW_INTERNAL_H */

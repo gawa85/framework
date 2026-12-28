@@ -2,6 +2,7 @@
  * Todo pasa por la camara aca y llega al backend ya en coords de pantalla. */
 #include "fw_internal.h"
 #include <math.h>
+#include <string.h>
 
 #define B (fw__ctx.backend)
 #define PI_F 3.14159265358979f
@@ -47,13 +48,38 @@ FW_API FwColor FW_CALL fw_color_lerp(FwColor from, FwColor to, float t)
 /* ==== Camara ============================================================== */
 /* 'valid': hubo camara alguna vez. fw_camera_reset la apaga (para el HUD) pero
  * guarda posicion y zoom: fw_camera_follow retoma desde ahi el proximo frame. */
-static struct {
+typedef struct {
     bool  on, valid;
     float x, y, zoom, rot, cos_r, sin_r;
     float bx, by, bw, bh;
     float dzw, dzh;                  /* zona muerta de fw_camera_follow */
     float shx, shy;                  /* temblor de este frame (no mueve C.x/C.y) */
-} C = { false, false, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+} Cam;
+static Cam C = { false, false, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+/* La vista (fw_view.c): el rectangulo de pantalla donde dibuja la camara.
+ * Apagada = la pantalla entera. */
+static struct { bool on; float x, y, w, h; } VP;
+
+static float view_w(void)  { return VP.on ? VP.w : (float)fw_screen_width(); }
+static float view_h(void)  { return VP.on ? VP.h : (float)fw_screen_height(); }
+static float view_cx(void) { return (VP.on ? VP.x : 0) + view_w() * 0.5f; }
+static float view_cy(void) { return (VP.on ? VP.y : 0) + view_h() * 0.5f; }
+
+/* Para fw_view.c: guardar y traer la camara de cada vista */
+size_t fw__cam_state_size(void) { return sizeof(Cam); }
+void   fw__cam_store(void *out) { memcpy(out, &C, sizeof C); }
+void   fw__cam_load(const void *in)
+{
+    float shx = C.shx, shy = C.shy;              /* el temblor es de la pantalla: vale en todas */
+    memcpy(&C, in, sizeof C);
+    C.shx = shx; C.shy = shy;
+}
+void   fw__cam_viewport(bool on, float x, float y, float w, float h)
+{
+    FW_BEFORE_DRAW();
+    VP.on = on; VP.x = x; VP.y = y; VP.w = w; VP.h = h;
+}
 
 void fw__cam_clear(void)
 {
@@ -73,7 +99,7 @@ FW_API void FW_CALL fw_camera_set_deadzone(float w, float h)
 static void clamp_to_bounds(void)
 {
     if (C.bw <= 0 || C.bh <= 0) return;
-    float hw = (float)fw_screen_width() * 0.5f / C.zoom, hh = (float)fw_screen_height() * 0.5f / C.zoom;
+    float hw = view_w() * 0.5f / C.zoom, hh = view_h() * 0.5f / C.zoom;
     C.x = C.bw <= 2 * hw ? C.bx + C.bw * 0.5f : fw_clamp(C.x, C.bx + hw, C.bx + C.bw - hw);
     C.y = C.bh <= 2 * hh ? C.by + C.bh * 0.5f : fw_clamp(C.y, C.by + hh, C.by + C.bh - hh);
 }
@@ -95,8 +121,8 @@ void fw__cam_apply(float *x, float *y)
 {
     if (!C.on) return;
     float dx = *x - (C.x + C.shx), dy = *y - (C.y + C.shy);
-    *x = (float)fw_screen_width() * 0.5f + (dx * C.cos_r - dy * C.sin_r) * C.zoom;
-    *y = (float)fw_screen_height() * 0.5f + (dx * C.sin_r + dy * C.cos_r) * C.zoom;
+    *x = view_cx() + (dx * C.cos_r - dy * C.sin_r) * C.zoom;
+    *y = view_cy() + (dx * C.sin_r + dy * C.cos_r) * C.zoom;
 }
 
 FW_API void FW_CALL fw_camera_set(float x, float y, float zoom, float rotation_deg)
@@ -129,15 +155,15 @@ FW_API void FW_CALL fw_camera_follow(float x, float y, float speed)
 }
 
 /* Ultima camara usada (aunque este apagada para el HUD). */
-FW_API float FW_CALL fw_camera_x(void)    { return C.valid ? C.x : (float)fw_screen_width() * 0.5f; }
-FW_API float FW_CALL fw_camera_y(void)    { return C.valid ? C.y : (float)fw_screen_height() * 0.5f; }
+FW_API float FW_CALL fw_camera_x(void)    { return C.valid ? C.x : view_cx(); }
+FW_API float FW_CALL fw_camera_y(void)    { return C.valid ? C.y : view_cy(); }
 FW_API float FW_CALL fw_camera_zoom(void) { return C.valid ? C.zoom : 1.0f; }
 
 static void cam_inverse(float sx, float sy, float *wx, float *wy)
 {
     if (!C.on) { *wx = sx; *wy = sy; return; }
-    float dx = (sx - (float)fw_screen_width() * 0.5f) / C.zoom;
-    float dy = (sy - (float)fw_screen_height() * 0.5f) / C.zoom;
+    float dx = (sx - view_cx()) / C.zoom;
+    float dy = (sy - view_cy()) / C.zoom;
     *wx = C.x + C.shx + dx * C.cos_r + dy * C.sin_r;
     *wy = C.y + C.shy - dx * C.sin_r + dy * C.cos_r;
 }
