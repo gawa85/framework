@@ -23,7 +23,12 @@ static struct {
     bool     m_down[MAX_MOUSE_BUTTONS], m_pressed[MAX_MOUSE_BUTTONS], m_released[MAX_MOUSE_BUTTONS];
     PadState pad[MAX_PADS];
     char     text[256];
+    bool     captured;                  /* la consola tiene el teclado: el juego no lo ve */
+    bool     game_text;                 /* el juego pidio entrada de texto */
 } I;
+
+void fw__input_capture(bool on) { I.captured = on; }
+bool fw__input_game_text(void) { return I.game_text; }
 
 static bool input_init(void) { memset(&I, 0, sizeof I); return true; }
 
@@ -110,10 +115,10 @@ const FwSubsystem fw__input_subsystem = {
 /* ==== Teclado ============================================================= */
 static bool valid_key(int32_t k) { return k > 0 && k < FW_KEY_COUNT; }
 
-FW_API FwBool FW_CALL fw_is_key_down(int32_t key)      { FW_CHECK_INIT(FW_FALSE); return valid_key(key) && I.key_down[key]; }
-FW_API FwBool FW_CALL fw_was_key_pressed(int32_t key)  { FW_CHECK_INIT(FW_FALSE); return valid_key(key) && I.key_pressed[key]; }
-FW_API FwBool FW_CALL fw_was_key_released(int32_t key) { FW_CHECK_INIT(FW_FALSE); return valid_key(key) && I.key_released[key]; }
-FW_API int32_t FW_CALL fw_last_key_pressed(void)       { FW_CHECK_INIT(FW_KEY_UNKNOWN); return I.last_key; }
+FW_API FwBool FW_CALL fw_is_key_down(int32_t key)      { FW_CHECK_INIT(FW_FALSE); return !I.captured && valid_key(key) && I.key_down[key]; }
+FW_API FwBool FW_CALL fw_was_key_pressed(int32_t key)  { FW_CHECK_INIT(FW_FALSE); return !I.captured && valid_key(key) && I.key_pressed[key]; }
+FW_API FwBool FW_CALL fw_was_key_released(int32_t key) { FW_CHECK_INIT(FW_FALSE); return !I.captured && valid_key(key) && I.key_released[key]; }
+FW_API int32_t FW_CALL fw_last_key_pressed(void)       { FW_CHECK_INIT(FW_KEY_UNKNOWN); return I.captured ? FW_KEY_UNKNOWN : I.last_key; }
 
 /* Zona muerta con re-escalado: 0.2 -> 0, 1 -> 1, sin salto en el borde. */
 static float deadzone(float v)
@@ -129,8 +134,8 @@ static float axis_from(int32_t neg1, int32_t neg2, int32_t pos1, int32_t pos2,
                        int pad_axis, int dpad_neg, int dpad_pos)
 {
     float v = 0.0f;
-    if (I.key_down[neg1] || I.key_down[neg2]) v -= 1.0f;
-    if (I.key_down[pos1] || I.key_down[pos2]) v += 1.0f;
+    if (!I.captured && (I.key_down[neg1] || I.key_down[neg2])) v -= 1.0f;
+    if (!I.captured && (I.key_down[pos1] || I.key_down[pos2])) v += 1.0f;
     if (v != 0.0f) return v;
     for (int p = 0; p < MAX_PADS; p++) {          /* el primer pad que se mueva */
         if (!I.pad[p].connected) continue;
@@ -160,16 +165,18 @@ FW_API float FW_CALL fw_axis_y(void)
 FW_API void FW_CALL fw_text_input_start(void)
 {
     FW_CHECK_INIT_VOID();
+    I.game_text = true;
     fw__ctx.backend->platform->text_input(fw__ctx.backend->self, FW_TRUE);
 }
 
 FW_API void FW_CALL fw_text_input_stop(void)
 {
     FW_CHECK_INIT_VOID();
+    I.game_text = false;
     fw__ctx.backend->platform->text_input(fw__ctx.backend->self, FW_FALSE);
 }
 
-FW_API const char *FW_CALL fw_text_input_get(void) { FW_CHECK_INIT(""); return I.text; }
+FW_API const char *FW_CALL fw_text_input_get(void) { FW_CHECK_INIT(""); return I.captured ? "" : I.text; }
 
 /* ==== Mouse =============================================================== */
 static bool valid_mb(int32_t b) { return b > 0 && b < MAX_MOUSE_BUTTONS; }

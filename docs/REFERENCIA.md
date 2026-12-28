@@ -33,7 +33,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
 - [fw_audio.h](#fw_audioh---efectos-sonidos-cortos-en-memoria-y-musica-streaming) — 37 funciones
 - [fw_text.h](#fw_texth---texto-fuente-de-depuracion-incorporada--fuentes-ttf) — 16 funciones
-- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 15 funciones
+- [fw_time.h](#fw_timeh---tiempo-del-bucle-de-juego) — 16 funciones
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 17 funciones
@@ -113,6 +113,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_prompt.h](#fw_prompth---iconos-de-botones-apreta-a-para-saltar-con-el-boton-que) — 15 funciones
 - [fw_speech.h](#fw_speechh---lectura-en-voz-alta-con-la-voz-del-sistema-en-windows-las) — 18 funciones
 - [fw_blackbox.h](#fw_blackboxh---caja-negra-cuando-el-juego-se-cae-o-se-cuelga-deja-un) — 11 funciones
+- [fw_console.h](#fw_consoleh---consola-de-comandos-y-variables-ajustables-en-vivo) — 23 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -653,6 +654,7 @@ FwSound trueno = fw_sound_synth("wave=brown lowpass=180 duration=3 release=2.5 c
 - `int64_t fw_frame_count(void)` · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_target_fps(int32_t fps)` — 0 = sin limite (o vsync) · [ej. 01](../examples/01_bucle_basico)
 - `void fw_set_time_scale(float scale)` — camara lenta / pausa (0) · [ej. 11](../examples/11_escenas_y_particulas)
+- `float fw_time_scale(void)`
 - `void fw_time_freeze(float seconds)` · [ej. 35](../examples/35_equipo_y_habilidades)
 - `FwBool fw_time_is_frozen(void)`
 - `void fw_sleep_ms(int32_t ms)` · [ej. 84](../examples/84_caja_negra)
@@ -4970,6 +4972,68 @@ con el texto del error (los ejemplos muestran como).
 - `FwBool fw_blackbox_pending(void)` — hay un informe de la vez anterior · [ej. 84](../examples/84_caja_negra)
 - `const char *fw_blackbox_pending_text(void)` · [ej. 84](../examples/84_caja_negra)
 - `void fw_blackbox_dismiss(void)` — visto: pasa a informe_visto.txt · [ej. 84](../examples/84_caja_negra)
+
+
+---
+
+## fw_console.h - Consola de comandos y variables ajustables en vivo.
+
+Con la tecla de arriba a la izquierda (la de º o `, FW_KEY_GRAVE) se abre
+una consola arriba de la pantalla. Mientras esta abierta el juego no ve el
+teclado. Se escribe un comando y Enter:
+
+
+```c
+velocidad 2        cambia una variable (fw_cvar_add)
+velocidad          muestra cuanto vale y para que sirve
+dar espada 3       un comando del juego (fw_console_add_command)
+ayuda  vars  limpiar  tiempo 0.5  depurar  eco hola  salir   (del motor)
+```
+
+Flechas arriba/abajo: comandos anteriores. Tab: completa. Re Pag / Av Pag
+o la ruedita: mirar lo de antes. Esc: cerrar. Los avisos y errores del
+motor tambien aparecen aca.
+
+Los comandos del juego se leen despues de fw_frame, sin funciones de
+vuelta (igual desde C, Python y Pascal):
+
+
+```c
+fw_console_add_command("dar", "dar <cosa> [cantidad]");
+while (fw_console_next()) {
+    if (!strcmp(fw_console_command(), "dar"))
+        dar(fw_console_arg(1), (int)fw_console_arg_number(2, 1));
+}
+```
+
+Las variables: numeros con minimo y maximo, o texto. Con fw_cvar_set_file
+se guardan solas cuando cambian y se cargan al agregarlas. Repitiendo una
+partida no se carga ni se guarda el archivo (la repeticion da siempre lo
+mismo); lo escrito en la consola si se graba y se repite.
+
+- `void fw_console_set_key(int32_t key)` — FW_KEY_GRAVE; 0 = sin tecla
+- `void fw_console_set_open(FwBool open)`
+- `FwBool fw_console_is_open(void)`
+- `void fw_console_print(const char *text)` · [ej. 85](../examples/85_consola)
+- `void fw_console_clear(void)`
+- `int32_t fw_console_line_count(void)`
+- `const char *fw_console_line(int32_t index)` — 0 = la mas vieja
+- `void fw_console_run(const char *line)` — como si se escribiera
+- `FwBool fw_console_add_command(const char *name, const char *help)` · [ej. 85](../examples/85_consola)
+- `FwBool fw_console_next(void)` — hay otro comando para leer · [ej. 85](../examples/85_consola)
+- `const char *fw_console_command(void)` — su nombre (= arg 0) · [ej. 85](../examples/85_consola)
+- `int32_t fw_console_arg_count(void)` — contando el nombre · [ej. 85](../examples/85_consola)
+- `const char *fw_console_arg(int32_t index)` — "" si no hay · [ej. 85](../examples/85_consola)
+- `float fw_console_arg_number(int32_t index, float fallback)` · [ej. 85](../examples/85_consola)
+- `FwBool fw_cvar_add(const char *name, float value, float min, float max, const char *help)` · [ej. 85](../examples/85_consola)
+- `FwBool fw_cvar_add_text(const char *name, const char *value, const char *help)` · [ej. 85](../examples/85_consola)
+- `float fw_cvar_get(const char *name)` · [ej. 85](../examples/85_consola)
+- `const char *fw_cvar_get_text(const char *name)` · [ej. 85](../examples/85_consola)
+- `void fw_cvar_set(const char *name, float value)` — recorta a min..max
+- `void fw_cvar_set_text(const char *name, const char *value)`
+- `FwBool fw_cvar_changed(const char *name)` — cambio en este frame
+- `void fw_cvar_reset(const char *name)` — al valor con que se agrego
+- `FwBool fw_cvar_set_file(const char *path)` — carga lo que haya; guarda al cambiar · [ej. 85](../examples/85_consola)
 
 
 ---

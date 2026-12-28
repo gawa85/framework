@@ -112,6 +112,7 @@ set(FW_SOURCES
     src/core/fw_prompt.c
     src/core/fw_speech.c
     src/core/fw_blackbox.c
+    src/core/fw_console.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

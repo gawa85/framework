@@ -93,6 +93,7 @@
 #include "fw_prompt.h"
 #include "fw_speech.h"
 #include "fw_blackbox.h"
+#include "fw_console.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

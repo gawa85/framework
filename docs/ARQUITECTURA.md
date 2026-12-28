@@ -367,6 +367,14 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Backend:** interfaz nueva `FwCrashApi` (SetUnhandledExceptionFilter, SIGABRT y dbghelp StackWalk64) y `make_dir` en la plataforma.
     - **Python y Pascal:** sus errores los atrapa el lenguaje; con `try` se pasan a `fw_blackbox_report`.
     ✅ (ejemplo 84: 1 rompe el juego, 2 lo cuelga, I escribe un informe; probado de verdad en C (pila con archivo y línea), Python (traceback) y Pascal (EDivByZero); la repetición da el mismo resultado en los 3)
+91. **Consola y variables en vivo** (`fw_console.c`):
+    - **La consola:** la tecla junto al 1 (`FW_KEY_GRAVE`) la abre arriba de la pantalla. Mientras está abierta, el juego no ve el teclado (`fw__input_capture`), y el Esc que la cierra tampoco le llega al juego.
+    - **Edición:** historial con las flechas, Tab completa nombres, Re Pág / Av Pág y la ruedita para mirar lo de antes. Los avisos y errores del motor también aparecen ahí.
+    - **Comandos del juego:** se registran con `fw_console_add_command` y se leen después de `fw_frame` con `fw_console_next`, `command` y `arg`. No usa funciones de vuelta, así anda igual en los 3 lenguajes; acepta "texto entre comillas".
+    - **Del motor:** ayuda, vars, limpiar, tiempo (nuevo `fw_time_scale`), depurar, eco, salir.
+    - **Variables:** `fw_cvar_add` (número con mínimo y máximo) y `fw_cvar_add_text`; con `fw_cvar_changed` el juego se entera en el frame. `fw_cvar_set_file` las guarda al cambiar y las carga al agregarlas.
+    - **Repeticiones:** lo escrito se graba y se repite igual; el archivo de variables no se usa al repetir.
+    ✅ (ejemplo 85: velocidad, color, dar, ir y dios desde la consola; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.
