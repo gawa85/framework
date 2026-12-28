@@ -17,9 +17,8 @@ static struct {                   /* ultimo alcance (fw_grid_reach) */
     int32_t *list;                /* pares col,fila (sin el origen) */
     int32_t  n, cols, rows;
 } R;
-typedef struct { int32_t f, idx; } Node;  /* cola de prioridad de A* (abajo) */
-static Node    *heap;
-static int32_t  heap_n, heap_cap;
+typedef FwAstarNode Node;         /* cola de prioridad de A* (abajo) */
+static FwAstarHeap g_heap;        /* la del hilo principal; los trabajos (fw_jobs.c) traen la suya */
 
 static void destroy_grid(void *item) { Grid *g = item; fw__hpa_free(g->hpa); free(g->cells); free(g); }
 
@@ -29,7 +28,7 @@ static void grid_shutdown(void)
     fw__pool_clear(&g_pool, destroy_grid);
     free(g_path); g_path = NULL; g_path_len = 0;
     free(g_path_acc); g_path_acc = NULL;
-    free(heap); heap = NULL; heap_n = heap_cap = 0;
+    free(g_heap.v); memset(&g_heap, 0, sizeof g_heap);
     free(R.cost); free(R.list); memset(&R, 0, sizeof R);
     fw__hpa_release_scratch();
 }
@@ -225,39 +224,108 @@ FW_API int32_t FW_CALL fw_grid_find_row(FwGrid grid, const char *chars)
  * Costos enteros: recto 10, diagonal 14. Heuristica octil (o Manhattan sin
  * diagonales): admisible, asi el camino es el mas corto. Cola de prioridad
  * con heap binario; las entradas viejas se descartan al sacarlas.          */
-static bool heap_push(int32_t f, int32_t idx)
+static bool heap_push(FwAstarHeap *H, int32_t f, int32_t idx)
 {
-    if (heap_n == heap_cap) {
-        int32_t cap = heap_cap ? heap_cap * 2 : 1024;
-        Node *n = realloc(heap, (size_t)cap * sizeof *n);
+    if (H->n == H->cap) {
+        int32_t cap = H->cap ? H->cap * 2 : 1024;
+        Node *n = realloc(H->v, (size_t)cap * sizeof *n);
         if (!n) return false;
-        heap = n; heap_cap = cap;
+        H->v = n; H->cap = cap;
     }
-    int32_t i = heap_n++;
+    int32_t i = H->n++;
     while (i > 0) {
         int32_t p = (i - 1) / 2;
-        if (heap[p].f <= f) break;
-        heap[i] = heap[p];
+        if (H->v[p].f <= f) break;
+        H->v[i] = H->v[p];
         i = p;
     }
-    heap[i] = (Node){ f, idx };
+    H->v[i] = (Node){ f, idx };
     return true;
 }
 
-static Node heap_pop(void)
+static Node heap_pop(FwAstarHeap *H)
 {
-    Node top = heap[0], last = heap[--heap_n];
+    Node top = H->v[0], last = H->v[--H->n];
     int32_t i = 0;
     for (;;) {
         int32_t c = 2 * i + 1;
-        if (c >= heap_n) break;
-        if (c + 1 < heap_n && heap[c + 1].f < heap[c].f) c++;
-        if (heap[c].f >= last.f) break;
-        heap[i] = heap[c];
+        if (c >= H->n) break;
+        if (c + 1 < H->n && H->v[c + 1].f < H->v[c].f) c++;
+        if (H->v[c].f >= last.f) break;
+        H->v[i] = H->v[c];
         i = c;
     }
-    if (heap_n > 0) heap[i] = last;
+    if (H->n > 0) H->v[i] = last;
     return top;
+}
+
+/* A* sin estado global: solo lee el mapa y usa la cola que le pasan, asi
+ * tambien corre en otro hilo (fw_jobs.c). Devuelve los pasos (0 = no hay
+ * camino, -1 = sin memoria); *path queda con pares col,fila (free()). */
+int32_t fw__grid_astar(const Grid *g, int32_t fc, int32_t fr, int32_t tc, int32_t tr,
+                       const char *walkable, bool diag, FwAstarHeap *H, int32_t **path, int32_t *cost10)
+{
+    *path = NULL;
+    *cost10 = 0;
+    if (!fw__grid_inside(g, fc, fr) || !fw__grid_inside(g, tc, tr)) return 0;
+    if (fc == tc && fr == tr) return 0;
+    if (!fw__grid_in_chars(g->cells[tr * g->cols + tc], walkable)) return 0;
+
+    const int32_t n = g->cols * g->rows;
+    int32_t *cost = malloc((size_t)n * sizeof *cost);
+    int32_t *from = malloc((size_t)n * sizeof *from);
+    if (!cost || !from) { free(cost); free(from); return -1; }
+    for (int32_t i = 0; i < n; i++) { cost[i] = INT32_MAX; from[i] = -1; }
+
+    const FwGridShape *S = g->shape;
+    const int32_t dirs = S->directions(diag);
+    const int32_t start = fr * g->cols + fc, goal = tr * g->cols + tc;
+    bool found = false, broke = false;
+
+    H->n = 0;
+    cost[start] = 0;
+    heap_push(H, S->estimate(fc, fr, tc, tr, diag), start);
+    while (H->n > 0 && !broke) {
+        Node cur = heap_pop(H);
+        int32_t c = cur.idx % g->cols, r = cur.idx / g->cols;
+        if (cur.f - S->estimate(c, r, tc, tr, diag) > cost[cur.idx]) continue;   /* entrada vieja */
+        if (cur.idx == goal) { found = true; break; }
+        for (int d = 0; d < dirs; d++) {
+            int32_t nc, nr;
+            S->neighbor(c, r, d, &nc, &nr);
+            if (!fw__grid_inside(g, nc, nr) || !fw__grid_in_chars(g->cells[nr * g->cols + nc], walkable)) continue;
+            if (S->corner_cut(d) && (!fw__grid_in_chars(g->cells[r * g->cols + nc], walkable) ||      /* sin cortar */
+                           !fw__grid_in_chars(g->cells[nr * g->cols + c], walkable))) continue; /* esquinas  */
+            int32_t ni = nr * g->cols + nc;
+            int32_t nuevo = cost[cur.idx] + S->step_cost(d) * fw__grid_cost(g, g->cells[ni]);
+            if (nuevo < cost[ni]) {
+                cost[ni] = nuevo;
+                from[ni] = cur.idx;
+                if (!heap_push(H, nuevo + S->estimate(nc, nr, tc, tr, diag), ni)) { broke = true; break; }
+            }
+        }
+    }
+
+    int32_t len = broke ? -1 : 0;
+    if (found) {
+        for (int32_t i = goal; i != start; i = from[i]) len++;
+        int32_t *p = malloc((size_t)len * 2 * sizeof *p);
+        if (p) {
+            int32_t k = len;
+            for (int32_t i = goal; i != start; i = from[i]) {
+                k--;
+                p[2 * k] = i % g->cols;
+                p[2 * k + 1] = i / g->cols;
+            }
+            *path = p;
+            *cost10 = cost[goal];
+        } else {
+            len = -1;
+        }
+    }
+    free(cost);
+    free(from);
+    return len;
 }
 
 FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, int32_t tc, int32_t tr,
@@ -267,71 +335,15 @@ FW_API int32_t FW_CALL fw_grid_find_path(FwGrid grid, int32_t fc, int32_t fr, in
     g_path_cost = 0;
     Grid *g = get(grid, "fw_grid_find_path");
     if (!g) return 0;
-    if (!inside(g, fc, fr) || !inside(g, tc, tr)) return 0;
-    if (fc == tc && fr == tr) return 0;
-    if (!fw__grid_in_chars(g->cells[tr * g->cols + tc], walkable)) return 0;
-
-    const int32_t n = g->cols * g->rows;
-    int32_t *cost = malloc((size_t)n * sizeof *cost);
-    int32_t *from = malloc((size_t)n * sizeof *from);
-    if (!cost || !from) { free(cost); free(from); fw__set_error("fw_grid_find_path: sin memoria"); return 0; }
-    for (int32_t i = 0; i < n; i++) { cost[i] = INT32_MAX; from[i] = -1; }
-
-    const FwGridShape *S = g->shape;
-    const bool diag = diagonal != 0;
-    const int32_t dirs = S->directions(diag);
-    const int32_t start = fr * g->cols + fc, goal = tr * g->cols + tc;
-    bool found = false;
-
-    heap_n = 0;
-    cost[start] = 0;
-    heap_push(S->estimate(fc, fr, tc, tr, diag), start);
-    while (heap_n > 0) {
-        Node cur = heap_pop();
-        int32_t c = cur.idx % g->cols, r = cur.idx / g->cols;
-        if (cur.f - S->estimate(c, r, tc, tr, diag) > cost[cur.idx]) continue;   /* entrada vieja */
-        if (cur.idx == goal) { found = true; break; }
-        for (int d = 0; d < dirs; d++) {
-            int32_t nc, nr;
-            S->neighbor(c, r, d, &nc, &nr);
-            if (!inside(g, nc, nr) || !fw__grid_in_chars(g->cells[nr * g->cols + nc], walkable)) continue;
-            if (S->corner_cut(d) && (!fw__grid_in_chars(g->cells[r * g->cols + nc], walkable) ||      /* sin cortar */
-                           !fw__grid_in_chars(g->cells[nr * g->cols + c], walkable))) continue; /* esquinas  */
-            int32_t ni = nr * g->cols + nc;
-            int32_t nuevo = cost[cur.idx] + S->step_cost(d) * fw__grid_cost(g, g->cells[ni]);
-            if (nuevo < cost[ni]) {
-                cost[ni] = nuevo;
-                from[ni] = cur.idx;
-                if (!heap_push(nuevo + S->estimate(nc, nr, tc, tr, diag), ni)) {
-                    fw__set_error("fw_grid_find_path: sin memoria");
-                    heap_n = 0;
-                    break;
-                }
-            }
-        }
-    }
-
-    if (found) {
-        int32_t len = 0;
-        for (int32_t i = goal; i != start; i = from[i]) len++;
-        int32_t *p = realloc(g_path, (size_t)len * 2 * sizeof *p);
-        if (p) {
-            g_path = p;
-            int32_t k = len;
-            for (int32_t i = goal; i != start; i = from[i]) {
-                k--;
-                g_path[2 * k] = i % g->cols;
-                g_path[2 * k + 1] = i / g->cols;
-            }
-            g_path_len = len;
-            g_path_cost = (float)cost[goal] / 10.0f;
-            if (!fill_path_acc(g, fc, fr)) { g_path_len = 0; fw__set_error("fw_grid_find_path: sin memoria"); }
-        } else {
-            fw__set_error("fw_grid_find_path: sin memoria");
-        }
-    }
-    free(cost);
-    free(from);
+    int32_t *p, cost10;
+    int32_t len = fw__grid_astar(g, fc, fr, tc, tr, walkable, diagonal != 0, &g_heap, &p, &cost10);
+    if (len < 0) { fw__set_error("fw_grid_find_path: sin memoria"); return 0; }
+    if (len == 0) return 0;
+    free(g_path);
+    g_path = p;
+    g_path_len = len;
+    g_path_cost = (float)cost10 / 10.0f;
+    if (!fill_path_acc(g, fc, fr)) { g_path_len = 0; fw__set_error("fw_grid_find_path: sin memoria"); }
     return g_path_len;
 }
 
@@ -510,11 +522,11 @@ FW_API int32_t FW_CALL fw_grid_reach(FwGrid grid, int32_t col, int32_t row, floa
     const FwGridShape *S = g->shape;
     const int32_t dirs = S->directions(diagonal != 0), limit = (int32_t)(max_cost * 10.0f + 0.5f);
     const int32_t start = row * g->cols + col;
-    heap_n = 0;
+    g_heap.n = 0;
     R.cost[start] = 0;
-    heap_push(0, start);
-    while (heap_n > 0) {
-        Node cur = heap_pop();
+    heap_push(&g_heap, 0, start);
+    while (g_heap.n > 0) {
+        Node cur = heap_pop(&g_heap);
         if (cur.f > R.cost[cur.idx]) continue;
         int32_t c = cur.idx % g->cols, r = cur.idx / g->cols;
         for (int32_t d = 0; d < dirs; d++) {
@@ -526,7 +538,7 @@ FW_API int32_t FW_CALL fw_grid_reach(FwGrid grid, int32_t col, int32_t row, floa
             int32_t ni = nr * g->cols + nc, nuevo = cur.f + S->step_cost(d) * fw__grid_cost(g, g->cells[ni]);
             if (nuevo > limit || (R.cost[ni] >= 0 && nuevo >= R.cost[ni])) continue;
             R.cost[ni] = nuevo;
-            if (!heap_push(nuevo, ni)) { fw__set_error("fw_grid_reach: sin memoria"); heap_n = 0; break; }
+            if (!heap_push(&g_heap, nuevo, ni)) { fw__set_error("fw_grid_reach: sin memoria"); g_heap.n = 0; break; }
         }
     }
     for (int32_t i = 0; i < n; i++)

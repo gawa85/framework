@@ -103,6 +103,8 @@ set(FW_SOURCES
     src/core/fw_layout.c
     src/core/fw_drag.c
     src/core/fw_procgen.c
+    src/core/fw_space.c
+    src/core/fw_jobs.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
@@ -188,7 +190,12 @@ target_compile_definitions(fw_static PUBLIC FW_STATIC)
 if(FW_BUILD_TESTS)
     enable_testing()
     add_executable(test_core tests/test_core.c)
+    find_package(Threads)
     target_link_libraries(test_core PRIVATE fw_static)
+    if(Threads_FOUND)                     # hilos de prueba para fw_jobs
+        target_link_libraries(test_core PRIVATE Threads::Threads)
+        target_compile_definitions(test_core PRIVATE FW_TEST_PTHREADS=1)
+    endif()
     target_include_directories(test_core PRIVATE src)
     add_test(NAME core COMMAND test_core WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
     file(COPY tests/datos DESTINATION ${CMAKE_BINARY_DIR})   # mapas de prueba (Tiled)

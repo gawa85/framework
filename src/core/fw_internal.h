@@ -80,6 +80,7 @@ void    fw__link_register(int32_t chan, const FwLinkChannel *handler);
 bool    fw__link_send_raw(int32_t peer, int32_t chan, const void *data, int32_t len, bool reliable);
 int32_t fw__link_slot(void);
 void    fw__link_use(int32_t slot);                /* pruebas: cambiar de conexion */
+void    fw__jobs_use_threads(const FwThreadApi *api); /* pruebas: otros hilos (NULL = ninguno) */
 void    fw__link_pump_all(void);
 void    fw__link_flush_all(void);
 bool    fw__link_is_host(void);

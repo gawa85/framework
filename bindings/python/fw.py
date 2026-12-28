@@ -5023,6 +5023,77 @@ def fw_names_free(names): return _lib.fw_names_free(names)
 _lib.fw_names_make.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_names_make.restype = ctypes.c_char_p
 def fw_names_make(names, rng, min_len, max_len): return (_lib.fw_names_make(names, rng, min_len, max_len) or b'').decode('utf-8')
+# fw_space.h
+_lib.fw_space_create.argtypes = [ctypes.c_float]
+_lib.fw_space_create.restype = ctypes.c_uint32
+def fw_space_create(cell_size): return _lib.fw_space_create(cell_size)
+_lib.fw_space_free.argtypes = [ctypes.c_uint32]
+_lib.fw_space_free.restype = None
+def fw_space_free(space): return _lib.fw_space_free(space)
+_lib.fw_space_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_space_clear.restype = None
+def fw_space_clear(space): return _lib.fw_space_clear(space)
+_lib.fw_space_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_space_set.restype = None
+def fw_space_set(space, id, x, y, radius): return _lib.fw_space_set(space, id, x, y, radius)
+_lib.fw_space_remove.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_space_remove.restype = None
+def fw_space_remove(space, id): return _lib.fw_space_remove(space, id)
+_lib.fw_space_has.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_space_has.restype = ctypes.c_int32
+def fw_space_has(space, id): return _lib.fw_space_has(space, id)
+_lib.fw_space_count.argtypes = [ctypes.c_uint32]
+_lib.fw_space_count.restype = ctypes.c_int32
+def fw_space_count(space): return _lib.fw_space_count(space)
+_lib.fw_space_query_radius.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_space_query_radius.restype = ctypes.c_int32
+def fw_space_query_radius(space, x, y, radius): return _lib.fw_space_query_radius(space, x, y, radius)
+_lib.fw_space_query_rect.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_space_query_rect.restype = ctypes.c_int32
+def fw_space_query_rect(space, x, y, w, h): return _lib.fw_space_query_rect(space, x, y, w, h)
+_lib.fw_space_result.argtypes = [ctypes.c_int32]
+_lib.fw_space_result.restype = ctypes.c_int32
+def fw_space_result(index): return _lib.fw_space_result(index)
+_lib.fw_space_nearest.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_space_nearest.restype = ctypes.c_int32
+def fw_space_nearest(space, x, y, max_distance, except_id): return _lib.fw_space_nearest(space, x, y, max_distance, except_id)
+# fw_jobs.h
+_lib.fw_path_request.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_path_request.restype = ctypes.c_uint32
+def fw_path_request(grid, fc, fr, tc, tr, walkable, diagonal): return _lib.fw_path_request(grid, fc, fr, tc, tr, _s(walkable), diagonal)
+_lib.fw_job_done.argtypes = [ctypes.c_uint32]
+_lib.fw_job_done.restype = ctypes.c_int32
+def fw_job_done(job): return _lib.fw_job_done(job)
+_lib.fw_job_wait.argtypes = [ctypes.c_uint32]
+_lib.fw_job_wait.restype = None
+def fw_job_wait(job): return _lib.fw_job_wait(job)
+_lib.fw_job_path_length.argtypes = [ctypes.c_uint32]
+_lib.fw_job_path_length.restype = ctypes.c_int32
+def fw_job_path_length(job): return _lib.fw_job_path_length(job)
+_lib.fw_job_path_col.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_job_path_col.restype = ctypes.c_int32
+def fw_job_path_col(job, step): return _lib.fw_job_path_col(job, step)
+_lib.fw_job_path_row.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_job_path_row.restype = ctypes.c_int32
+def fw_job_path_row(job, step): return _lib.fw_job_path_row(job, step)
+_lib.fw_job_path_cost.argtypes = [ctypes.c_uint32]
+_lib.fw_job_path_cost.restype = ctypes.c_float
+def fw_job_path_cost(job): return _lib.fw_job_path_cost(job)
+_lib.fw_job_free.argtypes = [ctypes.c_uint32]
+_lib.fw_job_free.restype = None
+def fw_job_free(job): return _lib.fw_job_free(job)
+_lib.fw_jobs_pending.argtypes = []
+_lib.fw_jobs_pending.restype = ctypes.c_int32
+def fw_jobs_pending(): return _lib.fw_jobs_pending()
+_lib.fw_jobs_wait_all.argtypes = []
+_lib.fw_jobs_wait_all.restype = None
+def fw_jobs_wait_all(): return _lib.fw_jobs_wait_all()
+_lib.fw_jobs_set_threads.argtypes = [ctypes.c_int32]
+_lib.fw_jobs_set_threads.restype = None
+def fw_jobs_set_threads(count): return _lib.fw_jobs_set_threads(count)
+_lib.fw_jobs_threads.argtypes = []
+_lib.fw_jobs_threads.restype = ctypes.c_int32
+def fw_jobs_threads(): return _lib.fw_jobs_threads()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

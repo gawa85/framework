@@ -50,6 +50,8 @@ type
   FwJoint = LongWord;
   FwRng = LongWord;
   FwNames = LongWord;
+  FwJob = LongWord;
+  FwSpace = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -2023,6 +2025,31 @@ function fw_grid_synthesize(grid: FwGrid; sample: FwGrid; seed: LongWord; free_v
 function fw_names_create(const examples: UTF8String; order: LongInt): FwNames;
 procedure fw_names_free(names: FwNames); cdecl; external FWLIB;
 function fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): UTF8String;
+{ fw_space.h }
+function fw_space_create(cell_size: Single): FwSpace; cdecl; external FWLIB;
+procedure fw_space_free(space: FwSpace); cdecl; external FWLIB;
+procedure fw_space_clear(space: FwSpace); cdecl; external FWLIB;
+procedure fw_space_set(space: FwSpace; id: LongInt; x: Single; y: Single; radius: Single); cdecl; external FWLIB;
+procedure fw_space_remove(space: FwSpace; id: LongInt); cdecl; external FWLIB;
+function fw_space_has(space: FwSpace; id: LongInt): FwBool; cdecl; external FWLIB;
+function fw_space_count(space: FwSpace): LongInt; cdecl; external FWLIB;
+function fw_space_query_radius(space: FwSpace; x: Single; y: Single; radius: Single): LongInt; cdecl; external FWLIB;
+function fw_space_query_rect(space: FwSpace; x: Single; y: Single; w: Single; h: Single): LongInt; cdecl; external FWLIB;
+function fw_space_result(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_space_nearest(space: FwSpace; x: Single; y: Single; max_distance: Single; except_id: LongInt): LongInt; cdecl; external FWLIB;
+{ fw_jobs.h }
+function fw_path_request(grid: FwGrid; fc: LongInt; fr: LongInt; tc: LongInt; tr: LongInt; const walkable: UTF8String; diagonal: FwBool): FwJob;
+function fw_job_done(job: FwJob): FwBool; cdecl; external FWLIB;
+procedure fw_job_wait(job: FwJob); cdecl; external FWLIB;
+function fw_job_path_length(job: FwJob): LongInt; cdecl; external FWLIB;
+function fw_job_path_col(job: FwJob; step: LongInt): LongInt; cdecl; external FWLIB;
+function fw_job_path_row(job: FwJob; step: LongInt): LongInt; cdecl; external FWLIB;
+function fw_job_path_cost(job: FwJob): Single; cdecl; external FWLIB;
+procedure fw_job_free(job: FwJob); cdecl; external FWLIB;
+function fw_jobs_pending(): LongInt; cdecl; external FWLIB;
+procedure fw_jobs_wait_all(); cdecl; external FWLIB;
+procedure fw_jobs_set_threads(count: LongInt); cdecl; external FWLIB;
+function fw_jobs_threads(): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3717,6 +3744,10 @@ begin Result := _fw_names_create(PAnsiChar(examples), order); end;
 function _fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_names_make';
 function fw_names_make(names: FwNames; rng: FwRng; min_len: LongInt; max_len: LongInt): UTF8String;
 begin Result := _fw_str(_fw_names_make(names, rng, min_len, max_len)); end;
+
+function _fw_path_request(grid: FwGrid; fc: LongInt; fr: LongInt; tc: LongInt; tr: LongInt; walkable: PAnsiChar; diagonal: FwBool): FwJob; cdecl; external FWLIB name 'fw_path_request';
+function fw_path_request(grid: FwGrid; fc: LongInt; fr: LongInt; tc: LongInt; tr: LongInt; const walkable: UTF8String; diagonal: FwBool): FwJob;
+begin Result := _fw_path_request(grid, fc, fr, tc, tr, PAnsiChar(walkable), diagonal); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

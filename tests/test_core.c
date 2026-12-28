@@ -5935,6 +5935,153 @@ static void test_procgen(void)
     fw_shutdown();
 }
 
+#ifdef FW_TEST_PTHREADS
+#include <pthread.h>
+#include <semaphore.h>
+#include <time.h>
+typedef struct { int (*fn)(void *); void *data; pthread_t t; } PruebaHilo;
+static void *prueba_hilo_main(void *p) { PruebaHilo *h = p; h->fn(h->data); return NULL; }
+static int32_t ph_cpus(void) { return 4; }
+static void *ph_start(int (*fn)(void *), void *data, const char *name)
+{
+    (void)name;
+    PruebaHilo *h = calloc(1, sizeof *h);
+    h->fn = fn; h->data = data;
+    if (pthread_create(&h->t, NULL, prueba_hilo_main, h)) { free(h); return NULL; }
+    return h;
+}
+static void ph_join(void *p) { PruebaHilo *h = p; pthread_join(h->t, NULL); free(h); }
+static void *ph_mutex(void) { pthread_mutex_t *m = malloc(sizeof *m); pthread_mutex_init(m, NULL); return m; }
+static void ph_lock(void *m) { pthread_mutex_lock(m); }
+static void ph_unlock(void *m) { pthread_mutex_unlock(m); }
+static void ph_mutex_free(void *m) { pthread_mutex_destroy(m); free(m); }
+static void *ph_sem(void) { sem_t *s = malloc(sizeof *s); sem_init(s, 0, 0); return s; }
+static void ph_post(void *s) { sem_post(s); }
+static FwBool ph_wait(void *s, int32_t ms)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    ts.tv_nsec += (long)ms * 1000000L;
+    ts.tv_sec += ts.tv_nsec / 1000000000L;
+    ts.tv_nsec %= 1000000000L;
+    return sem_timedwait(s, &ts) == 0;
+}
+static void ph_sem_free(void *s) { sem_destroy(s); free(s); }
+static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex, ph_lock, ph_unlock, ph_mutex_free,
+                                            ph_sem, ph_post, ph_wait, ph_sem_free };
+#endif
+
+static void test_space_jobs(void)
+{
+    CHECK(fw_init("SJ", 320, 200, FW_INIT_HEADLESS));
+    /* grilla espacial: mismas respuestas que comparar todos contra todos */
+    FwSpace sp = fw_space_create(16);
+    FwRng azar = fw_rng_create(9);
+    float x[500], y[500];
+    for (int i = 0; i < 500; i++) {
+        x[i] = fw_rng_float(azar, 0, 400);
+        y[i] = fw_rng_float(azar, 0, 300);
+        fw_space_set(sp, i * 3, x[i], y[i], (float)(i % 3));
+    }
+    CHECK(fw_space_count(sp) == 500 && fw_space_has(sp, 3) && !fw_space_has(sp, 4));
+    bool iguales = true, ordenados = true;
+    for (int q = 0; q < 40; q++) {
+        float qx = fw_rng_float(azar, 0, 400), qy = fw_rng_float(azar, 0, 300), r = 25;
+        int n = fw_space_query_radius(sp, qx, qy, r), esperado = 0;
+        for (int i = 0; i < 500; i++) {
+            float dx = x[i] - qx, dy = y[i] - qy, alcance = r + (float)(i % 3);
+            esperado += dx * dx + dy * dy <= alcance * alcance;
+        }
+        iguales = iguales && n == esperado;
+        float antes = -1;
+        for (int k = 0; k < n; k++) {
+            int i = fw_space_result(k) / 3;
+            float d = sqrtf((x[i] - qx) * (x[i] - qx) + (y[i] - qy) * (y[i] - qy));
+            ordenados = ordenados && d >= antes - 0.001f;
+            antes = d;
+        }
+    }
+    CHECK(iguales && ordenados);
+    int n = fw_space_query_rect(sp, 100, 100, 50, 40), esperado = 0;
+    for (int i = 0; i < 500; i++) {
+        float rr = (float)(i % 3);
+        esperado += x[i] + rr >= 100 && x[i] - rr <= 150 && y[i] + rr >= 100 && y[i] - rr <= 140;
+    }
+    CHECK(abs(n - esperado) <= 2);                              /* las esquinas: circulo contra caja */
+    /* mover, sacar y el mas cercano */
+    fw_space_set(sp, 0, 1000, 1000, 0);
+    CHECK(fw_space_query_radius(sp, 1000, 1000, 1) == 1 && fw_space_result(0) == 0);
+    for (int i = 1; i < 500; i += 2) fw_space_remove(sp, i * 3);
+    CHECK(fw_space_count(sp) == 250 && !fw_space_has(sp, 3) && fw_space_has(sp, 6));
+    fw_space_set(sp, 7777, 990, 1000, 0);
+    CHECK(fw_space_nearest(sp, 1000, 1000, 0, 0) == 7777);
+    CHECK(fw_space_nearest(sp, 1000, 1000, 5, 0) == -1);
+    CHECK(fw_space_nearest(sp, 1000, 1000, 0, -1) == 0);
+    int lejos = fw_space_nearest(sp, -500, -500, 0, -1);
+    CHECK(lejos >= 0 && lejos != 7777);
+    fw_space_clear(sp);
+    CHECK(fw_space_count(sp) == 0 && fw_space_query_radius(sp, 0, 0, 1e6f) == 0);
+    fw_space_free(sp);
+    fw_rng_free(azar);
+
+    /* caminos como trabajos: sin hilos (backend null) se hacen al pedir */
+    FwGrid mapa = fw_grid_create(64, 64, '.');
+    for (int r = 0; r < 60; r++) fw_grid_set(mapa, 32, r, '#');
+    FwJob t = fw_path_request(mapa, 2, 2, 60, 2, ".", true);
+    CHECK(fw_job_done(t) && fw_jobs_pending() == 0 && fw_jobs_threads() == 0);
+    int pasos = fw_grid_find_path(mapa, 2, 2, 60, 2, ".", true);
+    CHECK(pasos > 60 && fw_job_path_length(t) == pasos && fw_job_path_col(t, pasos - 1) == 60);
+    CHECK(fabsf(fw_job_path_cost(t) - fw_path_cost()) < 0.01f);
+    fw_grid_set(mapa, 60, 2, '#');                              /* el trabajo uso una copia */
+    CHECK(fw_job_path_length(t) == pasos && fw_job_path_col(t, pasos) == -1);
+    fw_job_free(t);
+    CHECK(!fw_job_done(t));
+    fw_grid_set(mapa, 60, 2, '.');
+    FwJob t1 = fw_path_request(mapa, 2, 2, 60, 2, ".", true);   /* comparten la copia... */
+    FwJob t2 = fw_path_request(mapa, 2, 2, 60, 2, ".", true);
+    fw_grid_fill_area(mapa, 32, 60, 1, 4, '#');                 /* ...hasta que cambia el mapa */
+    FwJob t3 = fw_path_request(mapa, 2, 2, 60, 2, ".", true);
+    CHECK(fw_job_path_length(t1) == fw_job_path_length(t2) && fw_job_path_length(t3) == 0 && fw_job_path_length(t1) > 0);
+    fw_job_free(t1); fw_job_free(t2); fw_job_free(t3);
+    fw_grid_fill_area(mapa, 32, 60, 1, 4, '.');
+    fw_grid_set(mapa, 60, 2, '#');
+    t = fw_path_request(mapa, 2, 2, 60, 2, ".", true);
+    CHECK(fw_job_path_length(t) == 0);
+    fw_job_free(t);
+#ifdef FW_TEST_PTHREADS
+    /* con hilos de verdad: 300 caminos a la vez, iguales a los del hilo principal */
+    fw_grid_set(mapa, 60, 2, '.');
+    fw__jobs_use_threads(&k_prueba_hilos);
+    fw_jobs_set_threads(3);
+    CHECK(fw_jobs_threads() == 3);
+    FwJob trabajos[300];
+    for (int i = 0; i < 300; i++) trabajos[i] = fw_path_request(mapa, i % 30, 2 + i % 50, 40 + i % 20, 63 - i % 40, ".", i % 2);
+    fw_job_free(trabajos[7]);                                   /* cancelar algunos */
+    fw_job_free(trabajos[150]);
+    fw_job_wait(trabajos[299]);
+    CHECK(fw_job_done(trabajos[299]));
+    fw_jobs_wait_all();
+    CHECK(fw_jobs_pending() == 0);
+    bool todos = true;
+    for (int i = 0; i < 300; i++) {
+        if (i == 7 || i == 150) continue;
+        int esperado2 = fw_grid_find_path(mapa, i % 30, 2 + i % 50, 40 + i % 20, 63 - i % 40, ".", i % 2);
+        todos = todos && fw_job_done(trabajos[i]) && fw_job_path_length(trabajos[i]) == esperado2;
+        if (esperado2 > 0) todos = todos && fw_job_path_row(trabajos[i], esperado2 - 1) == 63 - i % 40;
+        fw_job_free(trabajos[i]);
+    }
+    CHECK(todos);
+    /* liberar mientras corren y apagar con trabajos en la cola */
+    for (int i = 0; i < 100; i++) trabajos[i] = fw_path_request(mapa, 0, 0, 63, 63, ".", true);
+    for (int i = 0; i < 50; i++) fw_job_free(trabajos[i]);
+    fw_jobs_set_threads(0);
+    CHECK(fw_jobs_pending() == 0 && fw_job_done(trabajos[60]) && fw_job_path_length(trabajos[60]) > 0);
+    fw__jobs_use_threads(NULL);
+#endif
+    fw_grid_free(mapa);
+    fw_shutdown();
+}
+
 static void test_platform_extras(void)
 {
     CHECK(fw_init("PX", 320, 200, FW_INIT_HEADLESS));
@@ -6627,6 +6774,7 @@ int main(void)
     RUN(test_fixed);
     RUN(test_interfaz);
     RUN(test_procgen);
+    RUN(test_space_jobs);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

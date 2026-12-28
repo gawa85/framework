@@ -85,7 +85,9 @@ typedef uint32_t FwVideo;    /* un video MPEG-1 (fw_video.h)                  */
 typedef uint32_t FwRigid;    /* cuerpo rigido que gira (fw_rigid.h)           */
 typedef uint32_t FwJoint;    /* union entre cuerpos rigidos (fw_rigid.h)      */
 typedef uint32_t FwRng;      /* azar propio, aparte del de fw_random (fw_procgen.h) */
-typedef uint32_t FwNames;    /* generador de nombres (fw_procgen.h)           */
+typedef uint32_t FwNames;
+typedef uint32_t FwJob;            /* trabajo en segundo plano (fw_jobs.h) */
+typedef uint32_t FwSpace;          /* grilla espacial propia (fw_space.h) */    /* generador de nombres (fw_procgen.h)           */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

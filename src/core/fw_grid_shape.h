@@ -40,6 +40,12 @@ bool    fw__hpa_prepare(Grid *g, const char *walkable, bool diag);
 void    fw__hpa_release_scratch(void);
 int32_t fw__hpa_node_count(const Grid *g);
 
+/* A* reentrante (fw_grid.c): cada hilo trae su cola de prioridad. */
+typedef struct { int32_t f, idx; } FwAstarNode;
+typedef struct { FwAstarNode *v; int32_t n, cap; } FwAstarHeap;
+int32_t fw__grid_astar(const Grid *g, int32_t fc, int32_t fr, int32_t tc, int32_t tr,
+                       const char *walkable, bool diag, FwAstarHeap *heap, int32_t **path, int32_t *cost10);
+
 static inline int32_t fw__grid_cost(const Grid *g, int32_t value) { return value >= 0 && value < 256 && g->cost[value] ? g->cost[value] : 1; }
 static inline FwColor fw__grid_color(const Grid *g, int32_t value) { return value >= 0 && value < 256 ? g->color[value] : 0; }
 

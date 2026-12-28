@@ -104,6 +104,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_layout.h](#fw_layouth---acomodar-la-interfaz-sin-sacar-cuentas-de-pixeles) — 18 funciones
 - [fw_drag.h](#fw_dragh---arrastrar-y-soltar-cualquier-cosa-hechizos-a-la-barra-cartas) — 12 funciones
 - [fw_procgen.h](#fw_procgenh---generar-contenido-azar-por-semilla-puntos-repartidos) — 18 funciones
+- [fw_space.h](#fw_spaceh---grilla-espacial-propia-que-hay-cerca-de-aca-para-miles) — 11 funciones
+- [fw_jobs.h](#fw_jobsh---trabajos-en-segundo-plano-caminos-calculados-en-otros-hilos) — 12 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4475,7 +4477,7 @@ fw_names_make(n, azar, 4, 9);                                 // "Carisa"
 ```
 
 - `FwRng fw_rng_create(uint32_t seed)` · [ej. 76](../examples/76_mundo_procedural)
-- `void fw_rng_free(FwRng rng)`
+- `void fw_rng_free(FwRng rng)` · [ej. 77](../examples/77_multitud)
 - `void fw_rng_seed(FwRng rng, uint32_t seed)` · [ej. 76](../examples/76_mundo_procedural)
 - `uint32_t fw_rng_state(FwRng rng)`
 - `int32_t fw_rng_int(FwRng rng, int32_t min, int32_t max)` — inclusivo
@@ -4492,6 +4494,86 @@ fw_names_make(n, azar, 4, 9);                                 // "Carisa"
 - `FwNames fw_names_create(const char *examples, int32_t order)` · [ej. 76](../examples/76_mundo_procedural)
 - `void fw_names_free(FwNames names)`
 - `const char *fw_names_make(FwNames names, FwRng rng, int32_t min_len, int32_t max_len)` · [ej. 76](../examples/76_mundo_procedural)
+
+
+---
+
+## fw_space.h - Grilla espacial propia: "que hay cerca de aca" para miles
+
+de cosas, sin compararlas todas contra todas.
+
+Las entidades (fw_entity.h) ya la usan por dentro. Esta es para lo que el
+juego guarda en sus propias listas: las unidades de un RTS, las balas, los
+arboles. Cada cosa es un circulo con un numero propio (id >= 0):
+
+
+```c
+FwSpace espacio = fw_space_create(32);              // celdas de 32 px
+...en cada frame, para las que se movieron:
+fw_space_set(espacio, i, x[i], y[i], 4);           // id, centro, radio
+int n = fw_space_query_radius(espacio, x[i], y[i], 20);
+for (k = 0; k < n; k++) empujar(i, fw_space_result(k));  // de la mas cerca a la mas lejos
+```
+
+Con 1000 unidades, comparar todas contra todas son un millon de cuentas
+por frame; con la grilla son unas pocas por unidad. fw_space_query_rect
+sirve para seleccionar con un rectangulo y fw_space_nearest para "el
+enemigo mas cercano". Los resultados quedan hasta la proxima consulta.
+
+- `FwSpace fw_space_create(float cell_size)` · [ej. 77](../examples/77_multitud)
+- `void fw_space_free(FwSpace space)`
+- `void fw_space_clear(FwSpace space)`
+- `void fw_space_set(FwSpace space, int32_t id, float x, float y, float radius)` — agrega o mueve · [ej. 77](../examples/77_multitud)
+- `void fw_space_remove(FwSpace space, int32_t id)`
+- `FwBool fw_space_has(FwSpace space, int32_t id)`
+- `int32_t fw_space_count(FwSpace space)`
+- `int32_t fw_space_query_radius(FwSpace space, float x, float y, float radius)` · [ej. 77](../examples/77_multitud)
+- `int32_t fw_space_query_rect(FwSpace space, float x, float y, float w, float h)`
+- `int32_t fw_space_result(int32_t index)` — id, -1 fuera de rango · [ej. 77](../examples/77_multitud)
+- `int32_t fw_space_nearest(FwSpace space, float x, float y, float max_distance, int32_t except_id)`
+
+
+---
+
+## fw_jobs.h - Trabajos en segundo plano: caminos calculados en otros hilos.
+
+Mandar 500 unidades al otro lado del mapa son 500 busquedas A*: en un solo
+frame congelan el juego. Pedidas como trabajos, las hacen los otros
+nucleos del procesador mientras el juego sigue; cada unidad arranca cuando
+su camino esta listo.
+
+
+```c
+FwJob t = fw_path_request(mapa, col, fila, destino_col, destino_fila, ".", true);
+...en cada frame:
+if (fw_job_done(t)) {
+    int pasos = fw_job_path_length(t);              // 0 = no hay camino
+    for (i = 0; i < pasos; i++) ir_a(fw_job_path_col(t, i), fw_job_path_row(t, i));
+    fw_job_free(t);
+}
+```
+
+El trabajo usa una copia del mapa del momento del pedido: cambiar el mapa
+despues no lo afecta. El juego nunca es llamado desde otro hilo, asi que no
+hace falta cuidar nada en C, Python ni Pascal.
+
+Mientras se graba o repite una partida (fw_replay.h), o con
+fw_jobs_set_threads(0), los trabajos se hacen en el momento del pedido:
+asi la repeticion da exactamente lo mismo. fw_job_free sobre un trabajo que
+todavia corre lo cancela (se descarta al terminar).
+
+- `FwJob fw_path_request(FwGrid grid, int32_t fc, int32_t fr, int32_t tc, int32_t tr, const char *walkable, FwBool diagonal)` · [ej. 77](../examples/77_multitud)
+- `FwBool fw_job_done(FwJob job)` · [ej. 77](../examples/77_multitud)
+- `void fw_job_wait(FwJob job)` — espera (o lo hace ahora)
+- `int32_t fw_job_path_length(FwJob job)` — -1 si no termino; 0 sin camino · [ej. 77](../examples/77_multitud)
+- `int32_t fw_job_path_col(FwJob job, int32_t step)` — -1 fuera de rango · [ej. 77](../examples/77_multitud)
+- `int32_t fw_job_path_row(FwJob job, int32_t step)` · [ej. 77](../examples/77_multitud)
+- `float fw_job_path_cost(FwJob job)`
+- `void fw_job_free(FwJob job)` · [ej. 77](../examples/77_multitud)
+- `int32_t fw_jobs_pending(void)` — en cola o corriendo · [ej. 77](../examples/77_multitud)
+- `void fw_jobs_wait_all(void)`
+- `void fw_jobs_set_threads(int32_t count)` · [ej. 77](../examples/77_multitud)
+- `int32_t fw_jobs_threads(void)` — los que hay ahora · [ej. 77](../examples/77_multitud)
 
 
 ---
