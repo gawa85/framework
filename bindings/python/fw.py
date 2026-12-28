@@ -863,6 +863,9 @@ def fw_set_target_fps(fps): return _lib.fw_set_target_fps(fps)
 _lib.fw_set_time_scale.argtypes = [ctypes.c_float]
 _lib.fw_set_time_scale.restype = None
 def fw_set_time_scale(scale): return _lib.fw_set_time_scale(scale)
+_lib.fw_time_scale.argtypes = []
+_lib.fw_time_scale.restype = ctypes.c_float
+def fw_time_scale(): return _lib.fw_time_scale()
 _lib.fw_time_freeze.argtypes = [ctypes.c_float]
 _lib.fw_time_freeze.restype = None
 def fw_time_freeze(seconds): return _lib.fw_time_freeze(seconds)
@@ -5478,6 +5481,76 @@ def fw_blackbox_pending_text(): return (_lib.fw_blackbox_pending_text() or b'').
 _lib.fw_blackbox_dismiss.argtypes = []
 _lib.fw_blackbox_dismiss.restype = None
 def fw_blackbox_dismiss(): return _lib.fw_blackbox_dismiss()
+# fw_console.h
+_lib.fw_console_set_key.argtypes = [ctypes.c_int32]
+_lib.fw_console_set_key.restype = None
+def fw_console_set_key(key): return _lib.fw_console_set_key(key)
+_lib.fw_console_set_open.argtypes = [ctypes.c_int32]
+_lib.fw_console_set_open.restype = None
+def fw_console_set_open(open): return _lib.fw_console_set_open(open)
+_lib.fw_console_is_open.argtypes = []
+_lib.fw_console_is_open.restype = ctypes.c_int32
+def fw_console_is_open(): return _lib.fw_console_is_open()
+_lib.fw_console_print.argtypes = [ctypes.c_char_p]
+_lib.fw_console_print.restype = None
+def fw_console_print(text): return _lib.fw_console_print(_s(text))
+_lib.fw_console_clear.argtypes = []
+_lib.fw_console_clear.restype = None
+def fw_console_clear(): return _lib.fw_console_clear()
+_lib.fw_console_line_count.argtypes = []
+_lib.fw_console_line_count.restype = ctypes.c_int32
+def fw_console_line_count(): return _lib.fw_console_line_count()
+_lib.fw_console_line.argtypes = [ctypes.c_int32]
+_lib.fw_console_line.restype = ctypes.c_char_p
+def fw_console_line(index): return (_lib.fw_console_line(index) or b'').decode('utf-8')
+_lib.fw_console_run.argtypes = [ctypes.c_char_p]
+_lib.fw_console_run.restype = None
+def fw_console_run(line): return _lib.fw_console_run(_s(line))
+_lib.fw_console_add_command.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_console_add_command.restype = ctypes.c_int32
+def fw_console_add_command(name, help): return _lib.fw_console_add_command(_s(name), _s(help))
+_lib.fw_console_next.argtypes = []
+_lib.fw_console_next.restype = ctypes.c_int32
+def fw_console_next(): return _lib.fw_console_next()
+_lib.fw_console_command.argtypes = []
+_lib.fw_console_command.restype = ctypes.c_char_p
+def fw_console_command(): return (_lib.fw_console_command() or b'').decode('utf-8')
+_lib.fw_console_arg_count.argtypes = []
+_lib.fw_console_arg_count.restype = ctypes.c_int32
+def fw_console_arg_count(): return _lib.fw_console_arg_count()
+_lib.fw_console_arg.argtypes = [ctypes.c_int32]
+_lib.fw_console_arg.restype = ctypes.c_char_p
+def fw_console_arg(index): return (_lib.fw_console_arg(index) or b'').decode('utf-8')
+_lib.fw_console_arg_number.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_console_arg_number.restype = ctypes.c_float
+def fw_console_arg_number(index, fallback): return _lib.fw_console_arg_number(index, fallback)
+_lib.fw_cvar_add.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_cvar_add.restype = ctypes.c_int32
+def fw_cvar_add(name, value, min, max, help): return _lib.fw_cvar_add(_s(name), value, min, max, _s(help))
+_lib.fw_cvar_add_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_cvar_add_text.restype = ctypes.c_int32
+def fw_cvar_add_text(name, value, help): return _lib.fw_cvar_add_text(_s(name), _s(value), _s(help))
+_lib.fw_cvar_get.argtypes = [ctypes.c_char_p]
+_lib.fw_cvar_get.restype = ctypes.c_float
+def fw_cvar_get(name): return _lib.fw_cvar_get(_s(name))
+_lib.fw_cvar_get_text.argtypes = [ctypes.c_char_p]
+_lib.fw_cvar_get_text.restype = ctypes.c_char_p
+def fw_cvar_get_text(name): return (_lib.fw_cvar_get_text(_s(name)) or b'').decode('utf-8')
+_lib.fw_cvar_set.argtypes = [ctypes.c_char_p, ctypes.c_float]
+_lib.fw_cvar_set.restype = None
+def fw_cvar_set(name, value): return _lib.fw_cvar_set(_s(name), value)
+_lib.fw_cvar_set_text.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_cvar_set_text.restype = None
+def fw_cvar_set_text(name, value): return _lib.fw_cvar_set_text(_s(name), _s(value))
+_lib.fw_cvar_changed.argtypes = [ctypes.c_char_p]
+_lib.fw_cvar_changed.restype = ctypes.c_int32
+def fw_cvar_changed(name): return _lib.fw_cvar_changed(_s(name))
+_lib.fw_cvar_reset.argtypes = [ctypes.c_char_p]
+_lib.fw_cvar_reset.restype = None
+def fw_cvar_reset(name): return _lib.fw_cvar_reset(_s(name))
+_lib.fw_cvar_set_file.argtypes = [ctypes.c_char_p]
+_lib.fw_cvar_set_file.restype = ctypes.c_int32
+def fw_cvar_set_file(path): return _lib.fw_cvar_set_file(_s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

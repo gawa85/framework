@@ -33,6 +33,7 @@ static void vlog(int32_t level, const char *fmt, va_list ap)
     snprintf(g_tail[g_tail_at], sizeof g_tail[0], "%s", line);
     g_tail_at = (g_tail_at + 1) % TAIL;
     if (g_tail_n < TAIL) g_tail_n++;
+    fw__console_log(level, line);                      /* avisos y errores, aunque no se muestren aca */
     if (level < g_min_level) return;
     fprintf(stderr, "[fw %s] ", level_name(level));
     vfprintf(stderr, fmt, ap);

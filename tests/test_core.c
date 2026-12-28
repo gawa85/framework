@@ -6304,6 +6304,126 @@ static bool archivo_tiene(const char *path, const char *texto)
     return strstr(buf, texto) != NULL;
 }
 
+static bool consola_dice(const char *texto)                 /* en los ultimos renglones */
+{
+    for (int32_t i = fw_console_line_count() - 1; i >= 0 && i >= fw_console_line_count() - 3; i--)
+        if (strstr(fw_console_line(i), texto)) return true;
+    return false;
+}
+
+static void consola_escribir(const char *texto)
+{
+    fw_input_simulate_text(texto);
+    fw_input_simulate_key_tap(FW_KEY_ENTER);
+    fw_frame();
+}
+
+static void test_console(void)
+{
+    remove("consola_prueba.cfg");
+    CHECK(fw_init("CON", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_cvar_add("velocidad", 1, 0, 5, "que tan rapido va"));
+    CHECK(fw_cvar_add_text("nombre", "heroe", "como se llama"));
+    CHECK(fw_console_add_command("dar", "dar <cosa> [cantidad]"));
+    CHECK(!fw_cvar_add("dar", 0, 0, 1, ""));                   /* ya es un comando */
+    CHECK(fw_cvar_set_file("consola_prueba.cfg"));
+    CHECK(!fw_console_is_open());
+    /* abrir: el juego deja de ver el teclado; la tecla no se escribe */
+    fw_input_simulate_key_tap(FW_KEY_GRAVE);
+    fw_input_simulate_text("`");
+    fw_frame();
+    CHECK(fw_console_is_open());
+    fw_input_simulate_key(FW_KEY_D, FW_TRUE);
+    fw_frame();
+    CHECK(!fw_is_key_down(FW_KEY_D) && fw_axis_x() == 0);
+    fw_input_simulate_key(FW_KEY_D, FW_FALSE);
+    /* variables */
+    consola_escribir("velocidad 3.5");
+    CHECK(fw_cvar_get("velocidad") == 3.5f && fw_cvar_changed("velocidad"));
+    fw_frame();
+    CHECK(!fw_cvar_changed("velocidad"));
+    consola_escribir("velocidad 99");                           /* recorta al maximo */
+    CHECK(fw_cvar_get("velocidad") == 5);
+    consola_escribir("nombre Sir Gawain");
+    CHECK(!strcmp(fw_cvar_get_text("nombre"), "Sir Gawain"));
+    consola_escribir("velocidad");
+    CHECK(consola_dice("velocidad = 5"));
+    /* comandos del juego: en la cola hasta despues de fw_frame */
+    fw_input_simulate_text("dar \"espada larga\" 3");
+    fw_input_simulate_key_tap(FW_KEY_ENTER);
+    fw_frame();
+    CHECK(fw_console_next());
+    CHECK(!strcmp(fw_console_command(), "dar") && fw_console_arg_count() == 3);
+    CHECK(!strcmp(fw_console_arg(1), "espada larga") && fw_console_arg_number(2, 1) == 3);
+    CHECK(fw_console_arg_number(5, 7) == 7 && !strcmp(fw_console_arg(9), ""));
+    CHECK(!fw_console_next());
+    fw_frame();
+    CHECK(!fw_console_next());                                  /* se leen en ese frame */
+    /* desconocido, del motor, historial y completar */
+    consola_escribir("volar");
+    CHECK(consola_dice("no existe 'volar'"));
+    consola_escribir("tiempo 0.5");
+    CHECK(fw_time_scale() == 0.5f);
+    fw_input_simulate_key_tap(FW_KEY_UP);
+    fw_frame();
+    fw_input_simulate_key_tap(FW_KEY_UP);
+    fw_frame();
+    fw_input_simulate_key_tap(FW_KEY_ENTER);                    /* repite "volar" */
+    fw_frame();
+    CHECK(consola_dice("no existe 'volar'"));
+    fw_input_simulate_text("vel");
+    fw_input_simulate_key_tap(FW_KEY_TAB);
+    fw_frame();
+    fw_input_simulate_text("2");
+    fw_input_simulate_key_tap(FW_KEY_ENTER);
+    fw_frame();
+    CHECK(fw_cvar_get("velocidad") == 2);
+    fw_input_simulate_text("abcd");                             /* editar: borrar con el cursor */
+    fw_input_simulate_key_tap(FW_KEY_LEFT);
+    fw_frame();
+    fw_input_simulate_key_tap(FW_KEY_BACKSPACE);
+    fw_frame();
+    fw_input_simulate_key_tap(FW_KEY_HOME);
+    fw_frame();
+    fw_input_simulate_key_tap(FW_KEY_DELETE);
+    fw_frame();
+    fw_input_simulate_text("eco ");
+    fw_input_simulate_key_tap(FW_KEY_ENTER);
+    fw_frame();
+    CHECK(!strcmp(fw_console_line(fw_console_line_count() - 1), "bd"));
+    /* los avisos del motor tambien aparecen */
+    fw_log(FW_LOG_WARN, "cuidado con el dragon");
+    CHECK(consola_dice("cuidado con el dragon"));
+    /* cerrar con Esc: el juego no ve ese Esc; despues vuelve a ver el teclado */
+    fw_input_simulate_key_tap(FW_KEY_ESCAPE);
+    fw_frame();
+    CHECK(!fw_console_is_open() && !fw_was_key_pressed(FW_KEY_ESCAPE));
+    fw_input_simulate_key(FW_KEY_D, FW_TRUE);
+    fw_frame();
+    CHECK(fw_is_key_down(FW_KEY_D));
+    fw_input_simulate_key(FW_KEY_D, FW_FALSE);
+    fw_frame();
+    fw_console_run("dar pocion");
+    CHECK(fw_console_next() && !strcmp(fw_console_arg(1), "pocion"));
+    fw_cvar_reset("nombre");
+    CHECK(!strcmp(fw_cvar_get_text("nombre"), "heroe"));
+    fw_cvar_set_text("nombre", "Lancelot");
+    fw_frame();                                                 /* se guarda al cambiar */
+    fw_shutdown();
+    /* la proxima vez se cargan al agregarlas */
+    CHECK(fw_init("CON", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_cvar_set_file("consola_prueba.cfg"));
+    CHECK(fw_cvar_add("velocidad", 1, 0, 5, ""));
+    CHECK(fw_cvar_add_text("nombre", "heroe", ""));
+    CHECK(fw_cvar_get("velocidad") == 2 && !strcmp(fw_cvar_get_text("nombre"), "Lancelot"));
+    fw_console_set_key(0);
+    fw_input_simulate_key_tap(FW_KEY_GRAVE);
+    fw_frame();
+    CHECK(!fw_console_is_open());
+    fw_shutdown();
+    remove("consola_prueba.cfg");
+}
+
 static void test_blackbox(void)
 {
     const char *carpeta = "caja_negra_prueba/";
@@ -7279,6 +7399,7 @@ int main(void)
     RUN(test_score);
     RUN(test_light_normals);
     RUN(test_blackbox);
+    RUN(test_console);
     RUN(test_speech);
     RUN(test_prompt);
     RUN(test_rollback);

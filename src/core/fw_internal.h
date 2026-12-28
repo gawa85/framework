@@ -97,6 +97,9 @@ void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.
 void  fw__lockstep_peer_gone(int32_t peer);
 void  fw__rollback_message(int32_t peer, const char *text);      /* fw_rollback.c: "\1R..." */
 void  fw__rollback_peer_gone(int32_t peer);
+void  fw__input_capture(bool on);                                /* fw_input.c: la consola tapa el teclado */
+bool  fw__input_game_text(void);
+void  fw__console_log(int32_t level, const char *line);           /* fw_console.c */
 bool  fw__record_dump(const char *path);                          /* fw_replay.c: caja negra */
 void  fw__record_discard(void);
 const char *fw__record_path(void);

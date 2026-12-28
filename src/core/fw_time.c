@@ -143,6 +143,8 @@ FW_API void FW_CALL fw_set_time_scale(float scale)
     T.scale = scale > 0.0f ? scale : 0.0f;
 }
 
+FW_API float FW_CALL fw_time_scale(void) { FW_CHECK_INIT(1.0f); return T.scale; }
+
 FW_API void FW_CALL fw_time_freeze(float seconds)
 {
     FW_CHECK_INIT_VOID();

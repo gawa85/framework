@@ -607,6 +607,7 @@ function fw_fps(): LongInt; cdecl; external FWLIB;
 function fw_frame_count(): Int64; cdecl; external FWLIB;
 procedure fw_set_target_fps(fps: LongInt); cdecl; external FWLIB;
 procedure fw_set_time_scale(scale: Single); cdecl; external FWLIB;
+function fw_time_scale(): Single; cdecl; external FWLIB;
 procedure fw_time_freeze(seconds: Single); cdecl; external FWLIB;
 function fw_time_is_frozen(): FwBool; cdecl; external FWLIB;
 procedure fw_sleep_ms(ms: LongInt); cdecl; external FWLIB;
@@ -2198,6 +2199,30 @@ function fw_blackbox_report(const reason: UTF8String): FwBool;
 function fw_blackbox_pending(): FwBool; cdecl; external FWLIB;
 function fw_blackbox_pending_text(): UTF8String;
 procedure fw_blackbox_dismiss(); cdecl; external FWLIB;
+{ fw_console.h }
+procedure fw_console_set_key(key: LongInt); cdecl; external FWLIB;
+procedure fw_console_set_open(open: FwBool); cdecl; external FWLIB;
+function fw_console_is_open(): FwBool; cdecl; external FWLIB;
+procedure fw_console_print(const text: UTF8String);
+procedure fw_console_clear(); cdecl; external FWLIB;
+function fw_console_line_count(): LongInt; cdecl; external FWLIB;
+function fw_console_line(index: LongInt): UTF8String;
+procedure fw_console_run(const line: UTF8String);
+function fw_console_add_command(const name: UTF8String; const help: UTF8String): FwBool;
+function fw_console_next(): FwBool; cdecl; external FWLIB;
+function fw_console_command(): UTF8String;
+function fw_console_arg_count(): LongInt; cdecl; external FWLIB;
+function fw_console_arg(index: LongInt): UTF8String;
+function fw_console_arg_number(index: LongInt; fallback: Single): Single; cdecl; external FWLIB;
+function fw_cvar_add(const name: UTF8String; value: Single; min: Single; max: Single; const help: UTF8String): FwBool;
+function fw_cvar_add_text(const name: UTF8String; const value: UTF8String; const help: UTF8String): FwBool;
+function fw_cvar_get(const name: UTF8String): Single;
+function fw_cvar_get_text(const name: UTF8String): UTF8String;
+procedure fw_cvar_set(const name: UTF8String; value: Single);
+procedure fw_cvar_set_text(const name: UTF8String; const value: UTF8String);
+function fw_cvar_changed(const name: UTF8String): FwBool;
+procedure fw_cvar_reset(const name: UTF8String);
+function fw_cvar_set_file(const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3996,6 +4021,66 @@ begin Result := _fw_blackbox_report(PAnsiChar(reason)); end;
 function _fw_blackbox_pending_text(): PAnsiChar; cdecl; external FWLIB name 'fw_blackbox_pending_text';
 function fw_blackbox_pending_text(): UTF8String;
 begin Result := _fw_str(_fw_blackbox_pending_text()); end;
+
+procedure _fw_console_print(text: PAnsiChar); cdecl; external FWLIB name 'fw_console_print';
+procedure fw_console_print(const text: UTF8String);
+begin _fw_console_print(PAnsiChar(text)); end;
+
+function _fw_console_line(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_console_line';
+function fw_console_line(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_console_line(index)); end;
+
+procedure _fw_console_run(line: PAnsiChar); cdecl; external FWLIB name 'fw_console_run';
+procedure fw_console_run(const line: UTF8String);
+begin _fw_console_run(PAnsiChar(line)); end;
+
+function _fw_console_add_command(name: PAnsiChar; help: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_console_add_command';
+function fw_console_add_command(const name: UTF8String; const help: UTF8String): FwBool;
+begin Result := _fw_console_add_command(PAnsiChar(name), PAnsiChar(help)); end;
+
+function _fw_console_command(): PAnsiChar; cdecl; external FWLIB name 'fw_console_command';
+function fw_console_command(): UTF8String;
+begin Result := _fw_str(_fw_console_command()); end;
+
+function _fw_console_arg(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_console_arg';
+function fw_console_arg(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_console_arg(index)); end;
+
+function _fw_cvar_add(name: PAnsiChar; value: Single; min: Single; max: Single; help: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_cvar_add';
+function fw_cvar_add(const name: UTF8String; value: Single; min: Single; max: Single; const help: UTF8String): FwBool;
+begin Result := _fw_cvar_add(PAnsiChar(name), value, min, max, PAnsiChar(help)); end;
+
+function _fw_cvar_add_text(name: PAnsiChar; value: PAnsiChar; help: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_cvar_add_text';
+function fw_cvar_add_text(const name: UTF8String; const value: UTF8String; const help: UTF8String): FwBool;
+begin Result := _fw_cvar_add_text(PAnsiChar(name), PAnsiChar(value), PAnsiChar(help)); end;
+
+function _fw_cvar_get(name: PAnsiChar): Single; cdecl; external FWLIB name 'fw_cvar_get';
+function fw_cvar_get(const name: UTF8String): Single;
+begin Result := _fw_cvar_get(PAnsiChar(name)); end;
+
+function _fw_cvar_get_text(name: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_cvar_get_text';
+function fw_cvar_get_text(const name: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_cvar_get_text(PAnsiChar(name))); end;
+
+procedure _fw_cvar_set(name: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_cvar_set';
+procedure fw_cvar_set(const name: UTF8String; value: Single);
+begin _fw_cvar_set(PAnsiChar(name), value); end;
+
+procedure _fw_cvar_set_text(name: PAnsiChar; value: PAnsiChar); cdecl; external FWLIB name 'fw_cvar_set_text';
+procedure fw_cvar_set_text(const name: UTF8String; const value: UTF8String);
+begin _fw_cvar_set_text(PAnsiChar(name), PAnsiChar(value)); end;
+
+function _fw_cvar_changed(name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_cvar_changed';
+function fw_cvar_changed(const name: UTF8String): FwBool;
+begin Result := _fw_cvar_changed(PAnsiChar(name)); end;
+
+procedure _fw_cvar_reset(name: PAnsiChar); cdecl; external FWLIB name 'fw_cvar_reset';
+procedure fw_cvar_reset(const name: UTF8String);
+begin _fw_cvar_reset(PAnsiChar(name)); end;
+
+function _fw_cvar_set_file(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_cvar_set_file';
+function fw_cvar_set_file(const path: UTF8String): FwBool;
+begin Result := _fw_cvar_set_file(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

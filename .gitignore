@@ -10,3 +10,5 @@ error
 *.pak
 # informes de la caja negra (fw_blackbox) al probar los ejemplos
 cajanegra/
+# variables que guardan los ejemplos con fw_cvar_set_file
+examples/*/*.cfg
