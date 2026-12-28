@@ -369,6 +369,8 @@ const
   FW_CHUNK_GENERATE = 1;
   FW_CHUNK_LOADED = 2;
   FW_CHUNK_UNLOADED = 3;
+  { fw_lockstep.h }
+  FW_LOCKSTEP_MAX_PLAYERS = 16;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1616,6 +1618,27 @@ procedure fw_chunks_store(chunks: FwChunks); cdecl; external FWLIB;
 procedure fw_chunks_clear(chunks: FwChunks); cdecl; external FWLIB;
 procedure fw_chunks_draw(chunks: FwChunks); cdecl; external FWLIB;
 procedure fw_chunks_draw_tiles(chunks: FwChunks; tileset: FwTileset); cdecl; external FWLIB;
+{ fw_lockstep.h }
+function fw_lockstep_start(tick_rate: LongInt; delay: LongInt; seed: LongWord): FwBool; cdecl; external FWLIB;
+procedure fw_lockstep_stop(); cdecl; external FWLIB;
+function fw_lockstep_running(): FwBool; cdecl; external FWLIB;
+function fw_lockstep_players(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_me(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_seed(): LongWord; cdecl; external FWLIB;
+function fw_lockstep_player_left(player: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_lockstep_send(const command: UTF8String);
+function fw_lockstep_next_tick(): FwBool; cdecl; external FWLIB;
+function fw_lockstep_tick(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_tick_seconds(): Single; cdecl; external FWLIB;
+function fw_lockstep_command_count(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_command_player(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_lockstep_command_text(index: LongInt): UTF8String;
+procedure fw_lockstep_checksum(value: LongWord); cdecl; external FWLIB;
+function fw_lockstep_mix(hash: LongWord; value: LongInt): LongWord; cdecl; external FWLIB;
+function fw_lockstep_desync_tick(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_waiting(): FwBool; cdecl; external FWLIB;
+function fw_lockstep_waiting_for(): LongInt; cdecl; external FWLIB;
+function fw_lockstep_alpha(): Single; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3026,6 +3049,14 @@ begin Result := _fw_atlas_add(PAnsiChar(path)); end;
 procedure _fw_chunks_set_files(chunks: FwChunks; pattern: PAnsiChar); cdecl; external FWLIB name 'fw_chunks_set_files';
 procedure fw_chunks_set_files(chunks: FwChunks; const pattern: UTF8String);
 begin _fw_chunks_set_files(chunks, PAnsiChar(pattern)); end;
+
+procedure _fw_lockstep_send(command: PAnsiChar); cdecl; external FWLIB name 'fw_lockstep_send';
+procedure fw_lockstep_send(const command: UTF8String);
+begin _fw_lockstep_send(PAnsiChar(command)); end;
+
+function _fw_lockstep_command_text(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_lockstep_command_text';
+function fw_lockstep_command_text(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_lockstep_command_text(index)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

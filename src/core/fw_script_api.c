@@ -2355,6 +2355,46 @@ static int l_fw_chunks_draw(lua_State *L)
 { fw_chunks_draw((FwChunks)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_chunks_draw_tiles(lua_State *L)
 { fw_chunks_draw_tiles((FwChunks)luaL_checkinteger(L, 1), (FwTileset)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_lockstep_start(lua_State *L)
+{ FwBool r = fw_lockstep_start((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (uint32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lockstep_stop(lua_State *L)
+{ (void)L; fw_lockstep_stop(); return 0; }
+static int l_fw_lockstep_running(lua_State *L)
+{ FwBool r = fw_lockstep_running(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lockstep_players(lua_State *L)
+{ int32_t r = fw_lockstep_players(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_me(lua_State *L)
+{ int32_t r = fw_lockstep_me(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_seed(lua_State *L)
+{ uint32_t r = fw_lockstep_seed(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_player_left(lua_State *L)
+{ FwBool r = fw_lockstep_player_left((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lockstep_send(lua_State *L)
+{ fw_lockstep_send(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_lockstep_next_tick(lua_State *L)
+{ FwBool r = fw_lockstep_next_tick(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lockstep_tick(lua_State *L)
+{ int32_t r = fw_lockstep_tick(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_tick_seconds(lua_State *L)
+{ float r = fw_lockstep_tick_seconds(); lua_pushnumber(L, r); return 1; }
+static int l_fw_lockstep_command_count(lua_State *L)
+{ int32_t r = fw_lockstep_command_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_command_player(lua_State *L)
+{ int32_t r = fw_lockstep_command_player((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_command_text(lua_State *L)
+{ const char *r = fw_lockstep_command_text((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_lockstep_checksum(lua_State *L)
+{ fw_lockstep_checksum((uint32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_lockstep_mix(lua_State *L)
+{ uint32_t r = fw_lockstep_mix((uint32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_desync_tick(lua_State *L)
+{ int32_t r = fw_lockstep_desync_tick(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_waiting(lua_State *L)
+{ FwBool r = fw_lockstep_waiting(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_lockstep_waiting_for(lua_State *L)
+{ int32_t r = fw_lockstep_waiting_for(); lua_pushinteger(L, r); return 1; }
+static int l_fw_lockstep_alpha(lua_State *L)
+{ float r = fw_lockstep_alpha(); lua_pushnumber(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3563,6 +3603,26 @@ static const luaL_Reg k_funcs[] = {
     { "fw_chunks_clear", l_fw_chunks_clear },
     { "fw_chunks_draw", l_fw_chunks_draw },
     { "fw_chunks_draw_tiles", l_fw_chunks_draw_tiles },
+    { "fw_lockstep_start", l_fw_lockstep_start },
+    { "fw_lockstep_stop", l_fw_lockstep_stop },
+    { "fw_lockstep_running", l_fw_lockstep_running },
+    { "fw_lockstep_players", l_fw_lockstep_players },
+    { "fw_lockstep_me", l_fw_lockstep_me },
+    { "fw_lockstep_seed", l_fw_lockstep_seed },
+    { "fw_lockstep_player_left", l_fw_lockstep_player_left },
+    { "fw_lockstep_send", l_fw_lockstep_send },
+    { "fw_lockstep_next_tick", l_fw_lockstep_next_tick },
+    { "fw_lockstep_tick", l_fw_lockstep_tick },
+    { "fw_lockstep_tick_seconds", l_fw_lockstep_tick_seconds },
+    { "fw_lockstep_command_count", l_fw_lockstep_command_count },
+    { "fw_lockstep_command_player", l_fw_lockstep_command_player },
+    { "fw_lockstep_command_text", l_fw_lockstep_command_text },
+    { "fw_lockstep_checksum", l_fw_lockstep_checksum },
+    { "fw_lockstep_mix", l_fw_lockstep_mix },
+    { "fw_lockstep_desync_tick", l_fw_lockstep_desync_tick },
+    { "fw_lockstep_waiting", l_fw_lockstep_waiting },
+    { "fw_lockstep_waiting_for", l_fw_lockstep_waiting_for },
+    { "fw_lockstep_alpha", l_fw_lockstep_alpha },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3880,6 +3940,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_CHUNK_GENERATE", 1 },
     { "FW_CHUNK_LOADED", 2 },
     { "FW_CHUNK_UNLOADED", 3 },
+    { "FW_LOCKSTEP_MAX_PLAYERS", 16 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

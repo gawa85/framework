@@ -66,6 +66,9 @@ void fw__iso_flush(void);
 /* La textura del backend detras de un handle (NULL si no es valido) */
 void *fw__texture_native(FwTexture tex);
 bool  fw__texture_make_region(FwTexture tex, FwTexture page, int32_t x, int32_t y);   /* fw_atlas.c */
+void  fw__net_pump(void);                                        /* fw_net.c: leer lo que llego ya */
+void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.c: "\1L..." */
+void  fw__lockstep_peer_gone(int32_t peer);
 
 /* fw_replay: entrada simulada y partidas grabadas (ver fw_replay.c) */
 float    fw__replay_delta(float raw);

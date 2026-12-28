@@ -4818,6 +4818,98 @@ static int net_raw_recv(int32_t s, char *out, int cap)       /* un mensaje enter
     return got == len ? len : -3;
 }
 
+/* Corre cuadros con el lockstep: resumen = numero de paso; guarda las ordenes */
+static char ls_visto[256];
+static int ls_correr(int cuadros, uint32_t resumen_extra)
+{
+    int pasos = 0;
+    for (int i = 0; i < cuadros; i++) {
+        fw_sleep_ms(2);
+        fw_frame();
+        while (fw_lockstep_next_tick()) {
+            for (int k = 0; k < fw_lockstep_command_count(); k++) {
+                char linea[64];
+                snprintf(linea, sizeof linea, "[%d:%d:%s]", fw_lockstep_tick(),
+                         fw_lockstep_command_player(k), fw_lockstep_command_text(k));
+                strncat(ls_visto, linea, sizeof ls_visto - strlen(ls_visto) - 1);
+            }
+            fw_lockstep_checksum(fw_lockstep_mix(resumen_extra, fw_lockstep_tick()));
+            pasos++;
+        }
+    }
+    return pasos;
+}
+
+static void test_lockstep(void)
+{
+    CHECK(fw_init("LS", 320, 200, FW_INIT_HEADLESS));
+    fw_set_target_fps(0);
+    const FwNetApi *n = fw__ctx.backend->net;
+    void *self = fw__ctx.backend->self;
+    CHECK(!fw_lockstep_next_tick() && !fw_lockstep_running());
+    CHECK(!fw_lockstep_start(0, 2, 1) && !fw_lockstep_start(20, 0, 1));
+
+    /* solo, sin red */
+    CHECK(fw_lockstep_start(50, 2, 77) && fw_lockstep_running());
+    CHECK(fw_lockstep_players() == 1 && fw_lockstep_me() == 0 && fw_lockstep_seed() == 77);
+    CHECK(fw_lockstep_tick_seconds() > 0.019f && fw_lockstep_tick_seconds() < 0.021f);
+    fw_lockstep_send("hola mundo");
+    fw_lockstep_send("dos\nlineas");
+    fw_lockstep_send("");
+    ls_visto[0] = 0;
+    int pasos = 0;
+    for (int i = 0; i < 300 && pasos < 6; i++) pasos += ls_correr(1, 0);
+    CHECK(pasos >= 6);
+    CHECK(strstr(ls_visto, "[2:0:hola mundo][2:0:dos lineas]") == ls_visto);   /* en el paso 'demora' */
+    CHECK(fw_lockstep_desync_tick() == -1 && !fw_lockstep_waiting());
+    fw_lockstep_checksum(1);
+    CHECK(strstr(fw_last_error(), "adentro") != NULL);
+    CHECK(fw_lockstep_mix(0, 1) != fw_lockstep_mix(0, 2) && fw_lockstep_mix(5, 1) == fw_lockstep_mix(5, 1));
+    fw_lockstep_stop();
+    CHECK(!fw_lockstep_running());
+
+    /* en red: el servidor y un cliente "crudo" */
+    char buf[512];
+    CHECK(fw_net_host(5100, 4));
+    int32_t c1 = n->connect(self, "x", 5100);
+    AVANZAR(50, fw_net_peer_count() == 1);
+    while (fw_net_poll() != FW_NET_NONE) {}
+    CHECK(fw_lockstep_start(50, 2, 9) && fw_lockstep_players() == 2);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) > 0 && !strcmp(buf, "\1Ls 1 2 50 2 9"));
+    fw_lockstep_send("orden del servidor");
+    ls_visto[0] = 0;
+    for (int i = 0; i < 200 && !fw_lockstep_waiting(); i++) ls_correr(1, 0);
+    CHECK(fw_lockstep_waiting() && fw_lockstep_waiting_for() == 1 && fw_lockstep_tick() == 1);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) > 0 && !strncmp(buf, "\1Lp 0 2 1 ", 10));
+    CHECK(strstr(buf, "\norden del servidor") != NULL);
+    CHECK(net_raw_recv(c1, buf, sizeof buf) > 0 && !strncmp(buf, "\1Lp 0 3 1 ", 10));
+    /* el cliente manda su turno 2 (con el resumen del paso 0) y un mensaje del juego */
+    snprintf(buf, sizeof buf, "\1Lt 2 1 %u\nmover 1", (unsigned)fw_lockstep_mix(0, 0));
+    net_raw_send(c1, buf);
+    net_raw_send(c1, "chat");
+    for (int i = 0; i < 200 && fw_lockstep_tick() < 2; i++) ls_correr(1, 0);
+    for (int i = 0; i < 200 && !fw_lockstep_waiting(); i++) ls_correr(1, 0);
+    CHECK(strstr(ls_visto, "[2:0:orden del servidor][2:1:mover 1]") != NULL);   /* por jugador */
+    CHECK(fw_lockstep_waiting() && fw_lockstep_tick() == 2);
+    CHECK(fw_net_poll() == FW_NET_MESSAGE && !strcmp(fw_net_event_text(), "chat"));
+    CHECK(fw_net_poll() == FW_NET_NONE);                         /* lo del lockstep no se ve */
+    CHECK(fw_lockstep_desync_tick() == -1);
+    /* turno 3 con un resumen distinto del paso 1: se desincronizo */
+    net_raw_send(c1, "\1Lt 3 1 12345\n");
+    for (int i = 0; i < 200 && fw_lockstep_tick() < 3; i++) ls_correr(1, 0);
+    CHECK(fw_lockstep_desync_tick() == 1);
+    /* el cliente se va: se sigue sin el */
+    CHECK(!fw_lockstep_player_left(1));
+    n->close(self, c1);
+    int antes = fw_lockstep_tick();
+    for (int i = 0; i < 400 && fw_lockstep_tick() <= antes + 3; i++) ls_correr(1, 0);
+    CHECK(fw_lockstep_player_left(1) && fw_lockstep_tick() > antes + 3);
+    while (fw_net_poll() != FW_NET_NONE) {}
+    fw_net_close();
+    fw_lockstep_stop();
+    fw_shutdown();
+}
+
 static void test_net(void)
 {
     CHECK(fw_init("NET", 320, 200, FW_INIT_HEADLESS));
@@ -5270,6 +5362,7 @@ int main(void)
     RUN(test_logros);
     RUN(test_atlas);
     RUN(test_pedazos);
+    RUN(test_lockstep);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

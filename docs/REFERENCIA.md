@@ -88,6 +88,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_achievement.h](#fw_achievementh---logros-y-contadores-del-jugador) — 22 funciones
 - [fw_atlas.h](#fw_atlash---atlas-de-texturas-muchas-imagenes-chicas-en-una-grande) — 7 funciones
 - [fw_chunks.h](#fw_chunksh---mundos-por-pedazos-mapas-sin-fin-o-enormes-de-a-partes) — 24 funciones
+- [fw_lockstep.h](#fw_locksteph---lockstep-la-misma-partida-en-todas-las-maquinas-estrategia) — 20 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3537,6 +3538,69 @@ cx/cy son pedazos (casilla / tamano, hacia abajo). Solo grillas cuadradas.
 
 ---
 
+## fw_lockstep.h - Lockstep: la misma partida en todas las maquinas (estrategia).
+
+En un juego de estrategia con cientos de unidades no se manda el estado
+por la red: cada maquina simula la partida entera y solo viajan las
+ordenes de los jugadores ("mover 3 a 120,40"). La simulacion avanza en
+pasos fijos (ticks); las ordenes de un paso se ejecutan unos pasos
+despues (delay), cuando ya llegaron las de todos. Si falta alguien, se
+espera. Con la misma semilla y las mismas ordenes en el mismo orden,
+todas las maquinas llegan al mismo estado.
+
+
+```c
+// servidor, con los clientes ya conectados (fw_net_host):
+fw_lockstep_start(20, 3, semilla);       // 20 pasos por segundo, 3 de demora
+// cliente: nada; arranca solo cuando llega el aviso del servidor
+// sin red: fw_lockstep_start arranca una partida de un jugador
+
+while (fw_frame()) {
+    if (click) fw_lockstep_send("mover 120 40");      // nunca cambiar el estado aca
+    while (fw_lockstep_next_tick()) {                 // 0, 1 o varios por cuadro
+        for (int i = 0; i < fw_lockstep_command_count(); i++)
+            ejecutar(fw_lockstep_command_player(i), fw_lockstep_command_text(i));
+        simular(fw_lockstep_tick_seconds());
+        fw_lockstep_checksum(resumen_del_estado());   // para detectar diferencias
+    }
+    dibujar(fw_lockstep_alpha());                     // entre el paso anterior y el actual
+}
+```
+
+Para que todos lleguen a lo mismo la simulacion tiene que ser exacta:
+numeros enteros (o siempre las mismas cuentas en el mismo orden), el
+azar con fw_random_seed(fw_lockstep_seed()) y solo dentro de los pasos.
+Ojo con f(fw_random_int(..), fw_random_int(..)): C y Pascal evaluan los
+argumentos en otro orden que Python; sacar cada numero en su linea.
+Si los resumenes no coinciden, fw_lockstep_desync_tick dice desde cuando.
+Las ordenes son texto de una linea. Los mensajes del lockstep viajan por
+fw_net pero el juego no los ve en fw_net_poll.
+
+- `FW_LOCKSTEP_MAX_PLAYERS = 16`
+- `FwBool fw_lockstep_start(int32_t tick_rate, int32_t delay, uint32_t seed)` · [ej. 63](../examples/63_lockstep)
+- `void fw_lockstep_stop(void)`
+- `FwBool fw_lockstep_running(void)` · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_players(void)` · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_me(void)` — mi numero de jugador (servidor = 0) · [ej. 63](../examples/63_lockstep)
+- `uint32_t fw_lockstep_seed(void)` · [ej. 63](../examples/63_lockstep)
+- `FwBool fw_lockstep_player_left(int32_t player)` · [ej. 63](../examples/63_lockstep)
+- `void fw_lockstep_send(const char *command)` · [ej. 63](../examples/63_lockstep)
+- `FwBool fw_lockstep_next_tick(void)` · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_tick(void)` — el paso que se esta simulando · [ej. 63](../examples/63_lockstep)
+- `float fw_lockstep_tick_seconds(void)`
+- `int32_t fw_lockstep_command_count(void)` · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_command_player(int32_t index)` · [ej. 63](../examples/63_lockstep)
+- `const char *fw_lockstep_command_text(int32_t index)` · [ej. 63](../examples/63_lockstep)
+- `void fw_lockstep_checksum(uint32_t value)` · [ej. 63](../examples/63_lockstep)
+- `uint32_t fw_lockstep_mix(uint32_t hash, int32_t value)` — armar el resumen · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_desync_tick(void)` — -1 si van iguales · [ej. 63](../examples/63_lockstep)
+- `FwBool fw_lockstep_waiting(void)` — toca un paso y falta alguien · [ej. 63](../examples/63_lockstep)
+- `int32_t fw_lockstep_waiting_for(void)` — a quien (-1 nadie) · [ej. 63](../examples/63_lockstep)
+- `float fw_lockstep_alpha(void)` — 0..1 hacia el proximo paso · [ej. 63](../examples/63_lockstep)
+
+
+---
+
 ## fw_net.h - Red: mensajes de texto entre un servidor y sus clientes (TCP).
 
 Servidor:                                   Cliente:
@@ -3570,7 +3634,7 @@ fw_data_parse. El cliente ve al servidor como el par FW_NET_SERVER.
 - `FW_NET_MAX_MESSAGE = 65536` — bytes por mensaje
 - `FwBool fw_net_host(int32_t port, int32_t max_peers)` · [ej. 29](../examples/29_red)
 - `FwBool fw_net_connect(const char *host, int32_t port)` — el resultado llega como evento · [ej. 29](../examples/29_red)
-- `void fw_net_close(void)` — cierra todo
+- `void fw_net_close(void)` — cierra todo · [ej. 63](../examples/63_lockstep)
 - `FwBool fw_net_is_host(void)` · [ej. 29](../examples/29_red)
 - `FwBool fw_net_is_connected(void)` — cliente: conectado; servidor: escuchando · [ej. 29](../examples/29_red)
 - `int32_t fw_net_poll(void)` — proximo evento (FW_NET_NONE: no hay mas) · [ej. 29](../examples/29_red)
