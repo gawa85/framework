@@ -7,6 +7,7 @@
 typedef struct Tex {
     void   *native;        /* textura del backend */
     int32_t w, h;
+    int32_t filter;        /* para volver a ponerlo si se recarga del archivo */
 } Tex;
 
 static FwPool g_pool;
@@ -42,6 +43,7 @@ static FwTexture wrap(void *native, int32_t w, int32_t h)
     Tex *t = malloc(sizeof *t);
     if (!t) { B->render->texture_free(B->self, native); fw__set_error("textura: sin memoria"); return FW_NONE; }
     t->native = native; t->w = w; t->h = h;
+    t->filter = FW_FILTER_NEAREST;
     /* Por defecto pixeles nitidos: lo mas comun en juegos 2D simples. */
     B->render->texture_filter(B->self, native, FW_FILTER_NEAREST);
     FwTexture h_ = fw__pool_add(&g_pool, t);
@@ -82,7 +84,28 @@ FW_API FwTexture FW_CALL fw_texture_load(const char *path)
     void *n = B->render->texture_load(B->self, data, (int32_t)size, &w, &h);
     B->platform->free_file(B->self, data);
     if (!n) { fw__logf(FW_LOG_ERROR, "  (archivo: %s)", path); return FW_NONE; }
-    return wrap(n, w, h);
+    FwTexture tex = wrap(n, w, h);
+    if (tex) fw__hotreload_track(path, FW__WATCH_TEXTURE, tex);   /* si cambia el archivo, se recarga */
+    return tex;
+}
+
+/* La misma textura (mismo handle) con lo que hay ahora en el archivo. Si no
+ * se puede leer (el editor lo esta escribiendo) queda la de antes. */
+bool fw__texture_reload(FwTexture tex, const char *path)
+{
+    Tex *t = fw__pool_get(&g_pool, tex);
+    if (!t) return false;
+    size_t size = 0;
+    void *data = B->platform->load_file(B->self, path, &size);
+    if (!data) return false;
+    int32_t w = 0, h = 0;
+    void *n = B->render->texture_load(B->self, data, (int32_t)size, &w, &h);
+    B->platform->free_file(B->self, data);
+    if (!n) return false;
+    B->render->texture_free(B->self, t->native);
+    t->native = n; t->w = w; t->h = h;
+    B->render->texture_filter(B->self, n, t->filter);
+    return true;
 }
 
 FW_API FwTexture FW_CALL fw_texture_create(int32_t width, int32_t height)
@@ -104,6 +127,7 @@ FW_API void FW_CALL fw_texture_free(FwTexture tex)
     FW_CHECK_INIT_VOID();
     Tex *t = fw__pool_remove(&g_pool, tex);
     if (t) destroy_tex(t);
+    fw__hotreload_untrack(FW__WATCH_TEXTURE, tex);
 }
 
 FW_API FwBool  FW_CALL fw_texture_is_valid(FwTexture tex) { FW_CHECK_INIT(FW_FALSE); return fw__pool_get(&g_pool, tex) != NULL; }
@@ -114,7 +138,7 @@ FW_API void FW_CALL fw_texture_set_filter(FwTexture tex, int32_t filter)
 {
     FW_CHECK_INIT_VOID();
     Tex *t = get(tex, __func__);
-    if (t) B->render->texture_filter(B->self, t->native, filter);
+    if (t) { t->filter = filter; B->render->texture_filter(B->self, t->native, filter); }
 }
 
 /* ==== Dibujo ============================================================== */

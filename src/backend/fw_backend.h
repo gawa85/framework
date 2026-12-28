@@ -64,6 +64,9 @@ typedef struct FwPlatformApi {
     FwBool  (*pref_path)(void *self, const char *org, const char *app, char *out, size_t cap);
     /* Opcional (puede ser NULL): idioma preferido del sistema, "es_AR" o "en". */
     FwBool  (*locale)(void *self, char *out, size_t cap);
+    /* Opcionales: borrar un archivo; fecha y hora local {anio, mes, dia, h, min, s}. */
+    FwBool  (*remove_file)(void *self, const char *path);
+    FwBool  (*wall_clock)(void *self, int32_t out[6]);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

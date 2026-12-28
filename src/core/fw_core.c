@@ -53,6 +53,8 @@ extern const FwSubsystem fw__ambience_subsystem;
 extern const FwSubsystem fw__brain_subsystem;
 extern const FwSubsystem fw__senses_subsystem;
 extern const FwSubsystem fw__lang_subsystem;
+extern const FwSubsystem fw__savegame_subsystem;
+extern const FwSubsystem fw__hotreload_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -105,6 +107,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__brain_subsystem,
     &fw__senses_subsystem,
     &fw__lang_subsystem,
+    &fw__savegame_subsystem,
+    &fw__hotreload_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

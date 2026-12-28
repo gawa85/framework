@@ -1737,6 +1737,151 @@ static void test_idiomas(void)
     fw_quit();
 }
 
+static void test_partidas(void)
+{
+    CHECK(fw_init("SV", 320, 200, FW_INIT_HEADLESS));
+    fw_savegame_set_folder("");
+    for (int i = 0; i < 4; i++)
+        fw_savegame_delete(i);
+    CHECK(!fw_savegame_exists(1) && fw_savegame_latest(3) == -1 && fw_savegame_version(1) == 0);
+    CHECK(fw_savegame_read(1) == FW_NONE);
+    CHECK(strcmp(fw_savegame_label(2), "") == 0);
+
+    fw_savegame_set_clock(125);
+    FwData d = fw_data_create();
+    fw_data_set_number(d, "nivel", 3);
+    fw_data_set_text(d, "heroe.nombre", "Íñigo");
+    CHECK(fw_savegame_write(1, d, "Cripta - nivel 3"));
+    fw_data_set_number(d, "nivel", 4);
+    fw_savegame_set_version(2);
+    CHECK(fw_savegame_write(2, d, "Nivel 4"));
+    fw_data_free(d);
+
+    CHECK(fw_savegame_exists(1) && fw_savegame_exists(2) && !fw_savegame_exists(3));
+    CHECK(strcmp(fw_savegame_label(1), "Cripta - nivel 3") == 0);
+    CHECK(strcmp(fw_savegame_date(1), "2026-01-02 03:04") == 0);        /* backend null: fecha fija */
+    CHECK(fw_savegame_playtime(1) > 124.9f && fw_savegame_playtime(1) < 125.1f);
+    CHECK(fw_savegame_version(1) == 1 && fw_savegame_version(2) == 2);
+    CHECK(fw_savegame_latest(3) == 2 && fw_savegame_latest(1) == 1);
+
+    fw_savegame_set_clock(0);
+    FwData leida = fw_savegame_read(1);
+    CHECK(leida && fw_data_get_number(leida, "nivel", 0) == 3);
+    CHECK(strcmp(fw_data_get_text(leida, "heroe.nombre", ""), "Íñigo") == 0);
+    CHECK(!fw_data_has(leida, "ficha"));                                /* solo lo del juego */
+    CHECK(fw_savegame_clock() > 124.9f);                                /* el reloj sigue de ahi */
+    fw_data_free(leida);
+
+    /* guardar otra vez en la 1 la vuelve la mas nueva */
+    FwData otra = fw_data_create();
+    CHECK(fw_savegame_write(1, otra, "otra"));
+    fw_data_free(otra);
+    CHECK(fw_savegame_latest(3) == 1 && strcmp(fw_savegame_label(1), "otra") == 0);
+
+    /* el reloj avanza con los frames y no en pausa */
+    fw_savegame_set_clock(10);
+    fw_savegame_pause(FW_TRUE);
+    for (int i = 0; i < 5; i++) fw_frame();
+    CHECK(fw_savegame_clock() == 10);
+    fw_savegame_pause(FW_FALSE);
+    for (int i = 0; i < 5; i++) fw_frame();
+    CHECK(fw_savegame_clock() >= 10);
+
+    /* un archivo roto no se carga (y no rompe nada) */
+    CHECK(fw_file_write_text("partida_3.json", "{ esto no es json"));
+    CHECK(fw_savegame_read(3) == FW_NONE);
+    CHECK(fw_file_write_text("partida_3.json", "[1, 2]"));
+    CHECK(fw_savegame_read(3) == FW_NONE);
+
+    CHECK(strcmp(fw_format_time(65), "1:05") == 0 && strcmp(fw_format_time(3909), "1:05:09") == 0);
+    CHECK(fw_savegame_delete(1) && !fw_savegame_exists(1) && !fw_file_exists("partida_1.json"));
+    CHECK(fw_savegame_delete(1));                                       /* ya no estaba: igual bien */
+    CHECK(fw_savegame_read(-1) == FW_NONE);
+
+    /* en una repeticion las ranuras son de mentira: empiezan vacias y no tocan el disco */
+    FwData real = fw_data_create();
+    CHECK(fw_savegame_write(2, real, "la de verdad"));
+    CHECK(fw_file_write_text("rep_sv.rec", "fw-partida 1\nazar 1\nreloj 0\ns 1\nf 0\nf 0.0166666675\nf 0.0166666675\nf 0.0166666675\n"));
+    CHECK(fw_replay_start("rep_sv.rec"));
+    CHECK(!fw_savegame_exists(2) && fw_savegame_read(2) == FW_NONE);
+    CHECK(fw_savegame_write(2, real, "de mentira") && strcmp(fw_savegame_label(2), "de mentira") == 0);
+    FwData mentira = fw_savegame_read(2);
+    CHECK(mentira != FW_NONE);
+    fw_data_free(mentira);
+    fw_replay_stop();
+    CHECK(strcmp(fw_savegame_label(2), "la de verdad") == 0);
+    fw_data_free(real);
+    remove("rep_sv.rec");
+    for (int i = 0; i < 4; i++)
+        fw_savegame_delete(i);
+    fw_quit();
+}
+
+/* Un PNG de mentira: el backend null solo lee el tamano de la cabecera */
+static void escribir_png_falso(const char *ruta, int ancho, int alto, int relleno)
+{
+    unsigned char cab[24] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R' };
+    cab[18] = (unsigned char)(ancho >> 8); cab[19] = (unsigned char)ancho;
+    cab[22] = (unsigned char)(alto >> 8);  cab[23] = (unsigned char)alto;
+    FILE *f = fopen(ruta, "wb");
+    if (!f) return;
+    fwrite(cab, 1, sizeof cab, f);
+    for (int i = 0; i < relleno; i++) fputc(0, f);      /* otro tamano: otra firma */
+    fclose(f);
+}
+
+static void test_recarga(void)
+{
+    CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
+    escribir_png_falso("hr_tex.png", 16, 16, 0);
+    FwTexture tex = fw_texture_load("hr_tex.png");
+    CHECK(tex && fw_texture_width(tex) == 16);
+    CHECK(fw_hotreload_check() == 0 && fw_hotreload_count() == 0 && !fw_hotreload_enabled());
+
+    /* mirar ya: la misma textura con el tamano nuevo */
+    escribir_png_falso("hr_tex.png", 32, 8, 10);
+    CHECK(fw_hotreload_check() == 1);
+    CHECK(fw_texture_width(tex) == 32 && fw_texture_height(tex) == 8);
+    CHECK(fw_hotreload_count() == 1 && strcmp(fw_hotreload_last(), "hr_tex.png") == 0);
+    CHECK(fw_hotreload_check() == 0);                               /* nada nuevo */
+
+    /* un archivo roto no se carga: queda la de antes y se reintenta */
+    CHECK(fw_file_write_text("hr_tex.png", "esto no es un png pero el null lo acepta como 1x1"));
+    fw_hotreload_check();
+    CHECK(fw_texture_width(tex) == 1 || fw_texture_width(tex) == 32);
+
+    /* sola: espera a que el archivo se quede quieto un intervalo */
+    escribir_png_falso("hr_tex.png", 64, 64, 20);
+    fw_hotreload_enable(FW_TRUE);
+    fw_hotreload_set_interval(0.05f);
+    CHECK(fw_hotreload_enabled());
+    for (int i = 0; i < 100 && fw_texture_width(tex) != 64; i++) { fw_sleep_ms(5); fw_frame(); }
+    CHECK(fw_texture_width(tex) == 64);
+
+    /* archivos del juego: avisa una vez por cambio */
+    CHECK(fw_file_write_text("hr_datos.json", "{ \"a\": 1 }"));
+    CHECK(fw_watch_file("hr_datos.json") && fw_watch_file("hr_datos.json"));
+    CHECK(!fw_watch_changed("hr_datos.json") && !fw_watch_changed("no_vigilado.json"));
+    CHECK(fw_file_write_text("hr_datos.json", "{ \"a\": 1, \"b\": 2 }"));
+    bool aviso = false;
+    for (int i = 0; i < 100 && !aviso; i++) { fw_sleep_ms(5); fw_frame(); aviso = fw_watch_changed("hr_datos.json"); }
+    CHECK(aviso);
+    CHECK(fw_hotreload_count() >= 3);
+    CHECK(!fw_watch_changed("hr_datos.json"));                      /* ya aviso */
+    fw_watch_forget("hr_datos.json");
+    CHECK(fw_file_write_text("hr_datos.json", "{}"));
+    CHECK(fw_hotreload_check() == 0);                               /* olvidado */
+
+    /* una textura liberada ya no se vigila */
+    fw_texture_free(tex);
+    escribir_png_falso("hr_tex.png", 8, 8, 40);
+    CHECK(fw_hotreload_check() == 0);
+    CHECK(!fw_watch_file(""));
+    remove("hr_tex.png");
+    remove("hr_datos.json");
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4468,6 +4613,8 @@ int main(void)
     RUN(test_sonido_ambiente);
     RUN(test_cerebro_y_sentidos);
     RUN(test_idiomas);
+    RUN(test_partidas);
+    RUN(test_recarga);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
