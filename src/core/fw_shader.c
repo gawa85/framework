@@ -119,8 +119,16 @@ FW_API FwShader FW_CALL fw_shader_load(const char *path)
                       formats & FW_SHADER_FORMAT_MSL ? ".msl" : "");
         return FW_NONE;
     }
-    void *native = B->render->shader_create(B->self, code, size, format);
+    FwShader h = fw__shader_from_memory(code, size, format);
     fw__file_free(code);
+    return h;
+}
+
+/* Un shader ya compilado que esta en memoria (los que trae el motor, fw_effects) */
+FwShader fw__shader_from_memory(const void *code, size_t size, int32_t format)
+{
+    if (!(fw_shader_formats() & format)) { fw__set_error("shader: esta GPU no acepta ese formato"); return FW_NONE; }
+    void *native = B->render->shader_create(B->self, code, size, format);
     if (!native) return FW_NONE;                      /* el backend dejo el error */
     Shader *s = calloc(1, sizeof *s);
     if (!s) { B->render->shader_free(B->self, native); fw__set_error("fw_shader_load: sin memoria"); return FW_NONE; }
@@ -212,6 +220,7 @@ FW_API void FW_CALL fw_shader_screen_begin(void)
     FW_BEFORE_DRAW();
     B->render->set_target(B->self, SH.canvas);
     B->render->clear(B->self, fw__ctx.clear_color);
+    fw__set_screen_target(SH.canvas);
     SH.capturing = true;
 }
 
@@ -221,6 +230,7 @@ FW_API void FW_CALL fw_shader_screen_end(FwShader shader)
     if (!SH.capturing) return;
     FW_BEFORE_DRAW();
     SH.capturing = false;
+    fw__set_screen_target(NULL);
     B->render->set_target(B->self, NULL);
     Shader *s = shader ? get(shader, __func__) : NULL;
     FwShader before = SH.current;

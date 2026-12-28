@@ -267,7 +267,7 @@ static void r_tex_draw(void *self, void *tex, const float src[4], const float ds
     S->stats.last_flip = flip;
     if (S->stats.tex_log_n < 64) S->stats.tex_log[S->stats.tex_log_n++] = ((NullTexture *)tex)->w;
 }
-static void r_target(void *self, void *tex) { (void)tex; S->stats.target_switches++; }
+static void r_target(void *self, void *tex) { S->stats.last_target = tex; S->stats.target_switches++; }
 static void r_debug_text(void *self, const char *t, float x, float y, FwColor c) { (void)t; (void)x; (void)y; (void)c; S->stats.draw_calls++; }
 
 static void   r_output_size(void *self, int32_t *w, int32_t *h) { *w = S->stats.width; *h = S->stats.height; }

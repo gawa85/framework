@@ -76,6 +76,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 69 | [regresion](69_regresion) | Pruebas visuales: guardar cómo se ve la pantalla y comparar después (pixeles distintos, zona, tolerancia, imagen de diferencias); base de `tools/pruebas_visuales.py` (`fw_snapshot_*`, `FW_COMPARE`) |
 | 70 | [textos_del_mundo](70_textos_del_mundo) | Árabe y hebreo de derecha a izquierda (con números y nombres en latín), alineación de inicio/fin y una fuente japonesa de respaldo (`fw_font_add_fallback`, `fw_font_set_direction`, `FW_ALIGN_START`) |
 | 71 | [fisica](71_fisica) | Física con rotación: pirámide de cajas, auto con motor, puente que se rompe, cadena, cañón y arrastrar con el mouse (`fw_rigid_*`, `fw_joint_*`) |
+| 72 | [efectos](72_efectos) | Efectos de pantalla listos, sin escribir shaders: golpe, veneno, poca vida, muerte y transición (`fw_effects_*`, `FW_EFFECT_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

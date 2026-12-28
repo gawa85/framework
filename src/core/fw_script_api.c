@@ -2759,6 +2759,22 @@ static int l_fw_joint_draw(lua_State *L)
 { fw_joint_draw((FwJoint)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_rigid_draw_world(lua_State *L)
 { fw_rigid_draw_world((FwColor)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_effects_supported(lua_State *L)
+{ FwBool r = fw_effects_supported(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_effects_set(lua_State *L)
+{ fw_effects_set((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_effects_pulse(lua_State *L)
+{ fw_effects_pulse((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_effects_get(lua_State *L)
+{ float r = fw_effects_get((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_effects_active(lua_State *L)
+{ FwBool r = fw_effects_active(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_effects_clear(lua_State *L)
+{ (void)L; fw_effects_clear(); return 0; }
+static int l_fw_effects_begin(lua_State *L)
+{ (void)L; fw_effects_begin(); return 0; }
+static int l_fw_effects_end(lua_State *L)
+{ (void)L; fw_effects_end(); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4169,6 +4185,14 @@ static const luaL_Reg k_funcs[] = {
     { "fw_rigid_draw", l_fw_rigid_draw },
     { "fw_joint_draw", l_fw_joint_draw },
     { "fw_rigid_draw_world", l_fw_rigid_draw_world },
+    { "fw_effects_supported", l_fw_effects_supported },
+    { "fw_effects_set", l_fw_effects_set },
+    { "fw_effects_pulse", l_fw_effects_pulse },
+    { "fw_effects_get", l_fw_effects_get },
+    { "fw_effects_active", l_fw_effects_active },
+    { "fw_effects_clear", l_fw_effects_clear },
+    { "fw_effects_begin", l_fw_effects_begin },
+    { "fw_effects_end", l_fw_effects_end },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -4500,6 +4524,13 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_JOINT_TYPE_PIN", 0 },
     { "FW_JOINT_TYPE_DISTANCE", 1 },
     { "FW_JOINT_TYPE_MOUSE", 2 },
+    { "FW_EFFECT_DESATURATE", 0 },
+    { "FW_EFFECT_ABERRATION", 1 },
+    { "FW_EFFECT_WAVE", 2 },
+    { "FW_EFFECT_BLOOD", 3 },
+    { "FW_EFFECT_PIXELATE", 4 },
+    { "FW_EFFECT_DARKEN", 5 },
+    { "FW_EFFECT_COUNT", 6 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

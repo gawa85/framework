@@ -182,7 +182,7 @@ FW_API void FW_CALL fw_water_end(void)
             world_rect(ox + (float)start * cw, oy + (float)r * ch, (float)(c - start) * cw, ch, box);
             R->fill_rect(self, box[0], box[1], box[2], box[3], 0x00000000);
         }
-    R->set_target(self, NULL);
+    R->set_target(self, fw__screen_target());
 
     /* 2) la capa, fila por fila, corrida por la onda (anclada al mundo) */
     if (grid) {

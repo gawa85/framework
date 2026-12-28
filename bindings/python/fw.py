@@ -363,6 +363,14 @@ FW_RIGID_SHAPE_POLYGON = 1
 FW_JOINT_TYPE_PIN = 0
 FW_JOINT_TYPE_DISTANCE = 1
 FW_JOINT_TYPE_MOUSE = 2
+# fw_effects.h
+FW_EFFECT_DESATURATE = 0
+FW_EFFECT_ABERRATION = 1
+FW_EFFECT_WAVE = 2
+FW_EFFECT_BLOOD = 3
+FW_EFFECT_PIXELATE = 4
+FW_EFFECT_DARKEN = 5
+FW_EFFECT_COUNT = 6
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -4581,6 +4589,31 @@ def fw_joint_draw(joint, color): return _lib.fw_joint_draw(joint, color)
 _lib.fw_rigid_draw_world.argtypes = [ctypes.c_uint32]
 _lib.fw_rigid_draw_world.restype = None
 def fw_rigid_draw_world(line): return _lib.fw_rigid_draw_world(line)
+# fw_effects.h
+_lib.fw_effects_supported.argtypes = []
+_lib.fw_effects_supported.restype = ctypes.c_int32
+def fw_effects_supported(): return _lib.fw_effects_supported()
+_lib.fw_effects_set.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_effects_set.restype = None
+def fw_effects_set(effect, amount): return _lib.fw_effects_set(effect, amount)
+_lib.fw_effects_pulse.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_effects_pulse.restype = None
+def fw_effects_pulse(effect, amount, seconds): return _lib.fw_effects_pulse(effect, amount, seconds)
+_lib.fw_effects_get.argtypes = [ctypes.c_int32]
+_lib.fw_effects_get.restype = ctypes.c_float
+def fw_effects_get(effect): return _lib.fw_effects_get(effect)
+_lib.fw_effects_active.argtypes = []
+_lib.fw_effects_active.restype = ctypes.c_int32
+def fw_effects_active(): return _lib.fw_effects_active()
+_lib.fw_effects_clear.argtypes = []
+_lib.fw_effects_clear.restype = None
+def fw_effects_clear(): return _lib.fw_effects_clear()
+_lib.fw_effects_begin.argtypes = []
+_lib.fw_effects_begin.restype = None
+def fw_effects_begin(): return _lib.fw_effects_begin()
+_lib.fw_effects_end.argtypes = []
+_lib.fw_effects_end.restype = None
+def fw_effects_end(): return _lib.fw_effects_end()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

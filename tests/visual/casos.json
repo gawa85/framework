@@ -6,6 +6,8 @@
   {"ejemplo": "67_video", "partida": "partidas/67_video.rec", "cuadros": [40, 180, 400]},
   {"ejemplo": "69_regresion", "partida": "partidas/69_regresion.rec", "cuadros": [30, 90]},
   {"ejemplo": "70_textos_del_mundo", "partida": "partidas/70_textos_del_mundo.rec", "cuadros": [40, 55, 85]},
-  {"ejemplo": "71_fisica", "partida": "partidas/71_fisica.rec", "cuadros": [50, 130, 250]}
+  {"ejemplo": "71_fisica", "partida": "partidas/71_fisica.rec", "cuadros": [50, 130, 250]},
+  {"ejemplo": "72_efectos", "partida": "partidas/72_efectos.rec", "cuadros": [24, 70, 110, 150, 180]},
+  {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

@@ -1,6 +1,7 @@
 """Compila los shaders HLSL (.hlsl) de una carpeta para fw_shader_load.
 
     py tools/shaders.py examples/57_shaders/assets
+    py tools/shaders.py src/core/shaders --c     (ademas, nombre_dxil.h para incluirlo en C)
 
 Por cada nombre.hlsl deja al lado:
   nombre.dxil  (Direct3D 12)  con dxc, el del Windows SDK o el que este en el PATH
@@ -33,8 +34,23 @@ def compilar(dxc, origen, destino, extra):
     return None
 
 
+def escribir_c(binario, destino, nombre):
+    """El shader compilado como un arreglo de C (para llevarlo dentro de la DLL)"""
+    with open(binario, "rb") as f:
+        datos = f.read()
+    renglones = []
+    for i in range(0, len(datos), 16):
+        renglones.append("    " + ", ".join("0x%02x" % b for b in datos[i:i + 16]) + ",")
+    with open(destino, "w", encoding="ascii", newline="\n") as f:
+        f.write("/* Generado por tools/shaders.py --c desde %s.hlsl: no editar a mano */\n" % nombre)
+        f.write("static const unsigned char %s[%d] = {\n" % (nombre + "_dxil", len(datos)))
+        f.write("\n".join(renglones) + "\n};\n")
+
+
 def main():
-    carpeta = sys.argv[1] if len(sys.argv) > 1 else "."
+    argumentos = [a for a in sys.argv[1:] if a != "--c"]
+    en_c = "--c" in sys.argv[1:]
+    carpeta = argumentos[0] if argumentos else "."
     dxc = buscar_dxc()
     if not dxc:
         print("no encontre dxc (viene con el Windows SDK o con el Vulkan SDK)")
@@ -47,6 +63,8 @@ def main():
             print("ERROR", origen, error)
             errores += 1
             continue
+        if en_c:
+            escribir_c(base + ".dxil", base + "_dxil.h", os.path.basename(base))
         nota = compilar(dxc, origen, base + ".spv", ["-spirv", "-fspv-target-env=vulkan1.0"])
         extra = " .spv" if not nota else " (sin .spv: este dxc no sabe SPIR-V)"
         print("ok", os.path.basename(base) + ".dxil" + extra)

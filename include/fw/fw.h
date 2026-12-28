@@ -75,6 +75,7 @@
 #include "fw_mods.h"
 #include "fw_snapshot.h"
 #include "fw_rigid.h"
+#include "fw_effects.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

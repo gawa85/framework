@@ -2102,6 +2102,85 @@ static void hacer_carpeta(const char *ruta)
 #endif
 }
 
+static void test_effects(void)
+{
+    CHECK(fw_init("FX", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_effects_supported());                     /* el null acepta DXIL */
+    CHECK(!fw_effects_active());
+    CHECK(fw_frame());
+    int32_t antes = stats()->shader_switches;
+    fw_effects_begin();                                /* nada activo: no hace nada */
+    fw_fill_rect(0, 0, 10, 10, FW_WHITE);
+    fw_effects_end();
+    CHECK(stats()->shader_switches == antes);
+
+    fw_effects_set(FW_EFFECT_BLOOD, 0.5f);
+    CHECK(fw_effects_get(FW_EFFECT_BLOOD) == 0.5f);
+    CHECK(fw_effects_active());
+    CHECK(fw_frame());
+    antes = stats()->shader_switches;
+    int32_t shaders = stats()->shaders_live;
+    fw_effects_begin();
+    fw_fill_rect(0, 0, 10, 10, FW_WHITE);
+    fw_effects_end();
+    CHECK(stats()->shader_switches > antes);
+    CHECK(stats()->shaders_live == shaders + 1);       /* se creo el shader del motor */
+    CHECK(stats()->last_shader_format == FW_SHADER_FORMAT_DXIL);
+    CHECK(stats()->shader_params[FW_EFFECT_BLOOD] == 0.5f);
+    CHECK(stats()->shader_params[15] == 1.0f);          /* pantalla entera */
+    CHECK(fw_frame());
+    fw_effects_begin();
+    fw_effects_end();
+    CHECK(stats()->shaders_live == shaders + 1);       /* se reusa */
+
+    /* golpes: el mas fuerte gana y se van solos */
+    fw_effects_pulse(FW_EFFECT_ABERRATION, 3, 10);
+    CHECK(fw_effects_get(FW_EFFECT_ABERRATION) == 3);
+    fw_effects_pulse(FW_EFFECT_ABERRATION, 2, 10);
+    CHECK(fw_effects_get(FW_EFFECT_ABERRATION) == 3);
+    fw_effects_pulse(FW_EFFECT_WAVE, 1, 0.001f);
+    CHECK(fw_effects_get(FW_EFFECT_WAVE) == 1);
+    fw_sleep_ms(5);
+    CHECK(fw_frame());
+    CHECK(fw_effects_get(FW_EFFECT_WAVE) == 0);
+    CHECK(fw_effects_get(FW_EFFECT_ABERRATION) < 3 && fw_effects_get(FW_EFFECT_ABERRATION) > 2.5f);
+    fw_effects_set(FW_EFFECT_DARKEN, 0.2f);
+    fw_effects_pulse(FW_EFFECT_DARKEN, 0.1f, 1);       /* debajo de lo fijo: vale lo fijo */
+    CHECK(fw_effects_get(FW_EFFECT_DARKEN) == 0.2f);
+
+    fw_effects_set(9, 1);                               /* no existe */
+    CHECK(strstr(fw_last_error(), "efecto 9") != NULL);
+    CHECK(fw_effects_get(-1) == 0);
+    fw_effects_set(FW_EFFECT_PIXELATE, -3);
+    CHECK(fw_effects_get(FW_EFFECT_PIXELATE) == 0);
+    fw_effects_clear();
+    CHECK(!fw_effects_active());
+    /* con la pantalla capturada, una textura propia vuelve a la captura (no a la pantalla) */
+    fw_effects_set(FW_EFFECT_DESATURATE, 1);
+    CHECK(fw_frame());
+    fw_effects_begin();
+    const void *captura = stats()->last_target;
+    CHECK(captura != NULL);
+    FwTexture lienzo = fw_texture_create(16, 16);
+    fw_target_set(lienzo);
+    CHECK(stats()->last_target != captura);
+    fw_target_set(FW_NONE);
+    CHECK(stats()->last_target == captura);
+    fw_light_set_ambient(fw_rgb(20, 20, 20));            /* las luces usan su propia textura */
+    fw_light_add(10, 10, 30, FW_WHITE);
+    fw_light_draw();
+    CHECK(stats()->last_target == captura);
+    fw_effects_end();
+    CHECK(stats()->last_target == NULL);
+    fw_target_set(FW_NONE);
+    CHECK(stats()->last_target == NULL);
+    fw_texture_free(lienzo);
+    fw_effects_begin();                                 /* sin end: lo cierra el motor */
+    CHECK(fw_frame());
+    CHECK(fw_shader_current() == FW_NONE);
+    fw_shutdown();
+}
+
 static void rigid_seconds(float seconds)
 {
     for (int i = 0; i < (int)(seconds * 60.0f + 0.5f); i++) fw__rigid_simulate(1.0f / 60.0f);
@@ -6080,6 +6159,7 @@ int main(void)
     RUN(test_snapshot);
     RUN(test_rtl);
     RUN(test_rigid);
+    RUN(test_effects);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

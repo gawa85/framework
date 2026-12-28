@@ -21,10 +21,16 @@ static void destroy_tex(void *item)
     free(t);
 }
 
-static bool tex_init(void)      { fw__pool_init(&g_pool); return true; }
+static void *g_screen_target;          /* ver fw__screen_target */
+
+void *fw__screen_target(void) { return g_screen_target; }
+void  fw__set_screen_target(void *native) { g_screen_target = native; }
+
+static bool tex_init(void)      { fw__pool_init(&g_pool); g_screen_target = NULL; return true; }
 static void tex_shutdown(void)
 {
     fw__ctx.backend->render->set_target(fw__ctx.backend->self, NULL);
+    g_screen_target = NULL;
     fw__pool_clear(&g_pool, destroy_tex);    /* libera lo que el juego olvido */
 }
 
@@ -241,7 +247,7 @@ FW_API void FW_CALL fw_target_set(FwTexture tex)
 {
     FW_CHECK_INIT_VOID();
     FW_BEFORE_DRAW();
-    if (tex == FW_NONE) { B->render->set_target(B->self, NULL); return; }
+    if (tex == FW_NONE) { B->render->set_target(B->self, g_screen_target); return; }
     Tex *t = get(tex, __func__);
     if (t && t->page) { fw__set_error("fw_target_set: un pedazo de atlas no sirve de destino"); return; }
     if (t) B->render->set_target(B->self, t->native);

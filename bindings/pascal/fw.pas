@@ -390,6 +390,14 @@ const
   FW_JOINT_TYPE_PIN = 0;
   FW_JOINT_TYPE_DISTANCE = 1;
   FW_JOINT_TYPE_MOUSE = 2;
+  { fw_effects.h }
+  FW_EFFECT_DESATURATE = 0;
+  FW_EFFECT_ABERRATION = 1;
+  FW_EFFECT_WAVE = 2;
+  FW_EFFECT_BLOOD = 3;
+  FW_EFFECT_PIXELATE = 4;
+  FW_EFFECT_DARKEN = 5;
+  FW_EFFECT_COUNT = 6;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1847,6 +1855,15 @@ function fw_joint_by(joint: FwJoint): Single; cdecl; external FWLIB;
 procedure fw_rigid_draw(body: FwRigid; fill: FwColor; line: FwColor); cdecl; external FWLIB;
 procedure fw_joint_draw(joint: FwJoint; color: FwColor); cdecl; external FWLIB;
 procedure fw_rigid_draw_world(line: FwColor); cdecl; external FWLIB;
+{ fw_effects.h }
+function fw_effects_supported(): FwBool; cdecl; external FWLIB;
+procedure fw_effects_set(effect: LongInt; amount: Single); cdecl; external FWLIB;
+procedure fw_effects_pulse(effect: LongInt; amount: Single; seconds: Single); cdecl; external FWLIB;
+function fw_effects_get(effect: LongInt): Single; cdecl; external FWLIB;
+function fw_effects_active(): FwBool; cdecl; external FWLIB;
+procedure fw_effects_clear(); cdecl; external FWLIB;
+procedure fw_effects_begin(); cdecl; external FWLIB;
+procedure fw_effects_end(); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

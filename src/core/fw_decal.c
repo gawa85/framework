@@ -47,7 +47,7 @@ static void *begin_paint(const char *fn)
 
 static void end_paint(void)
 {
-    B->render->set_target(B->self, NULL);
+    B->render->set_target(B->self, fw__screen_target());
     B->render->set_blend(B->self, fw__blend_mode());
     D.count++;
 }
@@ -127,7 +127,7 @@ FW_API FwTexture FW_CALL fw_decal_make(float radius, FwColor color)
     B->render->set_target(B->self, native);
     B->render->clear(B->self, 0x00000000);
     paint_splat((float)(side / 2), (float)(side / 2), radius, color);
-    B->render->set_target(B->self, NULL);
+    B->render->set_target(B->self, fw__screen_target());
     B->render->set_blend(B->self, fw__blend_mode());
     return tex;
 }
