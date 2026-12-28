@@ -2045,6 +2045,24 @@ static int l_fw_savegame_pause(lua_State *L)
 { fw_savegame_pause(arg_bool(L, 1)); return 0; }
 static int l_fw_format_time(lua_State *L)
 { const char *r = fw_format_time((float)luaL_checknumber(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_hotreload_enable(lua_State *L)
+{ fw_hotreload_enable(arg_bool(L, 1)); return 0; }
+static int l_fw_hotreload_enabled(lua_State *L)
+{ FwBool r = fw_hotreload_enabled(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_hotreload_set_interval(lua_State *L)
+{ fw_hotreload_set_interval((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_hotreload_check(lua_State *L)
+{ int32_t r = fw_hotreload_check(); lua_pushinteger(L, r); return 1; }
+static int l_fw_hotreload_count(lua_State *L)
+{ int32_t r = fw_hotreload_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_hotreload_last(lua_State *L)
+{ const char *r = fw_hotreload_last(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_watch_file(lua_State *L)
+{ FwBool r = fw_watch_file(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_watch_changed(lua_State *L)
+{ FwBool r = fw_watch_changed(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_watch_forget(lua_State *L)
+{ fw_watch_forget(luaL_optstring(L, 1, NULL)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3098,6 +3116,15 @@ static const luaL_Reg k_funcs[] = {
     { "fw_savegame_set_clock", l_fw_savegame_set_clock },
     { "fw_savegame_pause", l_fw_savegame_pause },
     { "fw_format_time", l_fw_format_time },
+    { "fw_hotreload_enable", l_fw_hotreload_enable },
+    { "fw_hotreload_enabled", l_fw_hotreload_enabled },
+    { "fw_hotreload_set_interval", l_fw_hotreload_set_interval },
+    { "fw_hotreload_check", l_fw_hotreload_check },
+    { "fw_hotreload_count", l_fw_hotreload_count },
+    { "fw_hotreload_last", l_fw_hotreload_last },
+    { "fw_watch_file", l_fw_watch_file },
+    { "fw_watch_changed", l_fw_watch_changed },
+    { "fw_watch_forget", l_fw_watch_forget },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

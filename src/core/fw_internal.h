@@ -116,4 +116,10 @@ float   fw__audio_range(void);
 float   fw__audio_random(float min, float max);    /* azar del audio: no toca el del juego */
 FwVoice fw__sound_play_full(FwSound sound, float volume, bool positional, float x, float y, FwBool loop);
 
+/* Recarga en caliente (fw_hotreload.c): los modulos anotan lo que cargaron de un archivo */
+enum { FW__WATCH_FILE = 0, FW__WATCH_TEXTURE = 1 };
+void fw__hotreload_track(const char *path, int32_t kind, uint32_t handle);
+void fw__hotreload_untrack(int32_t kind, uint32_t handle);
+bool fw__texture_reload(FwTexture tex, const char *path);
+
 #endif /* FW_INTERNAL_H */

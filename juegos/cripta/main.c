@@ -55,6 +55,7 @@
 #define SEPARACION         0.7f    /* casillas: nadie se pisa */
 #define FRASCOS            4
 #define CURA_FRASCO        45
+#define TEXTOS             "assets/textos.json"
 #define RANURA             0       /* una sola partida guardada, como en los souls */
 #define VISTA_ENEMIGO      6.5f    /* casillas: hasta donde ven */
 #define OPACO              "#wv"   /* las paredes tapan la vista */
@@ -1856,6 +1857,16 @@ static void dibujar_titulo(void)
     texto_centrado(letra, fw_tr("titulo.abajo"), 62, fw_rgb(150, 140, 130));
 }
 
+/* Se cambio textos.json con el juego abierto: se lee de nuevo en el mismo idioma */
+static void recargar_textos(void)
+{
+    char idioma[16];
+    snprintf(idioma, sizeof idioma, "%s", fw_lang_current());
+    fw_lang_clear();
+    fw_lang_load(TEXTOS);
+    fw_lang_set(idioma);
+}
+
 /* Las opciones (el idioma) van aparte de la partida: valen aunque no haya una */
 static const char *ruta_opciones(void)
 {
@@ -2127,7 +2138,11 @@ int main(void)
                  ALTO_PANTALLA * ZOOM_VENTANA, 0))
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
-    fw_lang_load("assets/textos.json");          /* castellano (el primero) e ingles */
+    fw_lang_load(TEXTOS);                        /* castellano (el primero) e ingles */
+    /* Mientras se juega se puede retocar el arte o los textos y se ven al guardar
+     * (en una repeticion no: tiene que salir siempre igual) */
+    fw_hotreload_enable(!fw_replay_is_active());
+    fw_watch_file(TEXTOS);
     fw_savegame_set_folder(fw_save_path("fw", "cripta"));
     cargar_opciones();
     fw_post_set_vignette(0.92f, fw_rgb(4, 2, 6));
@@ -2151,6 +2166,8 @@ int main(void)
     while (fw_frame()) {
         float dt = fw_delta();
         fw_savegame_pause(estado != JUGANDO && estado != CAIDO);   /* el menu no cuenta */
+        if (fw_watch_changed(TEXTOS))
+            recargar_textos();
 
         /* entrada y logica */
         if (estado == JUGANDO && fw_action_pressed("pausa")) {

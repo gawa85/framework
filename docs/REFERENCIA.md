@@ -78,6 +78,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_senses.h](#fw_sensesh---lo-que-un-enemigo-ve-y-oye-y-lo-que-recuerda) — 19 funciones
 - [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
 - [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
+- [fw_hotreload.h](#fw_hotreloadh---cambiar-el-arte-y-los-datos-sin-cerrar-el-juego) — 9 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3002,6 +3003,43 @@ vacias: la grabacion sale igual haya o no partidas en el disco, y no las toca.
 - `void fw_savegame_set_clock(float seconds)` — partida nueva: 0 · [ej. 52](../examples/52_partidas)
 - `void fw_savegame_pause(FwBool paused)` — en menus no cuenta · [ej. 52](../examples/52_partidas)
 - `const char *fw_format_time(float seconds)` — "1:05:09" o "4:09" · [ej. 52](../examples/52_partidas)
+
+
+---
+
+## fw_hotreload.h - Cambiar el arte y los datos sin cerrar el juego.
+
+Con la recarga prendida, el motor mira cada medio segundo los archivos que
+cargo: si guardas un PNG desde el editor de imagenes, la textura cambia en
+pantalla (el mismo FwTexture: no hay que tocar el codigo). Espera a que el
+archivo deje de cambiar para no leerlo a medio escribir.
+
+
+```c
+fw_hotreload_enable(FW_TRUE);          // mientras se hace el juego
+```
+
+Lo que carga el juego (mapas, json, niveles) se vigila a mano:
+
+
+```c
+fw_watch_file("assets/nivel.json");
+...
+if (fw_watch_changed("assets/nivel.json"))   // true una vez por cambio
+    cargar_nivel();
+```
+
+fw_hotreload_check() mira ya (sin esperar): para una tecla "recargar".
+
+- `void fw_hotreload_enable(FwBool on)` — apagada al empezar · [ej. 53](../examples/53_recarga)
+- `FwBool fw_hotreload_enabled(void)` · [ej. 53](../examples/53_recarga)
+- `void fw_hotreload_set_interval(float seconds)` — cada cuanto mira (0.5) · [ej. 53](../examples/53_recarga)
+- `int32_t fw_hotreload_check(void)` — mira ya; cuantos cambiaron · [ej. 53](../examples/53_recarga)
+- `int32_t fw_hotreload_count(void)` — recargas desde que empezo · [ej. 53](../examples/53_recarga)
+- `const char *fw_hotreload_last(void)` — el ultimo archivo que cambio · [ej. 53](../examples/53_recarga)
+- `FwBool fw_watch_file(const char *path)` · [ej. 53](../examples/53_recarga)
+- `FwBool fw_watch_changed(const char *path)` — true una vez por cambio · [ej. 53](../examples/53_recarga)
+- `void fw_watch_forget(const char *path)` · [ej. 53](../examples/53_recarga)
 
 
 ---

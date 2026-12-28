@@ -57,6 +57,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 50 | [sigilo](50_sigilo) | Llegar al cofre sin que te atrapen: cada guardia ve en un cono que las paredes tapan, oye pasos y piedras (`fw_senses_*`) y decide con un cerebro de estados escrito en texto: patrulla, sospecha, persigue, busca (`fw_brain_*`) |
 | 51 | [idiomas](51_idiomas) | Un menú en castellano, inglés y portugués sacado de un `.json`: idioma del sistema, respaldo cuando falta una frase, plurales y huecos `{nombre}` (`fw_lang_*`, `fw_tr*`) |
 | 52 | [partidas](52_partidas) | Tres ranuras para guardar y cargar, cada una con su ficha (nombre, fecha, tiempo jugado); al abrir sigue desde la más nueva (`fw_savegame_*`) |
+| 53 | [recarga](53_recarga) | Editar un PNG o un `.json` con el ejemplo abierto y verlo cambiar al guardar: las texturas se recargan solas en el mismo handle y los datos del juego avisan (`fw_hotreload_*`, `fw_watch_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

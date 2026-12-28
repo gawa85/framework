@@ -3452,6 +3452,34 @@ def fw_savegame_pause(paused): return _lib.fw_savegame_pause(paused)
 _lib.fw_format_time.argtypes = [ctypes.c_float]
 _lib.fw_format_time.restype = ctypes.c_char_p
 def fw_format_time(seconds): return (_lib.fw_format_time(seconds) or b'').decode('utf-8')
+# fw_hotreload.h
+_lib.fw_hotreload_enable.argtypes = [ctypes.c_int32]
+_lib.fw_hotreload_enable.restype = None
+def fw_hotreload_enable(on): return _lib.fw_hotreload_enable(on)
+_lib.fw_hotreload_enabled.argtypes = []
+_lib.fw_hotreload_enabled.restype = ctypes.c_int32
+def fw_hotreload_enabled(): return _lib.fw_hotreload_enabled()
+_lib.fw_hotreload_set_interval.argtypes = [ctypes.c_float]
+_lib.fw_hotreload_set_interval.restype = None
+def fw_hotreload_set_interval(seconds): return _lib.fw_hotreload_set_interval(seconds)
+_lib.fw_hotreload_check.argtypes = []
+_lib.fw_hotreload_check.restype = ctypes.c_int32
+def fw_hotreload_check(): return _lib.fw_hotreload_check()
+_lib.fw_hotreload_count.argtypes = []
+_lib.fw_hotreload_count.restype = ctypes.c_int32
+def fw_hotreload_count(): return _lib.fw_hotreload_count()
+_lib.fw_hotreload_last.argtypes = []
+_lib.fw_hotreload_last.restype = ctypes.c_char_p
+def fw_hotreload_last(): return (_lib.fw_hotreload_last() or b'').decode('utf-8')
+_lib.fw_watch_file.argtypes = [ctypes.c_char_p]
+_lib.fw_watch_file.restype = ctypes.c_int32
+def fw_watch_file(path): return _lib.fw_watch_file(_s(path))
+_lib.fw_watch_changed.argtypes = [ctypes.c_char_p]
+_lib.fw_watch_changed.restype = ctypes.c_int32
+def fw_watch_changed(path): return _lib.fw_watch_changed(_s(path))
+_lib.fw_watch_forget.argtypes = [ctypes.c_char_p]
+_lib.fw_watch_forget.restype = None
+def fw_watch_forget(path): return _lib.fw_watch_forget(_s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

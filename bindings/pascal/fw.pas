@@ -1427,6 +1427,16 @@ function fw_savegame_clock(): Single; cdecl; external FWLIB;
 procedure fw_savegame_set_clock(seconds: Single); cdecl; external FWLIB;
 procedure fw_savegame_pause(paused: FwBool); cdecl; external FWLIB;
 function fw_format_time(seconds: Single): UTF8String;
+{ fw_hotreload.h }
+procedure fw_hotreload_enable(on: FwBool); cdecl; external FWLIB;
+function fw_hotreload_enabled(): FwBool; cdecl; external FWLIB;
+procedure fw_hotreload_set_interval(seconds: Single); cdecl; external FWLIB;
+function fw_hotreload_check(): LongInt; cdecl; external FWLIB;
+function fw_hotreload_count(): LongInt; cdecl; external FWLIB;
+function fw_hotreload_last(): UTF8String;
+function fw_watch_file(const path: UTF8String): FwBool;
+function fw_watch_changed(const path: UTF8String): FwBool;
+procedure fw_watch_forget(const path: UTF8String);
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2597,6 +2607,22 @@ begin Result := _fw_str(_fw_savegame_date(slot)); end;
 function _fw_format_time(seconds: Single): PAnsiChar; cdecl; external FWLIB name 'fw_format_time';
 function fw_format_time(seconds: Single): UTF8String;
 begin Result := _fw_str(_fw_format_time(seconds)); end;
+
+function _fw_hotreload_last(): PAnsiChar; cdecl; external FWLIB name 'fw_hotreload_last';
+function fw_hotreload_last(): UTF8String;
+begin Result := _fw_str(_fw_hotreload_last()); end;
+
+function _fw_watch_file(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_watch_file';
+function fw_watch_file(const path: UTF8String): FwBool;
+begin Result := _fw_watch_file(PAnsiChar(path)); end;
+
+function _fw_watch_changed(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_watch_changed';
+function fw_watch_changed(const path: UTF8String): FwBool;
+begin Result := _fw_watch_changed(PAnsiChar(path)); end;
+
+procedure _fw_watch_forget(path: PAnsiChar); cdecl; external FWLIB name 'fw_watch_forget';
+procedure fw_watch_forget(const path: UTF8String);
+begin _fw_watch_forget(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

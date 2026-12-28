@@ -75,6 +75,7 @@ set(FW_SOURCES
     src/core/fw_senses.c
     src/core/fw_lang.c
     src/core/fw_savegame.c
+    src/core/fw_hotreload.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c
