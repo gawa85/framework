@@ -425,6 +425,37 @@ static void draw_frame(const Tileset *t, const Grid *g, int32_t frame, int32_t c
 
 static void draw_parts(Tileset *t, Grid *g, int first_pass, int last_pass);
 
+static void draw_value(const Tileset *t, int32_t value, float x, float y, float w, float h, int depth)
+{
+    if (value < 0 || value > 255 || depth > 2) return;
+    const Rule *rule = &t->rules[value];
+    if (rule->kind == R_NONE) return;
+    if (rule->under >= 0) draw_value(t, rule->under, x, y, w, h, depth + 1);   /* el pasto bajo el arbol */
+    int32_t k = 0;
+    if (rule->kind == R_AUTO) k = rule->mode == FW_AUTOTILE_EDGES ? 15 : g_blob_index[255];
+    int32_t f = rule->nlist > 0 ? rule->list[k < rule->nlist ? k : 0] : rule->first + k;
+    float sx, sy, sw, sh;
+    if (f >= 0 && f < t->nregions && t->regions[f].set) {
+        const Region *rg = &t->regions[f];
+        sx = rg->sx; sy = rg->sy; sw = rg->sw; sh = rg->sh;
+    } else {
+        int32_t cols = fw_texture_width(t->sheet) / t->tw;
+        if (f < 0 || cols <= 0) return;
+        sx = (float)((f % cols) * t->tw); sy = (float)((f / cols) * t->th);
+        sw = (float)t->tw; sh = (float)t->th;
+    }
+    float s = w / sw < h / sh ? w / sw : h / sh;             /* entra entera, apoyada abajo */
+    float dw = sw * s, dh = sh * s;
+    fw_draw_texture_ex(t->sheet, sx, sy, sw, sh, x + (w - dw) * 0.5f, y + h - dh, dw, dh,
+                       0, 0, 0, FW_FLIP_NONE, FW_WHITE);
+}
+
+FW_API void FW_CALL fw_tileset_draw_value(FwTileset h, int32_t value, float x, float y, float w, float hgt)
+{
+    Tileset *t = get(h, "fw_tileset_draw_value");
+    if (t && w > 0 && hgt > 0) draw_value(t, value, x, y, w, hgt, 0);
+}
+
 FW_API void FW_CALL fw_tileset_draw(FwTileset h, FwGrid grid)
 {
     fw_tileset_draw_part(h, grid, FW_TILESET_ALL);

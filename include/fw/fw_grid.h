@@ -36,6 +36,7 @@ FW_EXTERN_C_BEGIN
 FW_API FwGrid  FW_CALL fw_grid_create(int32_t cols, int32_t rows, int32_t fill);
 FW_API FwGrid  FW_CALL fw_grid_load(const char *path);     /* texto: una fila por linea */
 FW_API FwGrid  FW_CALL fw_grid_from_text(const char *text);
+FW_API FwBool  FW_CALL fw_grid_save(FwGrid grid, const char *path);   /* texto como el de fw_grid_load */
 FW_API void    FW_CALL fw_grid_free(FwGrid grid);
 FW_API int32_t FW_CALL fw_grid_cols(FwGrid grid);
 FW_API int32_t FW_CALL fw_grid_rows(FwGrid grid);

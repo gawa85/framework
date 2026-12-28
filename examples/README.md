@@ -68,6 +68,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 61 | [atlas](61_atlas) | Miles de sprites de imágenes mezcladas, sueltas o en un atlas, con los cuadros por segundo y la página a la vista (`fw_atlas_*`, `fw_texture_page`) |
 | 62 | [mundo sin fin](62_mundo_sin_fin) | Un mundo sin borde que se genera de a pedazos al caminar, con los pedazos a la vista y lo talado guardado (`fw_chunks_*`, `fw_grid_noise`) |
 | 63 | [lockstep](63_lockstep) | Estrategia en red: solo viajan las órdenes, las dos máquinas simulan lo mismo con enteros y comparan un resumen; solo contra un bot o servidor/cliente (`fw_lockstep_*`) |
+| 64 | [editor](64_editor) | Editor de niveles dentro del juego: F2 abre paleta, lápiz, rectángulo, balde, gotero, deshacer y guardar sobre el mismo mapa (`fw_editor_*`, `fw_tileset_draw_value`, `fw_grid_save`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |
