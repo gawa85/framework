@@ -331,6 +331,13 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Ajustes:** `fw_light_set_height` dice a qué altura están las luces y `fw_light_set_relief` cuánto se nota el relieve. Sin shaders se dibuja el degradé de siempre.
     - **Normales desde una imagen:** `fw_texture_normal_map` las calcula del brillo de una textura (Sobel), por si no hay normales hechas en otro programa. Atlas incluidos (`fw__texture_source`).
     ✅ (ejemplo 80: pared de ladrillos y piedras con una antorcha que sigue al mouse; R compara con y sin relieve, N muestra las normales; mismo resultado en C, Python y Pascal)
+87. **Red con rollback** (`fw_rollback.c`), al estilo GGPO, para acción y peleas. Complementa a `fw_lockstep`, que espera a todos; acá no se espera.
+    - **Adivinar y corregir:** los botones del otro que todavía no llegaron se adivinan (repite los últimos). Si llegan distintos, al empezar el próximo cuadro se vuelve a la copia del frame equivocado y se simula todo hasta el presente.
+    - **Estado:** vive en el motor como una lista de enteros (`fw_rollback_set/get`), así se copia y se restaura sin pedirle nada al juego. Sirve igual en C, Python y Pascal, sin funciones de vuelta.
+    - **Azar y efectos:** `fw_rollback_random` depende del frame, así se repite igual al corregir. `fw_rollback_resimulating` evita repetir sonidos y efectos.
+    - **Red:** viaja por `fw_net` con mensajes `\1R` que el juego no ve, en estrella como el lockstep. Hay resúmenes del estado cada 15 frames confirmados (`fw_rollback_desync_frame`) y se espera si el otro va más de 8 frames atrás.
+    - **Sin red:** `fw_rollback_set_lag` simula la demora de un jugador local para probar.
+    ✅ (ejemplo 81: dos luchadores, el segundo con 0, 4 u 8 frames de demora y el contador de correcciones; H/C para jugar en red; mismo resultado en C, Python y Pascal; probado también con dos procesos en red)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

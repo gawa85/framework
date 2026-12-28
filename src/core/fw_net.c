@@ -62,7 +62,7 @@ static void drop_peer(int32_t i, bool notify)
     memmove(&N.peers[i], &N.peers[i + 1], (size_t)(N.npeers - i - 1) * sizeof *N.peers);   /* mantiene el orden */
     N.npeers--;
     if (!N.host && N.npeers == 0) N.active = false;            /* cliente sin servidor */
-    if (notify) fw__lockstep_peer_gone(gone_id);
+    if (notify) { fw__lockstep_peer_gone(gone_id); fw__rollback_peer_gone(gone_id); }
 }
 
 static void flush(Peer *p)
@@ -85,9 +85,15 @@ static bool unpack(Peer *p)
         if (len > FW_NET_MAX_MESSAGE) return false;            /* basura: cortar */
         if (p->in_len - pos - 4 < (int32_t)len) break;
         const char *m = p->in + pos + 4;
-        if (len >= 3 && m[0] == '\1' && m[1] == 'L') {               /* del lockstep: no es del juego */
+        if (len >= 3 && m[0] == '\1' && (m[1] == 'L' || m[1] == 'R')) {   /* lockstep o rollback: no es del juego */
             char *t = malloc((size_t)len + 1);
-            if (t) { memcpy(t, m, len); t[len] = '\0'; fw__lockstep_message(p->id, t); free(t); }
+            if (t) {
+                memcpy(t, m, len);
+                t[len] = '\0';
+                if (m[1] == 'L') fw__lockstep_message(p->id, t);
+                else fw__rollback_message(p->id, t);
+                free(t);
+            }
         } else {
             push_event(FW_NET_MESSAGE, p->id, m, (int32_t)len);
         }

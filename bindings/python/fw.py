@@ -399,6 +399,9 @@ FW_COLORBLIND_NONE = 0
 FW_COLORBLIND_PROTAN = 1
 FW_COLORBLIND_DEUTAN = 2
 FW_COLORBLIND_TRITAN = 3
+# fw_rollback.h
+FW_ROLLBACK_MAX_PLAYERS = 4
+FW_ROLLBACK_MAX_AHEAD = 8
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5258,6 +5261,73 @@ def fw_score_beats(): return _lib.fw_score_beats()
 _lib.fw_score_stinger.argtypes = [ctypes.c_uint32]
 _lib.fw_score_stinger.restype = None
 def fw_score_stinger(sound): return _lib.fw_score_stinger(sound)
+# fw_rollback.h
+_lib.fw_rollback_start.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rollback_start.restype = ctypes.c_int32
+def fw_rollback_start(players, input_delay, state_size): return _lib.fw_rollback_start(players, input_delay, state_size)
+_lib.fw_rollback_stop.argtypes = []
+_lib.fw_rollback_stop.restype = None
+def fw_rollback_stop(): return _lib.fw_rollback_stop()
+_lib.fw_rollback_running.argtypes = []
+_lib.fw_rollback_running.restype = ctypes.c_int32
+def fw_rollback_running(): return _lib.fw_rollback_running()
+_lib.fw_rollback_players.argtypes = []
+_lib.fw_rollback_players.restype = ctypes.c_int32
+def fw_rollback_players(): return _lib.fw_rollback_players()
+_lib.fw_rollback_me.argtypes = []
+_lib.fw_rollback_me.restype = ctypes.c_int32
+def fw_rollback_me(): return _lib.fw_rollback_me()
+_lib.fw_rollback_set_rate.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_set_rate.restype = None
+def fw_rollback_set_rate(fps): return _lib.fw_rollback_set_rate(fps)
+_lib.fw_rollback_set_lag.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rollback_set_lag.restype = None
+def fw_rollback_set_lag(player, frames): return _lib.fw_rollback_set_lag(player, frames)
+_lib.fw_rollback_set_input.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rollback_set_input.restype = None
+def fw_rollback_set_input(player, buttons): return _lib.fw_rollback_set_input(player, buttons)
+_lib.fw_rollback_next_frame.argtypes = []
+_lib.fw_rollback_next_frame.restype = ctypes.c_int32
+def fw_rollback_next_frame(): return _lib.fw_rollback_next_frame()
+_lib.fw_rollback_frame.argtypes = []
+_lib.fw_rollback_frame.restype = ctypes.c_int32
+def fw_rollback_frame(): return _lib.fw_rollback_frame()
+_lib.fw_rollback_input.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_input.restype = ctypes.c_int32
+def fw_rollback_input(player): return _lib.fw_rollback_input(player)
+_lib.fw_rollback_input_guessed.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_input_guessed.restype = ctypes.c_int32
+def fw_rollback_input_guessed(player): return _lib.fw_rollback_input_guessed(player)
+_lib.fw_rollback_resimulating.argtypes = []
+_lib.fw_rollback_resimulating.restype = ctypes.c_int32
+def fw_rollback_resimulating(): return _lib.fw_rollback_resimulating()
+_lib.fw_rollback_set.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rollback_set.restype = None
+def fw_rollback_set(index, value): return _lib.fw_rollback_set(index, value)
+_lib.fw_rollback_get.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_get.restype = ctypes.c_int32
+def fw_rollback_get(index): return _lib.fw_rollback_get(index)
+_lib.fw_rollback_random.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_random.restype = ctypes.c_int32
+def fw_rollback_random(max): return _lib.fw_rollback_random(max)
+_lib.fw_rollback_rollbacks.argtypes = []
+_lib.fw_rollback_rollbacks.restype = ctypes.c_int32
+def fw_rollback_rollbacks(): return _lib.fw_rollback_rollbacks()
+_lib.fw_rollback_last_depth.argtypes = []
+_lib.fw_rollback_last_depth.restype = ctypes.c_int32
+def fw_rollback_last_depth(): return _lib.fw_rollback_last_depth()
+_lib.fw_rollback_confirmed_frame.argtypes = []
+_lib.fw_rollback_confirmed_frame.restype = ctypes.c_int32
+def fw_rollback_confirmed_frame(): return _lib.fw_rollback_confirmed_frame()
+_lib.fw_rollback_waiting.argtypes = []
+_lib.fw_rollback_waiting.restype = ctypes.c_int32
+def fw_rollback_waiting(): return _lib.fw_rollback_waiting()
+_lib.fw_rollback_desync_frame.argtypes = []
+_lib.fw_rollback_desync_frame.restype = ctypes.c_int32
+def fw_rollback_desync_frame(): return _lib.fw_rollback_desync_frame()
+_lib.fw_rollback_player_left.argtypes = [ctypes.c_int32]
+_lib.fw_rollback_player_left.restype = ctypes.c_int32
+def fw_rollback_player_left(player): return _lib.fw_rollback_player_left(player)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

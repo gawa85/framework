@@ -3177,6 +3177,50 @@ static int l_fw_score_beats(lua_State *L)
 { int64_t r = fw_score_beats(); lua_pushinteger(L, r); return 1; }
 static int l_fw_score_stinger(lua_State *L)
 { fw_score_stinger((FwSound)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_rollback_start(lua_State *L)
+{ FwBool r = fw_rollback_start((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_stop(lua_State *L)
+{ (void)L; fw_rollback_stop(); return 0; }
+static int l_fw_rollback_running(lua_State *L)
+{ FwBool r = fw_rollback_running(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_players(lua_State *L)
+{ int32_t r = fw_rollback_players(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_me(lua_State *L)
+{ int32_t r = fw_rollback_me(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_set_rate(lua_State *L)
+{ fw_rollback_set_rate((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_rollback_set_lag(lua_State *L)
+{ fw_rollback_set_lag((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rollback_set_input(lua_State *L)
+{ fw_rollback_set_input((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rollback_next_frame(lua_State *L)
+{ FwBool r = fw_rollback_next_frame(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_frame(lua_State *L)
+{ int32_t r = fw_rollback_frame(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_input(lua_State *L)
+{ int32_t r = fw_rollback_input((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_input_guessed(lua_State *L)
+{ FwBool r = fw_rollback_input_guessed((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_resimulating(lua_State *L)
+{ FwBool r = fw_rollback_resimulating(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_set(lua_State *L)
+{ fw_rollback_set((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rollback_get(lua_State *L)
+{ int32_t r = fw_rollback_get((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_random(lua_State *L)
+{ int32_t r = fw_rollback_random((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_rollbacks(lua_State *L)
+{ int32_t r = fw_rollback_rollbacks(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_last_depth(lua_State *L)
+{ int32_t r = fw_rollback_last_depth(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_confirmed_frame(lua_State *L)
+{ int32_t r = fw_rollback_confirmed_frame(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_waiting(lua_State *L)
+{ FwBool r = fw_rollback_waiting(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_rollback_desync_frame(lua_State *L)
+{ int32_t r = fw_rollback_desync_frame(); lua_pushinteger(L, r); return 1; }
+static int l_fw_rollback_player_left(lua_State *L)
+{ FwBool r = fw_rollback_player_left((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4796,6 +4840,28 @@ static const luaL_Reg k_funcs[] = {
     { "fw_score_beat_in_bar", l_fw_score_beat_in_bar },
     { "fw_score_beats", l_fw_score_beats },
     { "fw_score_stinger", l_fw_score_stinger },
+    { "fw_rollback_start", l_fw_rollback_start },
+    { "fw_rollback_stop", l_fw_rollback_stop },
+    { "fw_rollback_running", l_fw_rollback_running },
+    { "fw_rollback_players", l_fw_rollback_players },
+    { "fw_rollback_me", l_fw_rollback_me },
+    { "fw_rollback_set_rate", l_fw_rollback_set_rate },
+    { "fw_rollback_set_lag", l_fw_rollback_set_lag },
+    { "fw_rollback_set_input", l_fw_rollback_set_input },
+    { "fw_rollback_next_frame", l_fw_rollback_next_frame },
+    { "fw_rollback_frame", l_fw_rollback_frame },
+    { "fw_rollback_input", l_fw_rollback_input },
+    { "fw_rollback_input_guessed", l_fw_rollback_input_guessed },
+    { "fw_rollback_resimulating", l_fw_rollback_resimulating },
+    { "fw_rollback_set", l_fw_rollback_set },
+    { "fw_rollback_get", l_fw_rollback_get },
+    { "fw_rollback_random", l_fw_rollback_random },
+    { "fw_rollback_rollbacks", l_fw_rollback_rollbacks },
+    { "fw_rollback_last_depth", l_fw_rollback_last_depth },
+    { "fw_rollback_confirmed_frame", l_fw_rollback_confirmed_frame },
+    { "fw_rollback_waiting", l_fw_rollback_waiting },
+    { "fw_rollback_desync_frame", l_fw_rollback_desync_frame },
+    { "fw_rollback_player_left", l_fw_rollback_player_left },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -5158,6 +5224,8 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_COLORBLIND_PROTAN", 1 },
     { "FW_COLORBLIND_DEUTAN", 2 },
     { "FW_COLORBLIND_TRITAN", 3 },
+    { "FW_ROLLBACK_MAX_PLAYERS", 4 },
+    { "FW_ROLLBACK_MAX_AHEAD", 8 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

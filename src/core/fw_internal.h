@@ -95,6 +95,8 @@ bool  fw__rich_has_tags(const char *text);               /* fw_rich.c: para los 
 void  fw__net_pump(void);                                        /* fw_net.c: leer lo que llego ya */
 void  fw__lockstep_message(int32_t peer, const char *text);      /* fw_lockstep.c: "\1L..." */
 void  fw__lockstep_peer_gone(int32_t peer);
+void  fw__rollback_message(int32_t peer, const char *text);      /* fw_rollback.c: "\1R..." */
+void  fw__rollback_peer_gone(int32_t peer);
 
 /* fw_replay: entrada simulada y partidas grabadas (ver fw_replay.c) */
 float    fw__replay_delta(float raw);
