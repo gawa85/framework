@@ -2376,6 +2376,56 @@ static void test_logros(void)
     _rmdir("prueba_logros");
 }
 
+static void test_atlas(void)
+{
+    CHECK(fw_init("AT", 320, 200, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    FwTexture a = fw_texture_create(100, 50);
+    FwTexture b = fw_texture_create(60, 60);
+    FwTexture c = fw_texture_create(120, 40);
+    FwTexture enorme = fw_texture_create(2000, 10);
+    escribir_png_falso("at_tex.png", 30, 20, 0);
+    fw_atlas_add_texture(a);
+    CHECK(strstr(fw_last_error(), "fw_atlas_begin") != NULL);
+    fw_atlas_begin(256);
+    CHECK(fw_atlas_add_texture(a) == a && fw_atlas_add_texture(a) == a);    /* repetida: una */
+    fw_atlas_add_texture(b);
+    fw_atlas_add_texture(c);
+    fw_atlas_add_texture(enorme);
+    FwTexture d = fw_atlas_add("at_tex.png");
+    CHECK(d != FW_NONE && fw_atlas_add("no_hay.png") == FW_NONE);
+    CHECK(fw_atlas_end() == 1 && fw_atlas_page_count() == 1);
+    FwTexture pagina = fw_atlas_page(0);
+    CHECK(fw_texture_width(pagina) == 256);
+    CHECK(fw_texture_page(a) == pagina && fw_texture_page(d) == pagina);
+    CHECK(fw_texture_page(enorme) == enorme);                                 /* no entra: suelta */
+    CHECK(fw_texture_width(a) == 100 && fw_texture_height(b) == 60);          /* mismo tamano */
+    /* el mas alto va primero: b (60) en (2,2), despues a y c en la misma fila */
+    int32_t n0 = st->tex_log_n;
+    fw_frame();
+    fw_draw_texture(b, 10, 10);
+    CHECK(st->last_src[0] == 2 && st->last_src[1] == 2 && st->last_src[2] == 60);
+    fw_draw_texture_ex(a, 5, 5, 10, 10, 0, 0, 0, 0, 0, 0, 0, FW_FLIP_NONE, FW_WHITE);
+    CHECK(st->last_src[0] == 2 + 60 + 2 + 5 && st->last_src[1] == 2 + 5);
+    CHECK(st->tex_log_n > n0 && st->tex_log[st->tex_log_n - 1] == 256);       /* desde la pagina */
+    fw_target_set(a);
+    CHECK(strstr(fw_last_error(), "destino") != NULL);
+    fw_texture_set_filter(a, FW_FILTER_LINEAR);                                /* no rompe */
+
+    /* otra tanda: pagina nueva; varias paginas si no entra */
+    fw_atlas_begin(128);
+    for (int i = 0; i < 6; i++) fw_atlas_add_texture(fw_texture_create(100, 100));
+    CHECK(fw_atlas_end() == 6 && fw_atlas_page_count() == 7);
+    fw_texture_free(pagina);
+    CHECK(fw_atlas_page_count() == 6);
+    fw_draw_texture(a, 0, 0);
+    CHECK(strstr(fw_last_error(), "ya se libero") != NULL);
+    fw_atlas_end();
+    CHECK(strstr(fw_last_error(), "falta fw_atlas_begin") != NULL);
+    fw_quit();
+    remove("at_tex.png");
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -5116,6 +5166,7 @@ int main(void)
     RUN(test_carga);
     RUN(test_opciones);
     RUN(test_logros);
+    RUN(test_atlas);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
