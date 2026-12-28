@@ -39,6 +39,8 @@ type
   FwProduction = LongWord;
   FwTurns = LongWord;
   FwTerritory = LongWord;
+  FwBrain = LongWord;
+  FwSenses = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -1357,6 +1359,41 @@ procedure fw_ambience_set_fade(seconds: Single); cdecl; external FWLIB;
 function fw_ambience_current(): UTF8String;
 function fw_ambience_level(const zone: UTF8String): Single;
 procedure fw_ambience_set_volume(volume: Single); cdecl; external FWLIB;
+{ fw_brain.h }
+function fw_brain_create(const initial_state: UTF8String): FwBrain;
+procedure fw_brain_free(brain: FwBrain); cdecl; external FWLIB;
+function fw_brain_add_transition(brain: FwBrain; const from: UTF8String; const to_: UTF8String; const condition: UTF8String): FwBool;
+procedure fw_brain_set_number(brain: FwBrain; const name: UTF8String; value: Double);
+procedure fw_brain_set_bool(brain: FwBrain; const name: UTF8String; value: FwBool);
+function fw_brain_number(brain: FwBrain; const name: UTF8String): Double;
+function fw_brain_data(brain: FwBrain): FwData; cdecl; external FWLIB;
+procedure fw_brain_update(brain: FwBrain; dt: Single); cdecl; external FWLIB;
+procedure fw_brain_go(brain: FwBrain; const state: UTF8String);
+function fw_brain_state(brain: FwBrain): UTF8String;
+function fw_brain_previous(brain: FwBrain): UTF8String;
+function fw_brain_is(brain: FwBrain; const state: UTF8String): FwBool;
+function fw_brain_entered(brain: FwBrain): FwBool; cdecl; external FWLIB;
+function fw_brain_time(brain: FwBrain): Single; cdecl; external FWLIB;
+{ fw_senses.h }
+function fw_senses_create(view_range: Single; view_angle_deg: Single; hearing: Single): FwSenses; cdecl; external FWLIB;
+procedure fw_senses_free(senses: FwSenses); cdecl; external FWLIB;
+procedure fw_senses_set_walls(senses: FwSenses; grid: FwGrid; const opaque: UTF8String);
+procedure fw_senses_set_near(senses: FwSenses; radius: Single); cdecl; external FWLIB;
+procedure fw_senses_set_memory(senses: FwSenses; seconds: Single); cdecl; external FWLIB;
+procedure fw_senses_set_alert_speed(senses: FwSenses; rise: Single; fall: Single); cdecl; external FWLIB;
+procedure fw_senses_set_view(senses: FwSenses; view_range: Single; view_angle_deg: Single); cdecl; external FWLIB;
+procedure fw_senses_update(senses: FwSenses; x: Single; y: Single; facing_deg: Single; target_x: Single; target_y: Single; dt: Single); cdecl; external FWLIB;
+function fw_senses_sees(senses: FwSenses): FwBool; cdecl; external FWLIB;
+function fw_senses_heard(senses: FwSenses): FwBool; cdecl; external FWLIB;
+function fw_senses_awareness(senses: FwSenses): Single; cdecl; external FWLIB;
+function fw_senses_alerted(senses: FwSenses): FwBool; cdecl; external FWLIB;
+function fw_senses_remembers(senses: FwSenses): FwBool; cdecl; external FWLIB;
+function fw_senses_last_x(senses: FwSenses): Single; cdecl; external FWLIB;
+function fw_senses_last_y(senses: FwSenses): Single; cdecl; external FWLIB;
+function fw_senses_last_age(senses: FwSenses): Single; cdecl; external FWLIB;
+procedure fw_senses_forget(senses: FwSenses); cdecl; external FWLIB;
+procedure fw_senses_noise(x: Single; y: Single; radius: Single); cdecl; external FWLIB;
+procedure fw_senses_draw(senses: FwSenses; x: Single; y: Single; facing_deg: Single; color: FwColor); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2419,6 +2456,46 @@ begin Result := _fw_str(_fw_ambience_current()); end;
 function _fw_ambience_level(zone: PAnsiChar): Single; cdecl; external FWLIB name 'fw_ambience_level';
 function fw_ambience_level(const zone: UTF8String): Single;
 begin Result := _fw_ambience_level(PAnsiChar(zone)); end;
+
+function _fw_brain_create(initial_state: PAnsiChar): FwBrain; cdecl; external FWLIB name 'fw_brain_create';
+function fw_brain_create(const initial_state: UTF8String): FwBrain;
+begin Result := _fw_brain_create(PAnsiChar(initial_state)); end;
+
+function _fw_brain_add_transition(brain: FwBrain; from: PAnsiChar; to_: PAnsiChar; condition: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_brain_add_transition';
+function fw_brain_add_transition(brain: FwBrain; const from: UTF8String; const to_: UTF8String; const condition: UTF8String): FwBool;
+begin Result := _fw_brain_add_transition(brain, PAnsiChar(from), PAnsiChar(to_), PAnsiChar(condition)); end;
+
+procedure _fw_brain_set_number(brain: FwBrain; name: PAnsiChar; value: Double); cdecl; external FWLIB name 'fw_brain_set_number';
+procedure fw_brain_set_number(brain: FwBrain; const name: UTF8String; value: Double);
+begin _fw_brain_set_number(brain, PAnsiChar(name), value); end;
+
+procedure _fw_brain_set_bool(brain: FwBrain; name: PAnsiChar; value: FwBool); cdecl; external FWLIB name 'fw_brain_set_bool';
+procedure fw_brain_set_bool(brain: FwBrain; const name: UTF8String; value: FwBool);
+begin _fw_brain_set_bool(brain, PAnsiChar(name), value); end;
+
+function _fw_brain_number(brain: FwBrain; name: PAnsiChar): Double; cdecl; external FWLIB name 'fw_brain_number';
+function fw_brain_number(brain: FwBrain; const name: UTF8String): Double;
+begin Result := _fw_brain_number(brain, PAnsiChar(name)); end;
+
+procedure _fw_brain_go(brain: FwBrain; state: PAnsiChar); cdecl; external FWLIB name 'fw_brain_go';
+procedure fw_brain_go(brain: FwBrain; const state: UTF8String);
+begin _fw_brain_go(brain, PAnsiChar(state)); end;
+
+function _fw_brain_state(brain: FwBrain): PAnsiChar; cdecl; external FWLIB name 'fw_brain_state';
+function fw_brain_state(brain: FwBrain): UTF8String;
+begin Result := _fw_str(_fw_brain_state(brain)); end;
+
+function _fw_brain_previous(brain: FwBrain): PAnsiChar; cdecl; external FWLIB name 'fw_brain_previous';
+function fw_brain_previous(brain: FwBrain): UTF8String;
+begin Result := _fw_str(_fw_brain_previous(brain)); end;
+
+function _fw_brain_is(brain: FwBrain; state: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_brain_is';
+function fw_brain_is(brain: FwBrain; const state: UTF8String): FwBool;
+begin Result := _fw_brain_is(brain, PAnsiChar(state)); end;
+
+procedure _fw_senses_set_walls(senses: FwSenses; grid: FwGrid; opaque: PAnsiChar); cdecl; external FWLIB name 'fw_senses_set_walls';
+procedure fw_senses_set_walls(senses: FwSenses; grid: FwGrid; const opaque: UTF8String);
+begin _fw_senses_set_walls(senses, grid, PAnsiChar(opaque)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

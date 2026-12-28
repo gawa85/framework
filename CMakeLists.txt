@@ -70,6 +70,9 @@ set(FW_SOURCES
     src/core/fw_ambience.c
     src/core/fw_audio_fx.c
     src/core/fw_synth.c
+    src/core/fw_expr.c
+    src/core/fw_brain.c
+    src/core/fw_senses.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

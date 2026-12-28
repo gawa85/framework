@@ -75,6 +75,8 @@ typedef uint32_t FwFog;     /* niebla de guerra (fw_fog.h)                    */
 typedef uint32_t FwData;    /* datos JSON (fw_data.h)                         */
 typedef uint32_t FwEntity;  /* entidad del juego (fw_entity.h)               */
 typedef uint32_t FwAnimator;/* animaciones con nombre (fw_anim.h)            */
+typedef uint32_t FwBrain;   /* maquina de estados para la IA (fw_brain.h)     */
+typedef uint32_t FwSenses;  /* lo que un enemigo ve y oye (fw_senses.h)       */
 
 #define FW_FALSE 0
 #define FW_TRUE  1
