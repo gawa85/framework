@@ -110,6 +110,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_subtitles.h](#fw_subtitlesh---subtitulos-y-carteles-de-sonidos) — 13 funciones
 - [fw_score.h](#fw_scoreh---musica-adaptativa-capas-que-suben-y-bajan-con-el-juego-y) — 21 funciones
 - [fw_rollback.h](#fw_rollbackh---red-con-rollback-al-estilo-ggpo-juegos-de-accion-y-de) — 22 funciones
+- [fw_prompt.h](#fw_prompth---iconos-de-botones-apreta-a-para-saltar-con-el-boton-que) — 15 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4812,6 +4813,59 @@ y fw_rollback_desync_frame avisa si dos maquinas no dan lo mismo.
 - `FwBool fw_rollback_waiting(void)` · [ej. 81](../examples/81_rollback)
 - `int32_t fw_rollback_desync_frame(void)` — -1 si van iguales
 - `FwBool fw_rollback_player_left(int32_t player)`
+
+
+---
+
+## fw_prompt.h - Iconos de botones: "Apreta [A] para saltar" con el boton que
+
+corresponde al mando que se esta usando.
+
+El motor se fija con que se jugo por ultima vez (teclado y mouse, o un
+mando) y de que familia es el mando (Xbox, PlayStation, Nintendo). Los
+carteles muestran la tecla o el boton asignado a cada accion (fw_action)
+y cambian solos al agarrar el mando o volver al teclado:
+
+
+```c
+fw_action_bind_key("saltar", FW_KEY_SPACE);
+fw_action_bind_pad("saltar", FW_PAD_A);
+...
+fw_prompt_text("{saltar} Saltar   {atacar} Atacar", 8, 160, FW_WHITE);
+fw_prompt_draw("saltar", x, y, 12);      // solo el icono; devuelve el ancho
+if (fw_input_device_changed()) ...      // por si el juego quiere avisar
+```
+
+Los iconos se dibujan con figuras (no hacen falta imagenes): teclas con
+su nombre, el mouse con el boton marcado, y en los mandos los colores y
+simbolos de cada familia (A verde en Xbox, cruz celeste en PlayStation,
+B abajo en Nintendo). Los botones del mando van por posicion: FW_PAD_A es
+el de abajo en todos. fw_prompt_set_pad_style fuerza una familia y
+fw_prompt_set_device fuerza teclado o mando (opciones del juego).
+
+- `FW_DEVICE_AUTO = -1`
+- `FW_DEVICE_KEYBOARD = 0`
+- `FW_DEVICE_PAD = 1`
+- `FW_PAD_STYLE_AUTO = -1`
+- `FW_PAD_STYLE_GENERIC = 0`
+- `FW_PAD_STYLE_XBOX = 1`
+- `FW_PAD_STYLE_PLAYSTATION = 2`
+- `FW_PAD_STYLE_NINTENDO = 3`
+- `int32_t fw_input_device(void)` — FW_DEVICE_KEYBOARD o FW_DEVICE_PAD
+- `FwBool fw_input_device_changed(void)` — cambio en este frame · [ej. 82](../examples/82_iconos_mando)
+- `int32_t fw_input_last_pad(void)` — el ultimo mando que se toco
+- `int32_t fw_pad_style(int32_t pad)` — FW_PAD_STYLE_* segun el mando
+- `void fw_prompt_set_device(int32_t device)` — FW_DEVICE_AUTO · [ej. 82](../examples/82_iconos_mando)
+- `void fw_prompt_set_pad_style(int32_t style)` — FW_PAD_STYLE_AUTO · [ej. 82](../examples/82_iconos_mando)
+- `int32_t fw_prompt_device(void)` — el que se muestra · [ej. 82](../examples/82_iconos_mando)
+- `int32_t fw_prompt_pad_style(void)` · [ej. 82](../examples/82_iconos_mando)
+- `void fw_prompt_set_font(FwFont font)` — letras de los iconos y textos
+- `const char *fw_prompt_label(const char *action)` — "Espacio", "A", "Cruz" · [ej. 82](../examples/82_iconos_mando)
+- `float fw_prompt_draw(const char *action, float x, float y, float size)` · [ej. 82](../examples/82_iconos_mando)
+- `float fw_prompt_draw_key(int32_t key, float x, float y, float size)`
+- `float fw_prompt_draw_pad_button(int32_t button, float x, float y, float size)`
+- `float fw_prompt_text(const char *text, float x, float y, FwColor color)` — "{accion}" · [ej. 82](../examples/82_iconos_mando)
+- `float fw_prompt_text_width(const char *text)`
 
 
 ---

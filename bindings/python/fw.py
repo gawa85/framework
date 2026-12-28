@@ -402,6 +402,15 @@ FW_COLORBLIND_TRITAN = 3
 # fw_rollback.h
 FW_ROLLBACK_MAX_PLAYERS = 4
 FW_ROLLBACK_MAX_AHEAD = 8
+# fw_prompt.h
+FW_DEVICE_AUTO = -1
+FW_DEVICE_KEYBOARD = 0
+FW_DEVICE_PAD = 1
+FW_PAD_STYLE_AUTO = -1
+FW_PAD_STYLE_GENERIC = 0
+FW_PAD_STYLE_XBOX = 1
+FW_PAD_STYLE_PLAYSTATION = 2
+FW_PAD_STYLE_NINTENDO = 3
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5328,6 +5337,52 @@ def fw_rollback_desync_frame(): return _lib.fw_rollback_desync_frame()
 _lib.fw_rollback_player_left.argtypes = [ctypes.c_int32]
 _lib.fw_rollback_player_left.restype = ctypes.c_int32
 def fw_rollback_player_left(player): return _lib.fw_rollback_player_left(player)
+# fw_prompt.h
+_lib.fw_input_device.argtypes = []
+_lib.fw_input_device.restype = ctypes.c_int32
+def fw_input_device(): return _lib.fw_input_device()
+_lib.fw_input_device_changed.argtypes = []
+_lib.fw_input_device_changed.restype = ctypes.c_int32
+def fw_input_device_changed(): return _lib.fw_input_device_changed()
+_lib.fw_input_last_pad.argtypes = []
+_lib.fw_input_last_pad.restype = ctypes.c_int32
+def fw_input_last_pad(): return _lib.fw_input_last_pad()
+_lib.fw_pad_style.argtypes = [ctypes.c_int32]
+_lib.fw_pad_style.restype = ctypes.c_int32
+def fw_pad_style(pad): return _lib.fw_pad_style(pad)
+_lib.fw_prompt_set_device.argtypes = [ctypes.c_int32]
+_lib.fw_prompt_set_device.restype = None
+def fw_prompt_set_device(device): return _lib.fw_prompt_set_device(device)
+_lib.fw_prompt_set_pad_style.argtypes = [ctypes.c_int32]
+_lib.fw_prompt_set_pad_style.restype = None
+def fw_prompt_set_pad_style(style): return _lib.fw_prompt_set_pad_style(style)
+_lib.fw_prompt_device.argtypes = []
+_lib.fw_prompt_device.restype = ctypes.c_int32
+def fw_prompt_device(): return _lib.fw_prompt_device()
+_lib.fw_prompt_pad_style.argtypes = []
+_lib.fw_prompt_pad_style.restype = ctypes.c_int32
+def fw_prompt_pad_style(): return _lib.fw_prompt_pad_style()
+_lib.fw_prompt_set_font.argtypes = [ctypes.c_uint32]
+_lib.fw_prompt_set_font.restype = None
+def fw_prompt_set_font(font): return _lib.fw_prompt_set_font(font)
+_lib.fw_prompt_label.argtypes = [ctypes.c_char_p]
+_lib.fw_prompt_label.restype = ctypes.c_char_p
+def fw_prompt_label(action): return (_lib.fw_prompt_label(_s(action)) or b'').decode('utf-8')
+_lib.fw_prompt_draw.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_prompt_draw.restype = ctypes.c_float
+def fw_prompt_draw(action, x, y, size): return _lib.fw_prompt_draw(_s(action), x, y, size)
+_lib.fw_prompt_draw_key.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_prompt_draw_key.restype = ctypes.c_float
+def fw_prompt_draw_key(key, x, y, size): return _lib.fw_prompt_draw_key(key, x, y, size)
+_lib.fw_prompt_draw_pad_button.argtypes = [ctypes.c_int32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_prompt_draw_pad_button.restype = ctypes.c_float
+def fw_prompt_draw_pad_button(button, x, y, size): return _lib.fw_prompt_draw_pad_button(button, x, y, size)
+_lib.fw_prompt_text.argtypes = [ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_prompt_text.restype = ctypes.c_float
+def fw_prompt_text(text, x, y, color): return _lib.fw_prompt_text(_s(text), x, y, color)
+_lib.fw_prompt_text_width.argtypes = [ctypes.c_char_p]
+_lib.fw_prompt_text_width.restype = ctypes.c_float
+def fw_prompt_text_width(text): return _lib.fw_prompt_text_width(_s(text))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

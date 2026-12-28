@@ -436,12 +436,33 @@ static SDL_IOStream *io_owned(void *data, size_t size)
     return io;
 }
 
+static int32_t p_pad_type(void *self, int32_t pad)
+{
+    if (pad < 0 || pad >= MAX_PADS || !S->pads[pad]) return 0;
+    switch (SDL_GetGamepadType(S->pads[pad])) {
+    case SDL_GAMEPAD_TYPE_XBOX360:
+    case SDL_GAMEPAD_TYPE_XBOXONE:
+        return 1;
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5:
+        return 2;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+        return 3;
+    default:
+        return 0;
+    }
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    NULL, NULL, p_dir_exists
+    NULL, NULL, p_dir_exists, p_pad_type
 };
 
 /* ==== Render ============================================================== */

@@ -55,6 +55,7 @@ typedef struct FwNullStats {
 /* Que los proximos backends null tengan un audio de mentira que anota todo
  * (para probar la logica de audio del nucleo sin parlantes). */
 void               fw_backend_null_set_audio(FwBool enabled);
+void               fw_backend_null_set_pad_type(int32_t type);   /* familia de los mandos (fw_prompt) */
 /* Termina la musica de un canal como si se hubiera acabado el archivo. */
 void               fw_backend_null_end_music(FwBackend *backend, int32_t channel);
 

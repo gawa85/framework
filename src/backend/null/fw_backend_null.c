@@ -212,13 +212,17 @@ static FwBool p_dir_exists(void *self, const char *path)
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+static int32_t g_pad_type;
+void fw_backend_null_set_pad_type(int32_t type) { g_pad_type = type; }
+static int32_t p_pad_type(void *self, int32_t pad) { (void)self; (void)pad; return g_pad_type; }
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
     p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    p_achievement, p_stat_store, p_dir_exists
+    p_achievement, p_stat_store, p_dir_exists, p_pad_type
 };
 
 /* ---- Render -------------------------------------------------------------- */

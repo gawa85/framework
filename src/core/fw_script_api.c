@@ -3221,6 +3221,36 @@ static int l_fw_rollback_desync_frame(lua_State *L)
 { int32_t r = fw_rollback_desync_frame(); lua_pushinteger(L, r); return 1; }
 static int l_fw_rollback_player_left(lua_State *L)
 { FwBool r = fw_rollback_player_left((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_input_device(lua_State *L)
+{ int32_t r = fw_input_device(); lua_pushinteger(L, r); return 1; }
+static int l_fw_input_device_changed(lua_State *L)
+{ FwBool r = fw_input_device_changed(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_input_last_pad(lua_State *L)
+{ int32_t r = fw_input_last_pad(); lua_pushinteger(L, r); return 1; }
+static int l_fw_pad_style(lua_State *L)
+{ int32_t r = fw_pad_style((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_prompt_set_device(lua_State *L)
+{ fw_prompt_set_device((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_prompt_set_pad_style(lua_State *L)
+{ fw_prompt_set_pad_style((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_prompt_device(lua_State *L)
+{ int32_t r = fw_prompt_device(); lua_pushinteger(L, r); return 1; }
+static int l_fw_prompt_pad_style(lua_State *L)
+{ int32_t r = fw_prompt_pad_style(); lua_pushinteger(L, r); return 1; }
+static int l_fw_prompt_set_font(lua_State *L)
+{ fw_prompt_set_font((FwFont)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_prompt_label(lua_State *L)
+{ const char *r = fw_prompt_label(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_prompt_draw(lua_State *L)
+{ float r = fw_prompt_draw(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushnumber(L, r); return 1; }
+static int l_fw_prompt_draw_key(lua_State *L)
+{ float r = fw_prompt_draw_key((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushnumber(L, r); return 1; }
+static int l_fw_prompt_draw_pad_button(lua_State *L)
+{ float r = fw_prompt_draw_pad_button((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); lua_pushnumber(L, r); return 1; }
+static int l_fw_prompt_text(lua_State *L)
+{ float r = fw_prompt_text(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (FwColor)luaL_checkinteger(L, 4)); lua_pushnumber(L, r); return 1; }
+static int l_fw_prompt_text_width(lua_State *L)
+{ float r = fw_prompt_text_width(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4862,6 +4892,21 @@ static const luaL_Reg k_funcs[] = {
     { "fw_rollback_waiting", l_fw_rollback_waiting },
     { "fw_rollback_desync_frame", l_fw_rollback_desync_frame },
     { "fw_rollback_player_left", l_fw_rollback_player_left },
+    { "fw_input_device", l_fw_input_device },
+    { "fw_input_device_changed", l_fw_input_device_changed },
+    { "fw_input_last_pad", l_fw_input_last_pad },
+    { "fw_pad_style", l_fw_pad_style },
+    { "fw_prompt_set_device", l_fw_prompt_set_device },
+    { "fw_prompt_set_pad_style", l_fw_prompt_set_pad_style },
+    { "fw_prompt_device", l_fw_prompt_device },
+    { "fw_prompt_pad_style", l_fw_prompt_pad_style },
+    { "fw_prompt_set_font", l_fw_prompt_set_font },
+    { "fw_prompt_label", l_fw_prompt_label },
+    { "fw_prompt_draw", l_fw_prompt_draw },
+    { "fw_prompt_draw_key", l_fw_prompt_draw_key },
+    { "fw_prompt_draw_pad_button", l_fw_prompt_draw_pad_button },
+    { "fw_prompt_text", l_fw_prompt_text },
+    { "fw_prompt_text_width", l_fw_prompt_text_width },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -5226,6 +5271,14 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_COLORBLIND_TRITAN", 3 },
     { "FW_ROLLBACK_MAX_PLAYERS", 4 },
     { "FW_ROLLBACK_MAX_AHEAD", 8 },
+    { "FW_DEVICE_AUTO", -1 },
+    { "FW_DEVICE_KEYBOARD", 0 },
+    { "FW_DEVICE_PAD", 1 },
+    { "FW_PAD_STYLE_AUTO", -1 },
+    { "FW_PAD_STYLE_GENERIC", 0 },
+    { "FW_PAD_STYLE_XBOX", 1 },
+    { "FW_PAD_STYLE_PLAYSTATION", 2 },
+    { "FW_PAD_STYLE_NINTENDO", 3 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
