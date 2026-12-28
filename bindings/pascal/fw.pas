@@ -408,6 +408,9 @@ const
   FW_LINK_RELIABLE = 1;
   FW_LINK_SERVER = 1;
   FW_LINK_MAX_MESSAGE = 1000;
+  { fw_fixed.h }
+  FW_FX_ONE = 65536;
+  FW_FX_HALF = 32768;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1928,6 +1931,26 @@ function fw_lobby_all_ready(): FwBool; cdecl; external FWLIB;
 procedure fw_lobby_start(const text: UTF8String);
 function fw_lobby_started(): FwBool; cdecl; external FWLIB;
 function fw_lobby_start_text(): UTF8String;
+{ fw_fixed.h }
+function fw_fx_int(whole: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_ratio(numerator: LongInt; denominator: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_parse(const text: UTF8String): LongInt;
+function fw_fx_from_float(value: Single): LongInt; cdecl; external FWLIB;
+function fw_fx_to_float(value: LongInt): Single; cdecl; external FWLIB;
+function fw_fx_to_int(value: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_round(value: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_text(value: LongInt; decimals: LongInt): UTF8String;
+function fw_fx_mul(a: LongInt; b: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_div(a: LongInt; b: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_sqrt(value: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_lerp(a: LongInt; b: LongInt; t: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_sin(degrees: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_cos(degrees: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_atan2(y: LongInt; x: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_angle_diff(from: LongInt; to_: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_length(x: LongInt; y: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_distance(x1: LongInt; y1: LongInt; x2: LongInt; y2: LongInt): LongInt; cdecl; external FWLIB;
+function fw_fx_signature(): LongWord; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3558,6 +3581,14 @@ begin _fw_lobby_start(PAnsiChar(text)); end;
 function _fw_lobby_start_text(): PAnsiChar; cdecl; external FWLIB name 'fw_lobby_start_text';
 function fw_lobby_start_text(): UTF8String;
 begin Result := _fw_str(_fw_lobby_start_text()); end;
+
+function _fw_fx_parse(text: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_fx_parse';
+function fw_fx_parse(const text: UTF8String): LongInt;
+begin Result := _fw_fx_parse(PAnsiChar(text)); end;
+
+function _fw_fx_text(value: LongInt; decimals: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_fx_text';
+function fw_fx_text(value: LongInt; decimals: LongInt): UTF8String;
+begin Result := _fw_str(_fw_fx_text(value, decimals)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

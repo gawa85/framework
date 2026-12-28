@@ -99,6 +99,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_link.h](#fw_linkh---red-para-juegos-de-accion-conexiones-sobre-udp) — 18 funciones
 - [fw_replica.h](#fw_replicah---objetos-que-el-servidor-manda-y-los-clientes-ven-con-fw_link) — 23 funciones
 - [fw_lobby.h](#fw_lobbyh---sala-de-espera-antes-de-la-partida-con-fw_link) — 10 funciones
+- [fw_fixed.h](#fw_fixedh---numeros-de-punto-fijo-la-misma-cuenta-da-lo-mismo-en-todas-las-maquinas) — 19 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4227,6 +4228,55 @@ if (fw_lobby_started()) empezar(fw_lobby_start_text());
 - `void fw_lobby_start(const char *text)` — servidor · [ej. 73](../examples/73_red_accion)
 - `FwBool fw_lobby_started(void)` · [ej. 73](../examples/73_red_accion)
 - `const char *fw_lobby_start_text(void)`
+
+
+---
+
+## fw_fixed.h - Numeros de punto fijo: la misma cuenta da lo mismo en todas las maquinas.
+
+Con float, dos procesadores, dos compiladores o dos lenguajes pueden
+redondear distinto en la ultima cifra; en una partida en lockstep esa
+diferencia crece hasta que las maquinas ven partidas distintas. Un numero
+de punto fijo es un entero que cuenta 1/65536 partes (16.16): sumar,
+restar y comparar son las de los enteros, y multiplicar, dividir, la raiz,
+el seno y la arcotangente las hace el motor solo con enteros y tablas
+fijas. El resultado es identico bit a bit en C, Python y Pascal y en
+cualquier computadora.
+
+
+```c
+int32_t x = fw_fx_int(10);                 // 10.0
+int32_t v = fw_fx_ratio(3, 2);             // 1.5, sin pasar por float
+x += fw_fx_mul(v, fw_fx_cos(angulo));      // angulo en grados (tambien fijo)
+dibujar(fw_fx_to_float(x), ...);           // a float solo para dibujar
+fw_lockstep_checksum(fw_lockstep_mix(h, x));
+```
+
+Los rangos: de -32768 a 32767,99998. Ojo con fw_fx_from_float: el float de
+entrada ya puede ser distinto entre maquinas; para constantes usar
+fw_fx_int, fw_fx_ratio o fw_fx_parse("1.25").
+
+- `FW_FX_ONE = 65536`
+- `FW_FX_HALF = 32768`
+- `int32_t fw_fx_int(int32_t whole)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_ratio(int32_t numerator, int32_t denominator)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_parse(const char *text)` — "-12.375" exacto
+- `int32_t fw_fx_from_float(float value)`
+- `float fw_fx_to_float(int32_t value)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_to_int(int32_t value)` — hacia abajo
+- `int32_t fw_fx_round(int32_t value)` — al entero mas cercano
+- `const char *fw_fx_text(int32_t value, int32_t decimals)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_mul(int32_t a, int32_t b)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_div(int32_t a, int32_t b)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_sqrt(int32_t value)`
+- `int32_t fw_fx_lerp(int32_t a, int32_t b, int32_t t)`
+- `int32_t fw_fx_sin(int32_t degrees)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_cos(int32_t degrees)` · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_atan2(int32_t y, int32_t x)` — grados, 0..360 · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_angle_diff(int32_t from, int32_t to)` — -180..180 · [ej. 74](../examples/74_punto_fijo)
+- `int32_t fw_fx_length(int32_t x, int32_t y)`
+- `int32_t fw_fx_distance(int32_t x1, int32_t y1, int32_t x2, int32_t y2)` · [ej. 74](../examples/74_punto_fijo)
+- `uint32_t fw_fx_signature(void)` · [ej. 74](../examples/74_punto_fijo)
 
 
 ---

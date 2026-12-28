@@ -381,6 +381,9 @@ FW_LINK_FAST = 0
 FW_LINK_RELIABLE = 1
 FW_LINK_SERVER = 1
 FW_LINK_MAX_MESSAGE = 1000
+# fw_fixed.h
+FW_FX_ONE = 65536
+FW_FX_HALF = 32768
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -4780,6 +4783,64 @@ def fw_lobby_started(): return _lib.fw_lobby_started()
 _lib.fw_lobby_start_text.argtypes = []
 _lib.fw_lobby_start_text.restype = ctypes.c_char_p
 def fw_lobby_start_text(): return (_lib.fw_lobby_start_text() or b'').decode('utf-8')
+# fw_fixed.h
+_lib.fw_fx_int.argtypes = [ctypes.c_int32]
+_lib.fw_fx_int.restype = ctypes.c_int32
+def fw_fx_int(whole): return _lib.fw_fx_int(whole)
+_lib.fw_fx_ratio.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_ratio.restype = ctypes.c_int32
+def fw_fx_ratio(numerator, denominator): return _lib.fw_fx_ratio(numerator, denominator)
+_lib.fw_fx_parse.argtypes = [ctypes.c_char_p]
+_lib.fw_fx_parse.restype = ctypes.c_int32
+def fw_fx_parse(text): return _lib.fw_fx_parse(_s(text))
+_lib.fw_fx_from_float.argtypes = [ctypes.c_float]
+_lib.fw_fx_from_float.restype = ctypes.c_int32
+def fw_fx_from_float(value): return _lib.fw_fx_from_float(value)
+_lib.fw_fx_to_float.argtypes = [ctypes.c_int32]
+_lib.fw_fx_to_float.restype = ctypes.c_float
+def fw_fx_to_float(value): return _lib.fw_fx_to_float(value)
+_lib.fw_fx_to_int.argtypes = [ctypes.c_int32]
+_lib.fw_fx_to_int.restype = ctypes.c_int32
+def fw_fx_to_int(value): return _lib.fw_fx_to_int(value)
+_lib.fw_fx_round.argtypes = [ctypes.c_int32]
+_lib.fw_fx_round.restype = ctypes.c_int32
+def fw_fx_round(value): return _lib.fw_fx_round(value)
+_lib.fw_fx_text.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_text.restype = ctypes.c_char_p
+def fw_fx_text(value, decimals): return (_lib.fw_fx_text(value, decimals) or b'').decode('utf-8')
+_lib.fw_fx_mul.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_mul.restype = ctypes.c_int32
+def fw_fx_mul(a, b): return _lib.fw_fx_mul(a, b)
+_lib.fw_fx_div.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_div.restype = ctypes.c_int32
+def fw_fx_div(a, b): return _lib.fw_fx_div(a, b)
+_lib.fw_fx_sqrt.argtypes = [ctypes.c_int32]
+_lib.fw_fx_sqrt.restype = ctypes.c_int32
+def fw_fx_sqrt(value): return _lib.fw_fx_sqrt(value)
+_lib.fw_fx_lerp.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_lerp.restype = ctypes.c_int32
+def fw_fx_lerp(a, b, t): return _lib.fw_fx_lerp(a, b, t)
+_lib.fw_fx_sin.argtypes = [ctypes.c_int32]
+_lib.fw_fx_sin.restype = ctypes.c_int32
+def fw_fx_sin(degrees): return _lib.fw_fx_sin(degrees)
+_lib.fw_fx_cos.argtypes = [ctypes.c_int32]
+_lib.fw_fx_cos.restype = ctypes.c_int32
+def fw_fx_cos(degrees): return _lib.fw_fx_cos(degrees)
+_lib.fw_fx_atan2.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_atan2.restype = ctypes.c_int32
+def fw_fx_atan2(y, x): return _lib.fw_fx_atan2(y, x)
+_lib.fw_fx_angle_diff.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_angle_diff.restype = ctypes.c_int32
+def fw_fx_angle_diff(from_, to): return _lib.fw_fx_angle_diff(from_, to)
+_lib.fw_fx_length.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_length.restype = ctypes.c_int32
+def fw_fx_length(x, y): return _lib.fw_fx_length(x, y)
+_lib.fw_fx_distance.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_fx_distance.restype = ctypes.c_int32
+def fw_fx_distance(x1, y1, x2, y2): return _lib.fw_fx_distance(x1, y1, x2, y2)
+_lib.fw_fx_signature.argtypes = []
+_lib.fw_fx_signature.restype = ctypes.c_uint32
+def fw_fx_signature(): return _lib.fw_fx_signature()
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
