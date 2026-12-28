@@ -55,7 +55,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
 - [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
-- [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 8 funciones
+- [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 14 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
 - [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
 - [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 42 funciones
@@ -1812,6 +1812,26 @@ Posiciones en el mundo (siguen a la camara). El alfa del color es la
 intensidad. Las paredes se ven iluminadas de frente y tiran sombra detras.
 fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
 
+Relieve (mapas de normales): ademas de los colores, el juego dibuja las
+normales de lo mismo y en el mismo lugar. Cada luz ilumina el lado de los
+ladrillos, piedras y personajes que la mira y deja en sombra el otro:
+
+
+```c
+FwTexture piedra_n = fw_texture_normal_map(piedra, 2);  // o una hecha en otro programa
+...dibujar el mundo...
+fw_light_normals_begin();
+...dibujar lo mismo con las normales (piedra_n en vez de piedra)...
+fw_light_normals_end();
+fw_light_add(...); fw_light_draw();
+```
+
+Normales como en OpenGL: rojo = derecha, verde = arriba, azul = hacia la
+camara (lo que no se dibuja queda plano). Con el tinte blanco y sin girar.
+fw_light_set_height: a que altura del piso estan las luces (bajas = el
+relieve se marca mas). Hace falta FW_INIT_SHADERS; sin shaders se ve como
+antes, sin relieve (fw_light_relief_supported).
+
 - `void fw_light_set_ambient(FwColor color)` — FW_WHITE = sin oscuridad · [ej. 24](../examples/24_luces_y_sombras)
 - `void fw_light_set_shadows(FwBool enabled)` — si · [ej. 24](../examples/24_luces_y_sombras)
 - `void fw_light_add(float x, float y, float radius, FwColor color)` · [ej. 24](../examples/24_luces_y_sombras)
@@ -1820,6 +1840,12 @@ fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
 - `void fw_light_add_occluder_grid(FwGrid grid, const char *chars)` · [ej. 24](../examples/24_luces_y_sombras)
 - `void fw_light_draw(void)` · [ej. 24](../examples/24_luces_y_sombras)
 - `float fw_light_level(float x, float y)` — 0 oscuro .. 1 pleno; luces de este frame · [ej. 24](../examples/24_luces_y_sombras)
+- `void fw_light_normals_begin(void)` — lo que se dibuje son normales · [ej. 80](../examples/80_relieve)
+- `void fw_light_normals_end(void)` · [ej. 80](../examples/80_relieve)
+- `void fw_light_set_height(float pixels)` — altura de las luces (48) · [ej. 80](../examples/80_relieve)
+- `void fw_light_set_relief(float strength)` — 0 sin relieve .. 1 (1) · [ej. 80](../examples/80_relieve)
+- `FwBool fw_light_relief_supported(void)` · [ej. 80](../examples/80_relieve)
+- `FwTexture fw_texture_normal_map(FwTexture tex, float strength)` — relieve del brillo · [ej. 80](../examples/80_relieve)
 
 
 ---

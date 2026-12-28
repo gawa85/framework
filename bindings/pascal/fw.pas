@@ -1067,6 +1067,12 @@ procedure fw_light_add_occluder(x: Single; y: Single; w: Single; h: Single); cde
 procedure fw_light_add_occluder_grid(grid: FwGrid; const chars: UTF8String);
 procedure fw_light_draw(); cdecl; external FWLIB;
 function fw_light_level(x: Single; y: Single): Single; cdecl; external FWLIB;
+procedure fw_light_normals_begin(); cdecl; external FWLIB;
+procedure fw_light_normals_end(); cdecl; external FWLIB;
+procedure fw_light_set_height(pixels: Single); cdecl; external FWLIB;
+procedure fw_light_set_relief(strength: Single); cdecl; external FWLIB;
+function fw_light_relief_supported(): FwBool; cdecl; external FWLIB;
+function fw_texture_normal_map(tex: FwTexture; strength: Single): FwTexture; cdecl; external FWLIB;
 { fw_popup.h }
 procedure fw_popup_add(x: Single; y: Single; const text: UTF8String; color: FwColor);
 procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);

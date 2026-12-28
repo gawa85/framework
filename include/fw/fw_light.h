@@ -17,6 +17,23 @@
  * Posiciones en el mundo (siguen a la camara). El alfa del color es la
  * intensidad. Las paredes se ven iluminadas de frente y tiran sombra detras.
  * fw_light_level dice cuanta luz hay en un punto (sigilo, enemigos que ven).
+ *
+ * Relieve (mapas de normales): ademas de los colores, el juego dibuja las
+ * normales de lo mismo y en el mismo lugar. Cada luz ilumina el lado de los
+ * ladrillos, piedras y personajes que la mira y deja en sombra el otro:
+ *
+ *   FwTexture piedra_n = fw_texture_normal_map(piedra, 2);  // o una hecha en otro programa
+ *   ...dibujar el mundo...
+ *   fw_light_normals_begin();
+ *   ...dibujar lo mismo con las normales (piedra_n en vez de piedra)...
+ *   fw_light_normals_end();
+ *   fw_light_add(...); fw_light_draw();
+ *
+ * Normales como en OpenGL: rojo = derecha, verde = arriba, azul = hacia la
+ * camara (lo que no se dibuja queda plano). Con el tinte blanco y sin girar.
+ * fw_light_set_height: a que altura del piso estan las luces (bajas = el
+ * relieve se marca mas). Hace falta FW_INIT_SHADERS; sin shaders se ve como
+ * antes, sin relieve (fw_light_relief_supported).
  */
 #ifndef FW_LIGHT_H
 #define FW_LIGHT_H
@@ -32,6 +49,13 @@ FW_API void  FW_CALL fw_light_add_occluder(float x, float y, float w, float h);
 FW_API void  FW_CALL fw_light_add_occluder_grid(FwGrid grid, const char *chars);
 FW_API void  FW_CALL fw_light_draw(void);
 FW_API float FW_CALL fw_light_level(float x, float y);       /* 0 oscuro .. 1 pleno; luces de este frame */
+
+FW_API void      FW_CALL fw_light_normals_begin(void);        /* lo que se dibuje son normales */
+FW_API void      FW_CALL fw_light_normals_end(void);
+FW_API void      FW_CALL fw_light_set_height(float pixels);   /* altura de las luces (48) */
+FW_API void      FW_CALL fw_light_set_relief(float strength); /* 0 sin relieve .. 1 (1) */
+FW_API FwBool    FW_CALL fw_light_relief_supported(void);
+FW_API FwTexture FW_CALL fw_texture_normal_map(FwTexture tex, float strength);  /* relieve del brillo */
 
 FW_EXTERN_C_END
 #endif /* FW_LIGHT_H */

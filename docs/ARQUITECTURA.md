@@ -325,6 +325,12 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Pulso y compás:** con el tempo, `fw_score_on_beat` y `fw_score_on_bar` marcan el frame en que empiezan. `fw_score_set_layer_on_bar` y `fw_score_stinger` dejan un cambio o un golpe para el próximo compás. La posición sale del audio, salvo al grabar o repetir una partida: ahí sale del reloj del juego, así la repetición da igual.
     - **Secuencias:** `fw_sound_sequence` compone sin archivos. Toma un instrumento (una receta de `fw_sound_synth`) y notas, acordes, ligaduras y silencios, y el final se pega al principio.
     ✅ (ejemplo 79: cuatro capas compuestas con notas que entran con la intensidad, antorchas que laten con el pulso y un golpe en el compás; mismo resultado en C, Python y Pascal)
+86. **Luces con relieve** (`fw_light.c`, `fw_luz.hlsl`):
+    - **Normales:** entre `fw_light_normals_begin` y `fw_light_normals_end` el juego dibuja las normales de lo mismo y en el mismo lugar, con las funciones de siempre. Van a una textura del tamaño de la pantalla, que arranca plana.
+    - **Shader:** cada luz pinta esa textura con un shader incluido en la DLL. Calcula cuánto mira cada pixel a la luz, comparado con un pixel plano, así lo plano se ve igual que antes. Las sombras y los conos no cambiaron.
+    - **Ajustes:** `fw_light_set_height` dice a qué altura están las luces y `fw_light_set_relief` cuánto se nota el relieve. Sin shaders se dibuja el degradé de siempre.
+    - **Normales desde una imagen:** `fw_texture_normal_map` las calcula del brillo de una textura (Sobel), por si no hay normales hechas en otro programa. Atlas incluidos (`fw__texture_source`).
+    ✅ (ejemplo 80: pared de ladrillos y piedras con una antorcha que sigue al mouse; R compara con y sin relieve, N muestra las normales; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

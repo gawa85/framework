@@ -66,6 +66,8 @@ void fw__iso_flush(void);
 
 /* La textura del backend detras de un handle (NULL si no es valido) */
 void *fw__texture_native(FwTexture tex);
+bool  fw__texture_source(FwTexture tex, void **native, float src[4]);   /* pagina y rectangulo */
+void  fw__normal_map_pixels(const uint32_t *in, uint32_t *out, int32_t w, int32_t h, float strength);
 bool  fw__texture_make_region(FwTexture tex, FwTexture page, int32_t x, int32_t y);   /* fw_atlas.c */
 /* fw_link.c: canales internos (1..3) para replica y sala; el juego usa el 0.
  * Las funciones reciben el numero de conexion (hay dos, ver fw_link.c). */

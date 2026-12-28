@@ -2235,6 +2235,24 @@ def fw_light_draw(): return _lib.fw_light_draw()
 _lib.fw_light_level.argtypes = [ctypes.c_float, ctypes.c_float]
 _lib.fw_light_level.restype = ctypes.c_float
 def fw_light_level(x, y): return _lib.fw_light_level(x, y)
+_lib.fw_light_normals_begin.argtypes = []
+_lib.fw_light_normals_begin.restype = None
+def fw_light_normals_begin(): return _lib.fw_light_normals_begin()
+_lib.fw_light_normals_end.argtypes = []
+_lib.fw_light_normals_end.restype = None
+def fw_light_normals_end(): return _lib.fw_light_normals_end()
+_lib.fw_light_set_height.argtypes = [ctypes.c_float]
+_lib.fw_light_set_height.restype = None
+def fw_light_set_height(pixels): return _lib.fw_light_set_height(pixels)
+_lib.fw_light_set_relief.argtypes = [ctypes.c_float]
+_lib.fw_light_set_relief.restype = None
+def fw_light_set_relief(strength): return _lib.fw_light_set_relief(strength)
+_lib.fw_light_relief_supported.argtypes = []
+_lib.fw_light_relief_supported.restype = ctypes.c_int32
+def fw_light_relief_supported(): return _lib.fw_light_relief_supported()
+_lib.fw_texture_normal_map.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_texture_normal_map.restype = ctypes.c_uint32
+def fw_texture_normal_map(tex, strength): return _lib.fw_texture_normal_map(tex, strength)
 # fw_popup.h
 _lib.fw_popup_add.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_uint32]
 _lib.fw_popup_add.restype = None

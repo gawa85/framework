@@ -176,6 +176,18 @@ FW_API void FW_CALL fw_texture_free(FwTexture tex)
     fw__hotreload_untrack(FW__WATCH_TEXTURE, tex);
 }
 
+/* La textura del backend donde estan los pixeles y en que rectangulo (atlas incluidos) */
+bool fw__texture_source(FwTexture tex, void **native, float src[4])
+{
+    Tex *t = fw__pool_get(&g_pool, tex);
+    if (!t) return false;
+    Tex *page = t->page ? fw__pool_get(&g_pool, t->page) : t;
+    if (!page || !page->native) return false;
+    *native = page->native;
+    src[0] = (float)t->ox; src[1] = (float)t->oy; src[2] = (float)t->w; src[3] = (float)t->h;
+    return true;
+}
+
 FW_API FwBool  FW_CALL fw_texture_is_valid(FwTexture tex) { FW_CHECK_INIT(FW_FALSE); return fw__pool_get(&g_pool, tex) != NULL; }
 FW_API void FW_CALL fw_texture_update(FwTexture tex, const void *pixels)
 {
