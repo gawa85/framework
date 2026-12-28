@@ -288,6 +288,13 @@ static FwBool p_file_exists(void *self, const char *path)
     return SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_FILE;
 }
 
+static FwBool p_dir_exists(void *self, const char *path)
+{
+    (void)self;
+    SDL_PathInfo info;
+    return SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
+}
+
 static FwBool p_base_path(void *self, char *out, size_t cap)
 {
     (void)self;
@@ -430,7 +437,7 @@ static const FwPlatformApi k_platform = {
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    NULL, NULL
+    NULL, NULL, p_dir_exists
 };
 
 /* ==== Render ============================================================== */

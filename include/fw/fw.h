@@ -72,6 +72,7 @@
 #include "fw_editor.h"
 #include "fw_skeleton.h"
 #include "fw_video.h"
+#include "fw_mods.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

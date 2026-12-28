@@ -2093,6 +2093,94 @@ static void test_video(void)
     fw_shutdown();
 }
 
+static void hacer_carpeta(const char *ruta)
+{
+#ifdef _WIN32
+    _mkdir(ruta);
+#else
+    mkdir(ruta, 0755);
+#endif
+}
+
+static void test_mods(void)
+{
+    CHECK(fw_init("MO", 320, 200, FW_INIT_HEADLESS));
+    /* el juego: md_juego/a.txt, md_juego/niv/1.txt */
+    hacer_carpeta("md_juego");
+    hacer_carpeta("md_juego/niv");
+    CHECK(fw_file_write_text("md_juego/a.txt", "juego"));
+    CHECK(fw_file_write_text("md_juego/niv/1.txt", "uno"));
+    /* mod rojo (carpeta): tapa a.txt */
+    hacer_carpeta("md_mods");
+    hacer_carpeta("md_mods/rojo");
+    hacer_carpeta("md_mods/rojo/md_juego");
+    CHECK(fw_file_write_text("md_mods/rojo/mod.json", "{\"nombre\": \"Rojo\", \"version\": \"1.2\", \"prioridad\": 5}"));
+    CHECK(fw_file_write_text("md_mods/rojo/md_juego/a.txt", "rojo"));
+    /* mod cueva (paquete): tapa a.txt y suma un nivel */
+    hacer_carpeta("md_fuente");
+    hacer_carpeta("md_fuente/md_juego");
+    hacer_carpeta("md_fuente/md_juego/niv");
+    CHECK(fw_file_write_text("md_fuente/mod.json", "{\"nombre\": \"La cueva\", \"autor\": \"yo\"}"));
+    CHECK(fw_file_write_text("md_fuente/md_juego/a.txt", "cueva"));
+    CHECK(fw_file_write_text("md_fuente/md_juego/niv/2.txt", "dos"));
+    CHECK(fw_pack_build_mod("md_fuente", "md_mods/cueva.pak") == 3);
+
+    /* prioridad y carpetas, a mano */
+    CHECK(fw_pack_mount_priority("md_mods/cueva.pak", 5));
+    CHECK(fw_pack_mount_folder("md_mods/rojo", 1));
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "cueva"));        /* 5 le gana a 1 */
+    CHECK(!strcmp(fw_pack_source("md_juego/a.txt"), "md_mods/cueva.pak"));
+    CHECK(!strcmp(fw_pack_source("md_juego/niv/1.txt"), ""));              /* del disco */
+    fw_pack_unmount("md_mods/cueva.pak");
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));
+    CHECK(!strcmp(fw_pack_source("./md_juego\\a.txt"), "md_mods/rojo"));
+    fw_pack_unmount("md_mods/rojo/");
+    CHECK(fw_pack_count() == 0 && !strcmp(fw_file_read_text("md_juego/a.txt"), "juego"));
+
+    /* los mods: la prioridad del mod.json ordena (cueva 0, rojo 5) */
+    CHECK(fw_mods_scan("md_mods") == 2 && fw_mod_count() == 2);
+    CHECK(!strcmp(fw_mod_id(0), "cueva") && fw_mod_is_pack(0) && !strcmp(fw_mod_title(0), "La cueva"));
+    CHECK(!strcmp(fw_mod_id(1), "rojo") && !fw_mod_is_pack(1) && !strcmp(fw_mod_info(1, "version"), "1.2"));
+    CHECK(!strcmp(fw_mod_info(1, "prioridad"), "5") && !strcmp(fw_mod_info(0, "autor"), "yo"));
+    CHECK(fw_mod_enabled(0) && fw_mod_enabled(1));
+    CHECK(fw_mods_apply() == 2);
+    CHECK(!strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));           /* el de abajo gana */
+    CHECK(fw_pack_list("md_juego/niv/") == 2);
+    CHECK(!strcmp(fw_pack_list_name(0), "md_juego/niv/1.txt") && !strcmp(fw_pack_list_name(1), "md_juego/niv/2.txt"));
+    CHECK(!strcmp(fw_file_read_text("md_juego/niv/2.txt"), "dos"));
+    CHECK(fw_mod_move(1, -1) == 0 && !strcmp(fw_mod_id(0), "rojo"));
+    CHECK(fw_mods_apply() == 2 && !strcmp(fw_file_read_text("md_juego/a.txt"), "cueva"));
+    fw_mod_set_enabled(1, FW_FALSE);                                         /* sin la cueva */
+    CHECK(fw_mods_apply() == 1 && !strcmp(fw_file_read_text("md_juego/a.txt"), "rojo"));
+    CHECK(fw_pack_list("md_juego/niv/") == 1);
+    CHECK(fw_mods_save_order("md_orden.txt"));
+    CHECK(!strcmp(fw_file_read_text("md_orden.txt"), "1 rojo\n0 cueva\n"));
+    /* de nuevo: el archivo manda */
+    CHECK(fw_mods_scan("md_mods") == 2 && !strcmp(fw_mod_id(0), "cueva") && fw_mod_enabled(0));
+    CHECK(fw_mods_load_order("md_orden.txt"));
+    CHECK(!strcmp(fw_mod_id(0), "rojo") && fw_mod_enabled(0) && !fw_mod_enabled(1));
+    CHECK(fw_mod_find("cueva") == 1 && fw_mod_find("nadie") == -1);
+    CHECK(!fw_mods_load_order("md_no_hay.txt"));
+    fw_mods_apply();
+    fw_shutdown();
+    remove("md_orden.txt");
+    remove("md_juego/a.txt");
+    remove("md_juego/niv/1.txt");
+    remove("md_mods/rojo/mod.json");
+    remove("md_mods/rojo/md_juego/a.txt");
+    remove("md_mods/cueva.pak");
+    remove("md_fuente/mod.json");
+    remove("md_fuente/md_juego/a.txt");
+    remove("md_fuente/md_juego/niv/2.txt");
+#ifdef _WIN32
+    _rmdir("md_juego/niv"); _rmdir("md_juego"); _rmdir("md_mods/rojo/md_juego"); _rmdir("md_mods/rojo");
+    _rmdir("md_mods"); _rmdir("md_fuente/md_juego/niv"); _rmdir("md_fuente/md_juego"); _rmdir("md_fuente");
+#else
+    rmdir("md_juego/niv"); rmdir("md_juego"); rmdir("md_mods/rojo/md_juego"); rmdir("md_mods/rojo");
+    rmdir("md_mods"); rmdir("md_fuente/md_juego/niv"); rmdir("md_fuente/md_juego"); rmdir("md_fuente");
+#endif
+}
+
 static void test_recarga(void)
 {
     CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
@@ -5707,6 +5795,7 @@ int main(void)
     RUN(test_ldtk);
     RUN(test_esqueleto);
     RUN(test_video);
+    RUN(test_mods);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

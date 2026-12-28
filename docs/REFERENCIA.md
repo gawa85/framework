@@ -79,7 +79,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_lang.h](#fw_langh---el-juego-en-varios-idiomas) — 16 funciones
 - [fw_savegame.h](#fw_savegameh---partidas-guardadas-en-ranuras) — 15 funciones
 - [fw_hotreload.h](#fw_hotreloadh---cambiar-el-arte-y-los-datos-sin-cerrar-el-juego) — 9 funciones
-- [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 7 funciones
+- [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 13 funciones
 - [fw_cutscene.h](#fw_cutsceneh---escenas-de-cine-escritas-en-texto) — 17 funciones
 - [fw_view.h](#fw_viewh---varias-camaras-pantalla-dividida-retrovisor-vista-del-mapa) — 12 funciones
 - [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
@@ -92,6 +92,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_editor.h](#fw_editorh---editor-de-niveles-dentro-del-juego) — 19 funciones
 - [fw_skeleton.h](#fw_skeletonh---animacion-por-huesos-esqueletos-2d) — 33 funciones
 - [fw_video.h](#fw_videoh---videos-cinematicas-intros-fondos-animados) — 21 funciones
+- [fw_mods.h](#fw_modsh---mods-contenido-de-los-jugadores-que-tapa-o-suma-archivos) — 13 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -278,7 +279,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 - `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target · [ej. 57](../examples/57_shaders)
 - `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
 - `void fw_texture_update(FwTexture tex, const void *pixels)`
-- `void fw_texture_free(FwTexture tex)`
+- `void fw_texture_free(FwTexture tex)` · [ej. 68](../examples/68_mods)
 - `FwBool fw_texture_is_valid(FwTexture tex)`
 
 **Propiedades**
@@ -3102,13 +3103,25 @@ Sirve para texturas, sonidos, musica, fuentes, mapas, json, textos y
 scripts. Si se montan varios, el ultimo gana (un parche: "parche.pak" con
 solo lo que cambio). Las partidas guardadas siguen yendo al disco.
 
+Prioridad: con fw_pack_mount_priority gana el de prioridad mas alta (si
+empatan, el ultimo montado); fw_pack_mount es prioridad 0. Una carpeta
+tambien se puede montar: sus archivos tapan a los del juego con la misma
+ruta ("mods/rojo/assets/heroe.png" tapa "assets/heroe.png"). Es lo que
+usa fw_mods.h.
+
 - `FwBool fw_pack_mount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
 - `void fw_pack_unmount(const char *pack_path)` · [ej. 54](../examples/54_paquete)
 - `void fw_pack_unmount_all(void)` · [ej. 54](../examples/54_paquete)
 - `int32_t fw_pack_count(void)` — paquetes montados · [ej. 54](../examples/54_paquete)
 - `int32_t fw_pack_files(void)` — archivos en todos · [ej. 54](../examples/54_paquete)
 - `FwBool fw_pack_has(const char *path)` — esta en algun paquete · [ej. 54](../examples/54_paquete)
+- `FwBool fw_pack_mount_priority(const char *pack_path, int32_t priority)`
+- `FwBool fw_pack_mount_folder(const char *folder, int32_t priority)`
+- `const char *fw_pack_source(const char *path)` · [ej. 68](../examples/68_mods)
+- `int32_t fw_pack_list(const char *prefix)` · [ej. 68](../examples/68_mods)
+- `const char *fw_pack_list_name(int32_t index)` · [ej. 68](../examples/68_mods)
 - `int32_t fw_pack_build(const char *folder, const char *pack_path)` · [ej. 54](../examples/54_paquete)
+- `int32_t fw_pack_build_mod(const char *folder, const char *pack_path)`
 
 
 ---
@@ -3768,6 +3781,48 @@ grupo de musica; pausar o saltar lo vuelve a arrancar desde ahi.
 - `int32_t fw_video_height(FwVideo video)`
 - `int32_t fw_video_frame(FwVideo video)` — cuadros mostrados desde el principio · [ej. 67](../examples/67_video)
 - `FwBool fw_video_has_audio(FwVideo video)`
+
+
+---
+
+## fw_mods.h - Mods: contenido de los jugadores que tapa o suma archivos.
+
+Un mod es una carpeta (o un .pak hecho con fw_pack_build_mod) adentro de
+la carpeta de mods, con los archivos que cambia usando las mismas rutas
+del juego:
+
+
+```c
+mods/rojo/mod.json             {"nombre": "Heroe rojo", "version": "1.0",
+                                "autor": "...", "descripcion": "...",
+                                "prioridad": 0}
+mods/rojo/assets/heroe.png     tapa assets/heroe.png
+mods/cueva.pak                 otro mod, empaquetado
+
+fw_mods_scan("mods");                  // los encuentra (todos activos)
+fw_mods_load_order(ruta);              // lo que eligio el jugador
+fw_mods_apply();                       // los monta: el ultimo de la lista gana
+fw_texture_load("assets/heroe.png");   // sale del mod si lo tapa
+```
+
+El orden de la lista es la prioridad: el de mas abajo tapa a los de
+arriba. Al principio se ordenan por "prioridad" del mod.json y despues
+por nombre. Lo que ya estaba cargado no cambia solo: despues de apply,
+cargar de nuevo (volver al menu, reiniciar la escena).
+
+- `int32_t fw_mods_scan(const char *folder)` — cuantos encontro · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_count(void)` · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_id(int32_t index)` — la carpeta o el .pak sin extension · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_title(int32_t index)` — "nombre" del mod.json (o el id) · [ej. 68](../examples/68_mods)
+- `const char *fw_mod_info(int32_t index, const char *key)` — otro campo, como texto · [ej. 68](../examples/68_mods)
+- `FwBool fw_mod_is_pack(int32_t index)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mod_enabled(int32_t index)` · [ej. 68](../examples/68_mods)
+- `void fw_mod_set_enabled(int32_t index, FwBool enabled)` · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_move(int32_t index, int32_t delta)` — -1 sube, +1 baja; da donde quedo · [ej. 68](../examples/68_mods)
+- `int32_t fw_mod_find(const char *id)` — -1 si no esta
+- `int32_t fw_mods_apply(void)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mods_save_order(const char *path)` · [ej. 68](../examples/68_mods)
+- `FwBool fw_mods_load_order(const char *path)` · [ej. 68](../examples/68_mods)
 
 
 ---

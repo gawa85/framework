@@ -205,13 +205,20 @@ static void p_achievement(void *self, const char *id)
 }
 static void p_stat_store(void *self, const char *name, double value) { (void)name; S->stats.last_stat = value; S->stats.stat_stores++; }
 
+static FwBool p_dir_exists(void *self, const char *path)
+{
+    (void)self;
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
 static const FwPlatformApi k_platform = {
     p_open, p_close, p_poll, p_set_title, p_set_size, p_get_size,
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
     p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    p_achievement, p_stat_store
+    p_achievement, p_stat_store, p_dir_exists
 };
 
 /* ---- Render -------------------------------------------------------------- */

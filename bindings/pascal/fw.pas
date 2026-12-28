@@ -1492,7 +1492,13 @@ procedure fw_pack_unmount_all(); cdecl; external FWLIB;
 function fw_pack_count(): LongInt; cdecl; external FWLIB;
 function fw_pack_files(): LongInt; cdecl; external FWLIB;
 function fw_pack_has(const path: UTF8String): FwBool;
+function fw_pack_mount_priority(const pack_path: UTF8String; priority: LongInt): FwBool;
+function fw_pack_mount_folder(const folder: UTF8String; priority: LongInt): FwBool;
+function fw_pack_source(const path: UTF8String): UTF8String;
+function fw_pack_list(const prefix: UTF8String): LongInt;
+function fw_pack_list_name(index: LongInt): UTF8String;
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+function fw_pack_build_mod(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 { fw_cutscene.h }
 function fw_cutscene_create(const script: UTF8String): FwCutscene;
 function fw_cutscene_load(const path: UTF8String): FwCutscene;
@@ -1725,6 +1731,20 @@ function fw_video_width(video: FwVideo): LongInt; cdecl; external FWLIB;
 function fw_video_height(video: FwVideo): LongInt; cdecl; external FWLIB;
 function fw_video_frame(video: FwVideo): LongInt; cdecl; external FWLIB;
 function fw_video_has_audio(video: FwVideo): FwBool; cdecl; external FWLIB;
+{ fw_mods.h }
+function fw_mods_scan(const folder: UTF8String): LongInt;
+function fw_mod_count(): LongInt; cdecl; external FWLIB;
+function fw_mod_id(index: LongInt): UTF8String;
+function fw_mod_title(index: LongInt): UTF8String;
+function fw_mod_info(index: LongInt; const key: UTF8String): UTF8String;
+function fw_mod_is_pack(index: LongInt): FwBool; cdecl; external FWLIB;
+function fw_mod_enabled(index: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_mod_set_enabled(index: LongInt; enabled: FwBool); cdecl; external FWLIB;
+function fw_mod_move(index: LongInt; delta: LongInt): LongInt; cdecl; external FWLIB;
+function fw_mod_find(const id: UTF8String): LongInt;
+function fw_mods_apply(): LongInt; cdecl; external FWLIB;
+function fw_mods_save_order(const path: UTF8String): FwBool;
+function fw_mods_load_order(const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2972,9 +2992,33 @@ function _fw_pack_has(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_p
 function fw_pack_has(const path: UTF8String): FwBool;
 begin Result := _fw_pack_has(PAnsiChar(path)); end;
 
+function _fw_pack_mount_priority(pack_path: PAnsiChar; priority: LongInt): FwBool; cdecl; external FWLIB name 'fw_pack_mount_priority';
+function fw_pack_mount_priority(const pack_path: UTF8String; priority: LongInt): FwBool;
+begin Result := _fw_pack_mount_priority(PAnsiChar(pack_path), priority); end;
+
+function _fw_pack_mount_folder(folder: PAnsiChar; priority: LongInt): FwBool; cdecl; external FWLIB name 'fw_pack_mount_folder';
+function fw_pack_mount_folder(const folder: UTF8String; priority: LongInt): FwBool;
+begin Result := _fw_pack_mount_folder(PAnsiChar(folder), priority); end;
+
+function _fw_pack_source(path: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_pack_source';
+function fw_pack_source(const path: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_pack_source(PAnsiChar(path))); end;
+
+function _fw_pack_list(prefix: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_list';
+function fw_pack_list(const prefix: UTF8String): LongInt;
+begin Result := _fw_pack_list(PAnsiChar(prefix)); end;
+
+function _fw_pack_list_name(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_pack_list_name';
+function fw_pack_list_name(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_pack_list_name(index)); end;
+
 function _fw_pack_build(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build';
 function fw_pack_build(const folder: UTF8String; const pack_path: UTF8String): LongInt;
 begin Result := _fw_pack_build(PAnsiChar(folder), PAnsiChar(pack_path)); end;
+
+function _fw_pack_build_mod(folder: PAnsiChar; pack_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_pack_build_mod';
+function fw_pack_build_mod(const folder: UTF8String; const pack_path: UTF8String): LongInt;
+begin Result := _fw_pack_build_mod(PAnsiChar(folder), PAnsiChar(pack_path)); end;
 
 function _fw_cutscene_create(script: PAnsiChar): FwCutscene; cdecl; external FWLIB name 'fw_cutscene_create';
 function fw_cutscene_create(const script: UTF8String): FwCutscene;
@@ -3243,6 +3287,34 @@ begin Result := _fw_skeleton_bone_rotation(skeleton, PAnsiChar(bone)); end;
 function _fw_video_load(path: PAnsiChar): FwVideo; cdecl; external FWLIB name 'fw_video_load';
 function fw_video_load(const path: UTF8String): FwVideo;
 begin Result := _fw_video_load(PAnsiChar(path)); end;
+
+function _fw_mods_scan(folder: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_mods_scan';
+function fw_mods_scan(const folder: UTF8String): LongInt;
+begin Result := _fw_mods_scan(PAnsiChar(folder)); end;
+
+function _fw_mod_id(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_mod_id';
+function fw_mod_id(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_mod_id(index)); end;
+
+function _fw_mod_title(index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_mod_title';
+function fw_mod_title(index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_mod_title(index)); end;
+
+function _fw_mod_info(index: LongInt; key: PAnsiChar): PAnsiChar; cdecl; external FWLIB name 'fw_mod_info';
+function fw_mod_info(index: LongInt; const key: UTF8String): UTF8String;
+begin Result := _fw_str(_fw_mod_info(index, PAnsiChar(key))); end;
+
+function _fw_mod_find(id: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_mod_find';
+function fw_mod_find(const id: UTF8String): LongInt;
+begin Result := _fw_mod_find(PAnsiChar(id)); end;
+
+function _fw_mods_save_order(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_mods_save_order';
+function fw_mods_save_order(const path: UTF8String): FwBool;
+begin Result := _fw_mods_save_order(PAnsiChar(path)); end;
+
+function _fw_mods_load_order(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_mods_load_order';
+function fw_mods_load_order(const path: UTF8String): FwBool;
+begin Result := _fw_mods_load_order(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -76,6 +76,8 @@ typedef struct FwPlatformApi {
      * o un contador nuevo. Los backends de escritorio no hacen nada. */
     void    (*achievement_unlock)(void *self, const char *id);
     void    (*stat_store)(void *self, const char *name, double value);
+    /* Opcional: existe esa carpeta (para listar sin quejarse si no esta). */
+    FwBool  (*dir_exists)(void *self, const char *path);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */

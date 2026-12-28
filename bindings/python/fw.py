@@ -3574,9 +3574,27 @@ def fw_pack_files(): return _lib.fw_pack_files()
 _lib.fw_pack_has.argtypes = [ctypes.c_char_p]
 _lib.fw_pack_has.restype = ctypes.c_int32
 def fw_pack_has(path): return _lib.fw_pack_has(_s(path))
+_lib.fw_pack_mount_priority.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_pack_mount_priority.restype = ctypes.c_int32
+def fw_pack_mount_priority(pack_path, priority): return _lib.fw_pack_mount_priority(_s(pack_path), priority)
+_lib.fw_pack_mount_folder.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_pack_mount_folder.restype = ctypes.c_int32
+def fw_pack_mount_folder(folder, priority): return _lib.fw_pack_mount_folder(_s(folder), priority)
+_lib.fw_pack_source.argtypes = [ctypes.c_char_p]
+_lib.fw_pack_source.restype = ctypes.c_char_p
+def fw_pack_source(path): return (_lib.fw_pack_source(_s(path)) or b'').decode('utf-8')
+_lib.fw_pack_list.argtypes = [ctypes.c_char_p]
+_lib.fw_pack_list.restype = ctypes.c_int32
+def fw_pack_list(prefix): return _lib.fw_pack_list(_s(prefix))
+_lib.fw_pack_list_name.argtypes = [ctypes.c_int32]
+_lib.fw_pack_list_name.restype = ctypes.c_char_p
+def fw_pack_list_name(index): return (_lib.fw_pack_list_name(index) or b'').decode('utf-8')
 _lib.fw_pack_build.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_pack_build.restype = ctypes.c_int32
 def fw_pack_build(folder, pack_path): return _lib.fw_pack_build(_s(folder), _s(pack_path))
+_lib.fw_pack_build_mod.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_pack_build_mod.restype = ctypes.c_int32
+def fw_pack_build_mod(folder, pack_path): return _lib.fw_pack_build_mod(_s(folder), _s(pack_path))
 # fw_cutscene.h
 _lib.fw_cutscene_create.argtypes = [ctypes.c_char_p]
 _lib.fw_cutscene_create.restype = ctypes.c_uint32
@@ -4249,6 +4267,46 @@ def fw_video_frame(video): return _lib.fw_video_frame(video)
 _lib.fw_video_has_audio.argtypes = [ctypes.c_uint32]
 _lib.fw_video_has_audio.restype = ctypes.c_int32
 def fw_video_has_audio(video): return _lib.fw_video_has_audio(video)
+# fw_mods.h
+_lib.fw_mods_scan.argtypes = [ctypes.c_char_p]
+_lib.fw_mods_scan.restype = ctypes.c_int32
+def fw_mods_scan(folder): return _lib.fw_mods_scan(_s(folder))
+_lib.fw_mod_count.argtypes = []
+_lib.fw_mod_count.restype = ctypes.c_int32
+def fw_mod_count(): return _lib.fw_mod_count()
+_lib.fw_mod_id.argtypes = [ctypes.c_int32]
+_lib.fw_mod_id.restype = ctypes.c_char_p
+def fw_mod_id(index): return (_lib.fw_mod_id(index) or b'').decode('utf-8')
+_lib.fw_mod_title.argtypes = [ctypes.c_int32]
+_lib.fw_mod_title.restype = ctypes.c_char_p
+def fw_mod_title(index): return (_lib.fw_mod_title(index) or b'').decode('utf-8')
+_lib.fw_mod_info.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_mod_info.restype = ctypes.c_char_p
+def fw_mod_info(index, key): return (_lib.fw_mod_info(index, _s(key)) or b'').decode('utf-8')
+_lib.fw_mod_is_pack.argtypes = [ctypes.c_int32]
+_lib.fw_mod_is_pack.restype = ctypes.c_int32
+def fw_mod_is_pack(index): return _lib.fw_mod_is_pack(index)
+_lib.fw_mod_enabled.argtypes = [ctypes.c_int32]
+_lib.fw_mod_enabled.restype = ctypes.c_int32
+def fw_mod_enabled(index): return _lib.fw_mod_enabled(index)
+_lib.fw_mod_set_enabled.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_mod_set_enabled.restype = None
+def fw_mod_set_enabled(index, enabled): return _lib.fw_mod_set_enabled(index, enabled)
+_lib.fw_mod_move.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_mod_move.restype = ctypes.c_int32
+def fw_mod_move(index, delta): return _lib.fw_mod_move(index, delta)
+_lib.fw_mod_find.argtypes = [ctypes.c_char_p]
+_lib.fw_mod_find.restype = ctypes.c_int32
+def fw_mod_find(id): return _lib.fw_mod_find(_s(id))
+_lib.fw_mods_apply.argtypes = []
+_lib.fw_mods_apply.restype = ctypes.c_int32
+def fw_mods_apply(): return _lib.fw_mods_apply()
+_lib.fw_mods_save_order.argtypes = [ctypes.c_char_p]
+_lib.fw_mods_save_order.restype = ctypes.c_int32
+def fw_mods_save_order(path): return _lib.fw_mods_save_order(_s(path))
+_lib.fw_mods_load_order.argtypes = [ctypes.c_char_p]
+_lib.fw_mods_load_order.restype = ctypes.c_int32
+def fw_mods_load_order(path): return _lib.fw_mods_load_order(_s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

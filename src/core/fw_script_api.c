@@ -2105,8 +2105,20 @@ static int l_fw_pack_files(lua_State *L)
 { int32_t r = fw_pack_files(); lua_pushinteger(L, r); return 1; }
 static int l_fw_pack_has(lua_State *L)
 { FwBool r = fw_pack_has(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_mount_priority(lua_State *L)
+{ FwBool r = fw_pack_mount_priority(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_mount_folder(lua_State *L)
+{ FwBool r = fw_pack_mount_folder(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_pack_source(lua_State *L)
+{ const char *r = fw_pack_source(luaL_optstring(L, 1, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_pack_list(lua_State *L)
+{ int32_t r = fw_pack_list(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_list_name(lua_State *L)
+{ const char *r = fw_pack_list_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_pack_build(lua_State *L)
 { int32_t r = fw_pack_build(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_pack_build_mod(lua_State *L)
+{ int32_t r = fw_pack_build_mod(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_cutscene_create(lua_State *L)
 { FwCutscene r = fw_cutscene_create(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_cutscene_load(lua_State *L)
@@ -2547,6 +2559,32 @@ static int l_fw_video_frame(lua_State *L)
 { int32_t r = fw_video_frame((FwVideo)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_video_has_audio(lua_State *L)
 { FwBool r = fw_video_has_audio((FwVideo)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mods_scan(lua_State *L)
+{ int32_t r = fw_mods_scan(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_count(lua_State *L)
+{ int32_t r = fw_mod_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_id(lua_State *L)
+{ const char *r = fw_mod_id((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_title(lua_State *L)
+{ const char *r = fw_mod_title((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_info(lua_State *L)
+{ const char *r = fw_mod_info((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_mod_is_pack(lua_State *L)
+{ FwBool r = fw_mod_is_pack((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mod_enabled(lua_State *L)
+{ FwBool r = fw_mod_enabled((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mod_set_enabled(lua_State *L)
+{ fw_mod_set_enabled((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_mod_move(lua_State *L)
+{ int32_t r = fw_mod_move((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mod_find(lua_State *L)
+{ int32_t r = fw_mod_find(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_mods_apply(lua_State *L)
+{ int32_t r = fw_mods_apply(); lua_pushinteger(L, r); return 1; }
+static int l_fw_mods_save_order(lua_State *L)
+{ FwBool r = fw_mods_save_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_mods_load_order(lua_State *L)
+{ FwBool r = fw_mods_load_order(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3630,7 +3668,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_pack_count", l_fw_pack_count },
     { "fw_pack_files", l_fw_pack_files },
     { "fw_pack_has", l_fw_pack_has },
+    { "fw_pack_mount_priority", l_fw_pack_mount_priority },
+    { "fw_pack_mount_folder", l_fw_pack_mount_folder },
+    { "fw_pack_source", l_fw_pack_source },
+    { "fw_pack_list", l_fw_pack_list },
+    { "fw_pack_list_name", l_fw_pack_list_name },
     { "fw_pack_build", l_fw_pack_build },
+    { "fw_pack_build_mod", l_fw_pack_build_mod },
     { "fw_cutscene_create", l_fw_cutscene_create },
     { "fw_cutscene_load", l_fw_cutscene_load },
     { "fw_cutscene_free", l_fw_cutscene_free },
@@ -3851,6 +3895,19 @@ static const luaL_Reg k_funcs[] = {
     { "fw_video_height", l_fw_video_height },
     { "fw_video_frame", l_fw_video_frame },
     { "fw_video_has_audio", l_fw_video_has_audio },
+    { "fw_mods_scan", l_fw_mods_scan },
+    { "fw_mod_count", l_fw_mod_count },
+    { "fw_mod_id", l_fw_mod_id },
+    { "fw_mod_title", l_fw_mod_title },
+    { "fw_mod_info", l_fw_mod_info },
+    { "fw_mod_is_pack", l_fw_mod_is_pack },
+    { "fw_mod_enabled", l_fw_mod_enabled },
+    { "fw_mod_set_enabled", l_fw_mod_set_enabled },
+    { "fw_mod_move", l_fw_mod_move },
+    { "fw_mod_find", l_fw_mod_find },
+    { "fw_mods_apply", l_fw_mods_apply },
+    { "fw_mods_save_order", l_fw_mods_save_order },
+    { "fw_mods_load_order", l_fw_mods_load_order },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
