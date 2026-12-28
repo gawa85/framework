@@ -2057,6 +2057,65 @@ static void test_cinematicas(void)
     fw_quit();
 }
 
+static void test_vistas(void)
+{
+    CHECK(fw_init("VW", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_view_count() == 0 && fw_view_current() == -1 && fw_view_at(10, 10) == -1);
+    fw_view_set(2, 10, 10, 100, 50);
+    fw_view_begin(2);
+    CHECK(fabsf(fw_screen_to_world_x(10, 10)) < 0.01f);               /* sin camara: (0,0) en la esquina */
+    fw_view_end();
+    fw_view_clear();
+    fw_view_split(2, FW_FALSE);
+    CHECK(fw_view_count() == 2);
+    CHECK(fw_view_x(1) == 160 && fw_view_width(0) == 160 && fw_view_height(1) == 200);
+    CHECK(fw_view_at(10, 10) == 0 && fw_view_at(200, 10) == 1 && fw_view_at(400, 10) == -1);
+
+    fw_camera_set(1000, 1000, 1, 0);                     /* la principal */
+    fw_view_begin(0);
+    CHECK(fw_view_current() == 0);
+    CHECK(fabsf(fw_camera_x() - 1000) < 0.01f);          /* arranca con la principal */
+    fw_camera_set(100, 50, 2, 0);
+    /* el centro de la vista 0 es (80, 100): ahi se ve (100, 50) */
+    CHECK(fabsf(fw_screen_to_world_x(80, 100) - 100) < 0.01f);
+    CHECK(fabsf(fw_screen_to_world_y(80 + 20, 100) - 50) < 0.01f);
+    CHECK(fabsf(fw_screen_to_world_x(80 + 20, 100) - 110) < 0.01f);  /* zoom 2 */
+    fw_fill_rect(0, 0, 10, 10, FW_WHITE);
+    fw_view_end();
+    CHECK(fw_view_current() == -1 && fabsf(fw_camera_x() - 1000) < 0.01f);   /* la principal intacta */
+
+    fw_view_begin(1);
+    fw_camera_set(-50, 0, 1, 0);
+    CHECK(fabsf(fw_screen_to_world_x(240, 100) + 50) < 0.01f);      /* centro de la vista 1 */
+    fw_view_begin(0);                                                 /* cierra la 1 sola */
+    CHECK(fw_view_current() == 0 && fabsf(fw_camera_x() - 100) < 0.01f && fabsf(fw_camera_zoom() - 2) < 0.01f);
+    fw_view_end();
+    fw_view_begin(1);
+    CHECK(fabsf(fw_camera_x() + 50) < 0.01f);                        /* cada una guarda la suya */
+    fw_frame();
+    fw_frame();                                                       /* olvidarse el end no rompe */
+    CHECK(fw_view_current() == -1);
+
+    /* limites: la vista angosta hace que la camara se acomode con su tamano */
+    fw_view_begin(0);
+    fw_camera_set_bounds(0, 0, 400, 200);
+    fw_camera_set(0, 100, 1, 0);
+    CHECK(fabsf(fw_camera_x() - 80) < 0.01f);                         /* media vista = 80 */
+    fw_view_end();
+
+    fw_view_split(4, FW_FALSE);
+    CHECK(fw_view_count() == 4 && fw_view_at(300, 190) == 3 && fw_view_y(2) == 100);
+    fw_view_split(2, FW_TRUE);
+    CHECK(fw_view_count() == 2 && fw_view_height(0) == 100 && fw_view_at(10, 150) == 1);
+    fw_view_split(5, FW_FALSE);
+    CHECK(strstr(fw_last_error(), "fw_view_split") != NULL);
+    fw_view_begin(7);
+    CHECK(fw_view_current() == -1);
+    fw_view_clear();
+    CHECK(fw_view_count() == 0);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4792,6 +4851,7 @@ int main(void)
     RUN(test_recarga);
     RUN(test_paquetes);
     RUN(test_cinematicas);
+    RUN(test_vistas);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

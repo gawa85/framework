@@ -2111,6 +2111,30 @@ static int l_fw_cutscene_draw(lua_State *L)
 { fw_cutscene_draw((FwCutscene)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_cutscene_text(lua_State *L)
 { const char *r = fw_cutscene_text((FwCutscene)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_view_set(lua_State *L)
+{ fw_view_set((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5)); return 0; }
+static int l_fw_view_split(lua_State *L)
+{ fw_view_split((int32_t)luaL_checkinteger(L, 1), arg_bool(L, 2)); return 0; }
+static int l_fw_view_clear(lua_State *L)
+{ (void)L; fw_view_clear(); return 0; }
+static int l_fw_view_count(lua_State *L)
+{ int32_t r = fw_view_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_view_begin(lua_State *L)
+{ fw_view_begin((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_view_end(lua_State *L)
+{ (void)L; fw_view_end(); return 0; }
+static int l_fw_view_current(lua_State *L)
+{ int32_t r = fw_view_current(); lua_pushinteger(L, r); return 1; }
+static int l_fw_view_at(lua_State *L)
+{ int32_t r = fw_view_at((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_view_x(lua_State *L)
+{ float r = fw_view_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_view_y(lua_State *L)
+{ float r = fw_view_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_view_width(lua_State *L)
+{ float r = fw_view_width((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_view_height(lua_State *L)
+{ float r = fw_view_height((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3197,6 +3221,18 @@ static const luaL_Reg k_funcs[] = {
     { "fw_cutscene_set_font", l_fw_cutscene_set_font },
     { "fw_cutscene_draw", l_fw_cutscene_draw },
     { "fw_cutscene_text", l_fw_cutscene_text },
+    { "fw_view_set", l_fw_view_set },
+    { "fw_view_split", l_fw_view_split },
+    { "fw_view_clear", l_fw_view_clear },
+    { "fw_view_count", l_fw_view_count },
+    { "fw_view_begin", l_fw_view_begin },
+    { "fw_view_end", l_fw_view_end },
+    { "fw_view_current", l_fw_view_current },
+    { "fw_view_at", l_fw_view_at },
+    { "fw_view_x", l_fw_view_x },
+    { "fw_view_y", l_fw_view_y },
+    { "fw_view_width", l_fw_view_width },
+    { "fw_view_height", l_fw_view_height },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3497,6 +3533,7 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_TILESET_FLOOR", 1 },
     { "FW_TILESET_RAISED", 2 },
     { "FW_AMBIENCE_MAX_ZONES", 32 },
+    { "FW_MAX_VIEWS", 4 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

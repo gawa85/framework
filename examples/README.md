@@ -60,6 +60,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 53 | [recarga](53_recarga) | Editar un PNG o un `.json` con el ejemplo abierto y verlo cambiar al guardar: las texturas se recargan solas en el mismo handle y los datos del juego avisan (`fw_hotreload_*`, `fw_watch_*`) |
 | 54 | [paquete](54_paquete) | Arma `datos.pak` con la carpeta `assets/` y carga imagen, fuente, sonido y datos desde ahí con las rutas de siempre; anda aunque se borre `assets/` (`fw_pack_*`) |
 | 55 | [cinematica](55_cinematica) | La intro con guion en `assets/intro.txt`: franjas, cámara, subtítulos, temblor y fundidos; el rey camina cuando la escena lo pide (eventos) y ella espera a que llegue (señales); se saltea (`fw_cutscene_*`) |
+| 56 | [pantalla_dividida](56_pantalla_dividida) | Dos jugadores, cada uno con su mitad de pantalla y su cámara, más un mapa con el mundo entero; un click pone una bandera en el mundo de la vista que tocó (`fw_view_*`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |
