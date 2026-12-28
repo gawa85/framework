@@ -4968,6 +4968,61 @@ def fw_drag_from_y(): return _lib.fw_drag_from_y()
 _lib.fw_drag_cancel.argtypes = []
 _lib.fw_drag_cancel.restype = None
 def fw_drag_cancel(): return _lib.fw_drag_cancel()
+# fw_procgen.h
+_lib.fw_rng_create.argtypes = [ctypes.c_uint32]
+_lib.fw_rng_create.restype = ctypes.c_uint32
+def fw_rng_create(seed): return _lib.fw_rng_create(seed)
+_lib.fw_rng_free.argtypes = [ctypes.c_uint32]
+_lib.fw_rng_free.restype = None
+def fw_rng_free(rng): return _lib.fw_rng_free(rng)
+_lib.fw_rng_seed.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_rng_seed.restype = None
+def fw_rng_seed(rng, seed): return _lib.fw_rng_seed(rng, seed)
+_lib.fw_rng_state.argtypes = [ctypes.c_uint32]
+_lib.fw_rng_state.restype = ctypes.c_uint32
+def fw_rng_state(rng): return _lib.fw_rng_state(rng)
+_lib.fw_rng_int.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_rng_int.restype = ctypes.c_int32
+def fw_rng_int(rng, min, max): return _lib.fw_rng_int(rng, min, max)
+_lib.fw_rng_float.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_rng_float.restype = ctypes.c_float
+def fw_rng_float(rng, min, max): return _lib.fw_rng_float(rng, min, max)
+_lib.fw_rng_pick.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_rng_pick.restype = ctypes.c_int32
+def fw_rng_pick(rng, weights): return _lib.fw_rng_pick(rng, _s(weights))
+_lib.fw_seed_text.argtypes = [ctypes.c_char_p]
+_lib.fw_seed_text.restype = ctypes.c_uint32
+def fw_seed_text(text): return _lib.fw_seed_text(_s(text))
+_lib.fw_seed_mix.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_seed_mix.restype = ctypes.c_uint32
+def fw_seed_mix(seed, a, b): return _lib.fw_seed_mix(seed, a, b)
+_lib.fw_scatter.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_scatter.restype = ctypes.c_int32
+def fw_scatter(rng, x, y, w, h, min_dist, max_points): return _lib.fw_scatter(rng, x, y, w, h, min_dist, max_points)
+_lib.fw_scatter_grid.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_int32]
+_lib.fw_scatter_grid.restype = ctypes.c_int32
+def fw_scatter_grid(grid, rng, chars, min_cells, max_points): return _lib.fw_scatter_grid(grid, rng, _s(chars), min_cells, max_points)
+_lib.fw_scatter_x.argtypes = [ctypes.c_int32]
+_lib.fw_scatter_x.restype = ctypes.c_float
+def fw_scatter_x(index): return _lib.fw_scatter_x(index)
+_lib.fw_scatter_y.argtypes = [ctypes.c_int32]
+_lib.fw_scatter_y.restype = ctypes.c_float
+def fw_scatter_y(index): return _lib.fw_scatter_y(index)
+_lib.fw_grid_biomes.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_grid_biomes.restype = None
+def fw_grid_biomes(grid, seed, scale, island, table): return _lib.fw_grid_biomes(grid, seed, scale, island, _s(table))
+_lib.fw_grid_synthesize.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_grid_synthesize.restype = ctypes.c_int32
+def fw_grid_synthesize(grid, sample, seed, free_value): return _lib.fw_grid_synthesize(grid, sample, seed, free_value)
+_lib.fw_names_create.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_names_create.restype = ctypes.c_uint32
+def fw_names_create(examples, order): return _lib.fw_names_create(_s(examples), order)
+_lib.fw_names_free.argtypes = [ctypes.c_uint32]
+_lib.fw_names_free.restype = None
+def fw_names_free(names): return _lib.fw_names_free(names)
+_lib.fw_names_make.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_names_make.restype = ctypes.c_char_p
+def fw_names_make(names, rng, min_len, max_len): return (_lib.fw_names_make(names, rng, min_len, max_len) or b'').decode('utf-8')
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

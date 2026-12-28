@@ -103,6 +103,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_rich.h](#fw_richh---texto-con-formato-colores-negrita-iconos-y-letras-que-se-mueven) — 8 funciones
 - [fw_layout.h](#fw_layouth---acomodar-la-interfaz-sin-sacar-cuentas-de-pixeles) — 18 funciones
 - [fw_drag.h](#fw_dragh---arrastrar-y-soltar-cualquier-cosa-hechizos-a-la-barra-cartas) — 12 funciones
+- [fw_procgen.h](#fw_procgenh---generar-contenido-azar-por-semilla-puntos-repartidos) — 18 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -4418,6 +4419,79 @@ fw_drag_from_* dicen de donde salio (para cambiar dos casillas de lugar).
 - `float fw_drag_from_x(void)` — el rectangulo de donde salio
 - `float fw_drag_from_y(void)`
 - `void fw_drag_cancel(void)`
+
+
+---
+
+## fw_procgen.h - Generar contenido: azar por semilla, puntos repartidos,
+
+biomas, mapas que copian el estilo de un ejemplo y nombres inventados.
+(El ruido, las cuevas y las mazmorras de salas estan en fw_util.h y fw_grid.h.)
+
+Azar propio: cada FwRng es una corriente aparte, con su semilla. Generar el
+mundo con una no cambia el azar del juego (fw_random), y la misma semilla
+da siempre el mismo mundo. En todas las funciones, rng 0 = fw_random.
+
+```c
+FwRng azar = fw_rng_create(fw_seed_text("Valle Hondo"));     // semilla con nombre
+uint32_t s = fw_seed_mix(semilla, pedazo_x, pedazo_y);       // una por pedazo
+```
+
+Puntos repartidos (Poisson): ninguno mas cerca que min_dist de otro, sin
+huecos grandes. Arboles, ciudades, cofres:
+
+```c
+int n = fw_scatter_grid(mapa, azar, ".T", 6, 12);            // 12 en tierra, a 6 casillas
+for (i = 0; i < n; i++) ciudad(fw_scatter_x(i), fw_scatter_y(i));
+```
+
+Biomas (estilo Civilization): altura y humedad, cada una con su ruido, y
+una tabla: un renglon por altura (de lo mas bajo a lo mas alto, separados
+por "|") y en cada uno un caracter por humedad (de seco a humedo):
+
+```c
+fw_grid_biomes(mapa, semilla, 0.08, 0.7, "~~~~|,..T|..TT|^^TT|^^**");
+```
+
+island 0..1: cuanto se hunden los bordes (1 = un continente al medio).
+
+Copiar el estilo (Wave Function Collapse): de una grilla de muestra aprende
+sus bloques de 2x2 y llena el mapa solo con bloques que estan en la
+muestra, encajados entre si. Las casillas que no valen free_value quedan
+como estan y lo nuevo encaja con ellas:
+
+```c
+FwGrid muestra = fw_grid_from_text("####\n#..#\n#.D#\n####");
+fw_grid_synthesize(pueblo, muestra, semilla, '?');
+```
+
+Solo grillas cuadradas; hasta unos 100x100 va rapido.
+
+Nombres (cadenas de Markov): aprende de ejemplos separados por coma.
+
+```c
+FwNames n = fw_names_create("Ana,Brisa,Carmela,Delfina,...", 2);
+fw_names_make(n, azar, 4, 9);                                 // "Carisa"
+```
+
+- `FwRng fw_rng_create(uint32_t seed)` · [ej. 76](../examples/76_mundo_procedural)
+- `void fw_rng_free(FwRng rng)`
+- `void fw_rng_seed(FwRng rng, uint32_t seed)` · [ej. 76](../examples/76_mundo_procedural)
+- `uint32_t fw_rng_state(FwRng rng)`
+- `int32_t fw_rng_int(FwRng rng, int32_t min, int32_t max)` — inclusivo
+- `float fw_rng_float(FwRng rng, float min, float max)`
+- `int32_t fw_rng_pick(FwRng rng, const char *weights)` — "60,30,10"
+- `uint32_t fw_seed_text(const char *text)` · [ej. 76](../examples/76_mundo_procedural)
+- `uint32_t fw_seed_mix(uint32_t seed, int32_t a, int32_t b)`
+- `int32_t fw_scatter(FwRng rng, float x, float y, float w, float h, float min_dist, int32_t max_points)`
+- `int32_t fw_scatter_grid(FwGrid grid, FwRng rng, const char *chars, float min_cells, int32_t max_points)` — en casillas · [ej. 76](../examples/76_mundo_procedural)
+- `float fw_scatter_x(int32_t index)` · [ej. 76](../examples/76_mundo_procedural)
+- `float fw_scatter_y(int32_t index)` · [ej. 76](../examples/76_mundo_procedural)
+- `void fw_grid_biomes(FwGrid grid, uint32_t seed, float scale, float island, const char *table)` · [ej. 76](../examples/76_mundo_procedural)
+- `FwBool fw_grid_synthesize(FwGrid grid, FwGrid sample, uint32_t seed, int32_t free_value)` · [ej. 76](../examples/76_mundo_procedural)
+- `FwNames fw_names_create(const char *examples, int32_t order)` · [ej. 76](../examples/76_mundo_procedural)
+- `void fw_names_free(FwNames names)`
+- `const char *fw_names_make(FwNames names, FwRng rng, int32_t min_len, int32_t max_len)` · [ej. 76](../examples/76_mundo_procedural)
 
 
 ---

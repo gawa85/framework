@@ -2991,6 +2991,42 @@ static int l_fw_drag_from_y(lua_State *L)
 { float r = fw_drag_from_y(); lua_pushnumber(L, r); return 1; }
 static int l_fw_drag_cancel(lua_State *L)
 { (void)L; fw_drag_cancel(); return 0; }
+static int l_fw_rng_create(lua_State *L)
+{ FwRng r = fw_rng_create((uint32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rng_free(lua_State *L)
+{ fw_rng_free((FwRng)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_rng_seed(lua_State *L)
+{ fw_rng_seed((FwRng)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_rng_state(lua_State *L)
+{ uint32_t r = fw_rng_state((FwRng)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rng_int(lua_State *L)
+{ int32_t r = fw_rng_int((FwRng)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_rng_float(lua_State *L)
+{ float r = fw_rng_float((FwRng)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_rng_pick(lua_State *L)
+{ int32_t r = fw_rng_pick((FwRng)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_seed_text(lua_State *L)
+{ uint32_t r = fw_seed_text(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_seed_mix(lua_State *L)
+{ uint32_t r = fw_seed_mix((uint32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_scatter(lua_State *L)
+{ int32_t r = fw_scatter((FwRng)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (int32_t)luaL_checkinteger(L, 7)); lua_pushinteger(L, r); return 1; }
+static int l_fw_scatter_grid(lua_State *L)
+{ int32_t r = fw_scatter_grid((FwGrid)luaL_checkinteger(L, 1), (FwRng)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_scatter_x(lua_State *L)
+{ float r = fw_scatter_x((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_scatter_y(lua_State *L)
+{ float r = fw_scatter_y((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_grid_biomes(lua_State *L)
+{ fw_grid_biomes((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), luaL_optstring(L, 5, NULL)); return 0; }
+static int l_fw_grid_synthesize(lua_State *L)
+{ FwBool r = fw_grid_synthesize((FwGrid)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (uint32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_names_create(lua_State *L)
+{ FwNames r = fw_names_create(luaL_optstring(L, 1, NULL), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_names_free(lua_State *L)
+{ fw_names_free((FwNames)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_names_make(lua_State *L)
+{ const char *r = fw_names_make((FwNames)luaL_checkinteger(L, 1), (FwRng)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -4517,6 +4553,24 @@ static const luaL_Reg k_funcs[] = {
     { "fw_drag_from_x", l_fw_drag_from_x },
     { "fw_drag_from_y", l_fw_drag_from_y },
     { "fw_drag_cancel", l_fw_drag_cancel },
+    { "fw_rng_create", l_fw_rng_create },
+    { "fw_rng_free", l_fw_rng_free },
+    { "fw_rng_seed", l_fw_rng_seed },
+    { "fw_rng_state", l_fw_rng_state },
+    { "fw_rng_int", l_fw_rng_int },
+    { "fw_rng_float", l_fw_rng_float },
+    { "fw_rng_pick", l_fw_rng_pick },
+    { "fw_seed_text", l_fw_seed_text },
+    { "fw_seed_mix", l_fw_seed_mix },
+    { "fw_scatter", l_fw_scatter },
+    { "fw_scatter_grid", l_fw_scatter_grid },
+    { "fw_scatter_x", l_fw_scatter_x },
+    { "fw_scatter_y", l_fw_scatter_y },
+    { "fw_grid_biomes", l_fw_grid_biomes },
+    { "fw_grid_synthesize", l_fw_grid_synthesize },
+    { "fw_names_create", l_fw_names_create },
+    { "fw_names_free", l_fw_names_free },
+    { "fw_names_make", l_fw_names_make },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
