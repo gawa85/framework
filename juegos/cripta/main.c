@@ -55,7 +55,11 @@
 #define SEPARACION         0.7f    /* casillas: nadie se pisa */
 #define FRASCOS            4
 #define CURA_FRASCO        45
-#define VISTA_ENEMIGO      6.5f    /* casillas: a esta distancia se despiertan */
+#define VISTA_ENEMIGO      6.5f    /* casillas: hasta donde ven */
+#define OPACO              "#wv"   /* las paredes tapan la vista */
+#define RUIDO_PASO         2.5f    /* casillas hasta donde se oye un paso (en agua, mas) */
+#define RUIDO_PELEA        7.0f    /* un golpe se oye lejos */
+#define RUIDO_GRITO        4.0f    /* el que te ve avisa a los de al lado */
 #define MAX_ENEMIGOS       16
 #define MAX_PASOS          64
 #define MAX_BRASEROS       16
@@ -116,6 +120,8 @@ typedef struct {
     float     destello;
     float     buscar;          /* segundos hasta volver a buscar camino */
     int       paso_col, paso_fila;
+    FwSenses  sentidos;        /* ve en un cono que las paredes tapan y oye ruidos */
+    bool      sospecha;        /* oyo algo: ya mostro el "?" */
 } Enemigo;
 
 typedef struct {
@@ -466,6 +472,10 @@ static void agregar_enemigo(int tipo, int col, int fila)
     e->inicio_fila = fila + 0.5f;
     const Figura *f = &figuras[tipo];
     e->anim = fw_anim_create(f->hoja, f->ancho, f->alto);
+    e->sentidos = fw_senses_create(VISTA_ENEMIGO * CASILLA, 150, 1);
+    fw_senses_set_walls(e->sentidos, mapa, OPACO);
+    fw_senses_set_near(e->sentidos, 1.5f * CASILLA);     /* pegado, te nota aunque no mire */
+    fw_senses_set_alert_speed(e->sentidos, TIPOS[tipo].jefe ? 4.0f : 2.5f, 0.15f);
     if (tipo == AHOGADO) {                          /* una sola animacion: camina y espera igual */
         fw_anim_add(e->anim, "quieto", 0, 4, 4, FW_TRUE);
         fw_anim_add(e->anim, "correr", 0, 4, 7, FW_TRUE);
@@ -591,6 +601,8 @@ static void revivir_enemigos(void)
         e->col = e->inicio_col;
         e->fila = e->inicio_fila;
         e->despierto = false;
+        e->sospecha = false;
+        fw_senses_forget(e->sentidos);
         e->dio_ecos = false;
         e->pausa = 1;
         e->buscar = 0;
@@ -620,6 +632,7 @@ static void liberar_nivel(void)
         if (enemigos[i].luchador)
             fw_fighter_free(enemigos[i].luchador);
         fw_anim_free(enemigos[i].anim);
+        fw_senses_free(enemigos[i].sentidos);
     }
     cantidad_enemigos = 0;
     for (int i = 0; i < cantidad_braseros; i++)
@@ -845,6 +858,7 @@ static void sangrar(float col, float fila, FwColor color, float radio)
 {
     float x = mundo_x(col);
     float y = mundo_y(fila);
+    fw_senses_noise(x, y, RUIDO_PELEA * CASILLA);
     fw_decal_splat(x + fw_random_float(-3, 3), y + fw_random_float(-2, 2), radio, color);
     if (fw_water_is_at(x, y))
         fw_water_ripple(x, y);
@@ -860,15 +874,18 @@ static void pisar(float col, float fila, float dt, bool herido)
     hasta_la_pisada -= dt;
     if (hasta_la_pisada <= 0) {
         hasta_la_pisada = PISADA;
+        float ruido = RUIDO_PASO;
         if (fw_water_is_at(x, y)) {
             fw_water_ripple(x, y);
             sonar(sonido.paso_agua, col, fila);
+            ruido = RUIDO_PASO * 1.8f;                   /* chapotear se oye mas */
         } else if (fw_grid_is(mapa, (int)floorf(col), (int)floorf(fila), ",")) {
             fw_decal_splat(x + fw_random_float(-2, 2), y, 1, fw_rgba(24, 16, 10, 220));
             sonar(sonido.paso_barro, col, fila);
         } else {
             sonar(sonido.paso_piedra, col, fila);
         }
+        fw_senses_noise(x, y, ruido * CASILLA);         /* los enemigos tambien lo oyen */
     }
     hasta_la_gota -= dt;
     if (herido && hasta_la_gota <= 0) {
@@ -1184,16 +1201,35 @@ static void perseguir(Enemigo *e, float dt)
     mover(&e->col, &e->fila, fw_dir_x(hacia) * paso, fw_dir_y(hacia) * paso);
 }
 
+/* Dormido: mira y escucha. Un ruido lo hace darse vuelta (y muestra "?");
+ * se despierta cuando esta seguro de que te vio */
+static bool despertar(Enemigo *e, float dt)
+{
+    FwFighter yo = e->luchador;
+    fw_senses_update(e->sentidos, mundo_x(e->col), mundo_y(e->fila), fw_fighter_facing(yo),
+                     mundo_x(heroe_col), mundo_y(heroe_fila), dt);
+    if (fw_senses_heard(e->sentidos)) {
+        float ruido_col = fw_senses_last_x(e->sentidos) / CASILLA;
+        float ruido_fila = fw_senses_last_y(e->sentidos) / CASILLA;
+        fw_fighter_set_facing(yo, fw_angle_to(e->col, e->fila, ruido_col, ruido_fila));
+        if (!e->sospecha)
+            mostrar(e->col, e->fila, "?", fw_rgb(220, 200, 120), 1);
+        e->sospecha = true;
+    }
+    return fw_senses_alerted(e->sentidos);
+}
+
 static void pensar_enemigo(Enemigo *e, float dt)
 {
     FwFighter yo = e->luchador;
     if (fw_fighter_is_dead(yo) || fw_fighter_is_dead(heroe))
         return;
     float distancia = fw_distance(e->col, e->fila, heroe_col, heroe_fila);
+    if (!e->despierto && !despertar(e, dt))
+        return;
     if (!e->despierto) {
-        if (distancia > VISTA_ENEMIGO)
-            return;
         e->despierto = true;
+        fw_senses_noise(mundo_x(e->col), mundo_y(e->fila), RUIDO_GRITO * CASILLA);   /* avisa */
         if (TIPOS[e->tipo].jefe) {
             avisar(TIPOS[e->tipo].nombre);
             sonar(sonido.rugido, e->col, e->fila);

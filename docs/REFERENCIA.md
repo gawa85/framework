@@ -74,6 +74,8 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 12 funciones
 - [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 9 funciones
 - [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
+- [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
+- [fw_senses.h](#fw_sensesh---lo-que-un-enemigo-ve-y-oye-y-lo-que-recuerda) — 19 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -2795,6 +2797,113 @@ sonido apagado, fw_ambience maneja fw_audio_set_reverb / _set_muffle.
 - `const char *fw_ambience_current(void)` — "" si ninguna · [ej. 49](../examples/49_sonido_ambiente)
 - `float fw_ambience_level(const char *zone)` — 0..1: cuanto suena ahora · [ej. 49](../examples/49_sonido_ambiente)
 - `void fw_ambience_set_volume(float volume)` — todo el ambiente (1) · [ej. 49](../examples/49_sonido_ambiente)
+
+
+---
+
+## fw_brain.h - Cerebros para la IA: estados con nombre y cuando cambiar.
+
+Un cerebro esta siempre en UN estado ("patrulla", "perseguir"...) y pasa
+a otro cuando se cumple una condicion escrita en texto, con las mismas
+reglas que los dialogos (== != < <= > >=, &&, ||, !, parentesis):
+
+
+```c
+FwBrain cerebro = fw_brain_create("patrulla");
+fw_brain_add_transition(cerebro, "patrulla",  "perseguir", "ve");
+fw_brain_add_transition(cerebro, "perseguir", "buscar",    "!ve");
+fw_brain_add_transition(cerebro, "buscar",    "perseguir", "ve");
+fw_brain_add_transition(cerebro, "buscar",    "patrulla",  "time > 6");
+fw_brain_add_transition(cerebro, "*",         "huir",      "vida < 0.25");  // desde cualquiera
+
+cada frame: se le cuenta lo que pasa y decide
+fw_brain_set_bool(cerebro, "ve", fw_senses_sees(ojos));
+fw_brain_set_number(cerebro, "vida", vida / vida_maxima);
+fw_brain_update(cerebro, dt);
+if (fw_brain_entered(cerebro) && fw_brain_is(cerebro, "perseguir")) gritar();
+if (fw_brain_is(cerebro, "perseguir")) ir_hacia(jugador);
+```
+
+Las transiciones se revisan en el orden en que se agregaron y cambia una
+sola vez por update. Variables que pone el cerebro solo: "time" (segundos
+en el estado) y "random" (0..1, nuevo en cada update, de fw_random: para
+decisiones al azar que se repiten igual en una partida grabada).
+Las variables son un FwData (fw_brain_data): se pueden guardar o compartir.
+
+- `FwBrain fw_brain_create(const char *initial_state)` · [ej. 50](../examples/50_sigilo)
+- `void fw_brain_free(FwBrain brain)` · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_brain_add_transition(FwBrain brain, const char *from, const char *to, const char *condition)` — false: mal escrita · [ej. 50](../examples/50_sigilo)
+
+**Lo que sabe**
+
+- `void fw_brain_set_number(FwBrain brain, const char *name, double value)` · [ej. 50](../examples/50_sigilo)
+- `void fw_brain_set_bool(FwBrain brain, const char *name, FwBool value)` · [ej. 50](../examples/50_sigilo)
+- `double fw_brain_number(FwBrain brain, const char *name)` · [ej. 50](../examples/50_sigilo)
+- `FwData fw_brain_data(FwBrain brain)` — sus variables
+
+**Decidir**
+
+- `void fw_brain_update(FwBrain brain, float dt)` · [ej. 50](../examples/50_sigilo)
+- `void fw_brain_go(FwBrain brain, const char *state)` — a mano, ya · [ej. 50](../examples/50_sigilo)
+- `const char *fw_brain_state(FwBrain brain)` · [ej. 50](../examples/50_sigilo)
+- `const char *fw_brain_previous(FwBrain brain)` — "" si no hubo · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_brain_is(FwBrain brain, const char *state)` · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_brain_entered(FwBrain brain)` — cambio en el ultimo update · [ej. 50](../examples/50_sigilo)
+- `float fw_brain_time(FwBrain brain)` — segundos en el estado · [ej. 50](../examples/50_sigilo)
+
+
+---
+
+## fw_senses.h - Lo que un enemigo ve y oye, y lo que recuerda.
+
+VER: un cono hacia donde mira (alcance y angulo) que las paredes del mapa
+tapan. Muy cerca (fw_senses_set_near) te nota aunque estes de espaldas.
+OIR: los ruidos del mundo (fw_senses_noise: un paso, un golpe, una
+puerta) llegan hasta su radio por el oido de cada uno.
+RECORDAR: donde te vio u oyo por ultima vez, y hace cuanto.
+SOSPECHAR: la "alerta" sube de a poco mientras te ve (mas rapido cuanto
+mas cerca) y baja cuando no; recien en 1 esta seguro. Asi hay tiempo de
+esconderse, como en los juegos de sigilo.
+
+
+```c
+FwSenses ojos = fw_senses_create(120, 90, 1);     // 120 px, 90 grados, oido normal
+fw_senses_set_walls(ojos, mapa, "#");
+cada frame:
+fw_senses_update(ojos, x, y, mira_grados, jugador_x, jugador_y, dt);
+if (fw_senses_alerted(ojos)) perseguir();
+else if (fw_senses_remembers(ojos)) ir_a(fw_senses_last_x(ojos), fw_senses_last_y(ojos));
+
+y cuando el jugador hace ruido:
+fw_senses_noise(jugador_x, jugador_y, corriendo ? 120 : 40);
+```
+
+Con un cerebro (fw_brain) se conectan asi:
+
+```c
+fw_brain_set_bool(cerebro, "ve", fw_senses_sees(ojos));
+fw_brain_set_number(cerebro, "alerta", fw_senses_awareness(ojos));
+```
+
+- `FwSenses fw_senses_create(float view_range, float view_angle_deg, float hearing)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_free(FwSenses senses)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_set_walls(FwSenses senses, FwGrid grid, const char *opaque)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_set_near(FwSenses senses, float radius)` — 0 = no · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_set_memory(FwSenses senses, float seconds)` — 8 · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_set_alert_speed(FwSenses senses, float rise, float fall)` — 1.5 y 0.25 por segundo · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_set_view(FwSenses senses, float view_range, float view_angle_deg)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_update(FwSenses senses, float x, float y, float facing_deg, float target_x, float target_y, float dt)` · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_senses_sees(FwSenses senses)` — lo ve ahora · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_senses_heard(FwSenses senses)` — oyo algo en este update · [ej. 50](../examples/50_sigilo)
+- `float fw_senses_awareness(FwSenses senses)` — 0 tranquilo .. 1 seguro · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_senses_alerted(FwSenses senses)` — alerta en 1 · [ej. 50](../examples/50_sigilo)
+- `FwBool fw_senses_remembers(FwSenses senses)` — sabe donde buscar · [ej. 50](../examples/50_sigilo)
+- `float fw_senses_last_x(FwSenses senses)` — ultimo lugar visto u oido · [ej. 50](../examples/50_sigilo)
+- `float fw_senses_last_y(FwSenses senses)` · [ej. 50](../examples/50_sigilo)
+- `float fw_senses_last_age(FwSenses senses)` — segundos; -1 = nunca · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_forget(FwSenses senses)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_noise(float x, float y, float radius)` · [ej. 50](../examples/50_sigilo)
+- `void fw_senses_draw(FwSenses senses, float x, float y, float facing_deg, FwColor color)` · [ej. 50](../examples/50_sigilo)
 
 
 ---

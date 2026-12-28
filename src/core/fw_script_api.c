@@ -1917,6 +1917,72 @@ static int l_fw_ambience_level(lua_State *L)
 { float r = fw_ambience_level(luaL_optstring(L, 1, NULL)); lua_pushnumber(L, r); return 1; }
 static int l_fw_ambience_set_volume(lua_State *L)
 { fw_ambience_set_volume((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_brain_create(lua_State *L)
+{ FwBrain r = fw_brain_create(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_brain_free(lua_State *L)
+{ fw_brain_free((FwBrain)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_brain_add_transition(lua_State *L)
+{ FwBool r = fw_brain_add_transition((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), luaL_optstring(L, 4, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_brain_set_number(lua_State *L)
+{ fw_brain_set_number((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_checknumber(L, 3)); return 0; }
+static int l_fw_brain_set_bool(lua_State *L)
+{ fw_brain_set_bool((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), arg_bool(L, 3)); return 0; }
+static int l_fw_brain_number(lua_State *L)
+{ double r = fw_brain_number((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_brain_data(lua_State *L)
+{ FwData r = fw_brain_data((FwBrain)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_brain_update(lua_State *L)
+{ fw_brain_update((FwBrain)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_brain_go(lua_State *L)
+{ fw_brain_go((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_brain_state(lua_State *L)
+{ const char *r = fw_brain_state((FwBrain)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_brain_previous(lua_State *L)
+{ const char *r = fw_brain_previous((FwBrain)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_brain_is(lua_State *L)
+{ FwBool r = fw_brain_is((FwBrain)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_brain_entered(lua_State *L)
+{ FwBool r = fw_brain_entered((FwBrain)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_brain_time(lua_State *L)
+{ float r = fw_brain_time((FwBrain)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_senses_create(lua_State *L)
+{ FwSenses r = fw_senses_create((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_senses_free(lua_State *L)
+{ fw_senses_free((FwSenses)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_senses_set_walls(lua_State *L)
+{ fw_senses_set_walls((FwSenses)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); return 0; }
+static int l_fw_senses_set_near(lua_State *L)
+{ fw_senses_set_near((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_senses_set_memory(lua_State *L)
+{ fw_senses_set_memory((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_senses_set_alert_speed(lua_State *L)
+{ fw_senses_set_alert_speed((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_senses_set_view(lua_State *L)
+{ fw_senses_set_view((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_senses_update(lua_State *L)
+{ fw_senses_update((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7)); return 0; }
+static int l_fw_senses_sees(lua_State *L)
+{ FwBool r = fw_senses_sees((FwSenses)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_senses_heard(lua_State *L)
+{ FwBool r = fw_senses_heard((FwSenses)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_senses_awareness(lua_State *L)
+{ float r = fw_senses_awareness((FwSenses)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_senses_alerted(lua_State *L)
+{ FwBool r = fw_senses_alerted((FwSenses)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_senses_remembers(lua_State *L)
+{ FwBool r = fw_senses_remembers((FwSenses)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_senses_last_x(lua_State *L)
+{ float r = fw_senses_last_x((FwSenses)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_senses_last_y(lua_State *L)
+{ float r = fw_senses_last_y((FwSenses)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_senses_last_age(lua_State *L)
+{ float r = fw_senses_last_age((FwSenses)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_senses_forget(lua_State *L)
+{ fw_senses_forget((FwSenses)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_senses_noise(lua_State *L)
+{ fw_senses_noise((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_senses_draw(lua_State *L)
+{ fw_senses_draw((FwSenses)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (FwColor)luaL_checkinteger(L, 5)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2906,6 +2972,39 @@ static const luaL_Reg k_funcs[] = {
     { "fw_ambience_current", l_fw_ambience_current },
     { "fw_ambience_level", l_fw_ambience_level },
     { "fw_ambience_set_volume", l_fw_ambience_set_volume },
+    { "fw_brain_create", l_fw_brain_create },
+    { "fw_brain_free", l_fw_brain_free },
+    { "fw_brain_add_transition", l_fw_brain_add_transition },
+    { "fw_brain_set_number", l_fw_brain_set_number },
+    { "fw_brain_set_bool", l_fw_brain_set_bool },
+    { "fw_brain_number", l_fw_brain_number },
+    { "fw_brain_data", l_fw_brain_data },
+    { "fw_brain_update", l_fw_brain_update },
+    { "fw_brain_go", l_fw_brain_go },
+    { "fw_brain_state", l_fw_brain_state },
+    { "fw_brain_previous", l_fw_brain_previous },
+    { "fw_brain_is", l_fw_brain_is },
+    { "fw_brain_entered", l_fw_brain_entered },
+    { "fw_brain_time", l_fw_brain_time },
+    { "fw_senses_create", l_fw_senses_create },
+    { "fw_senses_free", l_fw_senses_free },
+    { "fw_senses_set_walls", l_fw_senses_set_walls },
+    { "fw_senses_set_near", l_fw_senses_set_near },
+    { "fw_senses_set_memory", l_fw_senses_set_memory },
+    { "fw_senses_set_alert_speed", l_fw_senses_set_alert_speed },
+    { "fw_senses_set_view", l_fw_senses_set_view },
+    { "fw_senses_update", l_fw_senses_update },
+    { "fw_senses_sees", l_fw_senses_sees },
+    { "fw_senses_heard", l_fw_senses_heard },
+    { "fw_senses_awareness", l_fw_senses_awareness },
+    { "fw_senses_alerted", l_fw_senses_alerted },
+    { "fw_senses_remembers", l_fw_senses_remembers },
+    { "fw_senses_last_x", l_fw_senses_last_x },
+    { "fw_senses_last_y", l_fw_senses_last_y },
+    { "fw_senses_last_age", l_fw_senses_last_age },
+    { "fw_senses_forget", l_fw_senses_forget },
+    { "fw_senses_noise", l_fw_senses_noise },
+    { "fw_senses_draw", l_fw_senses_draw },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

@@ -3256,6 +3256,107 @@ def fw_ambience_level(zone): return _lib.fw_ambience_level(_s(zone))
 _lib.fw_ambience_set_volume.argtypes = [ctypes.c_float]
 _lib.fw_ambience_set_volume.restype = None
 def fw_ambience_set_volume(volume): return _lib.fw_ambience_set_volume(volume)
+# fw_brain.h
+_lib.fw_brain_create.argtypes = [ctypes.c_char_p]
+_lib.fw_brain_create.restype = ctypes.c_uint32
+def fw_brain_create(initial_state): return _lib.fw_brain_create(_s(initial_state))
+_lib.fw_brain_free.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_free.restype = None
+def fw_brain_free(brain): return _lib.fw_brain_free(brain)
+_lib.fw_brain_add_transition.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_brain_add_transition.restype = ctypes.c_int32
+def fw_brain_add_transition(brain, from_, to, condition): return _lib.fw_brain_add_transition(brain, _s(from_), _s(to), _s(condition))
+_lib.fw_brain_set_number.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_double]
+_lib.fw_brain_set_number.restype = None
+def fw_brain_set_number(brain, name, value): return _lib.fw_brain_set_number(brain, _s(name), value)
+_lib.fw_brain_set_bool.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_brain_set_bool.restype = None
+def fw_brain_set_bool(brain, name, value): return _lib.fw_brain_set_bool(brain, _s(name), value)
+_lib.fw_brain_number.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_brain_number.restype = ctypes.c_double
+def fw_brain_number(brain, name): return _lib.fw_brain_number(brain, _s(name))
+_lib.fw_brain_data.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_data.restype = ctypes.c_uint32
+def fw_brain_data(brain): return _lib.fw_brain_data(brain)
+_lib.fw_brain_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_brain_update.restype = None
+def fw_brain_update(brain, dt): return _lib.fw_brain_update(brain, dt)
+_lib.fw_brain_go.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_brain_go.restype = None
+def fw_brain_go(brain, state): return _lib.fw_brain_go(brain, _s(state))
+_lib.fw_brain_state.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_state.restype = ctypes.c_char_p
+def fw_brain_state(brain): return (_lib.fw_brain_state(brain) or b'').decode('utf-8')
+_lib.fw_brain_previous.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_previous.restype = ctypes.c_char_p
+def fw_brain_previous(brain): return (_lib.fw_brain_previous(brain) or b'').decode('utf-8')
+_lib.fw_brain_is.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_brain_is.restype = ctypes.c_int32
+def fw_brain_is(brain, state): return _lib.fw_brain_is(brain, _s(state))
+_lib.fw_brain_entered.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_entered.restype = ctypes.c_int32
+def fw_brain_entered(brain): return _lib.fw_brain_entered(brain)
+_lib.fw_brain_time.argtypes = [ctypes.c_uint32]
+_lib.fw_brain_time.restype = ctypes.c_float
+def fw_brain_time(brain): return _lib.fw_brain_time(brain)
+# fw_senses.h
+_lib.fw_senses_create.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_senses_create.restype = ctypes.c_uint32
+def fw_senses_create(view_range, view_angle_deg, hearing): return _lib.fw_senses_create(view_range, view_angle_deg, hearing)
+_lib.fw_senses_free.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_free.restype = None
+def fw_senses_free(senses): return _lib.fw_senses_free(senses)
+_lib.fw_senses_set_walls.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_senses_set_walls.restype = None
+def fw_senses_set_walls(senses, grid, opaque): return _lib.fw_senses_set_walls(senses, grid, _s(opaque))
+_lib.fw_senses_set_near.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_senses_set_near.restype = None
+def fw_senses_set_near(senses, radius): return _lib.fw_senses_set_near(senses, radius)
+_lib.fw_senses_set_memory.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_senses_set_memory.restype = None
+def fw_senses_set_memory(senses, seconds): return _lib.fw_senses_set_memory(senses, seconds)
+_lib.fw_senses_set_alert_speed.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_senses_set_alert_speed.restype = None
+def fw_senses_set_alert_speed(senses, rise, fall): return _lib.fw_senses_set_alert_speed(senses, rise, fall)
+_lib.fw_senses_set_view.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_senses_set_view.restype = None
+def fw_senses_set_view(senses, view_range, view_angle_deg): return _lib.fw_senses_set_view(senses, view_range, view_angle_deg)
+_lib.fw_senses_update.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_senses_update.restype = None
+def fw_senses_update(senses, x, y, facing_deg, target_x, target_y, dt): return _lib.fw_senses_update(senses, x, y, facing_deg, target_x, target_y, dt)
+_lib.fw_senses_sees.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_sees.restype = ctypes.c_int32
+def fw_senses_sees(senses): return _lib.fw_senses_sees(senses)
+_lib.fw_senses_heard.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_heard.restype = ctypes.c_int32
+def fw_senses_heard(senses): return _lib.fw_senses_heard(senses)
+_lib.fw_senses_awareness.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_awareness.restype = ctypes.c_float
+def fw_senses_awareness(senses): return _lib.fw_senses_awareness(senses)
+_lib.fw_senses_alerted.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_alerted.restype = ctypes.c_int32
+def fw_senses_alerted(senses): return _lib.fw_senses_alerted(senses)
+_lib.fw_senses_remembers.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_remembers.restype = ctypes.c_int32
+def fw_senses_remembers(senses): return _lib.fw_senses_remembers(senses)
+_lib.fw_senses_last_x.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_last_x.restype = ctypes.c_float
+def fw_senses_last_x(senses): return _lib.fw_senses_last_x(senses)
+_lib.fw_senses_last_y.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_last_y.restype = ctypes.c_float
+def fw_senses_last_y(senses): return _lib.fw_senses_last_y(senses)
+_lib.fw_senses_last_age.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_last_age.restype = ctypes.c_float
+def fw_senses_last_age(senses): return _lib.fw_senses_last_age(senses)
+_lib.fw_senses_forget.argtypes = [ctypes.c_uint32]
+_lib.fw_senses_forget.restype = None
+def fw_senses_forget(senses): return _lib.fw_senses_forget(senses)
+_lib.fw_senses_noise.argtypes = [ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_senses_noise.restype = None
+def fw_senses_noise(x, y, radius): return _lib.fw_senses_noise(x, y, radius)
+_lib.fw_senses_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_uint32]
+_lib.fw_senses_draw.restype = None
+def fw_senses_draw(senses, x, y, facing_deg, color): return _lib.fw_senses_draw(senses, x, y, facing_deg, color)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

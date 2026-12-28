@@ -50,6 +50,8 @@ extern const FwSubsystem fw__decal_subsystem;
 extern const FwSubsystem fw__weather_subsystem;
 extern const FwSubsystem fw__water_subsystem;
 extern const FwSubsystem fw__ambience_subsystem;
+extern const FwSubsystem fw__brain_subsystem;
+extern const FwSubsystem fw__senses_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -99,6 +101,8 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__decal_subsystem,
     &fw__water_subsystem,
     &fw__ambience_subsystem,
+    &fw__brain_subsystem,
+    &fw__senses_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,

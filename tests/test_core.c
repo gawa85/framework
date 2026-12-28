@@ -1590,6 +1590,103 @@ static void test_sonido_ambiente(void)
     fw_quit();
 }
 
+static void test_cerebro_y_sentidos(void)
+{
+    CHECK(fw_init("IA", 320, 200, FW_INIT_HEADLESS));
+
+    /* cerebro: estados con condiciones en texto */
+    FwBrain cerebro = fw_brain_create("patrulla");
+    CHECK(cerebro && fw_brain_is(cerebro, "patrulla") && fw_brain_entered(cerebro));
+    CHECK(fw_brain_add_transition(cerebro, "patrulla", "perseguir", "ve"));
+    CHECK(fw_brain_add_transition(cerebro, "perseguir", "buscar", "!ve"));
+    CHECK(fw_brain_add_transition(cerebro, "buscar", "perseguir", "ve"));
+    CHECK(fw_brain_add_transition(cerebro, "buscar", "patrulla", "time > 2"));
+    CHECK(fw_brain_add_transition(cerebro, "*", "huir", "vida < 0.25"));
+    CHECK(!fw_brain_add_transition(cerebro, "a", "b", "vida <") && strstr(fw_last_error(), "vida"));
+    CHECK(!fw_brain_add_transition(cerebro, "", "b", ""));
+    fw_brain_set_number(cerebro, "vida", 1);
+    fw_brain_update(cerebro, 0.1f);
+    CHECK(fw_brain_is(cerebro, "patrulla") && !fw_brain_entered(cerebro));
+    CHECK(near(fw_brain_time(cerebro), 0.1f) && near((float)fw_brain_number(cerebro, "time"), 0.1f));
+    fw_brain_set_bool(cerebro, "ve", FW_TRUE);
+    CHECK(fw_brain_number(cerebro, "ve") == 1);
+    fw_brain_update(cerebro, 0.1f);
+    CHECK(fw_brain_is(cerebro, "perseguir") && fw_brain_entered(cerebro) && fw_brain_time(cerebro) == 0);
+    CHECK(strcmp(fw_brain_previous(cerebro), "patrulla") == 0);
+    fw_brain_set_bool(cerebro, "ve", FW_FALSE);
+    fw_brain_update(cerebro, 0.1f);
+    CHECK(fw_brain_is(cerebro, "buscar"));
+    fw_brain_update(cerebro, 1.5f);
+    CHECK(fw_brain_is(cerebro, "buscar"));                         /* una sola vez por update */
+    fw_brain_update(cerebro, 1.0f);
+    CHECK(fw_brain_is(cerebro, "patrulla"));
+    fw_brain_set_number(cerebro, "vida", 0.1);                      /* desde cualquiera */
+    fw_brain_update(cerebro, 0.1f);
+    CHECK(fw_brain_is(cerebro, "huir"));
+    fw_brain_update(cerebro, 0.1f);
+    CHECK(fw_brain_is(cerebro, "huir") && !fw_brain_entered(cerebro));   /* no vuelve a entrar */
+    fw_brain_go(cerebro, "patrulla");
+    CHECK(fw_brain_is(cerebro, "patrulla") && fw_brain_entered(cerebro));
+    CHECK(fw_data_get_number(fw_brain_data(cerebro), "vida", 0) > 0.09);
+    double azar = fw_brain_number(cerebro, "random");
+    fw_brain_update(cerebro, 0);
+    CHECK(fw_brain_number(cerebro, "random") != azar);
+    fw_brain_free(cerebro);
+    CHECK(!fw_brain_is(cerebro, "patrulla") && fw_last_error()[0]);
+
+    /* sentidos: cono, paredes, cerca, ruidos, memoria y alerta */
+    FwGrid mapa = fw_grid_from_text("..........\n"
+                                    "....#.....\n"
+                                    "..........\n");
+    fw_grid_set_cell_size(mapa, 16, 16);
+    FwSenses ojos = fw_senses_create(100, 90, 1);
+    fw_senses_set_walls(ojos, mapa, "#");
+    fw_senses_update(ojos, 8, 8, 0, 60, 8, 0.1f);                   /* adelante, cerca */
+    CHECK(fw_senses_sees(ojos) && fw_senses_awareness(ojos) > 0 && !fw_senses_alerted(ojos));
+    CHECK(fw_senses_remembers(ojos) && near(fw_senses_last_x(ojos), 60) && fw_senses_last_age(ojos) == 0);
+    fw_senses_update(ojos, 8, 8, 180, 60, 8, 0.1f);                 /* de espaldas */
+    CHECK(!fw_senses_sees(ojos));
+    fw_senses_update(ojos, 8, 8, 0, 150, 8, 0.1f);                  /* lejos */
+    CHECK(!fw_senses_sees(ojos));
+    fw_senses_update(ojos, 8, 24, 0, 120, 24, 0.1f);                /* detras de la pared (4,1) */
+    CHECK(!fw_senses_sees(ojos));
+    fw_senses_set_near(ojos, 20);
+    fw_senses_update(ojos, 8, 8, 180, 20, 8, 0.1f);                 /* de espaldas pero pegado */
+    CHECK(fw_senses_sees(ojos));
+    for (int i = 0; i < 30; i++) fw_senses_update(ojos, 8, 8, 0, 40, 8, 0.1f);
+    CHECK(fw_senses_alerted(ojos));
+    for (int i = 0; i < 30; i++) fw_senses_update(ojos, 8, 8, 180, 140, 8, 0.1f);
+    CHECK(!fw_senses_alerted(ojos) && fw_senses_awareness(ojos) < 0.5f);
+    CHECK(fw_senses_last_age(ojos) > 2.9f && fw_senses_remembers(ojos));
+    fw_senses_set_memory(ojos, 1);
+    CHECK(!fw_senses_remembers(ojos));
+    fw_senses_forget(ojos);
+    CHECK(fw_senses_last_age(ojos) < 0 && fw_senses_awareness(ojos) == 0);
+    /* ruidos: llegan por el radio y duran hasta el frame siguiente */
+    fw_senses_noise(100, 40, 50);
+    fw_senses_update(ojos, 8, 8, 180, 300, 8, 0.1f);
+    CHECK(!fw_senses_heard(ojos));                                  /* muy lejos */
+    fw_senses_noise(30, 8, 50);
+    fw_senses_update(ojos, 8, 8, 180, 300, 8, 0.1f);
+    CHECK(fw_senses_heard(ojos) && near(fw_senses_last_x(ojos), 30) && fw_senses_awareness(ojos) > 0.4f);
+    CHECK(fw_frame());
+    fw_senses_update(ojos, 8, 8, 180, 300, 8, 0.1f);
+    CHECK(fw_senses_heard(ojos));                                   /* sigue un frame mas */
+    CHECK(fw_frame());
+    fw_senses_update(ojos, 8, 8, 180, 300, 8, 0.1f);
+    CHECK(!fw_senses_heard(ojos));
+    FwSenses sordo = fw_senses_create(100, 90, 0);
+    fw_senses_noise(10, 8, 500);
+    fw_senses_update(sordo, 8, 8, 180, 300, 8, 0.1f);
+    CHECK(!fw_senses_heard(sordo));
+    fw_senses_draw(ojos, 8, 8, 0, fw_rgba(255, 0, 0, 60));
+    fw_senses_free(ojos);
+    fw_senses_free(sordo);
+    CHECK(!fw_senses_sees(ojos) && fw_last_error()[0]);
+    fw_grid_free(mapa);
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4319,6 +4416,7 @@ int main(void)
     RUN(test_ui);
     RUN(test_audio);
     RUN(test_sonido_ambiente);
+    RUN(test_cerebro_y_sentidos);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
