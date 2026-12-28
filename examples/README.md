@@ -66,6 +66,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 59 | [opciones](59_opciones) | El menú de opciones del motor: volumen, pantalla completa, idioma y cambiar teclas; se guarda y se aplica solo (`fw_options_*`, `fw_action_listen`, `fw_key_name`) |
 | 60 | [logros](60_logros) | Cazar slimes: contadores entre partidas, récords, mejor tiempo, logros solos o a mano, uno oculto, avisos en la esquina y la lista (`fw_counter_*`, `fw_achievement_*`) |
 | 61 | [atlas](61_atlas) | Miles de sprites de imágenes mezcladas, sueltas o en un atlas, con los cuadros por segundo y la página a la vista (`fw_atlas_*`, `fw_texture_page`) |
+| 62 | [mundo sin fin](62_mundo_sin_fin) | Un mundo sin borde que se genera de a pedazos al caminar, con los pedazos a la vista y lo talado guardado (`fw_chunks_*`, `fw_grid_noise`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

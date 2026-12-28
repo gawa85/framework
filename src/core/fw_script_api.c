@@ -507,6 +507,8 @@ static int l_fw_grid_world_height(lua_State *L)
 { float r = fw_grid_world_height((FwGrid)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_grid_generate(lua_State *L)
 { fw_grid_generate((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL)); return 0; }
+static int l_fw_grid_noise(lua_State *L)
+{ fw_grid_noise((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL)); return 0; }
 static int l_fw_grid_cave(lua_State *L)
 { fw_grid_cave((FwGrid)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), luaL_optstring(L, 4, NULL), luaL_optstring(L, 5, NULL), (int32_t)luaL_checkinteger(L, 6)); return 0; }
 static int l_fw_grid_dungeon(lua_State *L)
@@ -2305,6 +2307,54 @@ static int l_fw_atlas_page(lua_State *L)
 { FwTexture r = fw_atlas_page((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_texture_page(lua_State *L)
 { FwTexture r = fw_texture_page((FwTexture)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_create(lua_State *L)
+{ FwChunks r = fw_chunks_create((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_free(lua_State *L)
+{ fw_chunks_free((FwChunks)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_chunks_template(lua_State *L)
+{ FwGrid r = fw_chunks_template((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_set_radius(lua_State *L)
+{ fw_chunks_set_radius((FwChunks)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_chunks_set_budget(lua_State *L)
+{ fw_chunks_set_budget((FwChunks)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_chunks_set_files(lua_State *L)
+{ fw_chunks_set_files((FwChunks)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_chunks_data(lua_State *L)
+{ FwData r = fw_chunks_data((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_update(lua_State *L)
+{ fw_chunks_update((FwChunks)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_chunks_poll(lua_State *L)
+{ int32_t r = fw_chunks_poll((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_event_x(lua_State *L)
+{ int32_t r = fw_chunks_event_x((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_event_y(lua_State *L)
+{ int32_t r = fw_chunks_event_y((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_event_grid(lua_State *L)
+{ FwGrid r = fw_chunks_event_grid((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_get(lua_State *L)
+{ int32_t r = fw_chunks_get((FwChunks)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_set(lua_State *L)
+{ fw_chunks_set((FwChunks)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_chunks_get_at(lua_State *L)
+{ int32_t r = fw_chunks_get_at((FwChunks)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_col_at(lua_State *L)
+{ int32_t r = fw_chunks_col_at((FwChunks)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_row_at(lua_State *L)
+{ int32_t r = fw_chunks_row_at((FwChunks)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_grid(lua_State *L)
+{ FwGrid r = fw_chunks_grid((FwChunks)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_count(lua_State *L)
+{ int32_t r = fw_chunks_count((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_pending(lua_State *L)
+{ int32_t r = fw_chunks_pending((FwChunks)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_chunks_store(lua_State *L)
+{ fw_chunks_store((FwChunks)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_chunks_clear(lua_State *L)
+{ fw_chunks_clear((FwChunks)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_chunks_draw(lua_State *L)
+{ fw_chunks_draw((FwChunks)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_chunks_draw_tiles(lua_State *L)
+{ fw_chunks_draw_tiles((FwChunks)luaL_checkinteger(L, 1), (FwTileset)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -2589,6 +2639,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_grid_world_width", l_fw_grid_world_width },
     { "fw_grid_world_height", l_fw_grid_world_height },
     { "fw_grid_generate", l_fw_grid_generate },
+    { "fw_grid_noise", l_fw_grid_noise },
     { "fw_grid_cave", l_fw_grid_cave },
     { "fw_grid_dungeon", l_fw_grid_dungeon },
     { "fw_room_count", l_fw_room_count },
@@ -3488,6 +3539,30 @@ static const luaL_Reg k_funcs[] = {
     { "fw_atlas_page_count", l_fw_atlas_page_count },
     { "fw_atlas_page", l_fw_atlas_page },
     { "fw_texture_page", l_fw_texture_page },
+    { "fw_chunks_create", l_fw_chunks_create },
+    { "fw_chunks_free", l_fw_chunks_free },
+    { "fw_chunks_template", l_fw_chunks_template },
+    { "fw_chunks_set_radius", l_fw_chunks_set_radius },
+    { "fw_chunks_set_budget", l_fw_chunks_set_budget },
+    { "fw_chunks_set_files", l_fw_chunks_set_files },
+    { "fw_chunks_data", l_fw_chunks_data },
+    { "fw_chunks_update", l_fw_chunks_update },
+    { "fw_chunks_poll", l_fw_chunks_poll },
+    { "fw_chunks_event_x", l_fw_chunks_event_x },
+    { "fw_chunks_event_y", l_fw_chunks_event_y },
+    { "fw_chunks_event_grid", l_fw_chunks_event_grid },
+    { "fw_chunks_get", l_fw_chunks_get },
+    { "fw_chunks_set", l_fw_chunks_set },
+    { "fw_chunks_get_at", l_fw_chunks_get_at },
+    { "fw_chunks_col_at", l_fw_chunks_col_at },
+    { "fw_chunks_row_at", l_fw_chunks_row_at },
+    { "fw_chunks_grid", l_fw_chunks_grid },
+    { "fw_chunks_count", l_fw_chunks_count },
+    { "fw_chunks_pending", l_fw_chunks_pending },
+    { "fw_chunks_store", l_fw_chunks_store },
+    { "fw_chunks_clear", l_fw_chunks_clear },
+    { "fw_chunks_draw", l_fw_chunks_draw },
+    { "fw_chunks_draw_tiles", l_fw_chunks_draw_tiles },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3801,6 +3876,10 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_LOAD_LANG", 4 },
     { "FW_LOAD_FONT", 5 },
     { "FW_LOAD_STEP", 6 },
+    { "FW_CHUNK_NONE", 0 },
+    { "FW_CHUNK_GENERATE", 1 },
+    { "FW_CHUNK_LOADED", 2 },
+    { "FW_CHUNK_UNLOADED", 3 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

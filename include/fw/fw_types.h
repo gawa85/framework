@@ -79,6 +79,7 @@ typedef uint32_t FwBrain;   /* maquina de estados para la IA (fw_brain.h)     */
 typedef uint32_t FwSenses;  /* lo que un enemigo ve y oye (fw_senses.h)       */
 typedef uint32_t FwCutscene; /* una escena con guion (fw_cutscene.h)          */
 typedef uint32_t FwShader;   /* un shader de pixeles (fw_shader.h)            */
+typedef uint32_t FwChunks;   /* mundo por pedazos (fw_chunks.h)               */
 
 #define FW_FALSE 0
 #define FW_TRUE  1
