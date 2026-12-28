@@ -1745,6 +1745,14 @@ function fw_mod_find(const id: UTF8String): LongInt;
 function fw_mods_apply(): LongInt; cdecl; external FWLIB;
 function fw_mods_save_order(const path: UTF8String): FwBool;
 function fw_mods_load_order(const path: UTF8String): FwBool;
+{ fw_snapshot.h }
+function fw_snapshot_save(const png_path: UTF8String): FwBool;
+function fw_snapshot_compare(const reference_path: UTF8String; tolerance: LongInt; const diff_path: UTF8String): LongInt;
+function fw_snapshot_diff_x(): LongInt; cdecl; external FWLIB;
+function fw_snapshot_diff_y(): LongInt; cdecl; external FWLIB;
+function fw_snapshot_diff_w(): LongInt; cdecl; external FWLIB;
+function fw_snapshot_diff_h(): LongInt; cdecl; external FWLIB;
+function fw_snapshot_max_delta(): LongInt; cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -3315,6 +3323,14 @@ begin Result := _fw_mods_save_order(PAnsiChar(path)); end;
 function _fw_mods_load_order(path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_mods_load_order';
 function fw_mods_load_order(const path: UTF8String): FwBool;
 begin Result := _fw_mods_load_order(PAnsiChar(path)); end;
+
+function _fw_snapshot_save(png_path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_snapshot_save';
+function fw_snapshot_save(const png_path: UTF8String): FwBool;
+begin Result := _fw_snapshot_save(PAnsiChar(png_path)); end;
+
+function _fw_snapshot_compare(reference_path: PAnsiChar; tolerance: LongInt; diff_path: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_snapshot_compare';
+function fw_snapshot_compare(const reference_path: UTF8String; tolerance: LongInt; const diff_path: UTF8String): LongInt;
+begin Result := _fw_snapshot_compare(PAnsiChar(reference_path), tolerance, PAnsiChar(diff_path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

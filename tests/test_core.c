@@ -2102,6 +2102,38 @@ static void hacer_carpeta(const char *ruta)
 #endif
 }
 
+static void test_snapshot(void)
+{
+    CHECK(fw_init("SN", 64, 32, FW_INIT_HEADLESS));
+    CHECK(fw_frame());
+    fw_clear(fw_rgb(10, 20, 30));
+    CHECK(fw_snapshot_save("sn_ref.img"));
+    CHECK(fw_snapshot_compare("sn_ref.img", 0, "") == 0);
+    CHECK(fw_snapshot_max_delta() == 0);
+    CHECK(fw_snapshot_diff_w() == 0);
+    CHECK(fw_frame());
+    fw_clear(fw_rgb(10, 26, 30));                                 /* cambia 6 un canal */
+    CHECK(fw_snapshot_compare("sn_ref.img", 0, "sn_dif.img") == 64 * 32);
+    CHECK(fw_snapshot_max_delta() == 6);
+    CHECK(fw_snapshot_diff_x() == 0 && fw_snapshot_diff_y() == 0);
+    CHECK(fw_snapshot_diff_w() == 64 && fw_snapshot_diff_h() == 32);
+    CHECK(fw_snapshot_compare("sn_ref.img", 6, "") == 0);         /* la tolerancia lo deja pasar */
+    CHECK(fw_snapshot_compare("sn_ref.img", 5, "") == 64 * 32);
+    const char *dif = fw_file_read_text("sn_dif.img");                  /* la imagen de diferencias */
+    CHECK(dif && !strncmp(dif, "FWRAWIMG", 8));
+    CHECK(fw_snapshot_compare("sn_no_existe.img", 0, "") == -1);
+    CHECK(fw_snapshot_compare("", 0, "") == -1);
+    fw_shutdown();
+
+    CHECK(fw_init("SN", 32, 32, FW_INIT_HEADLESS));               /* otro tamano: error */
+    CHECK(fw_frame());
+    CHECK(fw_snapshot_compare("sn_ref.img", 0, "") == -1);
+    CHECK(strstr(fw_last_error(), "64x32") != NULL);
+    fw_shutdown();
+    remove("sn_ref.img");
+    remove("sn_dif.img");
+}
+
 static void test_mods(void)
 {
     CHECK(fw_init("MO", 320, 200, FW_INIT_HEADLESS));
@@ -5796,6 +5828,7 @@ int main(void)
     RUN(test_esqueleto);
     RUN(test_video);
     RUN(test_mods);
+    RUN(test_snapshot);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

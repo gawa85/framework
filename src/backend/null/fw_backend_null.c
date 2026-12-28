@@ -279,6 +279,43 @@ static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba
     return r_tex_create(self, w, h);
 }
 static void r_tex_blend(void *self, void *tex, int32_t mode) { (void)tex; S->stats.last_tex_blend = mode; }
+/* Sin GPU: la "pantalla" es toda del color del ultimo clear. Las imagenes
+ * van en un formato crudo propio ("FWRAWIMG", u32 ancho, u32 alto, pixeles). */
+static uint32_t *r_read_pixels(void *self, int32_t *w, int32_t *h)
+{
+    *w = S->stats.width > 0 ? S->stats.width : 1;
+    *h = S->stats.height > 0 ? S->stats.height : 1;
+    uint32_t *out = malloc((size_t)*w * (size_t)*h * 4);
+    if (out) for (int32_t i = 0; i < *w * *h; i++) out[i] = S->stats.last_clear;
+    return out;
+}
+
+static uint32_t *r_image_decode(void *self, const void *data, int32_t size, int32_t *w, int32_t *h)
+{
+    (void)self;
+    const uint8_t *p = data;
+    if (size < 16 || memcmp(p, "FWRAWIMG", 8) != 0) { fw__set_error("null: solo imagenes crudas"); return NULL; }
+    memcpy(w, p + 8, 4);
+    memcpy(h, p + 12, 4);
+    if (*w <= 0 || *h <= 0 || (int64_t)*w * *h * 4 + 16 > size) { fw__set_error("null: imagen rota"); return NULL; }
+    uint32_t *out = malloc((size_t)*w * (size_t)*h * 4);
+    if (out) memcpy(out, p + 16, (size_t)*w * (size_t)*h * 4);
+    return out;
+}
+
+static FwBool r_image_save(void *self, const char *path, const uint32_t *rgba, int32_t w, int32_t h)
+{
+    (void)self;
+    FILE *f = fopen(path, "wb");
+    if (!f) { fw__set_error("null: no se pudo escribir '%s'", path); return FW_FALSE; }
+    fwrite("FWRAWIMG", 1, 8, f);
+    fwrite(&w, 4, 1, f);
+    fwrite(&h, 4, 1, f);
+    fwrite(rgba, 4, (size_t)w * (size_t)h, f);
+    fclose(f);
+    return FW_TRUE;
+}
+
 static void r_tex_update(void *self, void *tex, int32_t w, int32_t h, const uint32_t *rgba)
 {
     (void)tex; (void)w; (void)h;
@@ -310,7 +347,7 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
     r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
-    r_tex_update
+    r_tex_update, r_read_pixels, r_image_decode, r_image_save
 };
 
 /* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *

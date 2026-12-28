@@ -263,7 +263,7 @@ FW_API FwBool FW_CALL fw_frame(void)
         for (int i = 0; i < SUBSYSTEM_COUNT; i++)
             if (k_subsystems[i]->end_frame) { fw__prof_push(i); k_subsystems[i]->end_frame(); fw__prof_pop(); }
         if (fw__ctx.max_frames > 0 && fw_frame_count() >= fw__ctx.max_frames) {
-            if (fw__ctx.screenshot[0]) fw_save_screenshot(fw__ctx.screenshot);
+            fw__snapshot_at_exit(fw__ctx.screenshot);
             fw__ctx.quit_requested = true;
         }
         fw__prof_present_push();
