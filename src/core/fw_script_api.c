@@ -2157,6 +2157,52 @@ static int l_fw_shader_screen_begin(lua_State *L)
 { (void)L; fw_shader_screen_begin(); return 0; }
 static int l_fw_shader_screen_end(lua_State *L)
 { fw_shader_screen_end((FwShader)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_loader_add(lua_State *L)
+{ fw_loader_add((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_loader_add_font(lua_State *L)
+{ fw_loader_add_font(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_loader_add_step(lua_State *L)
+{ fw_loader_add_step(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_loader_start(lua_State *L)
+{ (void)L; fw_loader_start(); return 0; }
+static int l_fw_loader_clear(lua_State *L)
+{ (void)L; fw_loader_clear(); return 0; }
+static int l_fw_loader_set_budget(lua_State *L)
+{ fw_loader_set_budget((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_loader_set_min_time(lua_State *L)
+{ fw_loader_set_min_time((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_loader_loading(lua_State *L)
+{ FwBool r = fw_loader_loading(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_loader_done(lua_State *L)
+{ FwBool r = fw_loader_done(); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_loader_progress(lua_State *L)
+{ float r = fw_loader_progress(); lua_pushnumber(L, r); return 1; }
+static int l_fw_loader_count(lua_State *L)
+{ int32_t r = fw_loader_count(); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_loaded(lua_State *L)
+{ int32_t r = fw_loader_loaded(); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_current(lua_State *L)
+{ const char *r = fw_loader_current(); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_loader_failed(lua_State *L)
+{ int32_t r = fw_loader_failed(); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_failed_path(lua_State *L)
+{ const char *r = fw_loader_failed_path((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_loader_step_pending(lua_State *L)
+{ FwBool r = fw_loader_step_pending(luaL_optstring(L, 1, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_loader_step_done(lua_State *L)
+{ (void)L; fw_loader_step_done(); return 0; }
+static int l_fw_loader_texture(lua_State *L)
+{ FwTexture r = fw_loader_texture(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_sound(lua_State *L)
+{ FwSound r = fw_loader_sound(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_music(lua_State *L)
+{ FwMusic r = fw_loader_music(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_data(lua_State *L)
+{ FwData r = fw_loader_data(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_font(lua_State *L)
+{ FwFont r = fw_loader_font(luaL_optstring(L, 1, NULL), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_loader_draw(lua_State *L)
+{ fw_loader_draw((FwFont)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3266,6 +3312,29 @@ static const luaL_Reg k_funcs[] = {
     { "fw_shader_current", l_fw_shader_current },
     { "fw_shader_screen_begin", l_fw_shader_screen_begin },
     { "fw_shader_screen_end", l_fw_shader_screen_end },
+    { "fw_loader_add", l_fw_loader_add },
+    { "fw_loader_add_font", l_fw_loader_add_font },
+    { "fw_loader_add_step", l_fw_loader_add_step },
+    { "fw_loader_start", l_fw_loader_start },
+    { "fw_loader_clear", l_fw_loader_clear },
+    { "fw_loader_set_budget", l_fw_loader_set_budget },
+    { "fw_loader_set_min_time", l_fw_loader_set_min_time },
+    { "fw_loader_loading", l_fw_loader_loading },
+    { "fw_loader_done", l_fw_loader_done },
+    { "fw_loader_progress", l_fw_loader_progress },
+    { "fw_loader_count", l_fw_loader_count },
+    { "fw_loader_loaded", l_fw_loader_loaded },
+    { "fw_loader_current", l_fw_loader_current },
+    { "fw_loader_failed", l_fw_loader_failed },
+    { "fw_loader_failed_path", l_fw_loader_failed_path },
+    { "fw_loader_step_pending", l_fw_loader_step_pending },
+    { "fw_loader_step_done", l_fw_loader_step_done },
+    { "fw_loader_texture", l_fw_loader_texture },
+    { "fw_loader_sound", l_fw_loader_sound },
+    { "fw_loader_music", l_fw_loader_music },
+    { "fw_loader_data", l_fw_loader_data },
+    { "fw_loader_font", l_fw_loader_font },
+    { "fw_loader_draw", l_fw_loader_draw },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -3572,6 +3641,13 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_SHADER_FORMAT_DXIL", 0x2u },
     { "FW_SHADER_FORMAT_MSL", 0x4u },
     { "FW_SHADER_PARAMS", 12 },
+    { "FW_LOAD_TEXTURE", 0 },
+    { "FW_LOAD_SOUND", 1 },
+    { "FW_LOAD_MUSIC", 2 },
+    { "FW_LOAD_DATA", 3 },
+    { "FW_LOAD_LANG", 4 },
+    { "FW_LOAD_FONT", 5 },
+    { "FW_LOAD_STEP", 6 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

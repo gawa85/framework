@@ -59,6 +59,7 @@ extern const FwSubsystem fw__pack_subsystem;
 extern const FwSubsystem fw__cutscene_subsystem;
 extern const FwSubsystem fw__view_subsystem;
 extern const FwSubsystem fw__shader_subsystem;
+extern const FwSubsystem fw__loader_subsystem;
 extern const FwSubsystem fw__net_subsystem;
 extern const FwSubsystem fw__script_subsystem;
 extern const FwSubsystem fw__profile_subsystem;
@@ -117,6 +118,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__cutscene_subsystem,
     &fw__view_subsystem,
     &fw__shader_subsystem,
+    &fw__loader_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,
     &fw__sort_subsystem,
