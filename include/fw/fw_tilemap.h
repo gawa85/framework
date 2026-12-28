@@ -38,6 +38,15 @@
 FW_EXTERN_C_BEGIN
 
 FW_API FwTilemap FW_CALL fw_tilemap_load(const char *tmx_path);
+/* Un nivel de LDtk (.ldtk; level = su nombre, "" = el primero). Queda como
+ * un mapa de Tiled: las capas de tiles y auto-tiles se dibujan igual; las
+ * IntGrid quedan como capas de valores (no se dibujan; fw_tilemap_get da el
+ * valor y fw_tilemap_layer_to_grid pone '1', '2'... para usar en fw_grid);
+ * si una IntGrid tiene auto-tiles, esos van en la capa "<nombre>_tiles".
+ * Las entidades son objetos (nombre y tipo = su identificador, campos =
+ * propiedades) y los campos del nivel, propiedades del mapa. Para la lista
+ * de niveles: fw_data_load(ruta) y "levels[i].identifier".               */
+FW_API FwTilemap FW_CALL fw_tilemap_load_ldtk(const char *ldtk_path, const char *level);
 FW_API void      FW_CALL fw_tilemap_free(FwTilemap map);
 
 /* Tamanos */

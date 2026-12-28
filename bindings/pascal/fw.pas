@@ -700,6 +700,7 @@ procedure fw_tween_set_delay(tween: FwTween; seconds: Single); cdecl; external F
 procedure fw_tween_set_range(tween: FwTween; from: Single; to_: Single); cdecl; external FWLIB;
 { fw_tilemap.h }
 function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
+function fw_tilemap_load_ldtk(const ldtk_path: UTF8String; const level: UTF8String): FwTilemap;
 procedure fw_tilemap_free(map: FwTilemap); cdecl; external FWLIB;
 function fw_tilemap_width(map: FwTilemap): LongInt; cdecl; external FWLIB;
 function fw_tilemap_height(map: FwTilemap): LongInt; cdecl; external FWLIB;
@@ -1915,6 +1916,10 @@ begin Result := _fw_grid_dungeon(grid, seed, rooms, min_size, max_size, PAnsiCha
 function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
 function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;
 begin Result := _fw_tilemap_load(PAnsiChar(tmx_path)); end;
+
+function _fw_tilemap_load_ldtk(ldtk_path: PAnsiChar; level: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load_ldtk';
+function fw_tilemap_load_ldtk(const ldtk_path: UTF8String; const level: UTF8String): FwTilemap;
+begin Result := _fw_tilemap_load_ldtk(PAnsiChar(ldtk_path), PAnsiChar(level)); end;
 
 function _fw_tilemap_layer_find(map: FwTilemap; name: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_tilemap_layer_find';
 function fw_tilemap_layer_find(map: FwTilemap; const name: UTF8String): LongInt;

@@ -2,39 +2,11 @@
 #include "fw_internal.h"
 #include "fw_handles.h"
 #include "fw_tile_shape.h"
+#include "fw_tilemap_map.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#define MAX_TILESETS 16
-#define FLIP_H   0x80000000u
-#define FLIP_V   0x40000000u
-#define FLIP_D   0x20000000u
-#define GID_MASK 0x1FFFFFFFu
-
-typedef struct { uint32_t firstgid; int32_t tw, th, columns, spacing, margin; FwTexture tex; } Tileset;
-typedef struct { char name[64]; uint32_t *gids; bool visible; } Layer;
-typedef struct { char name[64], type[64]; float x, y, w, h; } Object;
-
-/* Propiedades propias: de quien son (mapa, capa, objeto o tile) */
-enum { OWN_NONE = -1, OWN_MAP, OWN_LAYER, OWN_OBJECT, OWN_TILE };
-typedef struct { int32_t kind, owner; char name[48], value[192]; } Prop;
-
-#define MAX_FRAMES 32
-typedef struct { uint32_t gid; int32_t n, total; uint32_t frame[MAX_FRAMES]; int32_t ms[MAX_FRAMES]; } Anim;
-
-typedef struct Map {
-    int32_t cols, rows, tw, th;
-    bool    iso;                     /* orientation="isometric" */
-    Tileset ts[MAX_TILESETS];
-    int32_t nts;
-    Layer  *layers;  int32_t nlayers;
-    Object *objects; int32_t nobjects;
-    Prop   *props;   int32_t nprops;
-    Anim   *anims;   int32_t nanims;
-    uint8_t *shapes; uint32_t nshapes;   /* forma por gid (0 = segun la capa) */
-} Map;
 
 static FwPool g_pool;
 static double g_clock_ms;            /* reloj de las animaciones (respeta la escala de tiempo) */
@@ -51,6 +23,28 @@ static void destroy_map(void *item)
     free(m->anims);
     free(m->shapes);
     free(m);
+}
+
+void fw__tilemap_destroy(Map *m) { destroy_map(m); }
+
+FwTilemap fw__tilemap_add(Map *m)
+{
+    FwTilemap h = fw__pool_add(&g_pool, m);
+    if (!h) { destroy_map(m); fw__set_error("tilemap: sin memoria"); return FW_NONE; }
+    if (m->iso) iso_apply(m);
+    return h;
+}
+
+void fw__tilemap_set_prop(Map *m, int32_t kind, int32_t owner, const char *name, const char *value)
+{
+    Prop *np = realloc(m->props, (size_t)(m->nprops + 1) * sizeof *np);
+    if (!np) return;
+    m->props = np;
+    Prop *pr = &m->props[m->nprops++];
+    memset(pr, 0, sizeof *pr);
+    pr->kind = kind; pr->owner = owner;
+    snprintf(pr->name, sizeof pr->name, "%s", name ? name : "");
+    snprintf(pr->value, sizeof pr->value, "%s", value ? value : "");
 }
 
 static bool tm_init(void) { fw__pool_init(&g_pool); g_clock_ms = 0; return true; }
@@ -341,6 +335,7 @@ static bool load_into(Map *m, const char *path, char *xml)
             memset(cur, 0, sizeof *cur);
             attr(&t, "name", cur->name, sizeof cur->name);
             cur->visible = attr_int(&t, "visible", 1) != 0;
+            cur->opacity = attr_float(&t, "opacity", 1);
             own = OWN_LAYER; owner = m->nlayers - 1;
             cur->gids = calloc((size_t)m->cols * (size_t)m->rows, sizeof *cur->gids);
             if (!cur->gids) { fw__set_error("tilemap: sin memoria"); return false; }
@@ -555,8 +550,10 @@ static void draw_layer_iso(Map *m, int32_t li, bool floor)
 
 static void draw_layer(Map *m, int32_t li)
 {
+    if (m->layers[li].data_only) return;               /* valores (LDtk IntGrid): no hay que dibujar */
     if (m->iso) { draw_layer_iso(m, li, true); return; }
     const Layer *l = &m->layers[li];
+    FwColor tint = l->opacity < 1 ? FW_RGBA(255, 255, 255, (uint8_t)(l->opacity * 255.0f)) : FW_WHITE;
     float x0, y0, x1, y1;
     fw__view_rect(&x0, &y0, &x1, &y1);
     /* margen de un tile extra: tiles mas altos que la celda (arboles...) */
@@ -582,7 +579,7 @@ static void draw_layer(Map *m, int32_t li)
             /* como Tiled: el tile se apoya en la esquina inferior izquierda de la celda */
             fw_draw_texture_ex(ts->tex, sx, sy, (float)ts->tw, (float)ts->th,
                                (float)(c * m->tw), (float)((r + 1) * m->th - ts->th), (float)ts->tw, (float)ts->th,
-                               0, 0, 0, flip, FW_WHITE);
+                               0, 0, 0, flip, tint);
         }
 }
 
@@ -598,7 +595,7 @@ FW_API void FW_CALL fw_tilemap_draw(FwTilemap h)
     if (!m) return;
     bool first = true;
     for (int32_t i = 0; i < m->nlayers; i++) {
-        if (!m->layers[i].visible) continue;
+        if (!m->layers[i].visible || m->layers[i].data_only) continue;
         if (m->iso && !first) draw_layer_iso(m, i, false);   /* iso: la 1a capa es piso, el resto se ordena */
         else draw_layer(m, i);
         first = false;
@@ -619,9 +616,14 @@ FW_API FwGrid FW_CALL fw_tilemap_layer_to_grid(FwTilemap h, int32_t layer)
     if (!m || layer < 0 || layer >= m->nlayers) { fw__set_error("fw_tilemap_layer_to_grid: capa invalida"); return FW_NONE; }
     FwGrid g = fw_grid_create(m->cols, m->rows, '.');
     if (!g) return FW_NONE;
+    const Layer *l = &m->layers[layer];
     for (int32_t r = 0; r < m->rows; r++)
-        for (int32_t c = 0; c < m->cols; c++)
-            if (m->layers[layer].gids[r * m->cols + c] & GID_MASK) fw_grid_set(g, c, r, '#');
+        for (int32_t c = 0; c < m->cols; c++) {
+            uint32_t v = l->gids[r * m->cols + c] & GID_MASK;
+            if (!v) continue;
+            if (l->data_only) fw_grid_set(g, c, r, v < 10 ? (int32_t)('0' + v) : '#');   /* IntGrid 1 -> '1' */
+            else fw_grid_set(g, c, r, '#');
+        }
     return g;
 }
 

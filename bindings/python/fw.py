@@ -1280,6 +1280,9 @@ def fw_tween_set_range(tween, from_, to): return _lib.fw_tween_set_range(tween, 
 _lib.fw_tilemap_load.argtypes = [ctypes.c_char_p]
 _lib.fw_tilemap_load.restype = ctypes.c_uint32
 def fw_tilemap_load(tmx_path): return _lib.fw_tilemap_load(_s(tmx_path))
+_lib.fw_tilemap_load_ldtk.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_tilemap_load_ldtk.restype = ctypes.c_uint32
+def fw_tilemap_load_ldtk(ldtk_path, level): return _lib.fw_tilemap_load_ldtk(_s(ldtk_path), _s(level))
 _lib.fw_tilemap_free.argtypes = [ctypes.c_uint32]
 _lib.fw_tilemap_free.restype = None
 def fw_tilemap_free(map): return _lib.fw_tilemap_free(map)

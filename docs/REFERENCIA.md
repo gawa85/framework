@@ -41,7 +41,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
-- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 37 funciones
+- [fw_tilemap.h](#fw_tilemaph---mapas-hechos-con-tiled-httpswwwmapeditororg-de) — 38 funciones
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 28 funciones
@@ -1024,18 +1024,19 @@ Coordenadas: el mapa empieza en (0,0) del mundo; los tiles valen su "gid"
 (0 = vacio), el numero que usa Tiled.
 
 - `FwTilemap fw_tilemap_load(const char *tmx_path)` · [ej. 13](../examples/13_plataformas)
-- `void fw_tilemap_free(FwTilemap map)`
+- `FwTilemap fw_tilemap_load_ldtk(const char *ldtk_path, const char *level)` · [ej. 65](../examples/65_ldtk)
+- `void fw_tilemap_free(FwTilemap map)` · [ej. 65](../examples/65_ldtk)
 - `int32_t fw_tilemap_width(FwTilemap map)` — en pixeles · [ej. 13](../examples/13_plataformas)
 - `int32_t fw_tilemap_height(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
 - `int32_t fw_tilemap_cols(FwTilemap map)` — en tiles · [ej. 14](../examples/14_isometrico_tiled)
 - `int32_t fw_tilemap_rows(FwTilemap map)` · [ej. 14](../examples/14_isometrico_tiled)
-- `int32_t fw_tilemap_tile_width(FwTilemap map)`
-- `int32_t fw_tilemap_tile_height(FwTilemap map)`
+- `int32_t fw_tilemap_tile_width(FwTilemap map)` · [ej. 65](../examples/65_ldtk)
+- `int32_t fw_tilemap_tile_height(FwTilemap map)` · [ej. 65](../examples/65_ldtk)
 - `void fw_tilemap_draw(FwTilemap map)` · [ej. 13](../examples/13_plataformas)
 - `void fw_tilemap_draw_layer(FwTilemap map, int32_t layer)` — iso: como piso
 - `void fw_tilemap_draw_layer_sorted(FwTilemap map, int32_t layer)` — iso: ordenada con fw_iso
 - `FwBool fw_tilemap_is_isometric(FwTilemap map)`
-- `int32_t fw_tilemap_layer_count(FwTilemap map)`
+- `int32_t fw_tilemap_layer_count(FwTilemap map)` · [ej. 65](../examples/65_ldtk)
 - `int32_t fw_tilemap_layer_find(FwTilemap map, const char *name)` — -1 si no esta · [ej. 13](../examples/13_plataformas)
 - `const char *fw_tilemap_layer_name(FwTilemap map, int32_t layer)`
 - `void fw_tilemap_layer_set_visible(FwTilemap map, int32_t layer, FwBool visible)`

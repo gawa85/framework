@@ -1836,6 +1836,73 @@ static void escribir_png_falso(const char *ruta, int ancho, int alto, int rellen
     fclose(f);
 }
 
+static void test_ldtk(void)
+{
+    CHECK(fw_init("LD", 320, 200, FW_INIT_HEADLESS));
+    escribir_png_falso("ld_tiles.png", 64, 32, 0);                 /* 4x2 tiles de 16 */
+    FILE *f = fopen("ld_nivel.ldtk", "w");
+    fputs("{\"defs\":{\"tilesets\":[{\"uid\":7,\"relPath\":\"ld_tiles.png\",\"tileGridSize\":16,"
+          "\"spacing\":0,\"padding\":0}]},\"levels\":["
+          "{\"identifier\":\"Primero\",\"worldX\":0,\"worldY\":0,\"pxWid\":48,\"pxHei\":32,"
+          "\"__bgColor\":\"#102030\",\"fieldInstances\":[{\"__identifier\":\"titulo\",\"__value\":\"Hola\"}],"
+          "\"layerInstances\":["
+          "{\"__identifier\":\"Cosas\",\"__type\":\"Entities\",\"__gridSize\":16,\"entityInstances\":["
+          "{\"__identifier\":\"Cofre\",\"__pivot\":[0.5,1],\"width\":16,\"height\":8,\"px\":[24,32],"
+          "\"fieldInstances\":[{\"__identifier\":\"items\",\"__value\":[\"llave\",\"oro\"]},"
+          "{\"__identifier\":\"destino\",\"__value\":{\"cx\":2,\"cy\":1}},"
+          "{\"__identifier\":\"cerrado\",\"__value\":true},{\"__identifier\":\"precio\",\"__value\":12.5}]}]},"
+          "{\"__identifier\":\"Deco\",\"__type\":\"Tiles\",\"__gridSize\":16,\"__tilesetDefUid\":7,\"__opacity\":0.5,"
+          "\"gridTiles\":[{\"px\":[16,0],\"t\":5,\"f\":1},{\"px\":[16,0],\"t\":6,\"f\":0}]},"
+          "{\"__identifier\":\"Muros\",\"__type\":\"IntGrid\",\"__gridSize\":16,\"__tilesetDefUid\":7,"
+          "\"intGridCsv\":[1,0,2,0,0,1],\"autoLayerTiles\":[{\"px\":[0,0],\"t\":1,\"f\":0}]}]},"
+          "{\"identifier\":\"Segundo\",\"pxWid\":32,\"pxHei\":16,\"externalRelPath\":\"ld_segundo.ldtkl\"}]}", f);
+    fclose(f);
+    f = fopen("ld_segundo.ldtkl", "w");
+    fputs("{\"pxWid\":32,\"pxHei\":16,\"layerInstances\":[{\"__identifier\":\"Piso\",\"__type\":\"Tiles\","
+          "\"__gridSize\":16,\"__tilesetDefUid\":7,\"gridTiles\":[{\"px\":[16,0],\"t\":2,\"f\":2}]}]}", f);
+    fclose(f);
+
+    CHECK(fw_tilemap_load_ldtk("no_hay.ldtk", "") == FW_NONE);
+    CHECK(fw_tilemap_load_ldtk("ld_nivel.ldtk", "Tercero") == FW_NONE && strstr(fw_last_error(), "Tercero"));
+    FwTilemap m = fw_tilemap_load_ldtk("ld_nivel.ldtk", "");
+    CHECK(m != FW_NONE);
+    CHECK(fw_tilemap_cols(m) == 3 && fw_tilemap_rows(m) == 2 && fw_tilemap_tile_width(m) == 16);
+    /* de abajo hacia arriba: Muros (tiles y valores), Deco y la apilada Deco_2 */
+    CHECK(fw_tilemap_layer_count(m) == 4);
+    CHECK(!strcmp(fw_tilemap_layer_name(m, 0), "Muros_tiles") && !strcmp(fw_tilemap_layer_name(m, 1), "Muros"));
+    CHECK(!strcmp(fw_tilemap_layer_name(m, 2), "Deco") && !strcmp(fw_tilemap_layer_name(m, 3), "Deco_2"));
+    int muros = fw_tilemap_layer_find(m, "Muros");
+    CHECK(fw_tilemap_get(m, muros, 0, 0) == 1 && fw_tilemap_get(m, muros, 2, 0) == 2 && fw_tilemap_get(m, muros, 1, 0) == 0);
+    FwGrid g = fw_tilemap_layer_to_grid(m, muros);
+    CHECK(fw_grid_get(g, 0, 0) == '1' && fw_grid_get(g, 2, 0) == '2' && fw_grid_get(g, 2, 1) == '1' && fw_grid_get(g, 1, 1) == '.');
+    fw_grid_free(g);
+    CHECK((fw_tilemap_get(m, 2, 1, 0) & 0x1FFFFFFF) == 1 + 5);       /* firstgid 1 + tile 5 */
+    CHECK(fw_tilemap_get(m, 3, 1, 0) == 1 + 6);
+    /* entidades: pivote abajo al medio -> esquina; campos como propiedades */
+    CHECK(fw_tilemap_object_count(m) == 1 && !strcmp(fw_tilemap_object_type(m, 0), "Cofre"));
+    CHECK(fw_tilemap_object_x(m, 0) == 16 && fw_tilemap_object_y(m, 0) == 24 && fw_tilemap_object_h(m, 0) == 8);
+    CHECK(!strcmp(fw_tilemap_object_property(m, 0, "items"), "llave,oro"));
+    CHECK(!strcmp(fw_tilemap_object_property(m, 0, "destino"), "2,1"));
+    CHECK(!strcmp(fw_tilemap_object_property(m, 0, "cerrado"), "true") && !strcmp(fw_tilemap_object_property(m, 0, "precio"), "12.5"));
+    CHECK(!strcmp(fw_tilemap_property(m, "titulo"), "Hola") && !strcmp(fw_tilemap_property(m, "bgColor"), "#102030"));
+    CHECK(!strcmp(fw_tilemap_property(m, "identifier"), "Primero"));
+    /* dibujar: la capa de valores no se dibuja; la Deco va con su transparencia */
+    fw_frame();
+    const FwNullStats *st = stats();
+    int antes = st->draw_calls;
+    fw_tilemap_draw(m);
+    CHECK(st->draw_calls - antes == 3);                              /* Muros_tiles 1 + Deco 1 + Deco_2 1 */
+    fw_tilemap_free(m);
+    /* nivel guardado aparte */
+    m = fw_tilemap_load_ldtk("ld_nivel.ldtk", "Segundo");
+    CHECK(m && fw_tilemap_cols(m) == 2 && fw_tilemap_layer_count(m) == 1 && fw_tilemap_get(m, 0, 1, 0) == 3);
+    fw_tilemap_free(m);
+    remove("ld_nivel.ldtk");
+    remove("ld_segundo.ldtkl");
+    remove("ld_tiles.png");
+    fw_shutdown();
+}
+
 static void test_recarga(void)
 {
     CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
@@ -5447,6 +5514,7 @@ int main(void)
     RUN(test_pedazos);
     RUN(test_lockstep);
     RUN(test_editor);
+    RUN(test_ldtk);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

@@ -603,6 +603,8 @@ static int l_fw_tween_set_range(lua_State *L)
 { fw_tween_set_range((FwTween)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
 static int l_fw_tilemap_load(lua_State *L)
 { FwTilemap r = fw_tilemap_load(luaL_optstring(L, 1, NULL)); lua_pushinteger(L, r); return 1; }
+static int l_fw_tilemap_load_ldtk(lua_State *L)
+{ FwTilemap r = fw_tilemap_load_ldtk(luaL_optstring(L, 1, NULL), luaL_optstring(L, 2, NULL)); lua_pushinteger(L, r); return 1; }
 static int l_fw_tilemap_free(lua_State *L)
 { fw_tilemap_free((FwTilemap)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_tilemap_width(lua_State *L)
@@ -2769,6 +2771,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_tween_set_delay", l_fw_tween_set_delay },
     { "fw_tween_set_range", l_fw_tween_set_range },
     { "fw_tilemap_load", l_fw_tilemap_load },
+    { "fw_tilemap_load_ldtk", l_fw_tilemap_load_ldtk },
     { "fw_tilemap_free", l_fw_tilemap_free },
     { "fw_tilemap_width", l_fw_tilemap_width },
     { "fw_tilemap_height", l_fw_tilemap_height },
