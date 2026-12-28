@@ -264,11 +264,30 @@ static void *r_tex_pixels(void *self, int32_t w, int32_t h, const uint32_t *rgba
 }
 static void r_tex_blend(void *self, void *tex, int32_t mode) { (void)tex; S->stats.last_tex_blend = mode; }
 
+static int32_t r_shader_formats(void *self) { (void)self; return FW_SHADER_FORMAT_SPIRV | FW_SHADER_FORMAT_DXIL; }
+static void *r_shader_create(void *self, const void *code, size_t size, int32_t format)
+{
+    (void)code;
+    if (size == 0) { fw__set_error("shader vacio"); return NULL; }
+    S->stats.shaders_live++;
+    S->stats.last_shader_format = format;
+    return malloc(1);
+}
+static void r_shader_free(void *self, void *shader) { S->stats.shaders_live--; free(shader); }
+static FwBool r_shader_use(void *self, void *shader, const float params[16])
+{
+    S->stats.shader = shader;
+    S->stats.shader_switches++;
+    if (params) memcpy(S->stats.shader_params, params, sizeof S->stats.shader_params);
+    return FW_TRUE;
+}
+
 static const FwRenderApi k_render = {
     r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
-    r_tex_pixels, r_tex_blend
+    r_tex_pixels, r_tex_blend,
+    r_shader_formats, r_shader_create, r_shader_free, r_shader_use
 };
 
 /* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *

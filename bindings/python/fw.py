@@ -40,6 +40,7 @@ FW_INIT_NO_VSYNC = 0x0008
 FW_INIT_NO_AUDIO = 0x0010
 FW_INIT_HIGH_DPI = 0x0020
 FW_INIT_HEADLESS = 0x0040
+FW_INIT_SHADERS = 0x0080
 FW_LOG_DEBUG = 0
 FW_LOG_INFO = 1
 FW_LOG_WARN = 2
@@ -327,6 +328,11 @@ FW_TILESET_RAISED = 2
 FW_AMBIENCE_MAX_ZONES = 32
 # fw_view.h
 FW_MAX_VIEWS = 4
+# fw_shader.h
+FW_SHADER_FORMAT_SPIRV = 0x1
+FW_SHADER_FORMAT_DXIL = 0x2
+FW_SHADER_FORMAT_MSL = 0x4
+FW_SHADER_PARAMS = 12
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -3593,6 +3599,40 @@ def fw_view_width(view): return _lib.fw_view_width(view)
 _lib.fw_view_height.argtypes = [ctypes.c_int32]
 _lib.fw_view_height.restype = ctypes.c_float
 def fw_view_height(view): return _lib.fw_view_height(view)
+# fw_shader.h
+_lib.fw_shader_supported.argtypes = []
+_lib.fw_shader_supported.restype = ctypes.c_int32
+def fw_shader_supported(): return _lib.fw_shader_supported()
+_lib.fw_shader_formats.argtypes = []
+_lib.fw_shader_formats.restype = ctypes.c_int32
+def fw_shader_formats(): return _lib.fw_shader_formats()
+_lib.fw_shader_load.argtypes = [ctypes.c_char_p]
+_lib.fw_shader_load.restype = ctypes.c_uint32
+def fw_shader_load(path): return _lib.fw_shader_load(_s(path))
+_lib.fw_shader_free.argtypes = [ctypes.c_uint32]
+_lib.fw_shader_free.restype = None
+def fw_shader_free(shader): return _lib.fw_shader_free(shader)
+_lib.fw_shader_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_shader_set.restype = None
+def fw_shader_set(shader, index, value): return _lib.fw_shader_set(shader, index, value)
+_lib.fw_shader_get.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shader_get.restype = ctypes.c_float
+def fw_shader_get(shader, index): return _lib.fw_shader_get(shader, index)
+_lib.fw_shader_begin.argtypes = [ctypes.c_uint32]
+_lib.fw_shader_begin.restype = None
+def fw_shader_begin(shader): return _lib.fw_shader_begin(shader)
+_lib.fw_shader_end.argtypes = []
+_lib.fw_shader_end.restype = None
+def fw_shader_end(): return _lib.fw_shader_end()
+_lib.fw_shader_current.argtypes = []
+_lib.fw_shader_current.restype = ctypes.c_uint32
+def fw_shader_current(): return _lib.fw_shader_current()
+_lib.fw_shader_screen_begin.argtypes = []
+_lib.fw_shader_screen_begin.restype = None
+def fw_shader_screen_begin(): return _lib.fw_shader_screen_begin()
+_lib.fw_shader_screen_end.argtypes = [ctypes.c_uint32]
+_lib.fw_shader_screen_end.restype = None
+def fw_shader_screen_end(shader): return _lib.fw_shader_screen_end(shader)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

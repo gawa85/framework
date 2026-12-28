@@ -62,6 +62,7 @@
 #include "fw_pack.h"
 #include "fw_cutscene.h"
 #include "fw_view.h"
+#include "fw_shader.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

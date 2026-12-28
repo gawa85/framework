@@ -77,7 +77,8 @@ typedef uint32_t FwEntity;  /* entidad del juego (fw_entity.h)               */
 typedef uint32_t FwAnimator;/* animaciones con nombre (fw_anim.h)            */
 typedef uint32_t FwBrain;   /* maquina de estados para la IA (fw_brain.h)     */
 typedef uint32_t FwSenses;  /* lo que un enemigo ve y oye (fw_senses.h)       */
-typedef uint32_t FwCutscene;  /* lo que un enemigo ve y oye (fw_senses.h)       */
+typedef uint32_t FwCutscene; /* una escena con guion (fw_cutscene.h)          */
+typedef uint32_t FwShader;   /* un shader de pixeles (fw_shader.h)            */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

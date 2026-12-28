@@ -42,6 +42,7 @@ type
   FwBrain = LongWord;
   FwSenses = LongWord;
   FwCutscene = LongWord;
+  FwShader = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -61,6 +62,7 @@ const
   FW_INIT_NO_AUDIO = $0010;
   FW_INIT_HIGH_DPI = $0020;
   FW_INIT_HEADLESS = $0040;
+  FW_INIT_SHADERS = $0080;
   FW_LOG_DEBUG = 0;
   FW_LOG_INFO = 1;
   FW_LOG_WARN = 2;
@@ -348,6 +350,11 @@ const
   FW_AMBIENCE_MAX_ZONES = 32;
   { fw_view.h }
   FW_MAX_VIEWS = 4;
+  { fw_shader.h }
+  FW_SHADER_FORMAT_SPIRV = $1;
+  FW_SHADER_FORMAT_DXIL = $2;
+  FW_SHADER_FORMAT_MSL = $4;
+  FW_SHADER_PARAMS = 12;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -1479,6 +1486,18 @@ function fw_view_x(view: LongInt): Single; cdecl; external FWLIB;
 function fw_view_y(view: LongInt): Single; cdecl; external FWLIB;
 function fw_view_width(view: LongInt): Single; cdecl; external FWLIB;
 function fw_view_height(view: LongInt): Single; cdecl; external FWLIB;
+{ fw_shader.h }
+function fw_shader_supported(): FwBool; cdecl; external FWLIB;
+function fw_shader_formats(): LongInt; cdecl; external FWLIB;
+function fw_shader_load(const path: UTF8String): FwShader;
+procedure fw_shader_free(shader: FwShader); cdecl; external FWLIB;
+procedure fw_shader_set(shader: FwShader; index: LongInt; value: Single); cdecl; external FWLIB;
+function fw_shader_get(shader: FwShader; index: LongInt): Single; cdecl; external FWLIB;
+procedure fw_shader_begin(shader: FwShader); cdecl; external FWLIB;
+procedure fw_shader_end(); cdecl; external FWLIB;
+function fw_shader_current(): FwShader; cdecl; external FWLIB;
+procedure fw_shader_screen_begin(); cdecl; external FWLIB;
+procedure fw_shader_screen_end(shader: FwShader); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2701,6 +2720,10 @@ begin Result := _fw_str(_fw_cutscene_event(cutscene)); end;
 function _fw_cutscene_text(cutscene: FwCutscene): PAnsiChar; cdecl; external FWLIB name 'fw_cutscene_text';
 function fw_cutscene_text(cutscene: FwCutscene): UTF8String;
 begin Result := _fw_str(_fw_cutscene_text(cutscene)); end;
+
+function _fw_shader_load(path: PAnsiChar): FwShader; cdecl; external FWLIB name 'fw_shader_load';
+function fw_shader_load(const path: UTF8String): FwShader;
+begin Result := _fw_shader_load(PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

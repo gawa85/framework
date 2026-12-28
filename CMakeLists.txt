@@ -79,6 +79,7 @@ set(FW_SOURCES
     src/core/fw_pack.c
     src/core/fw_cutscene.c
     src/core/fw_view.c
+    src/core/fw_shader.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

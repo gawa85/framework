@@ -2116,6 +2116,66 @@ static void test_vistas(void)
     fw_quit();
 }
 
+static void test_shaders(void)
+{
+    CHECK(fw_init("SH", 320, 200, FW_INIT_HEADLESS));
+    const FwNullStats *st = stats();
+    CHECK(fw_shader_supported() && (fw_shader_formats() & FW_SHADER_FORMAT_DXIL));
+    FILE *f = fopen("prueba_shader.dxil", "wb");
+    CHECK(f != NULL);
+    if (f) { fputs("codigo", f); fclose(f); }
+    CHECK(fw_shader_load("no_existe") == FW_NONE && strstr(fw_last_error(), "no_existe") != NULL);
+    FwShader s = fw_shader_load("prueba_shader");                  /* busca la extension */
+    CHECK(s != FW_NONE && st->shaders_live == 1 && st->last_shader_format == FW_SHADER_FORMAT_DXIL);
+    FwShader s2 = fw_shader_load("prueba_shader.dxil");            /* o con extension */
+    CHECK(s2 != FW_NONE && st->shaders_live == 2);
+
+    fw_shader_set(s, 0, 0.5f);
+    fw_shader_set(s, 11, 2.0f);
+    CHECK(fw_shader_get(s, 0) == 0.5f && fw_shader_get(s, 11) == 2.0f && fw_shader_get(s, 12) == 0);
+    fw_shader_set(s, 12, 1.0f);
+    CHECK(strstr(fw_last_error(), "parametro 12") != NULL);
+
+    fw_frame();
+    fw_shader_begin(s);
+    CHECK(fw_shader_current() == s && st->shader != NULL);
+    CHECK(st->shader_params[0] == 0.5f && st->shader_params[13] == 320 && st->shader_params[14] == 200);
+    CHECK(st->shader_params[15] == 0);
+    fw_shader_set(s, 1, 3.0f);                                       /* puesto: cambia ya */
+    CHECK(st->shader_params[1] == 3.0f);
+    fw_shader_end();
+    CHECK(fw_shader_current() == FW_NONE && st->shader == NULL);
+
+    /* pantalla entera: dibuja en una textura y la pasa con el shader */
+    int32_t targets = st->target_switches;
+    fw_shader_screen_begin();
+    CHECK(st->target_switches == targets + 1);
+    fw_fill_rect(0, 0, 10, 10, FW_WHITE);
+    int32_t uses = st->shader_switches;
+    fw_shader_screen_end(s);
+    CHECK(st->target_switches == targets + 2 && st->shader == NULL);
+    CHECK(st->shader_switches == uses + 2 && st->shader_params[15] == 1);
+    CHECK(st->last_dst[2] == 320 && st->last_dst[3] == 200);
+
+    /* olvidarse de cerrar: el motor cierra al terminar el frame */
+    fw_shader_begin(s2);
+    fw_shader_screen_begin();
+    fw_frame();
+    CHECK(fw_shader_current() == FW_NONE && st->shader == NULL);
+
+    fw_shader_begin(s);
+    fw_shader_free(s);                                               /* puesto: se saca */
+    CHECK(fw_shader_current() == FW_NONE && st->shaders_live == 1);
+    fw_shader_set(s, 0, 1);
+    CHECK(strstr(fw_last_error(), "invalido") != NULL);
+    fw_shader_set(FW_NONE, 0, 1);                                    /* sin shader: nada */
+    fw_shutdown();
+    remove("prueba_shader.dxil");
+    CHECK(fw_init("SH", 320, 200, FW_INIT_HEADLESS));
+    CHECK(stats()->shaders_live == 0);                               /* fw_quit los libero */
+    fw_quit();
+}
+
 static void test_audio(void)
 {
     fw_backend_null_set_audio(FW_TRUE);
@@ -4852,6 +4912,7 @@ int main(void)
     RUN(test_paquetes);
     RUN(test_cinematicas);
     RUN(test_vistas);
+    RUN(test_shaders);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);

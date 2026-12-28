@@ -44,7 +44,14 @@ typedef struct SdlState {
     /* FW_SCALE_PIXEL: se dibuja en este lienzo y se agranda al presentar */
     SDL_Texture    *canvas;
     int             canvas_w, canvas_h;
+    /* FW_INIT_SHADERS: el renderer es el de la GPU */
+    SDL_GPUDevice  *gpu;
 } SdlState;
+
+typedef struct SdlShader {
+    SDL_GPUShader      *shader;
+    SDL_GPURenderState *state;
+} SdlShader;
 
 /* SDL usa ids de instancia que cambian al reconectar; fw expone slots 0..3. */
 static int pad_slot(void *self, SDL_JoystickID id);
@@ -76,8 +83,28 @@ static FwBool p_open(void *self, const char *title, int32_t w, int32_t h, uint32
     if (flags & FW_INIT_BORDERLESS) wf |= SDL_WINDOW_BORDERLESS;
     if (flags & FW_INIT_HIGH_DPI)   wf |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
-    if (!SDL_CreateWindowAndRenderer(title, w, h, wf, &S->window, &S->renderer)) {
+    S->gpu = NULL;
+    if (flags & FW_INIT_SHADERS) {
+#ifdef _WIN32
+        /* los .dxil salen del dxc de Windows; FW_GPU_DRIVER / SDL_GPU_DRIVER eligen otro */
+        SDL_SetHintWithPriority(SDL_HINT_GPU_DRIVER, "direct3d12", SDL_HINT_DEFAULT);
+#endif
+        const char *forced = SDL_getenv("FW_GPU_DRIVER");
+        if (forced && *forced) SDL_SetHint(SDL_HINT_GPU_DRIVER, forced);
+        S->window = SDL_CreateWindow(title, w, h, wf);
+        if (S->window) S->renderer = SDL_CreateRenderer(S->window, SDL_GPU_RENDERER);
+        if (S->renderer) S->gpu = SDL_GetGPURendererDevice(S->renderer);
+        else if (S->window) {
+            fw__logf(FW_LOG_WARN, "sin renderer GPU (%s): sin shaders", SDL_GetError());
+            S->renderer = SDL_CreateRenderer(S->window, NULL);
+        }
+    } else {
+        SDL_CreateWindowAndRenderer(title, w, h, wf, &S->window, &S->renderer);
+    }
+    if (!S->window || !S->renderer) {
         sdl_fail("No se pudo crear la ventana");
+        if (S->window) SDL_DestroyWindow(S->window);
+        S->window = NULL;
         SDL_Quit();
         return FW_FALSE;
     }
@@ -596,11 +623,71 @@ static void r_tex_blend(void *self, void *tex, int32_t mode)
     SDL_SetTextureBlendMode(tex, b);
 }
 
+/* ---- Shaders (SDL_GPURenderState) ---- */
+static int32_t r_shader_formats(void *self)
+{
+    if (!S->gpu) return 0;
+    SDL_GPUShaderFormat f = SDL_GetGPUShaderFormats(S->gpu);
+    int32_t out = 0;
+    if (f & SDL_GPU_SHADERFORMAT_SPIRV) out |= FW_SHADER_FORMAT_SPIRV;
+    if (f & SDL_GPU_SHADERFORMAT_DXIL)  out |= FW_SHADER_FORMAT_DXIL;
+    if (f & SDL_GPU_SHADERFORMAT_MSL)   out |= FW_SHADER_FORMAT_MSL;
+    return out;
+}
+
+static void *r_shader_create(void *self, const void *code, size_t size, int32_t format)
+{
+    if (!S->gpu) return NULL;
+    SDL_GPUShaderCreateInfo info;
+    SDL_zero(info);
+    info.code = code;
+    info.code_size = size;
+    info.entrypoint = format == FW_SHADER_FORMAT_MSL ? "main0" : "main";
+    info.format = format == FW_SHADER_FORMAT_DXIL ? SDL_GPU_SHADERFORMAT_DXIL
+                : format == FW_SHADER_FORMAT_MSL ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
+    info.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
+    info.num_samplers = 1;
+    info.num_uniform_buffers = 1;
+    SdlShader *sh = SDL_calloc(1, sizeof *sh);
+    if (!sh) return NULL;
+    sh->shader = SDL_CreateGPUShader(S->gpu, &info);
+    if (!sh->shader) { sdl_fail("fw_shader_load"); SDL_free(sh); return NULL; }
+    SDL_GPURenderStateCreateInfo ci;
+    SDL_zero(ci);
+    ci.fragment_shader = sh->shader;
+    sh->state = SDL_CreateGPURenderState(S->renderer, &ci);
+    if (!sh->state) {
+        sdl_fail("fw_shader_load (estado)");
+        SDL_ReleaseGPUShader(S->gpu, sh->shader);
+        SDL_free(sh);
+        return NULL;
+    }
+    return sh;
+}
+
+static void r_shader_free(void *self, void *shader)
+{
+    SdlShader *sh = shader;
+    if (!sh) return;
+    SDL_DestroyGPURenderState(sh->state);
+    SDL_ReleaseGPUShader(S->gpu, sh->shader);
+    SDL_free(sh);
+}
+
+static FwBool r_shader_use(void *self, void *shader, const float params[16])
+{
+    SdlShader *sh = shader;
+    if (sh && params) SDL_SetGPURenderStateFragmentUniforms(sh->state, 0, params, 16 * sizeof(float));
+    if (!SDL_SetGPURenderState(S->renderer, sh ? sh->state : NULL)) { sdl_fail("fw_shader_begin"); return FW_FALSE; }
+    return FW_TRUE;
+}
+
 static const FwRenderApi k_render = {
     r_begin, r_present, r_clear, r_logical, r_blend, r_clip, r_lines, r_points,
     r_fill_rect, r_triangles, r_tex_load, r_tex_create, r_tex_free, r_tex_filter,
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
-    r_tex_pixels, r_tex_blend
+    r_tex_pixels, r_tex_blend,
+    r_shader_formats, r_shader_create, r_shader_free, r_shader_use
 };
 
 /* ==== Audio (SDL3_mixer) ================================================== */

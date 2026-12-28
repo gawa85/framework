@@ -82,6 +82,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_pack.h](#fw_packh---todos-los-recursos-en-un-solo-archivo) — 7 funciones
 - [fw_cutscene.h](#fw_cutsceneh---escenas-de-cine-escritas-en-texto) — 17 funciones
 - [fw_view.h](#fw_viewh---varias-camaras-pantalla-dividida-retrovisor-vista-del-mapa) — 12 funciones
+- [fw_shader.h](#fw_shaderh---shaders-de-pixeles-propios-con-la-gpu-de-sdl) — 11 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -142,6 +143,7 @@ fw_shutdown();
 - `FW_INIT_NO_AUDIO = 0x0010u`
 - `FW_INIT_HIGH_DPI = 0x0020u`
 - `FW_INIT_HEADLESS = 0x0040u` — backend nulo: tests sin ventana
+- `FW_INIT_SHADERS = 0x0080u` — renderer GPU: fw_shader.h
 - `FW_LOG_DEBUG = 0`
 - `FW_LOG_INFO = 1`
 - `FW_LOG_WARN = 2`
@@ -264,7 +266,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 
 - `FwTexture fw_texture_load(const char *path)` — png, jpg, bmp... · [ej. 05](../examples/05_sprites)
 - `FwTexture fw_texture_load_memory(const void *data, int32_t size)`
-- `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target
+- `FwTexture fw_texture_create(int32_t width, int32_t height)` — sirve de target · [ej. 57](../examples/57_shaders)
 - `FwTexture fw_texture_from_pixels(int32_t width, int32_t height, const void *pixels)`
 - `void fw_texture_free(FwTexture tex)`
 - `FwBool fw_texture_is_valid(FwTexture tex)`
@@ -273,7 +275,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 
 - `int32_t fw_texture_width(FwTexture tex)` · [ej. 46](../examples/46_pixel_y_retoque)
 - `int32_t fw_texture_height(FwTexture tex)` · [ej. 46](../examples/46_pixel_y_retoque)
-- `void fw_texture_set_filter(FwTexture tex, int32_t filter)`
+- `void fw_texture_set_filter(FwTexture tex, int32_t filter)` · [ej. 57](../examples/57_shaders)
 
 **Dibujo**
 
@@ -284,7 +286,7 @@ errores tipicos y hace trivial el binding a otros lenguajes.
 
 **Render targets: dibujar dentro de una textura**
 
-- `void fw_target_set(FwTexture tex)` — FW_NONE = pantalla
+- `void fw_target_set(FwTexture tex)` — FW_NONE = pantalla · [ej. 57](../examples/57_shaders)
 
 
 ---
@@ -3191,6 +3193,65 @@ entera (luces, clima, post) se dibujan una vez, afuera de las vistas.
 - `float fw_view_y(int32_t view)` · [ej. 56](../examples/56_pantalla_dividida)
 - `float fw_view_width(int32_t view)` · [ej. 56](../examples/56_pantalla_dividida)
 - `float fw_view_height(int32_t view)` · [ej. 56](../examples/56_pantalla_dividida)
+
+
+---
+
+## fw_shader.h - Shaders de pixeles propios (con la GPU de SDL).
+
+Un shader cambia el color de cada pixel que se dibuja: agua que ondula,
+un golpe que pone blanco al enemigo, la pantalla entera en blanco y negro
+o como un televisor viejo. Hay que pedirlo al arrancar:
+
+
+```c
+fw_init("Juego", 640, 360, FW_INIT_SHADERS);
+FwShader ondas = fw_shader_load("assets/ondas");   // ondas.dxil / .spv / .msl
+fw_shader_set(ondas, 0, 0.5f);                     // parametro p[0].x
+
+fw_shader_begin(ondas);            // solo lo que se dibuje entre medio
+fw_draw_texture(agua, x, y, FW_WHITE);
+fw_shader_end();
+
+fw_shader_screen_begin();          // toda la escena de aca...
+...dibujar el mundo...
+fw_shader_screen_end(viejo);       // ...pasa por el shader al terminar
+```
+
+El shader se escribe en HLSL y se compila antes (tools/shaders.py lo hace
+con dxc). Tiene siempre esta forma:
+
+
+```c
+cbuffer Parametros : register(b0, space3) { float4 p[4]; };
+Texture2D u_texture : register(t0, space2);
+SamplerState u_sampler : register(s0, space2);
+struct PSInput { float4 v_color : TEXCOORD0; float2 v_uv : TEXCOORD1; };
+float4 main(PSInput input) : SV_Target { ... }
+```
+
+p[0], p[1] y p[2] son los 12 parametros del juego (fw_shader_set 0..11);
+p[3] lo llena el motor: x = segundos (fw_time), y = ancho, z = alto de lo
+que se dibuja, w = 1 si es la pantalla entera (screen_end) y 0 si no.
+
+Sin FW_INIT_SHADERS, sin GPU o sin el archivo para esa GPU, fw_shader_load
+devuelve FW_NONE y lo demas no hace nada: el juego se ve sin el efecto.
+
+- `FW_SHADER_FORMAT_SPIRV = 0x1` — .spv  (Vulkan)
+- `FW_SHADER_FORMAT_DXIL = 0x2` — .dxil (Direct3D 12)
+- `FW_SHADER_FORMAT_MSL = 0x4` — .msl  (Metal)
+- `FW_SHADER_PARAMS = 12`
+- `FwBool fw_shader_supported(void)` · [ej. 57](../examples/57_shaders)
+- `int32_t fw_shader_formats(void)` — FW_SHADER_FORMAT_*
+- `FwShader fw_shader_load(const char *path)` — sin extension: la que sirva · [ej. 57](../examples/57_shaders)
+- `void fw_shader_free(FwShader shader)`
+- `void fw_shader_set(FwShader shader, int32_t index, float value)` — 0..11 · [ej. 57](../examples/57_shaders)
+- `float fw_shader_get(FwShader shader, int32_t index)`
+- `void fw_shader_begin(FwShader shader)` · [ej. 57](../examples/57_shaders)
+- `void fw_shader_end(void)` · [ej. 57](../examples/57_shaders)
+- `FwShader fw_shader_current(void)`
+- `void fw_shader_screen_begin(void)` · [ej. 57](../examples/57_shaders)
+- `void fw_shader_screen_end(FwShader shader)` · [ej. 57](../examples/57_shaders)
 
 
 ---
