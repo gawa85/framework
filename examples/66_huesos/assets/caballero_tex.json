@@ -1,0 +1,78 @@
+{
+ "name": "caballero",
+ "imagePath": "caballero_tex.png",
+ "width": 128,
+ "height": 32,
+ "SubTexture": [
+  {
+   "name": "torso",
+   "x": 1,
+   "y": 1,
+   "width": 14,
+   "height": 18
+  },
+  {
+   "name": "casco",
+   "x": 17,
+   "y": 1,
+   "width": 12,
+   "height": 13
+  },
+  {
+   "name": "brazo",
+   "x": 31,
+   "y": 1,
+   "width": 6,
+   "height": 11
+  },
+  {
+   "name": "antebrazo",
+   "x": 39,
+   "y": 1,
+   "width": 6,
+   "height": 10
+  },
+  {
+   "name": "muslo",
+   "x": 47,
+   "y": 1,
+   "width": 7,
+   "height": 11
+  },
+  {
+   "name": "canilla",
+   "x": 56,
+   "y": 1,
+   "width": 9,
+   "height": 11
+  },
+  {
+   "name": "espada",
+   "x": 67,
+   "y": 1,
+   "width": 5,
+   "height": 27
+  },
+  {
+   "name": "hacha",
+   "x": 74,
+   "y": 1,
+   "width": 11,
+   "height": 27
+  },
+  {
+   "name": "escudo",
+   "x": 87,
+   "y": 1,
+   "width": 11,
+   "height": 15
+  },
+  {
+   "name": "capa",
+   "x": 100,
+   "y": 1,
+   "width": 12,
+   "height": 22
+  }
+ ]
+}

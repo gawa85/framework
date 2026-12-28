@@ -90,6 +90,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_chunks.h](#fw_chunksh---mundos-por-pedazos-mapas-sin-fin-o-enormes-de-a-partes) — 24 funciones
 - [fw_lockstep.h](#fw_locksteph---lockstep-la-misma-partida-en-todas-las-maquinas-estrategia) — 20 funciones
 - [fw_editor.h](#fw_editorh---editor-de-niveles-dentro-del-juego) — 19 funciones
+- [fw_skeleton.h](#fw_skeletonh---animacion-por-huesos-esqueletos-2d) — 33 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -3656,6 +3657,68 @@ Mientras esta abierto el editor es duenio de la camara.
 - `FwBool fw_editor_changed(void)` — cambios sin guardar
 - `int32_t fw_editor_hover_col(void)` — casilla bajo el mouse (-1 afuera)
 - `int32_t fw_editor_hover_row(void)`
+
+
+---
+
+## fw_skeleton.h - Animacion por huesos (esqueletos 2D).
+
+Un personaje armado con piezas (imagenes) pegadas a huesos. Cada hueso
+cuelga de otro: mover el brazo mueve la mano y la espada. Las
+animaciones guardan, en el tiempo, cuanto se corre, gira o estira cada
+hueso respecto de su pose de reposo; el motor interpola entre llaves,
+mezcla una animacion con la siguiente y dibuja las piezas en orden.
+
+Se arma de dos formas:
+
+```c
+- fw_skeleton_load_dragonbones: lo exportado por DragonBones (formato
+  JSON 5.x: archivo _ske.json + atlas _tex.json y su png).
+- en codigo: add_bone, add_part, key_* (tiempos en segundos).
+
+FwSkeleton s = fw_skeleton_load_dragonbones("caballero_ske.json", "");
+fw_skeleton_play(s, "caminar", FW_TRUE);
+... cada cuadro:
+fw_skeleton_update(s, fw_delta());
+fw_skeleton_draw(s, x, y, 1, mirando_izquierda);
+if (strcmp(fw_skeleton_poll_event(s), "golpe") == 0) ...
+```
+
+Angulos en grados, en el sentido del reloj (y crece hacia abajo).
+
+- `FwSkeleton fw_skeleton_create(void)` · [ej. 66](../examples/66_huesos)
+- `FwSkeleton fw_skeleton_load_dragonbones(const char *ske_path, const char *atlas_path)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_free(FwSkeleton skeleton)`
+- `int32_t fw_skeleton_add_bone(FwSkeleton skeleton, const char *name, const char *parent, float x, float y, float rotation, float length)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_add_part(FwSkeleton skeleton, const char *name, const char *bone, FwTexture texture, float src_x, float src_y, float src_w, float src_h, float x, float y, float rotation)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_add_display(FwSkeleton skeleton, const char *part, FwTexture texture, float src_x, float src_y, float src_w, float src_h, float x, float y, float rotation)`
+- `void fw_skeleton_key_move(FwSkeleton skeleton, const char *animation, const char *bone, float time, float x, float y)`
+- `void fw_skeleton_key_turn(FwSkeleton skeleton, const char *animation, const char *bone, float time, float degrees)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_key_scale(FwSkeleton skeleton, const char *animation, const char *bone, float time, float scale_x, float scale_y)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_key_display(FwSkeleton skeleton, const char *animation, const char *part, float time, int32_t display)`
+- `void fw_skeleton_add_event(FwSkeleton skeleton, const char *animation, float time, const char *name)`
+- `void fw_skeleton_set_length(FwSkeleton skeleton, const char *animation, float seconds)`
+- `void fw_skeleton_play(FwSkeleton skeleton, const char *animation, FwBool loop)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_mix(FwSkeleton skeleton, float seconds)` — 0.15
+- `void fw_skeleton_set_speed(FwSkeleton skeleton, float speed)` — 1
+- `void fw_skeleton_update(FwSkeleton skeleton, float dt)` · [ej. 66](../examples/66_huesos)
+- `const char *fw_skeleton_animation(FwSkeleton skeleton)` — la actual · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_time(FwSkeleton skeleton)`
+- `FwBool fw_skeleton_finished(FwSkeleton skeleton)` · [ej. 66](../examples/66_huesos)
+- `const char *fw_skeleton_poll_event(FwSkeleton skeleton)` · [ej. 66](../examples/66_huesos)
+- `int32_t fw_skeleton_animation_count(FwSkeleton skeleton)`
+- `const char *fw_skeleton_animation_name(FwSkeleton skeleton, int32_t index)`
+- `float fw_skeleton_animation_length(FwSkeleton skeleton, const char *animation)`
+- `void fw_skeleton_draw(FwSkeleton skeleton, float x, float y, float scale, FwBool flip)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_color(FwSkeleton skeleton, FwColor tint)`
+- `void fw_skeleton_draw_bones(FwSkeleton skeleton, FwColor color)` — para depurar · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_bone_offset(FwSkeleton skeleton, const char *bone, float x, float y, float rotation)` · [ej. 66](../examples/66_huesos)
+- `void fw_skeleton_set_display(FwSkeleton skeleton, const char *part, int32_t display)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_x(FwSkeleton skeleton, const char *bone, float along)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_y(FwSkeleton skeleton, const char *bone, float along)` · [ej. 66](../examples/66_huesos)
+- `float fw_skeleton_bone_rotation(FwSkeleton skeleton, const char *bone)`
+- `int32_t fw_skeleton_bone_count(FwSkeleton skeleton)`
+- `int32_t fw_skeleton_part_count(FwSkeleton skeleton)`
 
 
 ---

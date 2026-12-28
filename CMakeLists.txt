@@ -88,6 +88,7 @@ set(FW_SOURCES
     src/core/fw_chunks.c
     src/core/fw_lockstep.c
     src/core/fw_editor.c
+    src/core/fw_skeleton.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c
     src/core/fw_tile_shape.c

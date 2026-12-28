@@ -1,0 +1,924 @@
+{
+ "frameRate": 24,
+ "name": "caballero",
+ "version": "5.5",
+ "compatibleVersion": "5.5",
+ "armature": [
+  {
+   "type": "Armature",
+   "frameRate": 24,
+   "name": "caballero",
+   "bone": [
+    {
+     "name": "raiz",
+     "length": 0,
+     "transform": {
+      "x": 0,
+      "y": 0,
+      "skX": 0,
+      "skY": 0
+     }
+    },
+    {
+     "name": "cadera",
+     "length": 0,
+     "transform": {
+      "x": 0,
+      "y": -21,
+      "skX": 0,
+      "skY": 0
+     },
+     "parent": "raiz"
+    },
+    {
+     "name": "torso",
+     "length": 15,
+     "transform": {
+      "x": 0,
+      "y": 0,
+      "skX": -90,
+      "skY": -90
+     },
+     "parent": "cadera"
+    },
+    {
+     "name": "cabeza",
+     "length": 10,
+     "transform": {
+      "x": 15,
+      "y": 0,
+      "skX": 90,
+      "skY": 90
+     },
+     "parent": "torso"
+    },
+    {
+     "name": "capa",
+     "length": 20,
+     "transform": {
+      "x": 13,
+      "y": 2,
+      "skX": 180,
+      "skY": 180
+     },
+     "parent": "torso"
+    },
+    {
+     "name": "brazo_atras",
+     "length": 9,
+     "transform": {
+      "x": 13,
+      "y": 1,
+      "skX": 180,
+      "skY": 180
+     },
+     "parent": "torso"
+    },
+    {
+     "name": "antebrazo_atras",
+     "length": 8,
+     "transform": {
+      "x": 9,
+      "y": 0,
+      "skX": -20,
+      "skY": -20
+     },
+     "parent": "brazo_atras"
+    },
+    {
+     "name": "pierna_atras",
+     "length": 10,
+     "transform": {
+      "x": 0,
+      "y": -2,
+      "skX": 90,
+      "skY": 90
+     },
+     "parent": "cadera"
+    },
+    {
+     "name": "canilla_atras",
+     "length": 10,
+     "transform": {
+      "x": 10,
+      "y": 0,
+      "skX": 0,
+      "skY": 0
+     },
+     "parent": "pierna_atras"
+    },
+    {
+     "name": "pierna_frente",
+     "length": 10,
+     "transform": {
+      "x": 0,
+      "y": 2,
+      "skX": 90,
+      "skY": 90
+     },
+     "parent": "cadera"
+    },
+    {
+     "name": "canilla_frente",
+     "length": 10,
+     "transform": {
+      "x": 10,
+      "y": 0,
+      "skX": 0,
+      "skY": 0
+     },
+     "parent": "pierna_frente"
+    },
+    {
+     "name": "brazo_frente",
+     "length": 9,
+     "transform": {
+      "x": 13,
+      "y": -1,
+      "skX": 180,
+      "skY": 180
+     },
+     "parent": "torso"
+    },
+    {
+     "name": "antebrazo_frente",
+     "length": 8,
+     "transform": {
+      "x": 9,
+      "y": 0,
+      "skX": -30,
+      "skY": -30
+     },
+     "parent": "brazo_frente"
+    },
+    {
+     "name": "arma",
+     "length": 22,
+     "transform": {
+      "x": 8,
+      "y": 0,
+      "skX": -90,
+      "skY": -90
+     },
+     "parent": "antebrazo_frente"
+    }
+   ],
+   "slot": [
+    {
+     "name": "capa",
+     "parent": "capa"
+    },
+    {
+     "name": "muslo_atras",
+     "parent": "pierna_atras"
+    },
+    {
+     "name": "canilla_atras",
+     "parent": "canilla_atras"
+    },
+    {
+     "name": "brazo_atras",
+     "parent": "brazo_atras"
+    },
+    {
+     "name": "antebrazo_atras",
+     "parent": "antebrazo_atras"
+    },
+    {
+     "name": "escudo",
+     "parent": "antebrazo_atras"
+    },
+    {
+     "name": "muslo_frente",
+     "parent": "pierna_frente"
+    },
+    {
+     "name": "canilla_frente",
+     "parent": "canilla_frente"
+    },
+    {
+     "name": "torso",
+     "parent": "torso"
+    },
+    {
+     "name": "cabeza",
+     "parent": "cabeza"
+    },
+    {
+     "name": "brazo_frente",
+     "parent": "brazo_frente"
+    },
+    {
+     "name": "antebrazo_frente",
+     "parent": "antebrazo_frente"
+    },
+    {
+     "name": "arma",
+     "parent": "arma"
+    }
+   ],
+   "skin": [
+    {
+     "name": "",
+     "slot": [
+      {
+       "name": "capa",
+       "display": [
+        {
+         "name": "capa",
+         "type": "image",
+         "transform": {
+          "x": 10,
+          "y": -3,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "muslo_atras",
+       "display": [
+        {
+         "name": "muslo",
+         "type": "image",
+         "transform": {
+          "x": 5,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "canilla_atras",
+       "display": [
+        {
+         "name": "canilla",
+         "type": "image",
+         "transform": {
+          "x": 5,
+          "y": 1,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "brazo_atras",
+       "display": [
+        {
+         "name": "brazo",
+         "type": "image",
+         "transform": {
+          "x": 4,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "antebrazo_atras",
+       "display": [
+        {
+         "name": "antebrazo",
+         "type": "image",
+         "transform": {
+          "x": 4,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "escudo",
+       "display": [
+        {
+         "name": "escudo",
+         "type": "image",
+         "transform": {
+          "x": 8,
+          "y": -2,
+          "skX": -70,
+          "skY": -70
+         }
+        }
+       ]
+      },
+      {
+       "name": "muslo_frente",
+       "display": [
+        {
+         "name": "muslo",
+         "type": "image",
+         "transform": {
+          "x": 5,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "canilla_frente",
+       "display": [
+        {
+         "name": "canilla",
+         "type": "image",
+         "transform": {
+          "x": 5,
+          "y": 1,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "torso",
+       "display": [
+        {
+         "name": "torso",
+         "type": "image",
+         "transform": {
+          "x": 8,
+          "y": 0,
+          "skX": 90,
+          "skY": 90
+         }
+        }
+       ]
+      },
+      {
+       "name": "cabeza",
+       "display": [
+        {
+         "name": "casco",
+         "type": "image",
+         "transform": {
+          "x": -1,
+          "y": -6,
+          "skX": 0,
+          "skY": 0
+         }
+        }
+       ]
+      },
+      {
+       "name": "brazo_frente",
+       "display": [
+        {
+         "name": "brazo",
+         "type": "image",
+         "transform": {
+          "x": 4,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "antebrazo_frente",
+       "display": [
+        {
+         "name": "antebrazo",
+         "type": "image",
+         "transform": {
+          "x": 4,
+          "y": 0,
+          "skX": -90,
+          "skY": -90
+         }
+        }
+       ]
+      },
+      {
+       "name": "arma",
+       "display": [
+        {
+         "name": "espada",
+         "type": "image",
+         "transform": {
+          "x": 9,
+          "y": 0,
+          "skX": 90,
+          "skY": 90
+         }
+        },
+        {
+         "name": "hacha",
+         "type": "image",
+         "transform": {
+          "x": 9,
+          "y": 0,
+          "skX": 90,
+          "skY": 90
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "animation": [
+    {
+     "name": "quieto",
+     "duration": 48,
+     "playTimes": 0,
+     "bone": [
+      {
+       "name": "brazo_frente",
+       "rotateFrame": [
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": 4
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "brazo_atras",
+       "rotateFrame": [
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": -3
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "capa",
+       "rotateFrame": [
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "rotate": 5
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "cadera",
+       "translateFrame": [
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 0
+        },
+        {
+         "duration": 24,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 1
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "caminar",
+     "duration": 24,
+     "playTimes": 0,
+     "frame": [
+      {
+       "duration": 0,
+       "events": [
+        {
+         "name": "paso"
+        }
+       ]
+      },
+      {
+       "duration": 12
+      },
+      {
+       "duration": 12,
+       "events": [
+        {
+         "name": "paso"
+        }
+       ]
+      }
+     ],
+     "bone": [
+      {
+       "name": "pierna_frente",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": -30
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 30
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": -30
+        }
+       ]
+      },
+      {
+       "name": "canilla_frente",
+       "rotateFrame": [
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 10
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 40
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 10
+        }
+       ]
+      },
+      {
+       "name": "pierna_atras",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 30
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": -30
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 30
+        }
+       ]
+      },
+      {
+       "name": "canilla_atras",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 10
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 40
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "brazo_frente",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 20
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": -20
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 20
+        }
+       ]
+      },
+      {
+       "name": "brazo_atras",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": -20
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 20
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": -20
+        }
+       ]
+      },
+      {
+       "name": "capa",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 15
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 25
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 15
+        }
+       ]
+      },
+      {
+       "name": "torso",
+       "rotateFrame": [
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 4
+        },
+        {
+         "duration": 12,
+         "tweenEasing": 0,
+         "rotate": 4
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 4
+        }
+       ]
+      },
+      {
+       "name": "cadera",
+       "translateFrame": [
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 0
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": -2
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 0
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": -2
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "x": 0,
+         "y": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "atacar",
+     "duration": 18,
+     "playTimes": 1,
+     "frame": [
+      {
+       "duration": 9
+      },
+      {
+       "duration": 9,
+       "events": [
+        {
+         "name": "golpe"
+        }
+       ]
+      }
+     ],
+     "bone": [
+      {
+       "name": "brazo_frente",
+       "rotateFrame": [
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 3,
+         "tweenEasing": 0,
+         "rotate": -200
+        },
+        {
+         "duration": 3,
+         "tweenEasing": 0,
+         "rotate": -70
+        },
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": -40
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "antebrazo_frente",
+       "rotateFrame": [
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 3,
+         "tweenEasing": 0,
+         "rotate": -40
+        },
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 20
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "torso",
+       "rotateFrame": [
+        {
+         "duration": 6,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 3,
+         "tweenEasing": 0,
+         "rotate": -10
+        },
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 15
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "capa",
+       "rotateFrame": [
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 30
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "pierna_frente",
+       "rotateFrame": [
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": -25
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      },
+      {
+       "name": "pierna_atras",
+       "rotateFrame": [
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 0
+        },
+        {
+         "duration": 9,
+         "tweenEasing": 0,
+         "rotate": 20
+        },
+        {
+         "duration": 0,
+         "tweenEasing": 0,
+         "rotate": 0
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "defaultActions": [
+    {
+     "gotoAndPlay": "quieto"
+    }
+   ]
+  }
+ ]
+}

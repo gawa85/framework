@@ -4082,6 +4082,106 @@ def fw_editor_hover_col(): return _lib.fw_editor_hover_col()
 _lib.fw_editor_hover_row.argtypes = []
 _lib.fw_editor_hover_row.restype = ctypes.c_int32
 def fw_editor_hover_row(): return _lib.fw_editor_hover_row()
+# fw_skeleton.h
+_lib.fw_skeleton_create.argtypes = []
+_lib.fw_skeleton_create.restype = ctypes.c_uint32
+def fw_skeleton_create(): return _lib.fw_skeleton_create()
+_lib.fw_skeleton_load_dragonbones.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_skeleton_load_dragonbones.restype = ctypes.c_uint32
+def fw_skeleton_load_dragonbones(ske_path, atlas_path): return _lib.fw_skeleton_load_dragonbones(_s(ske_path), _s(atlas_path))
+_lib.fw_skeleton_free.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_free.restype = None
+def fw_skeleton_free(skeleton): return _lib.fw_skeleton_free(skeleton)
+_lib.fw_skeleton_add_bone.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_add_bone.restype = ctypes.c_int32
+def fw_skeleton_add_bone(skeleton, name, parent, x, y, rotation, length): return _lib.fw_skeleton_add_bone(skeleton, _s(name), _s(parent), x, y, rotation, length)
+_lib.fw_skeleton_add_part.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_add_part.restype = ctypes.c_int32
+def fw_skeleton_add_part(skeleton, name, bone, texture, src_x, src_y, src_w, src_h, x, y, rotation): return _lib.fw_skeleton_add_part(skeleton, _s(name), _s(bone), texture, src_x, src_y, src_w, src_h, x, y, rotation)
+_lib.fw_skeleton_add_display.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_add_display.restype = ctypes.c_int32
+def fw_skeleton_add_display(skeleton, part, texture, src_x, src_y, src_w, src_h, x, y, rotation): return _lib.fw_skeleton_add_display(skeleton, _s(part), texture, src_x, src_y, src_w, src_h, x, y, rotation)
+_lib.fw_skeleton_key_move.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_key_move.restype = None
+def fw_skeleton_key_move(skeleton, animation, bone, time, x, y): return _lib.fw_skeleton_key_move(skeleton, _s(animation), _s(bone), time, x, y)
+_lib.fw_skeleton_key_turn.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_key_turn.restype = None
+def fw_skeleton_key_turn(skeleton, animation, bone, time, degrees): return _lib.fw_skeleton_key_turn(skeleton, _s(animation), _s(bone), time, degrees)
+_lib.fw_skeleton_key_scale.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_key_scale.restype = None
+def fw_skeleton_key_scale(skeleton, animation, bone, time, scale_x, scale_y): return _lib.fw_skeleton_key_scale(skeleton, _s(animation), _s(bone), time, scale_x, scale_y)
+_lib.fw_skeleton_key_display.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_int32]
+_lib.fw_skeleton_key_display.restype = None
+def fw_skeleton_key_display(skeleton, animation, part, time, display): return _lib.fw_skeleton_key_display(skeleton, _s(animation), _s(part), time, display)
+_lib.fw_skeleton_add_event.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_skeleton_add_event.restype = None
+def fw_skeleton_add_event(skeleton, animation, time, name): return _lib.fw_skeleton_add_event(skeleton, _s(animation), time, _s(name))
+_lib.fw_skeleton_set_length.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_skeleton_set_length.restype = None
+def fw_skeleton_set_length(skeleton, animation, seconds): return _lib.fw_skeleton_set_length(skeleton, _s(animation), seconds)
+_lib.fw_skeleton_play.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_skeleton_play.restype = None
+def fw_skeleton_play(skeleton, animation, loop): return _lib.fw_skeleton_play(skeleton, _s(animation), loop)
+_lib.fw_skeleton_set_mix.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_skeleton_set_mix.restype = None
+def fw_skeleton_set_mix(skeleton, seconds): return _lib.fw_skeleton_set_mix(skeleton, seconds)
+_lib.fw_skeleton_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_skeleton_set_speed.restype = None
+def fw_skeleton_set_speed(skeleton, speed): return _lib.fw_skeleton_set_speed(skeleton, speed)
+_lib.fw_skeleton_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_skeleton_update.restype = None
+def fw_skeleton_update(skeleton, dt): return _lib.fw_skeleton_update(skeleton, dt)
+_lib.fw_skeleton_animation.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_animation.restype = ctypes.c_char_p
+def fw_skeleton_animation(skeleton): return (_lib.fw_skeleton_animation(skeleton) or b'').decode('utf-8')
+_lib.fw_skeleton_time.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_time.restype = ctypes.c_float
+def fw_skeleton_time(skeleton): return _lib.fw_skeleton_time(skeleton)
+_lib.fw_skeleton_finished.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_finished.restype = ctypes.c_int32
+def fw_skeleton_finished(skeleton): return _lib.fw_skeleton_finished(skeleton)
+_lib.fw_skeleton_poll_event.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_poll_event.restype = ctypes.c_char_p
+def fw_skeleton_poll_event(skeleton): return (_lib.fw_skeleton_poll_event(skeleton) or b'').decode('utf-8')
+_lib.fw_skeleton_animation_count.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_animation_count.restype = ctypes.c_int32
+def fw_skeleton_animation_count(skeleton): return _lib.fw_skeleton_animation_count(skeleton)
+_lib.fw_skeleton_animation_name.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_skeleton_animation_name.restype = ctypes.c_char_p
+def fw_skeleton_animation_name(skeleton, index): return (_lib.fw_skeleton_animation_name(skeleton, index) or b'').decode('utf-8')
+_lib.fw_skeleton_animation_length.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_skeleton_animation_length.restype = ctypes.c_float
+def fw_skeleton_animation_length(skeleton, animation): return _lib.fw_skeleton_animation_length(skeleton, _s(animation))
+_lib.fw_skeleton_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
+_lib.fw_skeleton_draw.restype = None
+def fw_skeleton_draw(skeleton, x, y, scale, flip): return _lib.fw_skeleton_draw(skeleton, x, y, scale, flip)
+_lib.fw_skeleton_set_color.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_skeleton_set_color.restype = None
+def fw_skeleton_set_color(skeleton, tint): return _lib.fw_skeleton_set_color(skeleton, tint)
+_lib.fw_skeleton_draw_bones.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_skeleton_draw_bones.restype = None
+def fw_skeleton_draw_bones(skeleton, color): return _lib.fw_skeleton_draw_bones(skeleton, color)
+_lib.fw_skeleton_bone_offset.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_skeleton_bone_offset.restype = None
+def fw_skeleton_bone_offset(skeleton, bone, x, y, rotation): return _lib.fw_skeleton_bone_offset(skeleton, _s(bone), x, y, rotation)
+_lib.fw_skeleton_set_display.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_skeleton_set_display.restype = None
+def fw_skeleton_set_display(skeleton, part, display): return _lib.fw_skeleton_set_display(skeleton, _s(part), display)
+_lib.fw_skeleton_bone_x.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_skeleton_bone_x.restype = ctypes.c_float
+def fw_skeleton_bone_x(skeleton, bone, along): return _lib.fw_skeleton_bone_x(skeleton, _s(bone), along)
+_lib.fw_skeleton_bone_y.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_skeleton_bone_y.restype = ctypes.c_float
+def fw_skeleton_bone_y(skeleton, bone, along): return _lib.fw_skeleton_bone_y(skeleton, _s(bone), along)
+_lib.fw_skeleton_bone_rotation.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_skeleton_bone_rotation.restype = ctypes.c_float
+def fw_skeleton_bone_rotation(skeleton, bone): return _lib.fw_skeleton_bone_rotation(skeleton, _s(bone))
+_lib.fw_skeleton_bone_count.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_bone_count.restype = ctypes.c_int32
+def fw_skeleton_bone_count(skeleton): return _lib.fw_skeleton_bone_count(skeleton)
+_lib.fw_skeleton_part_count.argtypes = [ctypes.c_uint32]
+_lib.fw_skeleton_part_count.restype = ctypes.c_int32
+def fw_skeleton_part_count(skeleton): return _lib.fw_skeleton_part_count(skeleton)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

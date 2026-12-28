@@ -1903,6 +1903,131 @@ static void test_ldtk(void)
     fw_shutdown();
 }
 
+static void test_esqueleto(void)
+{
+    CHECK(fw_init("SK", 320, 200, FW_INIT_HEADLESS));
+    escribir_png_falso("sk_tex.png", 16, 8, 0);
+    FwTexture tex = fw_texture_load("sk_tex.png");
+    FwSkeleton s = fw_skeleton_create();
+    CHECK(fw_skeleton_add_bone(s, "a", "", 10, 0, 0, 10) == 0);
+    CHECK(fw_skeleton_add_bone(s, "b", "a", 10, 0, 90, 5) == 1);
+    CHECK(fw_skeleton_add_bone(s, "b", "a", 0, 0, 0, 1) == -1);              /* repetido */
+    CHECK(fw_skeleton_add_bone(s, "c", "nadie", 0, 0, 0, 1) == -1);
+    CHECK(fw_skeleton_add_part(s, "p", "b", tex, 0, 0, 8, 8, 0, 0, 0) == 0);
+    CHECK(fw_skeleton_add_display(s, "p", tex, 8, 0, 8, 8, 0, 0, 0) == 1);
+    CHECK(fw_skeleton_bone_count(s) == 2 && fw_skeleton_part_count(s) == 1);
+    /* reposo: b cuelga de la punta de a */
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 0) - 20) < 0.01f && fabsf(fw_skeleton_bone_y(s, "b", 1) - 5) < 0.01f);
+    fw_skeleton_draw(s, 100, 50, 2, FW_TRUE);                                 /* espejo y escala */
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 1) - 60) < 0.01f && fabsf(fw_skeleton_bone_y(s, "b", 1) - 60) < 0.01f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    /* llaves: giro interpolado y avisos */
+    fw_skeleton_key_turn(s, "gira", "a", 0, 0);
+    fw_skeleton_key_turn(s, "gira", "a", 1, 90);
+    fw_skeleton_add_event(s, "gira", 0.5f, "medio");
+    CHECK(fabsf(fw_skeleton_animation_length(s, "gira") - 1) < 1e-6f);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "gira", FW_TRUE);
+    CHECK(!strcmp(fw_skeleton_animation(s), "gira"));
+    fw_skeleton_update(s, 0.5f);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - 45) < 0.01f);
+    CHECK(fabsf(fw_skeleton_bone_x(s, "b", 0) - (10 + 7.0710678f)) < 0.01f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "medio") && !strcmp(fw_skeleton_poll_event(s), ""));
+    fw_skeleton_update(s, 0.7f);                                              /* da la vuelta: 0.2 */
+    CHECK(fabsf(fw_skeleton_time(s) - 0.2f) < 1e-4f && !fw_skeleton_poll_event(s)[0]);
+    fw_skeleton_update(s, 0.4f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "medio"));
+    /* una vez: termina en la ultima pose */
+    fw_skeleton_play(s, "otra", FW_TRUE);                                     /* no existe */
+    CHECK(strstr(fw_last_error(), "otra") != NULL && !strcmp(fw_skeleton_animation(s), "gira"));
+    fw_skeleton_key_turn(s, "una", "a", 0, 0);
+    fw_skeleton_key_turn(s, "una", "a", 1, -90);
+    fw_skeleton_play(s, "una", FW_FALSE);
+    fw_skeleton_update(s, 1.5f);
+    CHECK(fw_skeleton_finished(s) && fabsf(fw_skeleton_time(s) - 1) < 1e-6f);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") + 90) < 0.01f);
+    /* mezcla: a mitad de camino entre -90 y 90 */
+    fw_skeleton_set_mix(s, 1);
+    fw_skeleton_play(s, "gira", FW_TRUE);
+    fw_skeleton_update(s, 0.5f);                                              /* -90 con 45, a medias */
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - (-22.5f)) < 0.01f);
+    fw_skeleton_update(s, 0.5f);                                              /* vuelta: 0, sin mezcla */
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a")) < 0.01f);
+    /* desvio del juego */
+    fw_skeleton_bone_offset(s, "a", 0, 0, 30);
+    CHECK(fabsf(fw_skeleton_bone_rotation(s, "a") - 30) < 0.01f);
+    fw_skeleton_bone_offset(s, "a", 0, 0, 0);
+    /* imagenes: la animacion elige, -1 la esconde */
+    fw_skeleton_key_display(s, "cara", "p", 0, 1);
+    fw_skeleton_key_display(s, "cara", "p", 0.5f, -1);
+    fw_skeleton_set_length(s, "cara", 1);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "cara", FW_TRUE);
+    fw_frame();
+    const FwNullStats *st = stats();
+    int antes = st->draw_calls;
+    fw_skeleton_update(s, 0.25f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 1);
+    antes = st->draw_calls;
+    fw_skeleton_update(s, 0.5f);
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 0);
+    CHECK(fw_skeleton_animation_count(s) == 3 && !strcmp(fw_skeleton_animation_name(s, 2), "cara"));
+    fw_skeleton_free(s);
+    CHECK(fw_skeleton_bone_count(s) == 0);
+
+    /* DragonBones: atlas, huesos, ranuras, animacion en cuadros y avisos */
+    FILE *f = fopen("sk_tex.json", "w");
+    fputs("{\"imagePath\":\"sk_tex.png\",\"SubTexture\":[{\"name\":\"cuerpo\",\"x\":0,\"y\":0,"
+          "\"width\":8,\"height\":8},{\"name\":\"ojo\",\"x\":8,\"y\":0,\"width\":4,\"height\":4,"
+          "\"frameX\":-2,\"frameY\":-2,\"frameWidth\":8,\"frameHeight\":8}]}", f);
+    fclose(f);
+    f = fopen("sk_ske.json", "w");
+    fputs("{\"frameRate\":24,\"armature\":[{\"name\":\"x\",\"bone\":[{\"name\":\"raiz\"},"
+          "{\"name\":\"cuerpo\",\"parent\":\"raiz\",\"length\":4,\"transform\":{\"x\":0,\"y\":-10,\"skX\":-90,\"skY\":-90}}],"
+          "\"slot\":[{\"name\":\"cuerpo\",\"parent\":\"cuerpo\"},{\"name\":\"ojo\",\"parent\":\"cuerpo\",\"displayIndex\":-1}],"
+          "\"skin\":[{\"slot\":[{\"name\":\"cuerpo\",\"display\":[{\"name\":\"cuerpo\"}]},"
+          "{\"name\":\"ojo\",\"display\":[{\"name\":\"ojo\"}]}]}],"
+          "\"animation\":[{\"name\":\"saltar\",\"duration\":24,\"playTimes\":1,"
+          "\"frame\":[{\"duration\":12},{\"duration\":12,\"events\":[{\"name\":\"arriba\"}]}],"
+          "\"bone\":[{\"name\":\"raiz\",\"translateFrame\":[{\"duration\":12,\"tweenEasing\":0,\"y\":0},"
+          "{\"duration\":12,\"y\":-12},{\"duration\":0,\"y\":0}]}],"
+          "\"slot\":[{\"name\":\"ojo\",\"displayFrame\":[{\"duration\":12,\"value\":-1},{\"duration\":12,\"value\":0}]}]},"
+          "{\"name\":\"quieto\",\"duration\":10}],"
+          "\"defaultActions\":[{\"gotoAndPlay\":\"quieto\"}]}]}", f);
+    fclose(f);
+    CHECK(fw_skeleton_load_dragonbones("no_hay_ske.json", "") == FW_NONE);
+    s = fw_skeleton_load_dragonbones("sk_ske.json", "");
+    CHECK(s != FW_NONE);
+    CHECK(fw_skeleton_bone_count(s) == 2 && fw_skeleton_part_count(s) == 2 && fw_skeleton_animation_count(s) == 2);
+    CHECK(!strcmp(fw_skeleton_animation(s), "quieto"));
+    CHECK(fabsf(fw_skeleton_bone_y(s, "cuerpo", 1) - (-14)) < 0.01f);         /* apunta arriba */
+    CHECK(fabsf(fw_skeleton_animation_length(s, "saltar") - 1) < 1e-6f);
+    fw_skeleton_play(s, "saltar", FW_FALSE);
+    fw_skeleton_set_mix(s, 0);
+    fw_skeleton_play(s, "quieto", FW_TRUE);
+    fw_skeleton_play(s, "saltar", FW_FALSE);
+    fw_skeleton_update(s, 0.25f);                                             /* 6 cuadros: la mitad */
+    CHECK(fabsf(fw_skeleton_bone_y(s, "raiz", 0) - (-6)) < 0.01f);
+    antes = st->draw_calls;
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 1);                                       /* el ojo, escondido */
+    fw_skeleton_update(s, 0.375f);                                            /* cuadro 15: sin tween */
+    CHECK(fabsf(fw_skeleton_bone_y(s, "raiz", 0) - (-12)) < 0.01f);
+    CHECK(!strcmp(fw_skeleton_poll_event(s), "arriba"));
+    antes = st->draw_calls;
+    fw_skeleton_draw(s, 0, 0, 1, FW_FALSE);
+    CHECK(st->draw_calls - antes == 2);
+    fw_skeleton_update(s, 1);
+    CHECK(fw_skeleton_finished(s) && fabsf(fw_skeleton_bone_y(s, "raiz", 0)) < 0.01f);
+    fw_skeleton_free(s);
+    remove("sk_ske.json");
+    remove("sk_tex.json");
+    remove("sk_tex.png");
+    fw_shutdown();
+}
+
 static void test_recarga(void)
 {
     CHECK(fw_init("HR", 320, 200, FW_INIT_HEADLESS));
@@ -5515,6 +5640,7 @@ int main(void)
     RUN(test_lockstep);
     RUN(test_editor);
     RUN(test_ldtk);
+    RUN(test_esqueleto);
     RUN(test_fixed_step);
     RUN(test_entities);
     RUN(test_data);
