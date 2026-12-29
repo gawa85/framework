@@ -4369,6 +4369,42 @@ static void test_anim_aseprite(void)
     fw_anim_free(a);
     CHECK(fw_anim_frame(b) == 2 && fw_anim_origin_x(b) == 8);
 
+    /* progreso: la animacion puesta en un momento (quieto: 100 + 300 ms, se repite) */
+    fw_anim_play(b, "quieto");
+    CHECK(near(fw_anim_length(b), 0.4f));
+    fw_anim_set_progress(b, 0.5f);
+    CHECK(fw_anim_frame(b) == 1 && near(fw_anim_progress(b), 0.5f));
+    fw_anim_set_progress(b, 0.1f);
+    CHECK(fw_anim_frame(b) == 0 && fw_anim_frame_changed(b));
+    fw_anim_set_progress(b, 1);                            /* repite: la vuelta es el principio */
+    CHECK(fw_anim_frame(b) == 0 && near(fw_anim_progress(b), 0));
+    fw_anim_set_loop(b, "atras", FW_FALSE);                /* 4,3,2 dos veces: 300 ms */
+    fw_anim_play(b, "atras");
+    CHECK(near(fw_anim_length(b), 0.3f));
+    fw_anim_set_progress(b, 0.5f);
+    CHECK(fw_anim_frame(b) == 4 && !fw_anim_finished(b));
+    fw_anim_set_progress(b, 7);                            /* de mas: la 1, terminada */
+    CHECK(fw_anim_finished(b) && fw_anim_frame(b) == 2 && near(fw_anim_progress(b), 1));
+    fw_anim_play(b, "caminar");                            /* de direccion: la que toca */
+    CHECK(near(fw_anim_length(b), 0.05f));
+
+    /* reflejo en el agua: espejado desde el origen (los pies), aunque venga recortado */
+    FwGrid charco = fw_grid_from_text("~~\n~~");
+    fw_grid_set_cell_size(charco, 100, 100);
+    CHECK(fw_water_setup(charco, "~"));
+    fw_anim_play(b, "quieto");
+    fw_anim_restart(b);
+    fw_water_reflect_anim(b, 100, 50);
+    CHECK(strstr(fw_last_error(), "fw_water_begin") != NULL);
+    fw_water_begin();
+    fw_water_reflect_anim(b, 100, 50);                     /* cuadro 0: 10x20, corrido (3, 4) */
+    CHECK(st->last_dst[0] == 100 - 8 + 3 && st->last_dst[1] == 50 + (24 - 4) - 20);
+    CHECK(st->last_dst[3] == 20 && st->last_flip == FW_FLIP_V);
+    fw_water_end();
+    fw_water_setup(charco, "");
+    fw_grid_free(charco);
+    fw_anim_play(b, "vaiven");                             /* como estaba */
+
     /* isometrico: los pies en el centro de la casilla, ordenado como un sprite */
     fw_iso_setup(32, 16);
     fw_iso_set_origin(160, 20);                                            /* que quede en pantalla */

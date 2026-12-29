@@ -43,6 +43,11 @@
  *   lastiman: fw_anim_slice_has(heroe, "golpe") y su rectangulo relativo
  *   al origen (espejado si la direccion se espeja).
  * Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
+ *
+ * OTRO RELOJ: un golpe con preparacion, impacto y vuelta (fw_fighter) dura lo
+ * que dice el combate, no lo que dice la hoja. Cada frame, antes de dibujar:
+ *   fw_anim_play(heroe, "golpe");
+ *   fw_anim_set_progress(heroe, avance);     // 0..1 de todo el golpe
  */
 #ifndef FW_ANIM_H
 #define FW_ANIM_H
@@ -62,6 +67,13 @@ FW_API void        FW_CALL fw_anim_restart(FwAnimator anim);
  * mover al que manda, las demas capas copian su animacion, momento y direccion */
 FW_API void        FW_CALL fw_anim_sync(FwAnimator follower, FwAnimator leader);
 FW_API void        FW_CALL fw_anim_set_speed(FwAnimator anim, float multiplier);
+/* Progreso 0..1 de la animacion actual (en las de direccion, la de la direccion
+ * que toca). Con set_progress manda otro reloj: las fases de un golpe, una
+ * palanca a medio tirar. En la 1, una sin repetir queda terminada en el ultimo
+ * cuadro. fw igual la avanza solo: ponerla cada frame, antes de dibujar. */
+FW_API void        FW_CALL fw_anim_set_progress(FwAnimator anim, float progress);
+FW_API float       FW_CALL fw_anim_progress(FwAnimator anim);
+FW_API float       FW_CALL fw_anim_length(FwAnimator anim);        /* segundos, a velocidad 1 */
 FW_API const char *FW_CALL fw_anim_current(FwAnimator anim);
 FW_API FwBool      FW_CALL fw_anim_finished(FwAnimator anim);   /* animacion sin loop que termino */
 FW_API int32_t     FW_CALL fw_anim_frame(FwAnimator anim);      /* cuadro de la hoja que toca */

@@ -318,6 +318,48 @@ FW_API FwBool FW_CALL fw_anim_finished(FwAnimator h)
     return done;
 }
 
+/* ---- Progreso: la animacion puesta en un momento, con otro reloj -------------------- */
+static float clip_length(const Clip *c)
+{
+    if (!c) return 0;
+    return c->fps > 0 ? (float)c->n / c->fps : c->total;
+}
+
+FW_API float FW_CALL fw_anim_length(FwAnimator h)
+{
+    Anim *a = get(h, "fw_anim_length");
+    return a ? clip_length(timeline(a)) : 0;
+}
+
+FW_API float FW_CALL fw_anim_progress(FwAnimator h)
+{
+    Anim *a = get(h, "fw_anim_progress");
+    if (!a) return 0;
+    const Clip *c = timeline(a);
+    float largo = clip_length(c);
+    if (largo <= 0) return 0;
+    float t = c->loop ? fmodf(a->t, largo) : a->t;
+    float p = t / largo;
+    return p < 0 ? 0 : (p > 1 ? 1 : p);
+}
+
+FW_API void FW_CALL fw_anim_set_progress(FwAnimator h, float progress)
+{
+    Anim *a = get(h, "fw_anim_set_progress");
+    if (!a || a->cur < 0) return;
+    const Clip *c = timeline(a);
+    float largo = clip_length(c);
+    if (largo <= 0) return;
+    if (progress < 0) progress = 0;
+    if (progress > 1) progress = 1;
+    if (c->loop && progress >= 1) progress = 0;          /* la vuelta entera es el principio */
+    bool done;
+    int32_t antes = current_index(a, &done);
+    a->t = progress * largo;
+    if (!c->loop && progress >= 1) a->t = largo;         /* el ultimo cuadro, terminada */
+    a->changed = a->changed || current_index(a, &done) != antes;
+}
+
 FW_API int32_t FW_CALL fw_anim_frame_index(FwAnimator h)
 {
     Anim *a = get(h, "fw_anim_frame_index");

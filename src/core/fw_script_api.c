@@ -869,6 +869,12 @@ static int l_fw_anim_sync(lua_State *L)
 { fw_anim_sync((FwAnimator)luaL_checkinteger(L, 1), (FwAnimator)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_anim_set_speed(lua_State *L)
 { fw_anim_set_speed((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_anim_set_progress(lua_State *L)
+{ fw_anim_set_progress((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_anim_progress(lua_State *L)
+{ float r = fw_anim_progress((FwAnimator)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_anim_length(lua_State *L)
+{ float r = fw_anim_length((FwAnimator)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
 static int l_fw_anim_current(lua_State *L)
 { const char *r = fw_anim_current((FwAnimator)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_anim_finished(lua_State *L)
@@ -1967,6 +1973,8 @@ static int l_fw_water_begin(lua_State *L)
 { (void)L; fw_water_begin(); return 0; }
 static int l_fw_water_reflect(lua_State *L)
 { fw_water_reflect((FwTexture)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), (float)luaL_checknumber(L, 6), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8), (float)luaL_checknumber(L, 9), (int32_t)luaL_checkinteger(L, 10), (FwColor)luaL_checkinteger(L, 11)); return 0; }
+static int l_fw_water_reflect_anim(lua_State *L)
+{ fw_water_reflect_anim((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
 static int l_fw_water_end(lua_State *L)
 { (void)L; fw_water_end(); return 0; }
 static int l_fw_ambience_zone(lua_State *L)
@@ -3868,6 +3876,9 @@ static const luaL_Reg k_funcs[] = {
     { "fw_anim_restart", l_fw_anim_restart },
     { "fw_anim_sync", l_fw_anim_sync },
     { "fw_anim_set_speed", l_fw_anim_set_speed },
+    { "fw_anim_set_progress", l_fw_anim_set_progress },
+    { "fw_anim_progress", l_fw_anim_progress },
+    { "fw_anim_length", l_fw_anim_length },
     { "fw_anim_current", l_fw_anim_current },
     { "fw_anim_finished", l_fw_anim_finished },
     { "fw_anim_frame", l_fw_anim_frame },
@@ -4417,6 +4428,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_water_ripple", l_fw_water_ripple },
     { "fw_water_begin", l_fw_water_begin },
     { "fw_water_reflect", l_fw_water_reflect },
+    { "fw_water_reflect_anim", l_fw_water_reflect_anim },
     { "fw_water_end", l_fw_water_end },
     { "fw_ambience_zone", l_fw_ambience_zone },
     { "fw_ambience_zone_cells", l_fw_ambience_zone_cells },

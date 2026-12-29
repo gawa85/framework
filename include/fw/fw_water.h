@@ -17,8 +17,11 @@
  *   if (fw_water_is_at(x, pies)) fw_water_ripple(x, pies);
  *
  * fw_water_reflect espeja hacia abajo desde el borde de abajo del dibujo (los
- * pies). Entre begin y end tambien se puede dibujar cualquier cosa (luces,
- * fuego) y queda como reflejo. Usa la camara como todo lo demas.
+ * pies). Un personaje con animador: fw_water_reflect_anim(anim, x, y), con el
+ * mismo (x, y) de fw_anim_draw; espeja desde el origen (los pies) con su
+ * tinte y su escala, aunque los cuadros vengan recortados (Aseprite).
+ * Entre begin y end tambien se puede dibujar cualquier cosa (luces, fuego) y
+ * queda como reflejo. Usa la camara como todo lo demas.
  */
 #ifndef FW_WATER_H
 #define FW_WATER_H
@@ -34,6 +37,7 @@ FW_API void   FW_CALL fw_water_ripple(float x, float y);                 /* onda
 FW_API void   FW_CALL fw_water_begin(void);
 FW_API void   FW_CALL fw_water_reflect(FwTexture tex, float src_x, float src_y, float src_w, float src_h,
                                        float x, float y, float w, float h, int32_t flip, FwColor tint);
+FW_API void   FW_CALL fw_water_reflect_anim(FwAnimator anim, float x, float y);   /* x, y: su origen */
 FW_API void   FW_CALL fw_water_end(void);
 
 FW_EXTERN_C_END

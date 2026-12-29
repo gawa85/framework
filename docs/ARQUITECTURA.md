@@ -388,6 +388,11 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Filtros de una voz:** `fw_voice_set_muffle` (detrás de una pared) y `fw_voice_set_radio` (banda angosta y saturada), con `voice_filter` (`MIX_SetTrackCookedCallback`). Al reusar la pista para otro sonido, el filtro se saca solo.
     - **Lo que ya había:** completa el eco y el sonido apagado de toda la sala (`fw_audio_set_reverb`/`muffle`, ítem anterior).
     ✅ (ejemplo 87: explosión que aturde, mensaje por radio que baja la música, pared que apaga el fuego y cámara lenta; mismo resultado en C, Python y Pascal; filtros medidos en las pruebas con senoidales)
+94. **La animación sigue al combate** (`fw_anim.c`, `fw_water.c`):
+    - **Otro reloj:** `fw_anim_set_progress` pone la animación actual en un momento (0..1); `fw_anim_progress` y `fw_anim_length` lo leen. Un golpe con preparación, impacto y vuelta (`fw_fighter`) dura lo que dice el combate, no lo que dice la hoja: cada fase recorre su parte de la animación. En las de dirección vale la de la dirección que toca; en la 1, una sin repetir queda terminada.
+    - **Reflejo de un animador:** `fw_water_reflect_anim` espeja el cuadro actual desde el origen (los pies), con su tinte y su escala. Con cuadros recortados de Aseprite el borde de abajo del recorte no son los pies: por eso `fw_water_reflect` no alcanzaba.
+    - **Arte LPC:** los personajes del Liberated Pixel Cup vienen en capas (cuerpo, armadura, casco, arma) y con los ataques en cuadros más grandes (armas largas). `juegos/cripta/herramientas/armar_lpc.ps1` junta las capas y escribe hojas con el formato de Aseprite: todos los cuadros caen en uno lógico de 192×192 con los pies en el pivote, así que no hizo falta nada nuevo en el motor para mezclar tamaños.
+    ✅ (ejemplo 88: un caballero LPC con tres golpes de distinta duración sobre la misma animación y su reflejo en un charco; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

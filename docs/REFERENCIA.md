@@ -45,7 +45,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 28 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 39 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 42 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
@@ -72,7 +72,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_post.h](#fw_posth---retoque-final-de-la-imagen-el-look-del-juego) — 9 funciones
 - [fw_decal.h](#fw_decalh---marcas-que-quedan-en-el-piso-sangre-quemaduras-restos) — 7 funciones
 - [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 12 funciones
-- [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 9 funciones
+- [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 10 funciones
 - [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
 - [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
 - [fw_senses.h](#fw_sensesh---lo-que-un-enemigo-ve-y-oye-y-lo-que-recuerda) — 19 funciones
@@ -1372,6 +1372,14 @@ al origen (espejado si la direccion se espeja).
 
 Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
 
+OTRO RELOJ: un golpe con preparacion, impacto y vuelta (fw_fighter) dura lo
+que dice el combate, no lo que dice la hoja. Cada frame, antes de dibujar:
+
+```c
+fw_anim_play(heroe, "golpe");
+fw_anim_set_progress(heroe, avance);     // 0..1 de todo el golpe
+```
+
 - `FwAnimator fw_anim_create(FwTexture sheet, int32_t frame_w, int32_t frame_h)` · [ej. 15](../examples/15_acciones_y_animaciones)
 - `void fw_anim_free(FwAnimator anim)`
 - `void fw_anim_add(FwAnimator anim, const char *name, int32_t first_frame, int32_t frame_count, float fps, FwBool loop)` · [ej. 15](../examples/15_acciones_y_animaciones)
@@ -1380,6 +1388,9 @@ Muchos personajes iguales: fw_anim_copy comparte la imagen y los cuadros.
 - `void fw_anim_restart(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `void fw_anim_sync(FwAnimator follower, FwAnimator leader)` · [ej. 44](../examples/44_capas_y_paredes)
 - `void fw_anim_set_speed(FwAnimator anim, float multiplier)` · [ej. 38](../examples/38_aseprite)
+- `void fw_anim_set_progress(FwAnimator anim, float progress)` · [ej. 88](../examples/88_golpe_a_tiempo)
+- `float fw_anim_progress(FwAnimator anim)` · [ej. 88](../examples/88_golpe_a_tiempo)
+- `float fw_anim_length(FwAnimator anim)` — segundos, a velocidad 1 · [ej. 88](../examples/88_golpe_a_tiempo)
 - `const char *fw_anim_current(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca · [ej. 48](../examples/48_clima_y_agua)
@@ -2847,8 +2858,11 @@ if (fw_water_is_at(x, pies)) fw_water_ripple(x, pies);
 ```
 
 fw_water_reflect espeja hacia abajo desde el borde de abajo del dibujo (los
-pies). Entre begin y end tambien se puede dibujar cualquier cosa (luces,
-fuego) y queda como reflejo. Usa la camara como todo lo demas.
+pies). Un personaje con animador: fw_water_reflect_anim(anim, x, y), con el
+mismo (x, y) de fw_anim_draw; espeja desde el origen (los pies) con su
+tinte y su escala, aunque los cuadros vengan recortados (Aseprite).
+Entre begin y end tambien se puede dibujar cualquier cosa (luces, fuego) y
+queda como reflejo. Usa la camara como todo lo demas.
 
 - `FwBool fw_water_setup(FwGrid grid, const char *chars)` — 0 = sin agua · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_water_set_color(FwColor color)` — alfa = fuerza del reflejo · [ej. 48](../examples/48_clima_y_agua)
@@ -2858,6 +2872,7 @@ fuego) y queda como reflejo. Usa la camara como todo lo demas.
 - `void fw_water_ripple(float x, float y)` — onda que se abre · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_water_begin(void)` · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_water_reflect(FwTexture tex, float src_x, float src_y, float src_w, float src_h, float x, float y, float w, float h, int32_t flip, FwColor tint)` · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_water_reflect_anim(FwAnimator anim, float x, float y)` — x, y: su origen · [ej. 88](../examples/88_golpe_a_tiempo)
 - `void fw_water_end(void)` · [ej. 48](../examples/48_clima_y_agua)
 
 
