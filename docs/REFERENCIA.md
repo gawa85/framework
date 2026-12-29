@@ -37,7 +37,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_util.h](#fw_utilh---utilidades-chicas-que-todo-juego-termina-necesitando) — 18 funciones
 - [fw_math.h](#fw_mathh---ayudas-de-movimiento-para-no-pelear-con-trigonometria) — 21 funciones
 - [fw_iso.h](#fw_isoh---mundo-isometrico-el-juego-piensa-en-casillas-fw-hace-la-matematica) — 17 funciones
-- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 65 funciones
+- [fw_grid.h](#fw_gridh---mapas-de-casillas-y-busqueda-de-caminos-a) — 70 funciones
 - [fw_scene.h](#fw_sceneh---escenas-pantallas-menu---juego---game-over-con-fundido) — 10 funciones
 - [fw_particles.h](#fw_particlesh---particulas-explosiones-humo-fuego-brillos-nieve) — 17 funciones
 - [fw_tween.h](#fw_tweenh---animar-valores-con-curvas-suaves-tweens--easing) — 9 funciones
@@ -115,6 +115,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_blackbox.h](#fw_blackboxh---caja-negra-cuando-el-juego-se-cae-o-se-cuelga-deja-un) — 11 funciones
 - [fw_console.h](#fw_consoleh---consola-de-comandos-y-variables-ajustables-en-vivo) — 23 funciones
 - [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
+- [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -893,6 +894,11 @@ Caminos, vecinos, distancias y la niebla (fw_fog.h) se adaptan solos.
 - `int32_t fw_room_rows(int32_t index)` · [ej. 33](../examples/33_mazmorra)
 - `int32_t fw_room_center_col(int32_t index)` · [ej. 33](../examples/33_mazmorra)
 - `int32_t fw_room_center_row(int32_t index)` · [ej. 33](../examples/33_mazmorra)
+- `int32_t fw_dungeon_reserve(int32_t cols, int32_t rows)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_dungeon_set_corridor_width(int32_t cells)` · [ej. 89](../examples/89_mazmorra_viva)
+- `int32_t fw_room_reserved(int32_t index)` · [ej. 89](../examples/89_mazmorra_viva)
+- `int32_t fw_room_find_reserved(int32_t number)` · [ej. 89](../examples/89_mazmorra_viva)
+- `FwBool fw_grid_stamp(FwGrid grid, FwGrid piece, int32_t col, int32_t row, const char *skip)` · [ej. 89](../examples/89_mazmorra_viva)
 
 
 ---
@@ -5106,6 +5112,62 @@ lee un frame de antes sin moverse. Lo que no este en los numeros
 - `int32_t fw_rewind_count(void)` — frames guardados
 - `int32_t fw_rewind_position(void)` — 0 = el mas viejo; -1 = ninguno
 - `float fw_rewind_seconds(void)` — cuanto se puede volver desde aca · [ej. 86](../examples/86_rebobinar)
+
+
+---
+
+## fw_wake.h - Que piensen los que estan cerca: con 300 enemigos en un mapa
+
+grande, solo los que estan cerca del jugador hacen todo cada frame.
+
+Cada cosa es un numero propio (id >= 0) con un lugar. Segun la distancia
+al jugador queda en uno de tres estados:
+
+```c
+FW_WAKE_AWAKE   (mas cerca que near): piensa en todos los frames;
+FW_WAKE_DROWSY  (entre near y far): piensa de a ratos, un frame de cada
+                'interval' (4 por defecto), repartidos para que no
+                piensen todos en el mismo frame;
+FW_WAKE_ASLEEP  (mas lejos que far): no piensa; queda quieto donde esta.
+
+FwWake despertar = fw_wake_create(400, 900);      // en pixeles
+fw_wake_set_always(despertar, jefe, FW_TRUE);     // un cazador: siempre piensa
+...en cada frame:
+fw_wake_update(despertar, heroe_x, heroe_y, fw_delta());
+for (i = 0; i < n; i++) {
+    if (!fw_wake_thinks(despertar, i)) continue;
+    pensar(i, fw_wake_dt(despertar, i));           // el tiempo desde la ultima vez
+    fw_wake_set(despertar, i, x[i], y[i]);
+}
+```
+
+fw_wake_dt junta el tiempo de los frames en que no penso: el que piensa
+de a ratos camina lo mismo, en pasos mas largos. Para salirse cerca de los
+limites hay un margen (10 %): no cambia de estado en cada frame.
+fw_wake_alert lo despierta del todo unos segundos aunque este lejos (lo
+llamaron, oyo un grito, viene persiguiendo). fw_wake_add_focus suma otro
+punto que despierta (otro jugador, un ruido) solo para el proximo update.
+
+- `FW_WAKE_ASLEEP = 0`
+- `FW_WAKE_DROWSY = 1`
+- `FW_WAKE_AWAKE = 2`
+- `FwWake fw_wake_create(float near_distance, float far_distance)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_free(FwWake wake)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_set_distances(FwWake wake, float near_distance, float far_distance)`
+- `void fw_wake_set_interval(FwWake wake, int32_t frames)` — 1..60, 4 por defecto
+- `void fw_wake_set(FwWake wake, int32_t id, float x, float y)` — agrega o mueve · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_remove(FwWake wake, int32_t id)`
+- `void fw_wake_clear(FwWake wake)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_set_always(FwWake wake, int32_t id, FwBool always)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_alert(FwWake wake, int32_t id, float seconds)` · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_add_focus(FwWake wake, float x, float y)` — solo el proximo update
+- `void fw_wake_update(FwWake wake, float x, float y, float dt)` · [ej. 89](../examples/89_mazmorra_viva)
+- `FwBool fw_wake_thinks(FwWake wake, int32_t id)` — en este frame · [ej. 89](../examples/89_mazmorra_viva)
+- `float fw_wake_dt(FwWake wake, int32_t id)` — tiempo a simular si piensa · [ej. 89](../examples/89_mazmorra_viva)
+- `int32_t fw_wake_level(FwWake wake, int32_t id)` — FW_WAKE_*; -1 si no esta · [ej. 89](../examples/89_mazmorra_viva)
+- `FwBool fw_wake_changed(FwWake wake, int32_t id)` — cambio en el ultimo update
+- `int32_t fw_wake_count(FwWake wake, int32_t level)` — cuantos hay en ese estado · [ej. 89](../examples/89_mazmorra_viva)
+- `void fw_wake_draw_debug(FwWake wake)` — circulos y puntos, con camara · [ej. 89](../examples/89_mazmorra_viva)
 
 
 ---

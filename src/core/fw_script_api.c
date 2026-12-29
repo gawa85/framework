@@ -563,6 +563,16 @@ static int l_fw_room_center_col(lua_State *L)
 { int32_t r = fw_room_center_col((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_room_center_row(lua_State *L)
 { int32_t r = fw_room_center_row((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_dungeon_reserve(lua_State *L)
+{ int32_t r = fw_dungeon_reserve((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_dungeon_set_corridor_width(lua_State *L)
+{ fw_dungeon_set_corridor_width((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_room_reserved(lua_State *L)
+{ int32_t r = fw_room_reserved((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_room_find_reserved(lua_State *L)
+{ int32_t r = fw_room_find_reserved((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_grid_stamp(lua_State *L)
+{ FwBool r = fw_grid_stamp((FwGrid)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), luaL_optstring(L, 5, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_scene_go(lua_State *L)
 { fw_scene_go((int32_t)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_scene_current(lua_State *L)
@@ -3411,6 +3421,40 @@ static int l_fw_rewind_position(lua_State *L)
 { int32_t r = fw_rewind_position(); lua_pushinteger(L, r); return 1; }
 static int l_fw_rewind_seconds(lua_State *L)
 { float r = fw_rewind_seconds(); lua_pushnumber(L, r); return 1; }
+static int l_fw_wake_create(lua_State *L)
+{ FwWake r = fw_wake_create((float)luaL_checknumber(L, 1), (float)luaL_checknumber(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_wake_free(lua_State *L)
+{ fw_wake_free((FwWake)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_wake_set_distances(lua_State *L)
+{ fw_wake_set_distances((FwWake)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_wake_set_interval(lua_State *L)
+{ fw_wake_set_interval((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_wake_set(lua_State *L)
+{ fw_wake_set((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_wake_remove(lua_State *L)
+{ fw_wake_remove((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_wake_clear(lua_State *L)
+{ fw_wake_clear((FwWake)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_wake_set_always(lua_State *L)
+{ fw_wake_set_always((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), arg_bool(L, 3)); return 0; }
+static int l_fw_wake_alert(lua_State *L)
+{ fw_wake_alert((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_wake_add_focus(lua_State *L)
+{ fw_wake_add_focus((FwWake)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_wake_update(lua_State *L)
+{ fw_wake_update((FwWake)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_wake_thinks(lua_State *L)
+{ FwBool r = fw_wake_thinks((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_wake_dt(lua_State *L)
+{ float r = fw_wake_dt((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_wake_level(lua_State *L)
+{ int32_t r = fw_wake_level((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_wake_changed(lua_State *L)
+{ FwBool r = fw_wake_changed((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_wake_count(lua_State *L)
+{ int32_t r = fw_wake_count((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_wake_draw_debug(lua_State *L)
+{ fw_wake_draw_debug((FwWake)luaL_checkinteger(L, 1)); return 0; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -3723,6 +3767,11 @@ static const luaL_Reg k_funcs[] = {
     { "fw_room_rows", l_fw_room_rows },
     { "fw_room_center_col", l_fw_room_center_col },
     { "fw_room_center_row", l_fw_room_center_row },
+    { "fw_dungeon_reserve", l_fw_dungeon_reserve },
+    { "fw_dungeon_set_corridor_width", l_fw_dungeon_set_corridor_width },
+    { "fw_room_reserved", l_fw_room_reserved },
+    { "fw_room_find_reserved", l_fw_room_find_reserved },
+    { "fw_grid_stamp", l_fw_grid_stamp },
     { "fw_scene_go", l_fw_scene_go },
     { "fw_scene_current", l_fw_scene_current },
     { "fw_scene_previous", l_fw_scene_previous },
@@ -5147,6 +5196,23 @@ static const luaL_Reg k_funcs[] = {
     { "fw_rewind_count", l_fw_rewind_count },
     { "fw_rewind_position", l_fw_rewind_position },
     { "fw_rewind_seconds", l_fw_rewind_seconds },
+    { "fw_wake_create", l_fw_wake_create },
+    { "fw_wake_free", l_fw_wake_free },
+    { "fw_wake_set_distances", l_fw_wake_set_distances },
+    { "fw_wake_set_interval", l_fw_wake_set_interval },
+    { "fw_wake_set", l_fw_wake_set },
+    { "fw_wake_remove", l_fw_wake_remove },
+    { "fw_wake_clear", l_fw_wake_clear },
+    { "fw_wake_set_always", l_fw_wake_set_always },
+    { "fw_wake_alert", l_fw_wake_alert },
+    { "fw_wake_add_focus", l_fw_wake_add_focus },
+    { "fw_wake_update", l_fw_wake_update },
+    { "fw_wake_thinks", l_fw_wake_thinks },
+    { "fw_wake_dt", l_fw_wake_dt },
+    { "fw_wake_level", l_fw_wake_level },
+    { "fw_wake_changed", l_fw_wake_changed },
+    { "fw_wake_count", l_fw_wake_count },
+    { "fw_wake_draw_debug", l_fw_wake_draw_debug },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -5524,6 +5590,9 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_SPEECH_SUBTITLES", 2 },
     { "FW_SPEECH_DIALOG", 4 },
     { "FW_SPEECH_ALL", 7 },
+    { "FW_WAKE_ASLEEP", 0 },
+    { "FW_WAKE_DROWSY", 1 },
+    { "FW_WAKE_AWAKE", 2 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
