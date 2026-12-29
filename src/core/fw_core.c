@@ -82,6 +82,7 @@ extern const FwSubsystem fw__procgen_subsystem;
 extern const FwSubsystem fw__space_subsystem;
 extern const FwSubsystem fw__wake_subsystem;
 extern const FwSubsystem fw__stance_subsystem;
+extern const FwSubsystem fw__matter_subsystem;
 extern const FwSubsystem fw__jobs_subsystem;
 extern const FwSubsystem fw__access_subsystem;
 extern const FwSubsystem fw__subtitles_subsystem;
@@ -173,6 +174,7 @@ static const FwSubsystem *const k_subsystems[] = {
     &fw__space_subsystem,
     &fw__wake_subsystem,
     &fw__stance_subsystem,
+    &fw__matter_subsystem,
     &fw__jobs_subsystem,
     &fw__net_subsystem,
     &fw__script_subsystem,

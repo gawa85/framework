@@ -1,0 +1,551 @@
+/* fw_matter.c - Materiales, estados y leyes naturales (ver fw_matter.h). */
+#include "fw_internal.h"
+#include "fw_handles.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_NAMES     96      /* propiedades, estados y causas: un solo diccionario */
+#define MAX_MATERIALS 48
+#define NAME_LEN      32
+
+typedef struct {
+    char  name[NAME_LEN];
+    float prop[MAX_NAMES];
+} Material;
+
+typedef struct { int16_t cause, state, by; bool inv; float rate; } Rule;
+typedef struct { int16_t blocker, state; } Block;
+typedef struct { int16_t prop, state, by; bool inv; float factor; } Change;
+
+typedef struct {
+    bool  alive;
+    int   material;
+    float now[MAX_NAMES];
+    float before[MAX_NAMES];     /* antes del ultimo update (para rose / fell) */
+    float exposed[MAX_NAMES];    /* lo del ambiente, hasta el proximo update */
+} Thing;
+
+typedef struct {
+    uint32_t handle;
+    char     names[MAX_NAMES][NAME_LEN];
+    int      name_count;
+    Material materials[MAX_MATERIALS];
+    int      material_count;
+    Rule    *rules;   int rule_count, rule_cap;
+    Block   *blocks;  int block_count, block_cap;
+    Change  *changes; int change_count, change_cap;
+    float    fade[MAX_NAMES];
+    Thing   *things;  int thing_count, thing_cap;
+} Matter;
+
+static FwPool g_pool;
+
+static Matter *get(FwMatter h, const char *who)
+{
+    Matter *m = fw__pool_get(&g_pool, h);
+    if (!m) fw__set_error("%s: materia invalida (%u)", who, (unsigned)h);
+    return m;
+}
+
+/* Indice del nombre; con create, lo agrega si no esta. -1 si no esta o no entra. */
+static int name_index(Matter *m, const char *name, bool create, const char *who)
+{
+    if (!name || !name[0]) return -1;
+    for (int i = 0; i < m->name_count; i++)
+        if (strcmp(m->names[i], name) == 0) return i;
+    if (!create) return -1;
+    if (m->name_count >= MAX_NAMES || strlen(name) >= NAME_LEN) {
+        fw__set_error("%s: no entra el nombre '%s'", who, name);
+        return -1;
+    }
+    snprintf(m->names[m->name_count], NAME_LEN, "%s", name);
+    return m->name_count++;
+}
+
+static int material_index(Matter *m, const char *name, bool create, const char *who)
+{
+    if (!name || !name[0]) return -1;
+    for (int i = 0; i < m->material_count; i++)
+        if (strcmp(m->materials[i].name, name) == 0) return i;
+    if (!create) return -1;
+    if (m->material_count >= MAX_MATERIALS || strlen(name) >= NAME_LEN) {
+        fw__set_error("%s: no entra el material '%s'", who, name);
+        return -1;
+    }
+    Material *mat = &m->materials[m->material_count];
+    memset(mat, 0, sizeof *mat);
+    snprintf(mat->name, NAME_LEN, "%s", name);
+    return m->material_count++;
+}
+
+static Thing *thing_get(Matter *m, int32_t thing, const char *who)
+{
+    if (thing >= 1 && thing <= m->thing_count && m->things[thing - 1].alive) return &m->things[thing - 1];
+    fw__set_error("%s: cosa invalida (%d)", who, (int)thing);
+    return NULL;
+}
+
+static bool grow(void **items, int *cap, int count, size_t size)
+{
+    if (count < *cap) return true;
+    int n = *cap ? *cap * 2 : 16;
+    void *p = realloc(*items, (size_t)n * size);
+    if (!p) return false;
+    *items = p;
+    *cap = n;
+    return true;
+}
+
+/* "!insulate" -> indice de insulate e inv = true */
+static int16_t by_index(Matter *m, const char *by, bool *inv, const char *who)
+{
+    *inv = false;
+    if (!by || !by[0]) return -1;
+    if (by[0] == '!') { *inv = true; by++; }
+    return (int16_t)name_index(m, by, true, who);
+}
+
+static float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+/* La propiedad ya cambiada por los estados de la cosa */
+static float value_of(const Matter *m, const Thing *t, int prop)
+{
+    if (prop < 0) return 0;
+    const Material *mat = &m->materials[t->material];
+    float v = mat->prop[prop];
+    for (int i = 0; i < m->change_count; i++) {
+        const Change *c = &m->changes[i];
+        if (c->prop != prop) continue;
+        float f = c->factor * t->now[c->state];
+        if (c->by >= 0) f *= c->inv ? 1 - mat->prop[c->by] : mat->prop[c->by];
+        v *= 1 + f;
+    }
+    return v < 0 ? 0 : v;
+}
+
+FW_API FwMatter FW_CALL fw_matter_create(void)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = calloc(1, sizeof *m);
+    if (!m) return 0;
+    m->handle = fw__pool_add(&g_pool, m);
+    if (!m->handle) { free(m); return 0; }
+    return m->handle;
+}
+
+static void destroy(void *p)
+{
+    Matter *m = p;
+    if (!m) return;
+    free(m->rules);
+    free(m->blocks);
+    free(m->changes);
+    free(m->things);
+    free(m);
+}
+
+FW_API void FW_CALL fw_matter_free(FwMatter h)
+{
+    FW_CHECK_INIT_VOID();
+    destroy(fw__pool_remove(&g_pool, h));
+}
+
+FW_API void FW_CALL fw_matter_clear(FwMatter h)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_clear");
+    if (!m) return;
+    m->rule_count = m->block_count = m->change_count = 0;
+    memset(m->fade, 0, sizeof m->fade);
+    for (int i = 0; i < m->material_count; i++)            /* los nombres quedan: las cosas los usan */
+        memset(m->materials[i].prop, 0, sizeof m->materials[i].prop);
+}
+
+FW_API void FW_CALL fw_matter_set_property(FwMatter h, const char *material, const char *property, float value)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_set_property");
+    if (!m) return;
+    int mat = material_index(m, material, true, "fw_matter_set_property");
+    int p = name_index(m, property, true, "fw_matter_set_property");
+    if (mat >= 0 && p >= 0) m->materials[mat].prop[p] = value;
+}
+
+FW_API float FW_CALL fw_matter_property(FwMatter h, const char *material, const char *property)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_property");
+    if (!m) return 0;
+    int mat = material_index(m, material, false, "fw_matter_property");
+    int p = name_index(m, property, false, "fw_matter_property");
+    return (mat >= 0 && p >= 0) ? m->materials[mat].prop[p] : 0;
+}
+
+FW_API void FW_CALL fw_matter_add_rule(FwMatter h, const char *cause, const char *state, float rate,
+                                       const char *by_property)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_rule");
+    if (!m) return;
+    Rule r = { 0 };
+    r.cause = (int16_t)name_index(m, cause, true, "fw_matter_add_rule");
+    r.state = (int16_t)name_index(m, state, true, "fw_matter_add_rule");
+    r.by = by_index(m, by_property, &r.inv, "fw_matter_add_rule");
+    r.rate = rate;
+    if (r.cause < 0 || r.state < 0) return;
+    if (!grow((void **)&m->rules, &m->rule_cap, m->rule_count, sizeof r)) return;
+    m->rules[m->rule_count++] = r;
+}
+
+FW_API void FW_CALL fw_matter_add_block(FwMatter h, const char *blocker, const char *state)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_block");
+    if (!m) return;
+    Block b;
+    b.blocker = (int16_t)name_index(m, blocker, true, "fw_matter_add_block");
+    b.state = (int16_t)name_index(m, state, true, "fw_matter_add_block");
+    if (b.blocker < 0 || b.state < 0) return;
+    if (!grow((void **)&m->blocks, &m->block_cap, m->block_count, sizeof b)) return;
+    m->blocks[m->block_count++] = b;
+}
+
+FW_API void FW_CALL fw_matter_add_change(FwMatter h, const char *property, const char *state, float factor,
+                                         const char *by_property)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_change");
+    if (!m) return;
+    Change c = { 0 };
+    c.prop = (int16_t)name_index(m, property, true, "fw_matter_add_change");
+    c.state = (int16_t)name_index(m, state, true, "fw_matter_add_change");
+    c.by = by_index(m, by_property, &c.inv, "fw_matter_add_change");
+    c.factor = factor;
+    if (c.prop < 0 || c.state < 0) return;
+    if (!grow((void **)&m->changes, &m->change_cap, m->change_count, sizeof c)) return;
+    m->changes[m->change_count++] = c;
+}
+
+FW_API void FW_CALL fw_matter_set_fade(FwMatter h, const char *state, float per_second)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_set_fade");
+    if (!m) return;
+    int s = name_index(m, state, true, "fw_matter_set_fade");
+    if (s >= 0) m->fade[s] = per_second < 0 ? 0 : per_second;
+}
+
+/* ---- cosas ---- */
+
+FW_API int32_t FW_CALL fw_matter_thing(FwMatter h, const char *material)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_thing");
+    if (!m) return 0;
+    int mat = material_index(m, material, false, "fw_matter_thing");
+    if (mat < 0) {
+        fw__set_error("fw_matter_thing: no hay material '%s'", material ? material : "");
+        return 0;
+    }
+    int slot = -1;
+    for (int i = 0; i < m->thing_count; i++)
+        if (!m->things[i].alive) { slot = i; break; }
+    if (slot < 0) {
+        if (!grow((void **)&m->things, &m->thing_cap, m->thing_count, sizeof(Thing))) return 0;
+        slot = m->thing_count++;
+    }
+    Thing *t = &m->things[slot];
+    memset(t, 0, sizeof *t);
+    t->alive = true;
+    t->material = mat;
+    return slot + 1;
+}
+
+FW_API void FW_CALL fw_matter_remove(FwMatter h, int32_t thing)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_remove");
+    if (!m) return;
+    Thing *t = thing_get(m, thing, "fw_matter_remove");
+    if (t) t->alive = false;
+}
+
+FW_API const char *FW_CALL fw_matter_material(FwMatter h, int32_t thing)
+{
+    FW_CHECK_INIT("");
+    Matter *m = fw__pool_get(&g_pool, h);
+    if (!m || thing < 1 || thing > m->thing_count || !m->things[thing - 1].alive) return "";
+    return m->materials[m->things[thing - 1].material].name;
+}
+
+FW_API void FW_CALL fw_matter_expose(FwMatter h, int32_t thing, const char *cause, float intensity)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_expose");
+    if (!m) return;
+    Thing *t = thing_get(m, thing, "fw_matter_expose");
+    int c = name_index(m, cause, true, "fw_matter_expose");
+    if (t && c >= 0 && intensity > t->exposed[c]) t->exposed[c] = intensity;
+}
+
+/* only < 0: todas las reglas (con lo expuesto y los estados); si no, solo las de esa causa */
+static void apply_rules(Matter *m, Thing *t, float dt, int only, float intensity)
+{
+    float delta[MAX_NAMES] = { 0 };
+    for (int i = 0; i < m->rule_count; i++) {
+        const Rule *r = &m->rules[i];
+        if (only >= 0 && r->cause != only) continue;
+        float amount = only >= 0 ? intensity
+                     : (t->exposed[r->cause] > t->now[r->cause] ? t->exposed[r->cause] : t->now[r->cause]);
+        if (amount <= 0) continue;
+        float k = r->rate * amount * dt;
+        if (r->by >= 0) {
+            float v = value_of(m, t, r->by);
+            k *= r->inv ? (v < 1 ? 1 - v : 0) : v;
+        }
+        delta[r->state] += k;
+    }
+    for (int i = 0; i < m->block_count; i++) {
+        const Block *b = &m->blocks[i];
+        if (delta[b->state] > 0) delta[b->state] *= 1 - clamp01(t->now[b->blocker]);
+    }
+    for (int s = 0; s < m->name_count; s++) {
+        t->before[s] = t->now[s];
+        if (only >= 0) {
+            t->now[s] = clamp01(t->now[s] + delta[s]);
+            continue;
+        }
+        t->now[s] = clamp01(t->now[s] + delta[s] - m->fade[s] * dt);
+        t->exposed[s] = 0;
+    }
+}
+
+FW_API void FW_CALL fw_matter_hit(FwMatter h, int32_t thing, const char *cause, float intensity)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_hit");
+    if (!m) return;
+    Thing *t = thing_get(m, thing, "fw_matter_hit");
+    int c = name_index(m, cause, true, "fw_matter_hit");
+    if (t && c >= 0 && intensity > 0) apply_rules(m, t, 1, c, intensity);
+}
+
+FW_API void FW_CALL fw_matter_update(FwMatter h, float dt)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_update");
+    if (!m || dt <= 0) return;
+    for (int i = 0; i < m->thing_count; i++)
+        if (m->things[i].alive) apply_rules(m, &m->things[i], dt, -1, 0);
+}
+
+FW_API float FW_CALL fw_matter_state(FwMatter h, int32_t thing, const char *state)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_state");
+    if (!m) return 0;
+    Thing *t = thing_get(m, thing, "fw_matter_state");
+    int s = name_index(m, state, false, "fw_matter_state");
+    return (t && s >= 0) ? t->now[s] : 0;
+}
+
+FW_API void FW_CALL fw_matter_set_state(FwMatter h, int32_t thing, const char *state, float value)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_set_state");
+    if (!m) return;
+    Thing *t = thing_get(m, thing, "fw_matter_set_state");
+    int s = name_index(m, state, true, "fw_matter_set_state");
+    if (t && s >= 0) t->now[s] = clamp01(value);
+}
+
+FW_API FwBool FW_CALL fw_matter_rose(FwMatter h, int32_t thing, const char *state, float level)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    Matter *m = get(h, "fw_matter_rose");
+    if (!m) return FW_FALSE;
+    Thing *t = thing_get(m, thing, "fw_matter_rose");
+    int s = name_index(m, state, false, "fw_matter_rose");
+    return t && s >= 0 && t->before[s] < level && t->now[s] >= level;
+}
+
+FW_API FwBool FW_CALL fw_matter_fell(FwMatter h, int32_t thing, const char *state, float level)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    Matter *m = get(h, "fw_matter_fell");
+    if (!m) return FW_FALSE;
+    Thing *t = thing_get(m, thing, "fw_matter_fell");
+    int s = name_index(m, state, false, "fw_matter_fell");
+    return t && s >= 0 && t->before[s] >= level && t->now[s] < level;
+}
+
+FW_API float FW_CALL fw_matter_value(FwMatter h, int32_t thing, const char *property)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_value");
+    if (!m) return 0;
+    Thing *t = thing_get(m, thing, "fw_matter_value");
+    int p = name_index(m, property, false, "fw_matter_value");
+    return (t && p >= 0) ? value_of(m, t, p) : 0;
+}
+
+/* ---- json ---- */
+
+static const char *at(char *buf, size_t size, const char *base, const char *rest)
+{
+    snprintf(buf, size, "%s%s%s", base, (base[0] && rest[0] != '[') ? "." : "", rest);
+    return buf;
+}
+
+static void text_at(FwData d, const char *path, char *out)
+{
+    snprintf(out, NAME_LEN + 1, "%s", fw_data_get_text(d, path, ""));
+}
+
+FW_API FwBool FW_CALL fw_matter_load(FwMatter h, FwData d, const char *path)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    Matter *m = get(h, "fw_matter_load");
+    if (!m || !d) return FW_FALSE;
+    const char *base = path ? path : "";
+    char p[320], q[256], a[NAME_LEN + 1], b[NAME_LEN + 1], c[NAME_LEN + 1];
+
+    int n = fw_data_count(d, at(p, sizeof p, base, "materials"));
+    for (int i = 0; i < n; i++) {
+        snprintf(a, sizeof a, "%s", fw_data_key(d, at(p, sizeof p, base, "materials"), i));
+        snprintf(q, sizeof q, "materials.%s", a);
+        int k = fw_data_count(d, at(p, sizeof p, base, q));
+        if (material_index(m, a, true, "fw_matter_load") < 0) continue;
+        for (int j = 0; j < k; j++) {
+            snprintf(b, sizeof b, "%s", fw_data_key(d, at(p, sizeof p, base, q), j));
+            char r[300];
+            snprintf(r, sizeof r, "%s.%s", q, b);
+            fw_matter_set_property(h, a, b, (float)fw_data_get_number(d, at(p, sizeof p, base, r), 0));
+        }
+    }
+    n = fw_data_count(d, at(p, sizeof p, base, "rules"));
+    for (int i = 0; i < n; i++) {
+        snprintf(q, sizeof q, "rules[%d].cause", i);  text_at(d, at(p, sizeof p, base, q), a);
+        snprintf(q, sizeof q, "rules[%d].state", i);  text_at(d, at(p, sizeof p, base, q), b);
+        snprintf(q, sizeof q, "rules[%d].by", i);     text_at(d, at(p, sizeof p, base, q), c);
+        snprintf(q, sizeof q, "rules[%d].rate", i);
+        fw_matter_add_rule(h, a, b, (float)fw_data_get_number(d, at(p, sizeof p, base, q), 0), c);
+    }
+    n = fw_data_count(d, at(p, sizeof p, base, "blocks"));
+    for (int i = 0; i < n; i++) {
+        snprintf(q, sizeof q, "blocks[%d].blocker", i);  text_at(d, at(p, sizeof p, base, q), a);
+        snprintf(q, sizeof q, "blocks[%d].state", i);    text_at(d, at(p, sizeof p, base, q), b);
+        fw_matter_add_block(h, a, b);
+    }
+    n = fw_data_count(d, at(p, sizeof p, base, "changes"));
+    for (int i = 0; i < n; i++) {
+        snprintf(q, sizeof q, "changes[%d].property", i);  text_at(d, at(p, sizeof p, base, q), a);
+        snprintf(q, sizeof q, "changes[%d].state", i);     text_at(d, at(p, sizeof p, base, q), b);
+        snprintf(q, sizeof q, "changes[%d].by", i);        text_at(d, at(p, sizeof p, base, q), c);
+        snprintf(q, sizeof q, "changes[%d].factor", i);
+        fw_matter_add_change(h, a, b, (float)fw_data_get_number(d, at(p, sizeof p, base, q), 0), c);
+    }
+    n = fw_data_count(d, at(p, sizeof p, base, "fade"));
+    for (int i = 0; i < n; i++) {
+        snprintf(a, sizeof a, "%s", fw_data_key(d, at(p, sizeof p, base, "fade"), i));
+        snprintf(q, sizeof q, "fade.%s", a);
+        fw_matter_set_fade(h, a, (float)fw_data_get_number(d, at(p, sizeof p, base, q), 0));
+    }
+    return FW_TRUE;
+}
+
+/* ---- leyes de base ---- */
+
+static const char *const PROPS[] = { "density", "hardness", "conduct", "flammable", "absorb", "rusts",
+                                     "shine", "noise", "insulate", "brittle", "living", "dries" };
+static const struct { const char *name; float v[12]; } MATERIALS[] = {
+    /*                 dens  hard  cond  flam  abs   rust  shine noise insul brit  liv   dries */
+    { "iron",           { 0.8f, 0.6f, 0.8f, 0,    0,    0.8f, 0.5f, 0.7f, 0.1f, 0.6f, 0,    1    } },
+    { "steel",          { 0.8f, 0.8f, 0.8f, 0,    0,    0.4f, 0.7f, 0.7f, 0.1f, 0.3f, 0,    1    } },
+    { "tempered_steel", { 0.8f, 0.9f, 0.8f, 0,    0,    0.15f,0.8f, 0.7f, 0.1f, 0.1f, 0,    1    } },
+    { "bronze",         { 0.9f, 0.5f, 0.9f, 0,    0,    0.2f, 0.6f, 0.6f, 0.1f, 0.1f, 0,    1    } },
+    { "silver",         { 1.0f, 0.4f, 1.0f, 0,    0,    0.3f, 0.9f, 0.5f, 0.1f, 0.1f, 0,    1    } },
+    { "leather",        { 0.3f, 0.3f, 0.1f, 0.4f, 0.6f, 0,    0.1f, 0.2f, 0.5f, 0,    0,    0.3f } },
+    { "cloth",          { 0.1f, 0.05f,0.05f,0.8f, 0.9f, 0,    0,    0,    0.7f, 0,    0,    0.2f } },
+    { "wood",           { 0.2f, 0.4f, 0.05f,0.7f, 0.5f, 0,    0.1f, 0.3f, 0.4f, 0.2f, 0,    0.3f } },
+    { "bone",           { 0.5f, 0.5f, 0.05f,0.1f, 0.2f, 0,    0.2f, 0.4f, 0.2f, 0.4f, 0,    0.6f } },
+    { "stone",          { 0.9f, 0.9f, 0.2f, 0,    0.1f, 0,    0.1f, 0.5f, 0.3f, 0.1f, 0,    0.5f } },
+    { "glass",          { 0.9f, 0.7f, 0,    0,    0,    0,    1.0f, 0.2f, 0.1f, 0.5f, 0,    1    } },
+    { "flesh",          { 0.4f, 0.2f, 0.5f, 0.2f, 0.3f, 0,    0.1f, 0.3f, 0.2f, 0,    1,    0.5f } },
+};
+static const struct { const char *cause, *state; float rate; const char *by; } RULES[] = {
+    { "water", "wet", 3, "" },           { "rain", "wet", 0.4f, "" },
+    { "wet", "wet", -0.08f, "dries" },   { "fire", "wet", -1, "dries" },
+    { "hot", "wet", -0.3f, "dries" },    { "burning", "wet", -1, "dries" },
+    { "blood", "bloody", 2, "" },        { "bleeding", "bloody", 0.5f, "" },
+    { "water", "bloody", -2, "" },       { "rain", "bloody", -0.1f, "" },
+    { "mud", "muddy", 2, "" },           { "water", "muddy", -2, "" },
+    { "rain", "muddy", -0.1f, "" },      { "oil", "oiled", 2, "" },
+    { "wet", "rust", 0.02f, "rusts" },   { "bloody", "rust", 0.04f, "rusts" },
+    { "fire", "hot", 0.6f, "conduct" },  { "burning", "hot", 1, "" },
+    { "lightning", "hot", 0.4f, "conduct" },
+    { "water", "hot", -2, "" },          { "wet", "hot", -0.2f, "" },
+    { "cold", "hot", -1, "" },
+    { "fire", "burning", 1.5f, "flammable" },     { "burning", "burning", 0.3f, "flammable" },
+    { "lightning", "burning", 0.6f, "flammable" },   { "water", "burning", -6, "" },
+    { "rain", "burning", -0.6f, "" },
+    { "cold", "chilled", 0.4f, "!insulate" },     { "wet", "chilled", 0.05f, "!insulate" },
+    { "fire", "chilled", -1, "" },       { "hot", "chilled", -0.5f, "" },
+    { "lightning", "shocked", 1, "conduct" },     { "shocked", "stunned", 4, "living" },
+    { "poison", "poisoned", 0.6f, "living" },     { "poisoned", "confused", 0.08f, "living" },
+    { "spores", "confused", 0.8f, "living" },     { "smoke", "confused", 0.15f, "living" },
+    /* remedios: el agua y la tierra apagan, la tierra descarga, lo que se toma cura */
+    { "ground", "burning", -2, "" },     { "mud", "burning", -4, "" },
+    { "sand", "burning", -5, "" },       { "cold", "burning", -0.5f, "" },
+    { "ground", "shocked", -4, "" },     { "water", "shocked", -2, "" },
+    { "antidote", "poisoned", -3, "" },  { "antidote", "confused", -0.5f, "" },
+    { "blessing", "poisoned", -1, "" },  { "blessing", "confused", -1, "" },
+    { "fresh_air", "confused", -0.3f, "" },       { "rest", "confused", -0.5f, "" },
+    { "rest", "stunned", -1, "" },       { "bandage", "bleeding", -3, "" },
+    { "warmth", "chilled", -1, "" },     { "scrub", "rust", -0.3f, "" },
+    { "scrub", "muddy", -2, "" },        { "scrub", "bloody", -2, "" },
+};
+static const struct { const char *blocker, *state; } BLOCKS[] = {
+    { "oiled", "rust" }, { "wet", "burning" }, { "wet", "oiled" },
+};
+static const struct { const char *prop, *state; float factor; const char *by; } CHANGES[] = {
+    { "shine", "rust", -0.9f, "" },      { "shine", "muddy", -0.7f, "" },
+    { "shine", "bloody", -0.5f, "" },    { "shine", "wet", 0.2f, "" },
+    { "shine", "oiled", 0.15f, "" },
+    { "hardness", "rust", -0.5f, "" },   { "hardness", "chilled", -0.6f, "brittle" },
+    { "hardness", "hot", -0.3f, "" },
+    { "conduct", "wet", 1, "" },         { "flammable", "oiled", 2, "" },
+    { "density", "wet", 1, "absorb" },   { "density", "muddy", 0.3f, "" },
+    { "noise", "oiled", -0.3f, "" },     { "noise", "muddy", -0.2f, "" },
+    { "noise", "rust", 0.3f, "" },       { "insulate", "wet", -0.7f, "absorb" },
+};
+static const struct { const char *state; float per_second; } FADES[] = {
+    { "wet", 0.01f },     { "bloody", 0.002f }, { "muddy", 0.01f },   { "oiled", 0.005f },
+    { "hot", 0.05f },     { "chilled", 0.03f }, { "burning", 0.15f }, { "shocked", 0.5f },
+    { "stunned", 0.3f },  { "poisoned", 0.015f }, { "confused", 0.1f }, { "bleeding", 0.05f },
+};
+
+#define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
+
+FW_API void FW_CALL fw_matter_add_nature(FwMatter h)
+{
+    FW_CHECK_INIT_VOID();
+    if (!get(h, "fw_matter_add_nature")) return;
+    for (int i = 0; i < COUNT(MATERIALS); i++)
+        for (int j = 0; j < COUNT(PROPS); j++)
+            fw_matter_set_property(h, MATERIALS[i].name, PROPS[j], MATERIALS[i].v[j]);
+    for (int i = 0; i < COUNT(RULES); i++)
+        fw_matter_add_rule(h, RULES[i].cause, RULES[i].state, RULES[i].rate, RULES[i].by);
+    for (int i = 0; i < COUNT(BLOCKS); i++)
+        fw_matter_add_block(h, BLOCKS[i].blocker, BLOCKS[i].state);
+    for (int i = 0; i < COUNT(CHANGES); i++)
+        fw_matter_add_change(h, CHANGES[i].prop, CHANGES[i].state, CHANGES[i].factor, CHANGES[i].by);
+    for (int i = 0; i < COUNT(FADES); i++)
+        fw_matter_set_fade(h, FADES[i].state, FADES[i].per_second);
+}
+
+static bool matter_init(void) { fw__pool_init(&g_pool); return true; }
+static void matter_shutdown(void) { fw__pool_clear(&g_pool, destroy); }
+
+const FwSubsystem fw__matter_subsystem = { .name = "matter", .init = matter_init, .shutdown = matter_shutdown };

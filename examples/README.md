@@ -98,6 +98,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 91 | [cuánta lluvia y qué tan fuerte](91_cuanta_lluvia_y_que_tan_fuerte) | La cantidad de lluvia y su intensidad por separado: garúa espesa, llovizna, aguacero y el aguacero que empieza (`fw_weather_set_rain_intensity`) |
 | 92 | [más pixeles por pixel](92_mas_pixeles_por_pixel) | El juego mide 320x180 pero cada pixel lógico tiene 1 a 4 pixeles de verdad: lo dibujado a medio pixel se ve; ventana y resolución en el menú de opciones (`fw_set_pixel_detail`) |
 | 93 | [nadar, trepar, agacharse](93_nadar_trepar_agacharse) | El terreno decide la postura (agua honda, enredadera) y cada postura qué deja hacer: nadando no va el mandoble ni el arco; agachado tras un murete, la flecha no pega (`fw_stance_at`) |
+| 94 | [materia](94_materia) | Materiales con propiedades y cosas con estados (mojada, oxidada, ardiendo, envenenada, confundida): el hierro se oxida bajo la lluvia y brilla menos, el cuero prende y el acero quema de caliente, el rayo electrocuta mas con placas; el agua, la tierra y el antidoto remedian (`fw_matter_add_nature`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

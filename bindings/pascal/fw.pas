@@ -54,6 +54,7 @@ type
   FwSpace = LongWord;
   FwWake = LongWord;
   FwStance = LongWord;
+  FwMatter = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -2340,6 +2341,29 @@ function fw_stance_speed_loaded(rules: FwStance; stance: LongInt; load: Single; 
 function fw_stance_stamina_loaded(rules: FwStance; stance: LongInt; load: Single; ease: Single): Single; cdecl; external FWLIB;
 function fw_stance_at(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; crouching: FwBool): LongInt; cdecl; external FWLIB;
 function fw_stance_covered(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; from_col: LongInt; from_row: LongInt; crouching: FwBool): FwBool; cdecl; external FWLIB;
+{ fw_matter.h }
+function fw_matter_create(): FwMatter; cdecl; external FWLIB;
+procedure fw_matter_free(matter: FwMatter); cdecl; external FWLIB;
+procedure fw_matter_add_nature(matter: FwMatter); cdecl; external FWLIB;
+function fw_matter_load(matter: FwMatter; data: FwData; const path: UTF8String): FwBool;
+procedure fw_matter_clear(matter: FwMatter); cdecl; external FWLIB;
+procedure fw_matter_set_property(matter: FwMatter; const material: UTF8String; const property_: UTF8String; value: Single);
+function fw_matter_property(matter: FwMatter; const material: UTF8String; const property_: UTF8String): Single;
+procedure fw_matter_add_rule(matter: FwMatter; const cause: UTF8String; const state: UTF8String; rate: Single; const by_property: UTF8String);
+procedure fw_matter_add_block(matter: FwMatter; const blocker: UTF8String; const state: UTF8String);
+procedure fw_matter_add_change(matter: FwMatter; const property_: UTF8String; const state: UTF8String; factor: Single; const by_property: UTF8String);
+procedure fw_matter_set_fade(matter: FwMatter; const state: UTF8String; per_second: Single);
+function fw_matter_thing(matter: FwMatter; const material: UTF8String): LongInt;
+procedure fw_matter_remove(matter: FwMatter; thing: LongInt); cdecl; external FWLIB;
+function fw_matter_material(matter: FwMatter; thing: LongInt): UTF8String;
+procedure fw_matter_expose(matter: FwMatter; thing: LongInt; const cause: UTF8String; intensity: Single);
+procedure fw_matter_hit(matter: FwMatter; thing: LongInt; const cause: UTF8String; intensity: Single);
+procedure fw_matter_update(matter: FwMatter; dt: Single); cdecl; external FWLIB;
+function fw_matter_state(matter: FwMatter; thing: LongInt; const state: UTF8String): Single;
+procedure fw_matter_set_state(matter: FwMatter; thing: LongInt; const state: UTF8String; value: Single);
+function fw_matter_rose(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
+function fw_matter_fell(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
+function fw_matter_value(matter: FwMatter; thing: LongInt; const property_: UTF8String): Single;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -4214,6 +4238,70 @@ begin _fw_stance_set_ease(rules, PAnsiChar(chars), ease); end;
 procedure _fw_stance_set_cover(rules: FwStance; chars: PAnsiChar); cdecl; external FWLIB name 'fw_stance_set_cover';
 procedure fw_stance_set_cover(rules: FwStance; const chars: UTF8String);
 begin _fw_stance_set_cover(rules, PAnsiChar(chars)); end;
+
+function _fw_matter_load(matter: FwMatter; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_matter_load';
+function fw_matter_load(matter: FwMatter; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_matter_load(matter, data, PAnsiChar(path)); end;
+
+procedure _fw_matter_set_property(matter: FwMatter; material: PAnsiChar; property_: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_matter_set_property';
+procedure fw_matter_set_property(matter: FwMatter; const material: UTF8String; const property_: UTF8String; value: Single);
+begin _fw_matter_set_property(matter, PAnsiChar(material), PAnsiChar(property_), value); end;
+
+function _fw_matter_property(matter: FwMatter; material: PAnsiChar; property_: PAnsiChar): Single; cdecl; external FWLIB name 'fw_matter_property';
+function fw_matter_property(matter: FwMatter; const material: UTF8String; const property_: UTF8String): Single;
+begin Result := _fw_matter_property(matter, PAnsiChar(material), PAnsiChar(property_)); end;
+
+procedure _fw_matter_add_rule(matter: FwMatter; cause: PAnsiChar; state: PAnsiChar; rate: Single; by_property: PAnsiChar); cdecl; external FWLIB name 'fw_matter_add_rule';
+procedure fw_matter_add_rule(matter: FwMatter; const cause: UTF8String; const state: UTF8String; rate: Single; const by_property: UTF8String);
+begin _fw_matter_add_rule(matter, PAnsiChar(cause), PAnsiChar(state), rate, PAnsiChar(by_property)); end;
+
+procedure _fw_matter_add_block(matter: FwMatter; blocker: PAnsiChar; state: PAnsiChar); cdecl; external FWLIB name 'fw_matter_add_block';
+procedure fw_matter_add_block(matter: FwMatter; const blocker: UTF8String; const state: UTF8String);
+begin _fw_matter_add_block(matter, PAnsiChar(blocker), PAnsiChar(state)); end;
+
+procedure _fw_matter_add_change(matter: FwMatter; property_: PAnsiChar; state: PAnsiChar; factor: Single; by_property: PAnsiChar); cdecl; external FWLIB name 'fw_matter_add_change';
+procedure fw_matter_add_change(matter: FwMatter; const property_: UTF8String; const state: UTF8String; factor: Single; const by_property: UTF8String);
+begin _fw_matter_add_change(matter, PAnsiChar(property_), PAnsiChar(state), factor, PAnsiChar(by_property)); end;
+
+procedure _fw_matter_set_fade(matter: FwMatter; state: PAnsiChar; per_second: Single); cdecl; external FWLIB name 'fw_matter_set_fade';
+procedure fw_matter_set_fade(matter: FwMatter; const state: UTF8String; per_second: Single);
+begin _fw_matter_set_fade(matter, PAnsiChar(state), per_second); end;
+
+function _fw_matter_thing(matter: FwMatter; material: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_matter_thing';
+function fw_matter_thing(matter: FwMatter; const material: UTF8String): LongInt;
+begin Result := _fw_matter_thing(matter, PAnsiChar(material)); end;
+
+function _fw_matter_material(matter: FwMatter; thing: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_matter_material';
+function fw_matter_material(matter: FwMatter; thing: LongInt): UTF8String;
+begin Result := _fw_str(_fw_matter_material(matter, thing)); end;
+
+procedure _fw_matter_expose(matter: FwMatter; thing: LongInt; cause: PAnsiChar; intensity: Single); cdecl; external FWLIB name 'fw_matter_expose';
+procedure fw_matter_expose(matter: FwMatter; thing: LongInt; const cause: UTF8String; intensity: Single);
+begin _fw_matter_expose(matter, thing, PAnsiChar(cause), intensity); end;
+
+procedure _fw_matter_hit(matter: FwMatter; thing: LongInt; cause: PAnsiChar; intensity: Single); cdecl; external FWLIB name 'fw_matter_hit';
+procedure fw_matter_hit(matter: FwMatter; thing: LongInt; const cause: UTF8String; intensity: Single);
+begin _fw_matter_hit(matter, thing, PAnsiChar(cause), intensity); end;
+
+function _fw_matter_state(matter: FwMatter; thing: LongInt; state: PAnsiChar): Single; cdecl; external FWLIB name 'fw_matter_state';
+function fw_matter_state(matter: FwMatter; thing: LongInt; const state: UTF8String): Single;
+begin Result := _fw_matter_state(matter, thing, PAnsiChar(state)); end;
+
+procedure _fw_matter_set_state(matter: FwMatter; thing: LongInt; state: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_matter_set_state';
+procedure fw_matter_set_state(matter: FwMatter; thing: LongInt; const state: UTF8String; value: Single);
+begin _fw_matter_set_state(matter, thing, PAnsiChar(state), value); end;
+
+function _fw_matter_rose(matter: FwMatter; thing: LongInt; state: PAnsiChar; level: Single): FwBool; cdecl; external FWLIB name 'fw_matter_rose';
+function fw_matter_rose(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
+begin Result := _fw_matter_rose(matter, thing, PAnsiChar(state), level); end;
+
+function _fw_matter_fell(matter: FwMatter; thing: LongInt; state: PAnsiChar; level: Single): FwBool; cdecl; external FWLIB name 'fw_matter_fell';
+function fw_matter_fell(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
+begin Result := _fw_matter_fell(matter, thing, PAnsiChar(state), level); end;
+
+function _fw_matter_value(matter: FwMatter; thing: LongInt; property_: PAnsiChar): Single; cdecl; external FWLIB name 'fw_matter_value';
+function fw_matter_value(matter: FwMatter; thing: LongInt; const property_: UTF8String): Single;
+begin Result := _fw_matter_value(matter, thing, PAnsiChar(property_)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

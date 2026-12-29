@@ -165,6 +165,32 @@ Cada celda es **una** regla. Todas las combinaciones salen de esta tabla.
 - el aguante se recupera más lento.
 - las antorchas se ponen azules o se apagan antes de un gas que explota.
 
+## Remedios (todo estado tiene salida)
+
+Cada estado malo tiene al menos tres salidas: se va solo con el tiempo, algo
+del ambiente lo quita, o un objeto lo cura. Así el jugador siempre tiene una
+decisión: esperar, buscar el remedio en el escenario, o gastar un objeto.
+
+| Estado | Se va solo | El ambiente lo quita | Un objeto o acción |
+|---|---|---|---|
+| ardiendo | si el material no alcanza a sostenerlo (el cuero se apaga, la tela no) | agua, lluvia, barro, arena, nieve | tirarse al piso y rodar, una manta |
+| electrizado | rápido | tocar tierra: piso, piedra, agua (la madera NO descarga: aísla, protege de recibirlo) | tirarse al piso |
+| aturdido | rápido | — | descansar, agua fría en la cara |
+| envenenado | muy lento | — | antídoto, bendición, hierbas |
+| confundido | lento | aire fresco (salir del humo o de los hongos) | descanso, bendición, antídoto |
+| sangrando | lento | el frío lo frena | vendas, cauterizar con fuego (duele: quema) |
+| mojado | según el material (metal rápido, tela lento) | fuego, calor, sol, viento | cambiarse de ropa |
+| helado | — | fuego, calor | abrigo seco, comida caliente |
+| caliente | sí | agua, nieve, viento | sacarse la armadura |
+| oxidado | nunca | — | lija, piedra de afilar, herrero; aceite para que no vuelva |
+| embarrado / ensangrentado | se seca y cae de a poco | agua, lluvia | limpiar |
+
+Con costo, para que no sea gratis:
+- el agua apaga el fuego pero moja (pesa, oxida, conduce el rayo);
+- rodar por el piso apaga y descarga pero embarra y deja el flanco abierto;
+- cauterizar corta la sangre pero quema;
+- el antídoto es escaso.
+
 ## Cómo se combinan (ejemplos que salen solos)
 
 - **Tormenta + lago + placas**: te hundís, si no te hundís te mojás, y mojado con acero el rayo te electrocuta. Con cuero nadás y el rayo casi no te hace nada, pero la flecha sí.

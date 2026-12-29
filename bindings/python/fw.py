@@ -5850,6 +5850,73 @@ def fw_stance_at(rules, grid, col, row, crouching): return _lib.fw_stance_at(rul
 _lib.fw_stance_covered.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_stance_covered.restype = ctypes.c_int32
 def fw_stance_covered(rules, grid, col, row, from_col, from_row, crouching): return _lib.fw_stance_covered(rules, grid, col, row, from_col, from_row, crouching)
+# fw_matter.h
+_lib.fw_matter_create.argtypes = []
+_lib.fw_matter_create.restype = ctypes.c_uint32
+def fw_matter_create(): return _lib.fw_matter_create()
+_lib.fw_matter_free.argtypes = [ctypes.c_uint32]
+_lib.fw_matter_free.restype = None
+def fw_matter_free(matter): return _lib.fw_matter_free(matter)
+_lib.fw_matter_add_nature.argtypes = [ctypes.c_uint32]
+_lib.fw_matter_add_nature.restype = None
+def fw_matter_add_nature(matter): return _lib.fw_matter_add_nature(matter)
+_lib.fw_matter_load.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_matter_load.restype = ctypes.c_int32
+def fw_matter_load(matter, data, path): return _lib.fw_matter_load(matter, data, _s(path))
+_lib.fw_matter_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_matter_clear.restype = None
+def fw_matter_clear(matter): return _lib.fw_matter_clear(matter)
+_lib.fw_matter_set_property.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_set_property.restype = None
+def fw_matter_set_property(matter, material, property, value): return _lib.fw_matter_set_property(matter, _s(material), _s(property), value)
+_lib.fw_matter_property.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_matter_property.restype = ctypes.c_float
+def fw_matter_property(matter, material, property): return _lib.fw_matter_property(matter, _s(material), _s(property))
+_lib.fw_matter_add_rule.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_matter_add_rule.restype = None
+def fw_matter_add_rule(matter, cause, state, rate, by_property): return _lib.fw_matter_add_rule(matter, _s(cause), _s(state), rate, _s(by_property))
+_lib.fw_matter_add_block.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_matter_add_block.restype = None
+def fw_matter_add_block(matter, blocker, state): return _lib.fw_matter_add_block(matter, _s(blocker), _s(state))
+_lib.fw_matter_add_change.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_matter_add_change.restype = None
+def fw_matter_add_change(matter, property, state, factor, by_property): return _lib.fw_matter_add_change(matter, _s(property), _s(state), factor, _s(by_property))
+_lib.fw_matter_set_fade.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_set_fade.restype = None
+def fw_matter_set_fade(matter, state, per_second): return _lib.fw_matter_set_fade(matter, _s(state), per_second)
+_lib.fw_matter_thing.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_matter_thing.restype = ctypes.c_int32
+def fw_matter_thing(matter, material): return _lib.fw_matter_thing(matter, _s(material))
+_lib.fw_matter_remove.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_matter_remove.restype = None
+def fw_matter_remove(matter, thing): return _lib.fw_matter_remove(matter, thing)
+_lib.fw_matter_material.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_matter_material.restype = ctypes.c_char_p
+def fw_matter_material(matter, thing): return (_lib.fw_matter_material(matter, thing) or b'').decode('utf-8')
+_lib.fw_matter_expose.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_expose.restype = None
+def fw_matter_expose(matter, thing, cause, intensity): return _lib.fw_matter_expose(matter, thing, _s(cause), intensity)
+_lib.fw_matter_hit.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_hit.restype = None
+def fw_matter_hit(matter, thing, cause, intensity): return _lib.fw_matter_hit(matter, thing, _s(cause), intensity)
+_lib.fw_matter_update.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_matter_update.restype = None
+def fw_matter_update(matter, dt): return _lib.fw_matter_update(matter, dt)
+_lib.fw_matter_state.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_matter_state.restype = ctypes.c_float
+def fw_matter_state(matter, thing, state): return _lib.fw_matter_state(matter, thing, _s(state))
+_lib.fw_matter_set_state.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_set_state.restype = None
+def fw_matter_set_state(matter, thing, state, value): return _lib.fw_matter_set_state(matter, thing, _s(state), value)
+_lib.fw_matter_rose.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_rose.restype = ctypes.c_int32
+def fw_matter_rose(matter, thing, state, level): return _lib.fw_matter_rose(matter, thing, _s(state), level)
+_lib.fw_matter_fell.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_fell.restype = ctypes.c_int32
+def fw_matter_fell(matter, thing, state, level): return _lib.fw_matter_fell(matter, thing, _s(state), level)
+_lib.fw_matter_value.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_matter_value.restype = ctypes.c_float
+def fw_matter_value(matter, thing, property): return _lib.fw_matter_value(matter, thing, _s(property))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
