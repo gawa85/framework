@@ -1751,6 +1751,15 @@ def fw_anim_sync(follower, leader): return _lib.fw_anim_sync(follower, leader)
 _lib.fw_anim_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_float]
 _lib.fw_anim_set_speed.restype = None
 def fw_anim_set_speed(anim, multiplier): return _lib.fw_anim_set_speed(anim, multiplier)
+_lib.fw_anim_set_progress.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_anim_set_progress.restype = None
+def fw_anim_set_progress(anim, progress): return _lib.fw_anim_set_progress(anim, progress)
+_lib.fw_anim_progress.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_progress.restype = ctypes.c_float
+def fw_anim_progress(anim): return _lib.fw_anim_progress(anim)
+_lib.fw_anim_length.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_length.restype = ctypes.c_float
+def fw_anim_length(anim): return _lib.fw_anim_length(anim)
 _lib.fw_anim_current.argtypes = [ctypes.c_uint32]
 _lib.fw_anim_current.restype = ctypes.c_char_p
 def fw_anim_current(anim): return (_lib.fw_anim_current(anim) or b'').decode('utf-8')
@@ -3425,6 +3434,9 @@ def fw_water_begin(): return _lib.fw_water_begin()
 _lib.fw_water_reflect.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_int32, ctypes.c_uint32]
 _lib.fw_water_reflect.restype = None
 def fw_water_reflect(tex, src_x, src_y, src_w, src_h, x, y, w, h, flip, tint): return _lib.fw_water_reflect(tex, src_x, src_y, src_w, src_h, x, y, w, h, flip, tint)
+_lib.fw_water_reflect_anim.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_water_reflect_anim.restype = None
+def fw_water_reflect_anim(anim, x, y): return _lib.fw_water_reflect_anim(anim, x, y)
 _lib.fw_water_end.argtypes = []
 _lib.fw_water_end.restype = None
 def fw_water_end(): return _lib.fw_water_end()

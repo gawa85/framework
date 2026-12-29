@@ -141,6 +141,27 @@ FW_API void FW_CALL fw_water_reflect(FwTexture tex, float sx, float sy, float sw
     fw_draw_texture_ex(tex, sx, sy, sw, sh, x, y + h, w, h, 0, 0, 0, flip ^ FW_FLIP_V, tint);
 }
 
+bool fw__anim_region(FwAnimator h, bool feet, int32_t extra_flip, FwTexture *tex,
+                     float *sx, float *sy, float *sw, float *sh, float *dx, float *dy, int32_t *flip);
+void fw__anim_look(FwAnimator h, FwColor *tint, float *scale);
+
+/* El cuadro actual del animador, espejado hacia abajo desde (x, y): su origen
+ * (los pies), aunque el cuadro venga recortado */
+FW_API void FW_CALL fw_water_reflect_anim(FwAnimator anim, float x, float y)
+{
+    FW_CHECK_INIT_VOID();
+    if (!WT.capturing) { fw__set_error("fw_water_reflect_anim: falta fw_water_begin"); return; }
+    FwTexture tex;
+    float sx, sy, sw, sh, dx, dy, scale;
+    int32_t fl;
+    FwColor tint;
+    if (!fw__anim_region(anim, false, FW_FLIP_NONE, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) return;
+    fw__anim_look(anim, &tint, &scale);
+    float alto = sh * scale;
+    fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y - dy - alto, sw * scale, alto, 0, 0, 0,
+                       fl ^ FW_FLIP_V, tint);
+}
+
 /* Rectangulo del mundo a pantalla (sin rotacion de camara) */
 static void world_rect(float x, float y, float w, float h, float out[4])
 {

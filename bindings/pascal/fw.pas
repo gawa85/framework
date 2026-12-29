@@ -911,6 +911,9 @@ procedure fw_anim_play(anim: FwAnimator; const name: UTF8String);
 procedure fw_anim_restart(anim: FwAnimator); cdecl; external FWLIB;
 procedure fw_anim_sync(follower: FwAnimator; leader: FwAnimator); cdecl; external FWLIB;
 procedure fw_anim_set_speed(anim: FwAnimator; multiplier: Single); cdecl; external FWLIB;
+procedure fw_anim_set_progress(anim: FwAnimator; progress: Single); cdecl; external FWLIB;
+function fw_anim_progress(anim: FwAnimator): Single; cdecl; external FWLIB;
+function fw_anim_length(anim: FwAnimator): Single; cdecl; external FWLIB;
 function fw_anim_current(anim: FwAnimator): UTF8String;
 function fw_anim_finished(anim: FwAnimator): FwBool; cdecl; external FWLIB;
 function fw_anim_frame(anim: FwAnimator): LongInt; cdecl; external FWLIB;
@@ -1487,6 +1490,7 @@ function fw_water_is_at(x: Single; y: Single): FwBool; cdecl; external FWLIB;
 procedure fw_water_ripple(x: Single; y: Single); cdecl; external FWLIB;
 procedure fw_water_begin(); cdecl; external FWLIB;
 procedure fw_water_reflect(tex: FwTexture; src_x: Single; src_y: Single; src_w: Single; src_h: Single; x: Single; y: Single; w: Single; h: Single; flip: LongInt; tint: FwColor); cdecl; external FWLIB;
+procedure fw_water_reflect_anim(anim: FwAnimator; x: Single; y: Single); cdecl; external FWLIB;
 procedure fw_water_end(); cdecl; external FWLIB;
 { fw_ambience.h }
 function fw_ambience_zone(const name: UTF8String; x: Single; y: Single; w: Single; h: Single): FwBool;
