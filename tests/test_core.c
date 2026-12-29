@@ -6194,6 +6194,61 @@ static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex
                                             ph_sem, ph_post, ph_wait, ph_sem_free };
 #endif
 
+static void test_stance(void)
+{
+    CHECK(fw_init("ST", 320, 200, FW_INIT_HEADLESS));
+    FwGrid mapa = fw_grid_from_text(
+        ".....\n"
+        ".=.~~\n"
+        "..%~~\n");
+    FwStance reglas = fw_stance_create();
+    fw_stance_set_terrain(reglas, "~", FW_STANCE_SWIM);
+    fw_stance_set_terrain(reglas, "%", FW_STANCE_CLIMB);
+    fw_stance_set_cover(reglas, "=");
+
+    /* el terreno manda; si no impone, de pie o agachado */
+    CHECK(fw_stance_at(reglas, mapa, 3, 1, FW_FALSE) == FW_STANCE_SWIM);
+    CHECK(fw_stance_at(reglas, mapa, 3, 1, FW_TRUE) == FW_STANCE_SWIM);       /* en el agua no */
+    CHECK(fw_stance_at(reglas, mapa, 2, 2, FW_FALSE) == FW_STANCE_CLIMB);
+    CHECK(fw_stance_at(reglas, mapa, 0, 0, FW_FALSE) == FW_STANCE_STAND);
+    CHECK(fw_stance_at(reglas, mapa, 0, 0, FW_TRUE) == FW_STANCE_CROUCH);
+    CHECK(fw_stance_at(reglas, mapa, -5, 0, FW_FALSE) == FW_STANCE_STAND);
+    CHECK(fw_stance_terrain(reglas, '~') == FW_STANCE_SWIM && fw_stance_terrain(reglas, '.') == -1);
+
+    /* lo de siempre: nadando y trepando, una mano o magia; nada de dos manos ni arco */
+    CHECK(fw_stance_allows(reglas, FW_STANCE_STAND, FW_CAN_TWO_HANDS | FW_CAN_BOW));
+    CHECK(fw_stance_allows(reglas, FW_STANCE_SWIM, FW_CAN_ONE_HAND | FW_CAN_CAST));
+    CHECK(!fw_stance_allows(reglas, FW_STANCE_SWIM, FW_CAN_TWO_HANDS));
+    CHECK(!fw_stance_allows(reglas, FW_STANCE_CLIMB, FW_CAN_BOW));
+    CHECK(fw_stance_allows(reglas, FW_STANCE_CROUCH, FW_CAN_BOW | FW_CAN_CAST));
+    CHECK(!fw_stance_allows(reglas, FW_STANCE_CROUCH, FW_CAN_ROLL));
+    CHECK(fw_stance_speed(reglas, FW_STANCE_STAND) == 1 && fw_stance_speed(reglas, FW_STANCE_SWIM) < 0.5f);
+    CHECK(fw_stance_stamina(reglas, FW_STANCE_SWIM) > 0 && fw_stance_stamina(reglas, FW_STANCE_STAND) == 0);
+
+    /* el juego cambia las reglas (y sus propios permisos) */
+    fw_stance_set_allowed(reglas, FW_STANCE_SWIM, FW_CAN_CAST | FW_CAN_USER);
+    CHECK(!fw_stance_allows(reglas, FW_STANCE_SWIM, FW_CAN_ONE_HAND));
+    CHECK(fw_stance_allows(reglas, FW_STANCE_SWIM, FW_CAN_USER));
+    fw_stance_set_speed(reglas, FW_STANCE_CLIMB, 0.2f);
+    fw_stance_set_stamina(reglas, FW_STANCE_CLIMB, 10);
+    CHECK(fabsf(fw_stance_speed(reglas, FW_STANCE_CLIMB) - 0.2f) < 0.001f);
+    CHECK(fw_stance_stamina(reglas, FW_STANCE_CLIMB) == 10);
+    CHECK(fw_stance_speed(reglas, 9) == 1);                               /* postura que no existe */
+
+    /* cobertura: agachado, con el murete del lado de donde viene */
+    CHECK(fw_stance_covered(reglas, mapa, 1, 2, 1, 0, FW_TRUE));            /* de arriba: murete */
+    CHECK(!fw_stance_covered(reglas, mapa, 1, 2, 1, 0, FW_FALSE));          /* de pie no */
+    CHECK(!fw_stance_covered(reglas, mapa, 1, 2, 4, 2, FW_TRUE));           /* de la derecha no */
+    CHECK(fw_stance_covered(reglas, mapa, 0, 2, 4, 0, FW_TRUE));            /* diagonal: el murete */
+    CHECK(!fw_stance_covered(reglas, mapa, 3, 2, 1, 0, FW_TRUE));           /* nadando: nunca */
+    CHECK(!fw_stance_covered(reglas, mapa, 1, 2, 1, 2, FW_TRUE));           /* desde el mismo lugar */
+
+    fw_stance_free(reglas);
+    CHECK(fw_stance_speed(reglas, FW_STANCE_STAND) == 1);                  /* invalidas: lo de siempre */
+    fw_grid_free(mapa);
+    fw_shutdown();
+}
+
 static void test_wake(void)
 {
     CHECK(fw_init("WK", 320, 200, FW_INIT_HEADLESS));
@@ -7847,6 +7902,7 @@ int main(void)
     RUN(test_procgen);
     RUN(test_space_jobs);
     RUN(test_wake);
+    RUN(test_stance);
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);

@@ -3493,6 +3493,34 @@ static int l_fw_wake_count(lua_State *L)
 { int32_t r = fw_wake_count((FwWake)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_wake_draw_debug(lua_State *L)
 { fw_wake_draw_debug((FwWake)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_stance_create(lua_State *L)
+{ FwStance r = fw_stance_create(); lua_pushinteger(L, r); return 1; }
+static int l_fw_stance_free(lua_State *L)
+{ fw_stance_free((FwStance)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_stance_set_terrain(lua_State *L)
+{ fw_stance_set_terrain((FwStance)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_stance_terrain(lua_State *L)
+{ int32_t r = fw_stance_terrain((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_stance_set_cover(lua_State *L)
+{ fw_stance_set_cover((FwStance)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_stance_set_speed(lua_State *L)
+{ fw_stance_set_speed((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_stance_set_stamina(lua_State *L)
+{ fw_stance_set_stamina((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_stance_set_allowed(lua_State *L)
+{ fw_stance_set_allowed((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_stance_speed(lua_State *L)
+{ float r = fw_stance_speed((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stance_stamina(lua_State *L)
+{ float r = fw_stance_stamina((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stance_allowed(lua_State *L)
+{ int32_t r = fw_stance_allowed((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_stance_allows(lua_State *L)
+{ FwBool r = fw_stance_allows((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_stance_at(lua_State *L)
+{ int32_t r = fw_stance_at((FwStance)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), arg_bool(L, 5)); lua_pushinteger(L, r); return 1; }
+static int l_fw_stance_covered(lua_State *L)
+{ FwBool r = fw_stance_covered((FwStance)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), (int32_t)luaL_checkinteger(L, 5), (int32_t)luaL_checkinteger(L, 6), arg_bool(L, 7)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -5270,6 +5298,20 @@ static const luaL_Reg k_funcs[] = {
     { "fw_wake_changed", l_fw_wake_changed },
     { "fw_wake_count", l_fw_wake_count },
     { "fw_wake_draw_debug", l_fw_wake_draw_debug },
+    { "fw_stance_create", l_fw_stance_create },
+    { "fw_stance_free", l_fw_stance_free },
+    { "fw_stance_set_terrain", l_fw_stance_set_terrain },
+    { "fw_stance_terrain", l_fw_stance_terrain },
+    { "fw_stance_set_cover", l_fw_stance_set_cover },
+    { "fw_stance_set_speed", l_fw_stance_set_speed },
+    { "fw_stance_set_stamina", l_fw_stance_set_stamina },
+    { "fw_stance_set_allowed", l_fw_stance_set_allowed },
+    { "fw_stance_speed", l_fw_stance_speed },
+    { "fw_stance_stamina", l_fw_stance_stamina },
+    { "fw_stance_allowed", l_fw_stance_allowed },
+    { "fw_stance_allows", l_fw_stance_allows },
+    { "fw_stance_at", l_fw_stance_at },
+    { "fw_stance_covered", l_fw_stance_covered },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
@@ -5650,6 +5692,18 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_WAKE_ASLEEP", 0 },
     { "FW_WAKE_DROWSY", 1 },
     { "FW_WAKE_AWAKE", 2 },
+    { "FW_STANCE_STAND", 0 },
+    { "FW_STANCE_CROUCH", 1 },
+    { "FW_STANCE_SWIM", 2 },
+    { "FW_STANCE_CLIMB", 3 },
+    { "FW_STANCE_COUNT", 4 },
+    { "FW_CAN_ONE_HAND", 1 },
+    { "FW_CAN_TWO_HANDS", 2 },
+    { "FW_CAN_BOW", 4 },
+    { "FW_CAN_CAST", 8 },
+    { "FW_CAN_BLOCK", 16 },
+    { "FW_CAN_ROLL", 32 },
+    { "FW_CAN_USER", 256 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },
