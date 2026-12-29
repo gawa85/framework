@@ -893,6 +893,14 @@ static int l_fw_anim_frame(lua_State *L)
 { int32_t r = fw_anim_frame((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_anim_draw(lua_State *L)
 { fw_anim_draw((FwAnimator)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3), (int32_t)luaL_checkinteger(L, 4)); return 0; }
+static int l_fw_anim_attach(lua_State *L)
+{ FwBool r = fw_anim_attach((FwAnimator)luaL_checkinteger(L, 1), (FwAnimator)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_anim_detach(lua_State *L)
+{ fw_anim_detach((FwAnimator)luaL_checkinteger(L, 1), (FwAnimator)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_anim_detach_all(lua_State *L)
+{ fw_anim_detach_all((FwAnimator)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_anim_attached_count(lua_State *L)
+{ int32_t r = fw_anim_attached_count((FwAnimator)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_anim_set_tint(lua_State *L)
 { fw_anim_set_tint((FwAnimator)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_anim_tint(lua_State *L)
@@ -1269,6 +1277,22 @@ static int l_fw_item_rows(lua_State *L)
 { int32_t r = fw_item_rows((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_item_kind(lua_State *L)
 { int32_t r = fw_item_kind((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_item_set_durability(lua_State *L)
+{ fw_item_set_durability((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_item_set_durability_left(lua_State *L)
+{ fw_item_set_durability_left((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_item_durability(lua_State *L)
+{ float r = fw_item_durability((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_max_durability(lua_State *L)
+{ float r = fw_item_max_durability((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_condition(lua_State *L)
+{ float r = fw_item_condition((int32_t)luaL_checkinteger(L, 1)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_is_broken(lua_State *L)
+{ FwBool r = fw_item_is_broken((int32_t)luaL_checkinteger(L, 1)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_item_wear(lua_State *L)
+{ FwBool r = fw_item_wear((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_item_repair(lua_State *L)
+{ float r = fw_item_repair((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushnumber(L, r); return 1; }
 static int l_fw_inv_create(lua_State *L)
 { FwInventory r = fw_inv_create((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_inv_free(lua_State *L)
@@ -3932,6 +3956,10 @@ static const luaL_Reg k_funcs[] = {
     { "fw_anim_finished", l_fw_anim_finished },
     { "fw_anim_frame", l_fw_anim_frame },
     { "fw_anim_draw", l_fw_anim_draw },
+    { "fw_anim_attach", l_fw_anim_attach },
+    { "fw_anim_detach", l_fw_anim_detach },
+    { "fw_anim_detach_all", l_fw_anim_detach_all },
+    { "fw_anim_attached_count", l_fw_anim_attached_count },
     { "fw_anim_set_tint", l_fw_anim_set_tint },
     { "fw_anim_tint", l_fw_anim_tint },
     { "fw_anim_set_scale", l_fw_anim_set_scale },
@@ -4120,6 +4148,14 @@ static const luaL_Reg k_funcs[] = {
     { "fw_item_cols", l_fw_item_cols },
     { "fw_item_rows", l_fw_item_rows },
     { "fw_item_kind", l_fw_item_kind },
+    { "fw_item_set_durability", l_fw_item_set_durability },
+    { "fw_item_set_durability_left", l_fw_item_set_durability_left },
+    { "fw_item_durability", l_fw_item_durability },
+    { "fw_item_max_durability", l_fw_item_max_durability },
+    { "fw_item_condition", l_fw_item_condition },
+    { "fw_item_is_broken", l_fw_item_is_broken },
+    { "fw_item_wear", l_fw_item_wear },
+    { "fw_item_repair", l_fw_item_repair },
     { "fw_inv_create", l_fw_inv_create },
     { "fw_inv_free", l_fw_inv_free },
     { "fw_inv_set_layout", l_fw_inv_set_layout },

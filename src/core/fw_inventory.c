@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct { uint8_t cols, rows, kind, set; } ItemDef;
+typedef struct { uint8_t cols, rows, kind, set; float dur, dur_max; } ItemDef;   /* dur_max 0: no se gasta */
 
 static FwPool   g_pool;
 static ItemDef *g_items;              /* por numero de objeto */
@@ -87,6 +87,91 @@ FW_API int32_t FW_CALL fw_item_kind(int32_t item)
     FW_CHECK_INIT(0);
     ItemDef *d = item > 0 && item < FW_ITEM_MAX ? def(item, false) : NULL;
     return d && d->set ? d->kind : 0;
+}
+
+/* ---- Durabilidad ------------------------------------------------------------- */
+static ItemDef *item_with_def(int32_t item, const char *fn)
+{
+    if (!valid_item(item, fn)) return NULL;
+    ItemDef *d = def(item, true);
+    if (!d) { fw__set_error("%s: sin memoria", fn); return NULL; }
+    if (!d->set) { d->cols = d->rows = 1; d->set = 1; }
+    return d;
+}
+
+static ItemDef *peek_def(int32_t item)
+{
+    ItemDef *d = item > 0 && item < FW_ITEM_MAX ? def(item, false) : NULL;
+    return d && d->set ? d : NULL;
+}
+
+FW_API void FW_CALL fw_item_set_durability(int32_t item, float max)
+{
+    FW_CHECK_INIT_VOID();
+    ItemDef *d = item_with_def(item, "fw_item_set_durability");
+    if (!d) return;
+    d->dur_max = max > 0 ? max : 0;
+    d->dur = d->dur_max;
+}
+
+FW_API void FW_CALL fw_item_set_durability_left(int32_t item, float left)
+{
+    FW_CHECK_INIT_VOID();
+    ItemDef *d = item_with_def(item, "fw_item_set_durability_left");
+    if (!d) return;
+    if (d->dur_max <= 0) { fw__set_error("fw_item_set_durability_left: %d no se gasta (fw_item_set_durability)", (int)item); return; }
+    d->dur = left < 0 ? 0 : (left > d->dur_max ? d->dur_max : left);
+}
+
+FW_API float FW_CALL fw_item_durability(int32_t item)
+{
+    FW_CHECK_INIT(0);
+    ItemDef *d = peek_def(item);
+    return d ? d->dur : 0;
+}
+
+FW_API float FW_CALL fw_item_max_durability(int32_t item)
+{
+    FW_CHECK_INIT(0);
+    ItemDef *d = peek_def(item);
+    return d ? d->dur_max : 0;
+}
+
+FW_API float FW_CALL fw_item_condition(int32_t item)
+{
+    FW_CHECK_INIT(1);
+    ItemDef *d = peek_def(item);
+    return d && d->dur_max > 0 ? d->dur / d->dur_max : 1;
+}
+
+FW_API FwBool FW_CALL fw_item_is_broken(int32_t item)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    ItemDef *d = peek_def(item);
+    return d && d->dur_max > 0 && d->dur <= 0 ? FW_TRUE : FW_FALSE;
+}
+
+FW_API FwBool FW_CALL fw_item_wear(int32_t item, float amount)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    if (!valid_item(item, "fw_item_wear")) return FW_FALSE;
+    ItemDef *d = peek_def(item);
+    if (!d || d->dur_max <= 0 || d->dur <= 0 || amount <= 0) return FW_FALSE;
+    d->dur -= amount;
+    if (d->dur > 0) return FW_FALSE;
+    d->dur = 0;
+    return FW_TRUE;                                      /* se rompio ahora */
+}
+
+FW_API float FW_CALL fw_item_repair(int32_t item, float amount)
+{
+    FW_CHECK_INIT(0);
+    if (!valid_item(item, "fw_item_repair")) return 0;
+    ItemDef *d = peek_def(item);
+    if (!d || d->dur_max <= 0) return 0;
+    float antes = d->dur;
+    d->dur = amount <= 0 || d->dur + amount > d->dur_max ? d->dur_max : d->dur + amount;
+    return d->dur - antes;
 }
 
 /* ---- Inventarios ------------------------------------------------------------- */
@@ -258,6 +343,11 @@ FW_API FwBool FW_CALL fw_inv_to_data(FwInventory inv, FwData data, const char *p
         snprintf(k, sizeof k, "%s[%d].item", path, (int)i); fw_data_set_number(data, k, v->list[i]);
         snprintf(k, sizeof k, "%s[%d].col", path, (int)i);  fw_data_set_number(data, k, c);
         snprintf(k, sizeof k, "%s[%d].row", path, (int)i);  fw_data_set_number(data, k, r);
+        const ItemDef *d = peek_def(v->list[i]);
+        if (d && d->dur_max > 0) {                       /* lo gastado tambien se guarda */
+            snprintf(k, sizeof k, "%s[%d].durability", path, (int)i);
+            fw_data_set_number(data, k, d->dur);
+        }
     }
     return FW_TRUE;
 }
@@ -276,6 +366,12 @@ FW_API FwBool FW_CALL fw_inv_from_data(FwInventory inv, FwData data, const char 
         snprintf(k, sizeof k, "%s[%d].col", path, (int)i);  int32_t c = (int32_t)fw_data_get_number(data, k, 0);
         snprintf(k, sizeof k, "%s[%d].row", path, (int)i);  int32_t r = (int32_t)fw_data_get_number(data, k, 0);
         if (!fw_inv_place(inv, item, c, r)) ok = false;
+        snprintf(k, sizeof k, "%s[%d].durability", path, (int)i);
+        ItemDef *d = peek_def(item);
+        if (d && d->dur_max > 0 && fw_data_type(data, k) == FW_DATA_NUMBER) {
+            float queda = (float)fw_data_get_number(data, k, d->dur_max);
+            d->dur = queda < 0 ? 0 : (queda > d->dur_max ? d->dur_max : queda);
+        }
     }
     if (!ok) fw__set_error("fw_inv_from_data: algun objeto de '%s' no entro", path);
     return ok;

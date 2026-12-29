@@ -35,6 +35,25 @@ FW_API int32_t FW_CALL fw_item_cols(int32_t item);
 FW_API int32_t FW_CALL fw_item_rows(int32_t item);
 FW_API int32_t FW_CALL fw_item_kind(int32_t item);
 
+/* Durabilidad: lo que se gasta con el uso (una armadura que recibe golpes, una
+ * espada que pega) hasta romperse; se repara. Cada objeto tiene la suya:
+ *   fw_item_set_durability(COTA, 120);          // nueva: 120 de 120
+ *   fw_item_set_durability(PLACAS, 300);        // dura mas
+ *   if (fw_item_wear(COTA, dano * 0.5f)) avisar("se rompio la cota");
+ *   if (fw_item_is_broken(COTA)) ...no protege...;
+ *   fw_item_repair(COTA, 0);                    // 0 o menos: del todo
+ * fw_item_condition: 0..1 (1 nuevo o si no se gasta), para barras y tintes.
+ * fw_item_wear devuelve verdadero solo en el golpe que lo rompe. Lo que queda
+ * se guarda con fw_inv_to_data (y vuelve con fw_inv_from_data). */
+FW_API void   FW_CALL fw_item_set_durability(int32_t item, float max);       /* 0: no se gasta */
+FW_API void   FW_CALL fw_item_set_durability_left(int32_t item, float left);
+FW_API float  FW_CALL fw_item_durability(int32_t item);         /* lo que queda */
+FW_API float  FW_CALL fw_item_max_durability(int32_t item);
+FW_API float  FW_CALL fw_item_condition(int32_t item);
+FW_API FwBool FW_CALL fw_item_is_broken(int32_t item);
+FW_API FwBool FW_CALL fw_item_wear(int32_t item, float amount);   /* verdadero: se rompio ahora */
+FW_API float  FW_CALL fw_item_repair(int32_t item, float amount); /* devuelve lo reparado */
+
 /* Inventarios -------------------------------------------------------------- */
 FW_API FwInventory FW_CALL fw_inv_create(int32_t cols, int32_t rows);
 FW_API void        FW_CALL fw_inv_free(FwInventory inv);

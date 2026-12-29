@@ -45,7 +45,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_physics.h](#fw_physicsh---cuerpos-con-fisica-simple-de-plataformas-cajas-que-no-rotan) — 33 funciones
 - [fw_collision.h](#fw_collisionh---choques-y-contactos-entre-cuerpos-complementa-fw_physicsh) — 10 funciones
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 28 funciones
-- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 42 funciones
+- [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 46 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
 - [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
@@ -57,7 +57,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 14 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
-- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 39 funciones
+- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 47 funciones
 - [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 42 funciones
 - [fw_stats.h](#fw_statsh---estadisticas-con-modificadores-equipo-mejoras-maldiciones) — 13 funciones
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
@@ -1401,6 +1401,10 @@ fw_anim_set_progress(heroe, avance);     // 0..1 de todo el golpe
 - `FwBool fw_anim_finished(FwAnimator anim)` — animacion sin loop que termino · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_frame(FwAnimator anim)` — cuadro de la hoja que toca · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip)` · [ej. 15](../examples/15_acciones_y_animaciones)
+- `FwBool fw_anim_attach(FwAnimator base, FwAnimator part, int32_t depth)` · [ej. 90](../examples/90_vestir_al_portador)
+- `void fw_anim_detach(FwAnimator base, FwAnimator part)`
+- `void fw_anim_detach_all(FwAnimator base)` · [ej. 90](../examples/90_vestir_al_portador)
+- `int32_t fw_anim_attached_count(FwAnimator base)`
 - `void fw_anim_set_tint(FwAnimator anim, FwColor color)` · [ej. 44](../examples/44_capas_y_paredes)
 - `FwColor fw_anim_tint(FwAnimator anim)`
 - `void fw_anim_set_scale(FwAnimator anim, float scale)` · [ej. 44](../examples/44_capas_y_paredes)
@@ -1438,7 +1442,7 @@ fw_anim_set_progress(heroe, avance);     // 0..1 de todo el golpe
 - `void fw_anim_set_directions(FwAnimator anim, const char *row_order)` — E SE S SW W NW N NE (O = W) · [ej. 25](../examples/25_ocho_direcciones)
 - `void fw_anim_add_directional(FwAnimator anim, const char *name, int32_t first_row, int32_t first_col, int32_t frame_count, float fps, FwBool loop)` · [ej. 25](../examples/25_ocho_direcciones)
 - `void fw_anim_face(FwAnimator anim, float dx, float dy)` — hacia ese lado · [ej. 25](../examples/25_ocho_direcciones)
-- `void fw_anim_set_angle(FwAnimator anim, float degrees)` — 0 derecha, 90 abajo
+- `void fw_anim_set_angle(FwAnimator anim, float degrees)` — 0 derecha, 90 abajo · [ej. 90](../examples/90_vestir_al_portador)
 - `void fw_anim_set_direction(FwAnimator anim, int32_t dir)` — FW_DIR_*
 - `int32_t fw_anim_direction(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
 - `int32_t fw_anim_flip(FwAnimator anim)` · [ej. 25](../examples/25_ocho_direcciones)
@@ -1942,6 +1946,14 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `int32_t fw_item_cols(int32_t item)`
 - `int32_t fw_item_rows(int32_t item)`
 - `int32_t fw_item_kind(int32_t item)`
+- `void fw_item_set_durability(int32_t item, float max)` — 0: no se gasta · [ej. 90](../examples/90_vestir_al_portador)
+- `void fw_item_set_durability_left(int32_t item, float left)`
+- `float fw_item_durability(int32_t item)` — lo que queda · [ej. 90](../examples/90_vestir_al_portador)
+- `float fw_item_max_durability(int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
+- `float fw_item_condition(int32_t item)`
+- `FwBool fw_item_is_broken(int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
+- `FwBool fw_item_wear(int32_t item, float amount)` — verdadero: se rompio ahora · [ej. 90](../examples/90_vestir_al_portador)
+- `float fw_item_repair(int32_t item, float amount)` — devuelve lo reparado · [ej. 90](../examples/90_vestir_al_portador)
 
 **Inventarios**
 
@@ -1955,7 +1967,7 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `FwBool fw_inv_can_place(FwInventory inv, int32_t item, int32_t col, int32_t row)`
 - `FwBool fw_inv_remove(FwInventory inv, int32_t item)` · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_clear(FwInventory inv)`
-- `FwBool fw_inv_contains(FwInventory inv, int32_t item)`
+- `FwBool fw_inv_contains(FwInventory inv, int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
 - `int32_t fw_inv_item_at(FwInventory inv, int32_t col, int32_t row)` — 0 = vacia
 - `int32_t fw_inv_count(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
 - `int32_t fw_inv_item(FwInventory inv, int32_t index)` · [ej. 26](../examples/26_danio_e_inventario)
@@ -1986,7 +1998,7 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `int32_t fw_inv_release(void)` — tirarlo: lo saca de la mano · [ej. 26](../examples/26_danio_e_inventario)
 - `FwBool fw_inv_return_held(void)` — devolverlo a donde estaba · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_draw(FwInventory inv)` · [ej. 26](../examples/26_danio_e_inventario)
-- `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)`
+- `void fw_inv_set_colors(FwColor slot, FwColor item, FwColor ok, FwColor bad)` · [ej. 90](../examples/90_vestir_al_portador)
 
 
 ---

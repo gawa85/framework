@@ -18,6 +18,7 @@
 
 #define MAX_FRAMES 64
 #define NAME_LEN   32
+#define FW__ANIM_MAX_PARTS 16
 
 typedef struct { float sx, sy, sw, sh, ox, oy, dur; } AFrame;      /* ox, oy: donde cae en el cuadro */
 typedef struct { int32_t frame; float x, y, w, h; } SliceKey;
@@ -59,6 +60,9 @@ typedef struct Anim {
     bool      has_origin, changed;
     FwColor   tint;                  /* se multiplica al dibujar; FW_WHITE = tal cual */
     float     scale;
+    FwAnimator parts[FW__ANIM_MAX_PARTS];   /* capas pegadas (fw_anim_attach) */
+    int32_t   depth[FW__ANIM_MAX_PARTS];    /* < 0 detras del cuerpo, >= 0 delante */
+    int32_t   nparts;
 } Anim;
 
 static FwPool g_pool;
@@ -186,6 +190,7 @@ FW_API FwAnimator FW_CALL fw_anim_copy(FwAnimator h)
     b->capclips = a->nclips;
     b->cur = -1;
     b->t = 0;
+    b->nparts = 0;                                       /* las capas son de cada uno */
     if (b->atlas) b->atlas->refs++;
     return add_anim(b, "fw_anim_copy");
 }
@@ -443,15 +448,110 @@ void fw__anim_look(FwAnimator h, FwColor *tint, float *scale)
     *scale = a ? a->scale : 1;
 }
 
+static uint32_t mul8(uint32_t a, uint32_t b) { return (a * b + 127) / 255; }
+static FwColor color_mul(FwColor a, FwColor b)
+{
+    return (FwColor)((mul8(a >> 24, b >> 24) << 24) | (mul8((a >> 16) & 255, (b >> 16) & 255) << 16) |
+                     (mul8((a >> 8) & 255, (b >> 8) & 255) << 8) | mul8(a & 255, b & 255));
+}
+
+/* ---- Capas pegadas ---------------------------------------------------------------- */
+FW_API FwBool FW_CALL fw_anim_attach(FwAnimator base, FwAnimator part, int32_t depth)
+{
+    Anim *a = get(base, "fw_anim_attach");
+    Anim *p = get(part, "fw_anim_attach");
+    if (!a || !p) return FW_FALSE;
+    if (base == part) { fw__set_error("fw_anim_attach: una animacion no se pega a si misma"); return FW_FALSE; }
+    if (p->nparts) { fw__set_error("fw_anim_attach: la capa tiene sus propias capas"); return FW_FALSE; }
+    int32_t i = 0;
+    while (i < a->nparts && a->parts[i] != part) i++;
+    if (i == a->nparts) {
+        if (a->nparts == FW__ANIM_MAX_PARTS) { fw__set_error("fw_anim_attach: hasta %d capas", FW__ANIM_MAX_PARTS); return FW_FALSE; }
+        a->nparts++;
+    } else {                                             /* ya estaba: cambia de lugar */
+        for (; i + 1 < a->nparts; i++) { a->parts[i] = a->parts[i + 1]; a->depth[i] = a->depth[i + 1]; }
+        i = a->nparts - 1;
+    }
+    /* en orden de profundidad; con la misma, la ultima pegada queda arriba */
+    while (i > 0 && a->depth[i - 1] > depth) { a->parts[i] = a->parts[i - 1]; a->depth[i] = a->depth[i - 1]; i--; }
+    a->parts[i] = part;
+    a->depth[i] = depth;
+    return FW_TRUE;
+}
+
+FW_API void FW_CALL fw_anim_detach(FwAnimator base, FwAnimator part)
+{
+    Anim *a = get(base, "fw_anim_detach");
+    if (!a) return;
+    int32_t j = 0;
+    for (int32_t i = 0; i < a->nparts; i++)
+        if (a->parts[i] != part) { a->parts[j] = a->parts[i]; a->depth[j] = a->depth[i]; j++; }
+    a->nparts = j;
+}
+
+FW_API void FW_CALL fw_anim_detach_all(FwAnimator base)
+{
+    Anim *a = get(base, "fw_anim_detach_all");
+    if (a) a->nparts = 0;
+}
+
+FW_API int32_t FW_CALL fw_anim_attached_count(FwAnimator base)
+{
+    Anim *a = get(base, "fw_anim_attached_count");
+    return a ? a->nparts : 0;
+}
+
+/* Lo que se dibuja, de atras hacia adelante: las capas de atras, el cuerpo y las de
+ * adelante. Cada capa copia la animacion, el momento, la direccion y la escala del
+ * cuerpo; su tinte se multiplica por el del cuerpo. Las capas borradas o sin esa
+ * animacion (un arma sin "muerte") no se dibujan. */
+int32_t fw__anim_layers(FwAnimator h, FwAnimator *out, FwColor *tints, int32_t max)
+{
+    Anim *a = fw__pool_get(&g_pool, h);
+    if (!a || max < 1) return 0;
+    int32_t n = 0;
+    bool cuerpo = false;
+    for (int32_t i = 0; i <= a->nparts && n < max; i++) {
+        if (!cuerpo && (i == a->nparts || a->depth[i] >= 0)) {
+            out[n] = h;
+            tints[n++] = a->tint;
+            cuerpo = true;
+            if (n == max) break;
+        }
+        if (i == a->nparts) break;
+        Anim *p = fw__pool_get(&g_pool, a->parts[i]);
+        if (!p) continue;
+        if (a->cur >= 0) {
+            int32_t c = find_clip(p, a->clips[a->cur].name);
+            if (c < 0) continue;
+            p->cur = c;
+        }
+        p->t = a->t;
+        p->speed = a->speed;
+        p->dir = a->dir;
+        p->changed = a->changed;
+        p->scale = a->scale;
+        out[n] = a->parts[i];
+        tints[n++] = color_mul(p->tint, a->tint);
+    }
+    return n;
+}
+
 FW_API void FW_CALL fw_anim_draw(FwAnimator h, float x, float y, int32_t flip)
 {
     FwTexture tex;
     float sx, sy, sw, sh, dx, dy, scale;
     int32_t fl;
     FwColor tint;
-    if (!fw__anim_region(h, false, flip, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) return;
-    fw__anim_look(h, &tint, &scale);
-    fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y + dy, sw * scale, sh * scale, 0, 0, 0, fl, tint);
+    FwAnimator capas[FW__ANIM_MAX_PARTS + 1];
+    FwColor tintes[FW__ANIM_MAX_PARTS + 1];
+    if (!get(h, "fw_anim_draw")) return;
+    int32_t n = fw__anim_layers(h, capas, tintes, FW__ANIM_MAX_PARTS + 1);
+    for (int32_t i = 0; i < n; i++) {
+        if (!fw__anim_region(capas[i], false, flip, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) continue;
+        fw__anim_look(capas[i], &tint, &scale);
+        fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y + dy, sw * scale, sh * scale, 0, 0, 0, fl, tintes[i]);
+    }
 }
 
 FW_API void FW_CALL fw_anim_set_tint(FwAnimator h, FwColor color)

@@ -80,6 +80,23 @@ FW_API int32_t     FW_CALL fw_anim_frame(FwAnimator anim);      /* cuadro de la 
 
 /* Dibuja con el origen en (x, y); sin origen, (x, y) es la esquina de arriba a la izquierda */
 FW_API void FW_CALL fw_anim_draw(FwAnimator anim, float x, float y, int32_t flip);
+/* Capas pegadas: armadura, casco, arma o capa que se dibujan con el cuerpo.
+ *   FwAnimator cuerpo = fw_anim_load_aseprite("heroe.json");
+ *   FwAnimator casco = fw_anim_load_aseprite("yelmo.json");   // mismas animaciones
+ *   fw_anim_attach(cuerpo, casco, 10);      // depth >= 0: delante del cuerpo
+ *   fw_anim_attach(cuerpo, capa_atras, -5); //        < 0: detras
+ *   fw_anim_draw(cuerpo, x, y, 0);          // dibuja las tres, en orden
+ * Al dibujar, cada capa copia la animacion, el momento, la direccion y la
+ * escala del cuerpo (como fw_anim_sync); su tinte se multiplica por el del
+ * cuerpo (un golpe que destella tine todo; una pieza gastada, solo ella).
+ * Una capa sin la animacion actual (un arma sin "muerte") no se dibuja.
+ * Hasta 16 capas; pegar otra vez la misma le cambia la profundidad. Sacar
+ * el equipo es fw_anim_detach. Valen para fw_anim_draw y los reflejos del
+ * agua; las capas no se borran con el cuerpo (son tuyas). */
+FW_API FwBool  FW_CALL fw_anim_attach(FwAnimator base, FwAnimator part, int32_t depth);
+FW_API void    FW_CALL fw_anim_detach(FwAnimator base, FwAnimator part);
+FW_API void    FW_CALL fw_anim_detach_all(FwAnimator base);
+FW_API int32_t FW_CALL fw_anim_attached_count(FwAnimator base);
 /* Tinte (se multiplica: FW_WHITE = sin cambio; el alfa hace transparente) y
  * escala, alrededor del ancla. Valen para fw_anim_draw y fw_iso_draw_anim:
  * un golpe que destella, un enemigo que avisa, un jefe mas grande. */

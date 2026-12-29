@@ -1791,6 +1791,18 @@ def fw_anim_frame(anim): return _lib.fw_anim_frame(anim)
 _lib.fw_anim_draw.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_int32]
 _lib.fw_anim_draw.restype = None
 def fw_anim_draw(anim, x, y, flip): return _lib.fw_anim_draw(anim, x, y, flip)
+_lib.fw_anim_attach.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_anim_attach.restype = ctypes.c_int32
+def fw_anim_attach(base, part, depth): return _lib.fw_anim_attach(base, part, depth)
+_lib.fw_anim_detach.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_anim_detach.restype = None
+def fw_anim_detach(base, part): return _lib.fw_anim_detach(base, part)
+_lib.fw_anim_detach_all.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_detach_all.restype = None
+def fw_anim_detach_all(base): return _lib.fw_anim_detach_all(base)
+_lib.fw_anim_attached_count.argtypes = [ctypes.c_uint32]
+_lib.fw_anim_attached_count.restype = ctypes.c_int32
+def fw_anim_attached_count(base): return _lib.fw_anim_attached_count(base)
 _lib.fw_anim_set_tint.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_anim_set_tint.restype = None
 def fw_anim_set_tint(anim, color): return _lib.fw_anim_set_tint(anim, color)
@@ -2367,6 +2379,30 @@ def fw_item_rows(item): return _lib.fw_item_rows(item)
 _lib.fw_item_kind.argtypes = [ctypes.c_int32]
 _lib.fw_item_kind.restype = ctypes.c_int32
 def fw_item_kind(item): return _lib.fw_item_kind(item)
+_lib.fw_item_set_durability.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_item_set_durability.restype = None
+def fw_item_set_durability(item, max): return _lib.fw_item_set_durability(item, max)
+_lib.fw_item_set_durability_left.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_item_set_durability_left.restype = None
+def fw_item_set_durability_left(item, left): return _lib.fw_item_set_durability_left(item, left)
+_lib.fw_item_durability.argtypes = [ctypes.c_int32]
+_lib.fw_item_durability.restype = ctypes.c_float
+def fw_item_durability(item): return _lib.fw_item_durability(item)
+_lib.fw_item_max_durability.argtypes = [ctypes.c_int32]
+_lib.fw_item_max_durability.restype = ctypes.c_float
+def fw_item_max_durability(item): return _lib.fw_item_max_durability(item)
+_lib.fw_item_condition.argtypes = [ctypes.c_int32]
+_lib.fw_item_condition.restype = ctypes.c_float
+def fw_item_condition(item): return _lib.fw_item_condition(item)
+_lib.fw_item_is_broken.argtypes = [ctypes.c_int32]
+_lib.fw_item_is_broken.restype = ctypes.c_int32
+def fw_item_is_broken(item): return _lib.fw_item_is_broken(item)
+_lib.fw_item_wear.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_item_wear.restype = ctypes.c_int32
+def fw_item_wear(item, amount): return _lib.fw_item_wear(item, amount)
+_lib.fw_item_repair.argtypes = [ctypes.c_int32, ctypes.c_float]
+_lib.fw_item_repair.restype = ctypes.c_float
+def fw_item_repair(item, amount): return _lib.fw_item_repair(item, amount)
 _lib.fw_inv_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_inv_create.restype = ctypes.c_uint32
 def fw_inv_create(cols, rows): return _lib.fw_inv_create(cols, rows)

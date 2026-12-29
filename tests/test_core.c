@@ -4442,6 +4442,65 @@ static void test_anim_aseprite(void)
     fw_grid_free(charco);
     fw_anim_play(b, "vaiven");                             /* como estaba */
 
+    /* capas pegadas: se dibujan en orden de profundidad y siguen al cuerpo */
+    FwTexture hoja_cuerpo = fw_texture_create(30, 10), hoja_casco = fw_texture_create(40, 10);
+    FwTexture hoja_capa = fw_texture_create(50, 10), hoja_arma = fw_texture_create(60, 10);
+    FwAnimator cuerpo = fw_anim_create(hoja_cuerpo, 10, 10);
+    FwAnimator casco = fw_anim_create(hoja_casco, 10, 10);
+    FwAnimator capa = fw_anim_create(hoja_capa, 10, 10);
+    FwAnimator arma = fw_anim_create(hoja_arma, 10, 10);
+    fw_anim_add(cuerpo, "andar", 0, 3, 10, FW_TRUE);
+    fw_anim_add(cuerpo, "caer", 0, 2, 10, FW_FALSE);
+    fw_anim_add(casco, "andar", 0, 4, 10, FW_TRUE);
+    fw_anim_add(casco, "caer", 1, 2, 10, FW_FALSE);
+    fw_anim_add(capa, "andar", 0, 5, 10, FW_TRUE);
+    fw_anim_add(capa, "caer", 0, 1, 10, FW_FALSE);
+    fw_anim_add(arma, "andar", 0, 6, 10, FW_TRUE);             /* sin "caer" */
+    CHECK(fw_anim_attach(cuerpo, casco, 10) && fw_anim_attach(cuerpo, capa, -5));
+    CHECK(fw_anim_attach(cuerpo, arma, 3) && fw_anim_attached_count(cuerpo) == 3);
+    CHECK(!fw_anim_attach(cuerpo, cuerpo, 1) && strstr(fw_last_error(), "si misma"));
+    fw_anim_play(cuerpo, "andar");
+    fw_anim_set_progress(cuerpo, 0.5f);
+    fw_anim_set_tint(cuerpo, fw_rgb(128, 255, 255));
+    fw_anim_set_tint(casco, fw_rgb(255, 128, 255));
+    st->tex_log_n = 0;
+    fw_anim_draw(cuerpo, 50, 50, FW_FLIP_NONE);
+    CHECK(st->tex_log_n == 4 && st->tex_log[0] == 50 && st->tex_log[1] == 30);
+    CHECK(st->tex_log[2] == 60 && st->tex_log[3] == 40);
+    CHECK(st->last_tint == fw_rgb(128, 128, 255));             /* el casco: los dos tintes */
+    CHECK(!strcmp(fw_anim_current(casco), "andar") && near(fw_anim_progress(casco), 0.375f));  /* mismo momento */
+    fw_anim_play(cuerpo, "caer");
+    st->tex_log_n = 0;
+    fw_anim_draw(cuerpo, 50, 50, FW_FLIP_NONE);
+    CHECK(st->tex_log_n == 3 && st->tex_log[2] == 40);          /* el arma no tiene "caer" */
+    CHECK(fw_anim_frame(casco) == 1);
+    CHECK(fw_anim_attach(cuerpo, casco, -9) && fw_anim_attached_count(cuerpo) == 3);
+    st->tex_log_n = 0;
+    fw_anim_draw(cuerpo, 50, 50, FW_FLIP_NONE);
+    CHECK(st->tex_log_n == 3 && st->tex_log[0] == 40 && st->tex_log[1] == 50);
+    FwAnimator otro = fw_anim_copy(cuerpo);                    /* la copia no trae capas */
+    CHECK(fw_anim_attached_count(otro) == 0);
+    CHECK(!fw_anim_attach(otro, cuerpo, 1) && strstr(fw_last_error(), "sus propias capas"));
+    fw_anim_detach(cuerpo, capa);
+    fw_anim_free(arma);                                        /* borrada: se saltea */
+    st->tex_log_n = 0;
+    fw_anim_draw(cuerpo, 50, 50, FW_FLIP_NONE);
+    CHECK(st->tex_log_n == 2 && fw_anim_attached_count(cuerpo) == 2);
+    fw_anim_play(cuerpo, "andar");
+    fw_water_setup(fw_grid_from_text("~"), "~");               /* el reflejo, con sus capas */
+    fw_water_begin();
+    st->tex_log_n = 0;
+    fw_water_reflect_anim(cuerpo, 5, 5);
+    CHECK(st->tex_log_n == 2 && st->tex_log[0] == 40 && st->last_flip == FW_FLIP_V);
+    fw_water_end();
+    fw_water_setup(0, "");
+    fw_anim_detach_all(cuerpo);
+    CHECK(fw_anim_attached_count(cuerpo) == 0);
+    fw_anim_free(cuerpo);
+    fw_anim_free(otro);
+    fw_anim_free(casco);
+    fw_anim_free(capa);
+
     /* isometrico: los pies en el centro de la casilla, ordenado como un sprite */
     fw_iso_setup(32, 16);
     fw_iso_set_origin(160, 20);                                            /* que quede en pantalla */
@@ -5331,6 +5390,43 @@ static void test_inventory(void)
     fw_item_set_kind(ANILLO, JOYA);
     CHECK(fw_item_cols(ESPADA) == 1 && fw_item_rows(ESPADA) == 3 && fw_item_kind(ESPADA) == ARMA);
     CHECK(fw_item_cols(POCION) == 1 && fw_item_rows(ANILLO) == 1 && fw_item_kind(ANILLO) == JOYA);
+
+    /* durabilidad: se gasta, se rompe, se repara y se guarda */
+    CHECK(fw_item_condition(ESPADA) == 1 && !fw_item_is_broken(ESPADA) && fw_item_max_durability(ESPADA) == 0);
+    CHECK(!fw_item_wear(ESPADA, 50) && fw_item_condition(ESPADA) == 1);   /* sin durabilidad: no se gasta */
+    fw_item_set_durability(ESPADA, 100);
+    fw_item_set_durability(ESCUDO, 300);
+    CHECK(fw_item_durability(ESPADA) == 100 && fw_item_max_durability(ESCUDO) == 300);
+    CHECK(fw_item_cols(ESPADA) == 1 && fw_item_rows(ESPADA) == 3 && fw_item_kind(ESPADA) == ARMA);
+    CHECK(!fw_item_wear(ESPADA, 30) && near(fw_item_condition(ESPADA), 0.7f));
+    CHECK(!fw_item_wear(ESPADA, 0) && !fw_item_wear(ESPADA, -5) && fw_item_durability(ESPADA) == 70);
+    CHECK(fw_item_wear(ESPADA, 80) && fw_item_is_broken(ESPADA) && fw_item_durability(ESPADA) == 0);
+    CHECK(!fw_item_wear(ESPADA, 1));                                     /* ya estaba rota */
+    CHECK(near(fw_item_repair(ESPADA, 25), 25) && !fw_item_is_broken(ESPADA));
+    CHECK(near(fw_item_repair(ESPADA, 0), 75) && fw_item_durability(ESPADA) == 100);
+    CHECK(fw_item_repair(POCION, 0) == 0 && !fw_item_wear(9999, 1));
+    CHECK(strstr(fw_last_error(), "invalido"));
+    fw_item_set_durability_left(ESCUDO, 120);
+    CHECK(fw_item_durability(ESCUDO) == 120);
+    fw_item_set_durability_left(ESCUDO, 999);
+    CHECK(fw_item_durability(ESCUDO) == 300);
+    fw_item_set_durability_left(POCION, 5);
+    CHECK(strstr(fw_last_error(), "no se gasta"));
+    FwInventory guardado = fw_inv_create(4, 4);
+    CHECK(fw_inv_add(guardado, ESPADA) && fw_inv_add(guardado, ESCUDO) && fw_inv_add(guardado, POCION));
+    fw_item_wear(ESPADA, 40);
+    fw_item_wear(ESCUDO, 299);
+    FwData datos_inv = fw_data_create();
+    CHECK(fw_inv_to_data(guardado, datos_inv, "bolsa"));
+    fw_item_repair(ESPADA, 0);
+    fw_item_repair(ESCUDO, 0);
+    CHECK(fw_inv_from_data(guardado, datos_inv, "bolsa"));
+    CHECK(fw_item_durability(ESPADA) == 60 && fw_item_durability(ESCUDO) == 1);
+    CHECK(fw_inv_count(guardado) == 3 && fw_item_condition(POCION) == 1);
+    fw_data_free(datos_inv);
+    fw_inv_free(guardado);
+    fw_item_set_durability(ESPADA, 0);                                    /* como estaba */
+    fw_item_set_durability(ESCUDO, 0);
 
     FwInventory m = fw_inv_create(4, 3);
     fw_inv_set_layout(m, 0, 0, 10);
