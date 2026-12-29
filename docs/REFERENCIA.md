@@ -52,7 +52,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 20 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
 - [fw_fog.h](#fw_fogh---niebla-de-guerra-que-casillas-del-mapa-ve-el-jugador) — 16 funciones
-- [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 5 funciones
+- [fw_minimap.h](#fw_minimaph---minimapa-el-mapa-entero-en-chiquito-con-la-niebla-y-lo) — 6 funciones
 - [fw_flow.h](#fw_flowh---campos-de-flujo-muchas-unidades-yendo-al-mismo-lugar) — 10 funciones
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 14 funciones
@@ -1749,11 +1749,30 @@ if (fw_minimap_is_hovered() && fw_is_mouse_down(FW_MOUSE_LEFT))
 Se dibuja en coordenadas de pantalla (no le afecta la camara) y marca lo
 que mostraba la ultima camara, aunque antes se haya llamado fw_camera_reset.
 
+MAPA ENCIMA (como en Diablo): fw_minimap_draw_overlay dibuja lo explorado
+sobre el juego, sin fondo, con el punto del mundo (center_x, center_y) en el
+medio de la pantalla y a escala (0.25: una casilla de 32 pixeles mide 8).
+De las paredes (walls) solo se ven los bordes que dan a lo explorado, como
+rayitas; las casillas con color (fw_grid_set_color) se rellenan con ese
+color (con alfa queda traslucido: el agua azul, el barro marron). Lo que
+nunca se vio no aparece, asi el mapa se va descubriendo solo.
+
+
+```c
+fw_fog_reveal(niebla, col, fila, 6);                 // al caminar
+if (mapa_abierto)                                    // Tab
+    fw_minimap_draw_overlay(mapa, niebla, heroe_x, heroe_y, 0.25f, "#",
+                            fw_rgba(200, 180, 140, 150));
+```
+
+Con casillas que no son cuadradas, de las paredes se ve un punto.
+
 - `void fw_minimap_draw(FwGrid grid, FwFog fog, float x, float y, float width, float height)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `FwBool fw_minimap_is_hovered(void)` — el mouse esta sobre el ultimo minimapa · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_minimap_mouse_x(void)` — punto del mundo bajo el mouse · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `float fw_minimap_mouse_y(void)` · [ej. 22](../examples/22_mapa_generado_y_alcance)
 - `void fw_minimap_set_colors(FwColor background, FwColor border, FwColor view)`
+- `void fw_minimap_draw_overlay(FwGrid grid, FwFog fog, float center_x, float center_y, float scale, const char *walls, FwColor color)` · [ej. 97](../examples/97_mapa_encima)
 
 
 ---

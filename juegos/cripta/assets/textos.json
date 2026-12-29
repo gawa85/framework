@@ -85,7 +85,7 @@
       "c3": "Click derecho     guardia     Q / rueda  desviar",
       "c4": "Espacio           rodar hacia donde caminás",
       "c5": "1 / botón atrás   frasco",
-      "c6": "E altar   U nivel   F reparar   I / Tab equipo",
+      "c6": "E altar   U nivel   F reparar   I equipo   Tab mapa   Z vista",
       "c7": "Todo se cambia en Opciones > Teclas"
     },
     "opciones": {
@@ -121,7 +121,9 @@
       "izquierda": "Izquierda",
       "derecha": "Derecha",
       "atacar": "Atacar",
-      "guardia": "Guardia"
+      "guardia": "Guardia",
+      "mapa": "Mapa",
+      "vista": "Vista lejos/cerca"
     },
     "logros": {
       "titulo": "LOGROS",
@@ -288,7 +290,7 @@
       "c3": "Right click       guard       Q / wheel  parry",
       "c4": "Space             roll where you walk",
       "c5": "1 / back button   flask",
-      "c6": "E altar   U level   F repair   I / Tab gear",
+      "c6": "E altar   U level   F repair   I gear   Tab map   Z view",
       "c7": "Everything can be changed in Options > Keys"
     },
     "opciones": {
@@ -324,7 +326,9 @@
       "izquierda": "Left",
       "derecha": "Right",
       "atacar": "Attack",
-      "guardia": "Guard"
+      "guardia": "Guard",
+      "mapa": "Map",
+      "vista": "Far/near view"
     },
     "logros": {
       "titulo": "ACHIEVEMENTS",

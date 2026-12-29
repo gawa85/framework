@@ -1106,6 +1106,7 @@ function fw_minimap_is_hovered(): FwBool; cdecl; external FWLIB;
 function fw_minimap_mouse_x(): Single; cdecl; external FWLIB;
 function fw_minimap_mouse_y(): Single; cdecl; external FWLIB;
 procedure fw_minimap_set_colors(background: FwColor; border: FwColor; view: FwColor); cdecl; external FWLIB;
+procedure fw_minimap_draw_overlay(grid: FwGrid; fog: FwFog; center_x: Single; center_y: Single; scale: Single; const walls: UTF8String; color: FwColor);
 { fw_flow.h }
 function fw_flow_create(grid: FwGrid): FwFlow; cdecl; external FWLIB;
 procedure fw_flow_free(flow: FwFlow); cdecl; external FWLIB;
@@ -3049,6 +3050,10 @@ begin Result := _fw_fog_to_data(fog, data, PAnsiChar(path)); end;
 function _fw_fog_from_data(fog: FwFog; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_fog_from_data';
 function fw_fog_from_data(fog: FwFog; data: FwData; const path: UTF8String): FwBool;
 begin Result := _fw_fog_from_data(fog, data, PAnsiChar(path)); end;
+
+procedure _fw_minimap_draw_overlay(grid: FwGrid; fog: FwFog; center_x: Single; center_y: Single; scale: Single; walls: PAnsiChar; color: FwColor); cdecl; external FWLIB name 'fw_minimap_draw_overlay';
+procedure fw_minimap_draw_overlay(grid: FwGrid; fog: FwFog; center_x: Single; center_y: Single; scale: Single; const walls: UTF8String; color: FwColor);
+begin _fw_minimap_draw_overlay(grid, fog, center_x, center_y, scale, PAnsiChar(walls), color); end;
 
 function _fw_flow_build(flow: FwFlow; target_col: LongInt; target_row: LongInt; walkable: PAnsiChar; diagonal: FwBool): FwBool; cdecl; external FWLIB name 'fw_flow_build';
 function fw_flow_build(flow: FwFlow; target_col: LongInt; target_row: LongInt; const walkable: UTF8String; diagonal: FwBool): FwBool;

@@ -31,7 +31,8 @@
   {"ejemplo": "94_materia", "partida": "partidas/94_materia.rec", "cuadros": [60, 110, 200, 250, 275, 303, 322, 327]},
   {"ejemplo": "95_fuego_por_casilla", "partida": "partidas/95_fuego_por_casilla.rec", "cuadros": [60, 140, 242, 310, 340, 370]},
   {"ejemplo": "96_romper", "partida": "partidas/96_romper.rec", "cuadros": [57, 83, 116, 176, 231, 303]},
+  {"ejemplo": "97_mapa_encima", "partida": "partidas/97_mapa_encima.rec", "cuadros": [150, 220, 260, 330, 360]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]},
-  {"ejemplo": "cripta_leyes", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_leyes.rec", "cuadros": [150, 470, 560]}
+  {"ejemplo": "cripta_leyes", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_leyes.rec", "cuadros": [150, 470, 560, 620]}
  ]
 }
