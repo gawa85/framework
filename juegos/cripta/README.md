@@ -72,6 +72,19 @@ Las charlas están en `assets/dialogos.json` (castellano e inglés), con condici
 y variables (`{ecos}`, `fe`, el estado de las misiones). La moneda son los ecos: se
 pierden al morir, como siempre. Los jefes muertos quedan muertos aunque se vuelva.
 
+**La forja de Osric**: el herrero no presta el yunque hasta verte capaz (hay que
+silenciar al Carcelero). Después se lleva el metal del arma (hierro o acero; el acero
+negro de los jefes sirve para cualquiera) y 50 ecos, y es un minijuego: **F** calienta,
+**Espacio** martilla, **Enter** templa. Frío se agrieta, blanco se quema, al rojo justo
+gana filo. Mejoran lo forjado: el martillo de la Orden (lo lleva el caballero) y el del
+Osario agrandan el rojo justo; el fuelle arreglado (ecos y acero) calienta más y deja
+llegar más lejos; una gema (sale entre las cajas rotas) engarzada suma filo; la brasa
+del Carcelero da un arma única. Lo forjado queda en el arma (filo, grietas, nombre).
+**C** abre la ficha: el portador y el arma, con todos sus números.
+
+**El cielo del pueblo** cambia solo cada minuto, más o menos: despejado, nublado,
+viento, lluvia o nieve (la nieve enfría). Las nubes y la lluvia oscurecen el día.
+
 **Balancear**: todos los números están en `assets/reglas.json` (materiales,
 reglas y la sección `"juego"`: daños por segundo, cuánto busca el rayo el
 metal, cuánto envenena la peste, cuánto frena el peso). Con el juego abierto

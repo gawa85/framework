@@ -57,7 +57,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_select.h](#fw_selecth---seleccion-de-unidades-al-estilo-estrategia-en-tiempo-real) — 12 funciones
 - [fw_light.h](#fw_lighth---luces-y-sombras-2d-oscuridad-antorchas-linternas) — 14 funciones
 - [fw_popup.h](#fw_popuph---textos-que-saltan-numeros-de-dano-10-oro-critico) — 7 funciones
-- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 47 funciones
+- [fw_inventory.h](#fw_inventoryh---inventario-por-casillas-con-arrastrar-y-soltar-estilo-diablo) — 57 funciones
 - [fw_combat.h](#fw_combath---combate-cuerpo-a-cuerpo-movimientos-por-fases-y-luchadores) — 42 funciones
 - [fw_stats.h](#fw_statsh---estadisticas-con-modificadores-equipo-mejoras-maldiciones) — 13 funciones
 - [fw_dialog.h](#fw_dialogh---conversaciones-con-opciones-condiciones-y-variables) — 31 funciones
@@ -71,7 +71,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_replay.h](#fw_replayh---entrada-simulada-y-partidas-grabadas) — 21 funciones
 - [fw_post.h](#fw_posth---retoque-final-de-la-imagen-el-look-del-juego) — 9 funciones
 - [fw_decal.h](#fw_decalh---marcas-que-quedan-en-el-piso-sangre-quemaduras-restos) — 7 funciones
-- [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 14 funciones
+- [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-nieve-nubes-niebla-viento-y-tormenta) — 19 funciones
 - [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 10 funciones
 - [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
 - [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
@@ -1981,6 +1981,16 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `FwBool fw_item_is_broken(int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
 - `FwBool fw_item_wear(int32_t item, float amount)` — verdadero: se rompio ahora · [ej. 90](../examples/90_vestir_al_portador)
 - `float fw_item_repair(int32_t item, float amount)` — devuelve lo reparado · [ej. 90](../examples/90_vestir_al_portador)
+- `void fw_item_set_prop(int32_t item, const char *name, float value)` · [ej. 99](../examples/99_forja)
+- `float fw_item_add_prop(int32_t item, const char *name, float amount)` — la nueva · [ej. 99](../examples/99_forja)
+- `float fw_item_prop(int32_t item, const char *name, float default_value)` · [ej. 99](../examples/99_forja)
+- `FwBool fw_item_has_prop(int32_t item, const char *name)`
+- `void fw_item_remove_prop(int32_t item, const char *name)`
+- `int32_t fw_item_prop_count(int32_t item)` · [ej. 99](../examples/99_forja)
+- `const char *fw_item_prop_name(int32_t item, int32_t index)` — "" si no hay · [ej. 99](../examples/99_forja)
+- `void fw_item_clear_props(int32_t item)` — y el nombre · [ej. 99](../examples/99_forja)
+- `void fw_item_set_name(int32_t item, const char *name)` — "" lo borra · [ej. 99](../examples/99_forja)
+- `const char *fw_item_name(int32_t item)` — "" si no tiene · [ej. 99](../examples/99_forja)
 
 **Inventarios**
 
@@ -2843,7 +2853,7 @@ fw_sort_begin/end quedan debajo de todo, como el piso.
 
 ---
 
-## fw_weather.h - Clima y atmosfera: lluvia, niebla, viento y tormenta.
+## fw_weather.h - Clima y atmosfera: lluvia, nieve, nubes, niebla, viento y tormenta.
 
 Se dibuja sobre el mundo, en coordenadas de pantalla, pero anclado al mundo:
 si la camara se mueve, la lluvia y la niebla no "viajan" con ella.
@@ -2855,6 +2865,8 @@ fw_weather_set_rain_intensity(0.8f);             // fuerza: 0 garua .. 1 aguacer
 fw_weather_set_wind(-0.3f);                      // inclina la lluvia, corre la niebla
 fw_weather_set_fog(0.5f, fw_rgb(60, 66, 80));    // niebla tramada en bancos
 fw_weather_set_storm(6);                         // ~6 relampagos por minuto
+fw_weather_set_snow(0.5f);                       // copos que bajan lento y se mecen
+fw_weather_set_clouds(0.6f);                     // sombras de nubes que corre el viento
 ...cada frame, despues del mundo y antes de la interfaz:
 fw_weather_draw();
 if (fw_weather_lightning_started()) ...trueno (con demora)...
@@ -2864,7 +2876,10 @@ luz = fw_weather_lightning_level();              // 0..1 para aclarar el ambient
 Cantidad e intensidad van aparte: mucha lluvia floja (garua espesa) o
 pocas gotas que caen con fuerza (aguacero que empieza). La intensidad
 (0.5 si no se dice) cambia la velocidad y el largo de las gotas, lo que
-se notan y cuanto salpican.
+se notan y cuanto salpican. La nieve la lleva el viento mucho mas que a la
+lluvia. Las nubes no tapan la vista: son sombras suaves que pasan por el
+suelo; para que el dia se oscurezca, el juego baja su luz con
+fw_weather_cloud_level().
 Atmosfera que cambia: fw_weather_set_transition(8) hace que los proximos
 cambios lleguen de a poco en 8 segundos (se nubla, para de llover...).
 El azar es propio: no cambia fw_random y se repite igual en partidas
@@ -2874,6 +2889,11 @@ frame (antes de fw_post).
 - `void fw_weather_set_rain(float amount)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_set_rain_intensity(float intensity)` — 0..1 (0.5) · [ej. 91](../examples/91_cuanta_lluvia_y_que_tan_fuerte)
 - `void fw_weather_set_wind(float wind)` — -1..1 · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_snow(float amount)` — 0..1
+- `void fw_weather_set_clouds(float amount)` — 0..1
+- `float fw_weather_snow_level(void)` — valor actual
+- `float fw_weather_cloud_level(void)` — valor actual
+- `float fw_weather_wind_level(void)` — valor actual
 - `void fw_weather_set_fog(float amount, FwColor color)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_set_storm(float strikes_per_minute)` — 0 = sin relampagos · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_set_transition(float seconds)` — 0 = cambios de una · [ej. 48](../examples/48_clima_y_agua)

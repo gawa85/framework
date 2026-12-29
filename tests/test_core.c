@@ -605,6 +605,25 @@ static void test_clima_y_agua(void)
     fw_weather_reset();
     CHECK(fw_weather_rain_intensity_level() == 0.5f);
 
+    /* nieve y nubes: copos que se dibujan, sombras de nubes con su propia textura */
+    fw_weather_set_snow(2);
+    CHECK(fw_weather_snow_level() == 1);
+    fw_weather_set_wind(0.5f);
+    CHECK(fw_weather_wind_level() == 0.5f);
+    fw_frame();
+    antes = st->draw_calls;
+    fw_weather_draw();
+    CHECK(st->draw_calls - antes > 100);
+    fw_weather_set_snow(0);
+    fw_weather_set_clouds(0.6f);
+    CHECK(fw_weather_cloud_level() > 0.59f && fw_weather_cloud_level() < 0.61f);
+    fw_frame();
+    st->tex_log_n = 0;
+    fw_weather_draw();
+    CHECK(st->tex_log_n > 0 && st->tex_log[0] == 128);    /* textura de nubes */
+    fw_weather_reset();
+    CHECK(fw_weather_snow_level() == 0 && fw_weather_cloud_level() == 0);
+
     /* agua: casillas de un mapa */
     FwGrid mapa = fw_grid_from_text("....\n.~~.\n.~~.\n....");
     fw_grid_set_cell_size(mapa, 16, 16);
@@ -6194,6 +6213,37 @@ static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex
                                             ph_sem, ph_post, ph_wait, ph_sem_free };
 #endif
 
+static void test_item_props(void)
+{
+    CHECK(fw_init("Props", 320, 200, FW_INIT_HEADLESS));
+    CHECK(fw_item_prop(7, "filo", 1.0f) == 1.0f && !fw_item_has_prop(7, "filo"));
+    fw_item_set_prop(7, "filo", 1.15f);
+    CHECK(fw_item_has_prop(7, "filo") && fw_item_prop(7, "filo", 1.0f) == 1.15f);
+    CHECK(fw_item_add_prop(7, "temple", 1) == 1 && fw_item_add_prop(7, "temple", 2) == 3);
+    CHECK(fw_item_prop_count(7) == 2 && strcmp(fw_item_prop_name(7, 1), "temple") == 0);
+    CHECK(strcmp(fw_item_prop_name(7, 5), "") == 0);
+    fw_item_set_name(7, "Colmillo");
+    CHECK(strcmp(fw_item_name(7), "Colmillo") == 0 && strcmp(fw_item_name(8), "") == 0);
+    fw_item_set_prop(0, "x", 1);                             /* invalido: no explota */
+    fw_item_set_prop(7, "un_nombre_demasiado_largo_para_esto", 1);
+    CHECK(fw_item_prop_count(7) == 2);
+    /* se guarda con el inventario */
+    FwInventory inv = fw_inv_create(3, 3);
+    fw_inv_add(inv, 7);
+    FwData d = fw_data_create();
+    CHECK(fw_inv_to_data(inv, d, "mochila"));
+    fw_item_clear_props(7);
+    CHECK(fw_item_prop_count(7) == 0 && strcmp(fw_item_name(7), "") == 0);
+    CHECK(fw_inv_from_data(inv, d, "mochila"));
+    CHECK(fw_item_prop(7, "filo", 0) == 1.15f && fw_item_prop(7, "temple", 0) == 3);
+    CHECK(strcmp(fw_item_name(7), "Colmillo") == 0);
+    fw_item_remove_prop(7, "filo");
+    CHECK(fw_item_prop_count(7) == 1 && strcmp(fw_item_prop_name(7, 0), "temple") == 0);
+    fw_data_free(d);
+    fw_inv_free(inv);
+    fw_shutdown();
+}
+
 static void test_shop(void)
 {
     CHECK(fw_init("Tienda", 320, 200, FW_INIT_HEADLESS));
@@ -8233,6 +8283,7 @@ int main(void)
     RUN(test_stance);
     RUN(test_matter);
     RUN(test_shop);
+    RUN(test_item_props);
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);

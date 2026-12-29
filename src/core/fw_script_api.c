@@ -1305,6 +1305,26 @@ static int l_fw_item_wear(lua_State *L)
 { FwBool r = fw_item_wear((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_item_repair(lua_State *L)
 { float r = fw_item_repair((int32_t)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_set_prop(lua_State *L)
+{ fw_item_set_prop((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_item_add_prop(lua_State *L)
+{ float r = fw_item_add_prop((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_prop(lua_State *L)
+{ float r = fw_item_prop((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_item_has_prop(lua_State *L)
+{ FwBool r = fw_item_has_prop((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_item_remove_prop(lua_State *L)
+{ fw_item_remove_prop((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_item_prop_count(lua_State *L)
+{ int32_t r = fw_item_prop_count((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_item_prop_name(lua_State *L)
+{ const char *r = fw_item_prop_name((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushstring(L, r ? r : ""); return 1; }
+static int l_fw_item_clear_props(lua_State *L)
+{ fw_item_clear_props((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_item_set_name(lua_State *L)
+{ fw_item_set_name((int32_t)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL)); return 0; }
+static int l_fw_item_name(lua_State *L)
+{ const char *r = fw_item_name((int32_t)luaL_checkinteger(L, 1)); lua_pushstring(L, r ? r : ""); return 1; }
 static int l_fw_inv_create(lua_State *L)
 { FwInventory r = fw_inv_create((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_inv_free(lua_State *L)
@@ -1985,6 +2005,16 @@ static int l_fw_weather_set_rain_intensity(lua_State *L)
 { fw_weather_set_rain_intensity((float)luaL_checknumber(L, 1)); return 0; }
 static int l_fw_weather_set_wind(lua_State *L)
 { fw_weather_set_wind((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_snow(lua_State *L)
+{ fw_weather_set_snow((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_clouds(lua_State *L)
+{ fw_weather_set_clouds((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_snow_level(lua_State *L)
+{ float r = fw_weather_snow_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_cloud_level(lua_State *L)
+{ float r = fw_weather_cloud_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_wind_level(lua_State *L)
+{ float r = fw_weather_wind_level(); lua_pushnumber(L, r); return 1; }
 static int l_fw_weather_set_fog(lua_State *L)
 { fw_weather_set_fog((float)luaL_checknumber(L, 1), (FwColor)luaL_checkinteger(L, 2)); return 0; }
 static int l_fw_weather_set_storm(lua_State *L)
@@ -4328,6 +4358,16 @@ static const luaL_Reg k_funcs[] = {
     { "fw_item_is_broken", l_fw_item_is_broken },
     { "fw_item_wear", l_fw_item_wear },
     { "fw_item_repair", l_fw_item_repair },
+    { "fw_item_set_prop", l_fw_item_set_prop },
+    { "fw_item_add_prop", l_fw_item_add_prop },
+    { "fw_item_prop", l_fw_item_prop },
+    { "fw_item_has_prop", l_fw_item_has_prop },
+    { "fw_item_remove_prop", l_fw_item_remove_prop },
+    { "fw_item_prop_count", l_fw_item_prop_count },
+    { "fw_item_prop_name", l_fw_item_prop_name },
+    { "fw_item_clear_props", l_fw_item_clear_props },
+    { "fw_item_set_name", l_fw_item_set_name },
+    { "fw_item_name", l_fw_item_name },
     { "fw_inv_create", l_fw_inv_create },
     { "fw_inv_free", l_fw_inv_free },
     { "fw_inv_set_layout", l_fw_inv_set_layout },
@@ -4668,6 +4708,11 @@ static const luaL_Reg k_funcs[] = {
     { "fw_weather_set_rain", l_fw_weather_set_rain },
     { "fw_weather_set_rain_intensity", l_fw_weather_set_rain_intensity },
     { "fw_weather_set_wind", l_fw_weather_set_wind },
+    { "fw_weather_set_snow", l_fw_weather_set_snow },
+    { "fw_weather_set_clouds", l_fw_weather_set_clouds },
+    { "fw_weather_snow_level", l_fw_weather_snow_level },
+    { "fw_weather_cloud_level", l_fw_weather_cloud_level },
+    { "fw_weather_wind_level", l_fw_weather_wind_level },
     { "fw_weather_set_fog", l_fw_weather_set_fog },
     { "fw_weather_set_storm", l_fw_weather_set_storm },
     { "fw_weather_set_transition", l_fw_weather_set_transition },

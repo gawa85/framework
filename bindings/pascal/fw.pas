@@ -1169,6 +1169,16 @@ function fw_item_condition(item: LongInt): Single; cdecl; external FWLIB;
 function fw_item_is_broken(item: LongInt): FwBool; cdecl; external FWLIB;
 function fw_item_wear(item: LongInt; amount: Single): FwBool; cdecl; external FWLIB;
 function fw_item_repair(item: LongInt; amount: Single): Single; cdecl; external FWLIB;
+procedure fw_item_set_prop(item: LongInt; const name: UTF8String; value: Single);
+function fw_item_add_prop(item: LongInt; const name: UTF8String; amount: Single): Single;
+function fw_item_prop(item: LongInt; const name: UTF8String; default_value: Single): Single;
+function fw_item_has_prop(item: LongInt; const name: UTF8String): FwBool;
+procedure fw_item_remove_prop(item: LongInt; const name: UTF8String);
+function fw_item_prop_count(item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_item_prop_name(item: LongInt; index: LongInt): UTF8String;
+procedure fw_item_clear_props(item: LongInt); cdecl; external FWLIB;
+procedure fw_item_set_name(item: LongInt; const name: UTF8String);
+function fw_item_name(item: LongInt): UTF8String;
 function fw_inv_create(cols: LongInt; rows: LongInt): FwInventory; cdecl; external FWLIB;
 procedure fw_inv_free(inv: FwInventory); cdecl; external FWLIB;
 procedure fw_inv_set_layout(inv: FwInventory; x: Single; y: Single; cell_size: Single); cdecl; external FWLIB;
@@ -1523,6 +1533,11 @@ function fw_decal_count(): LongInt; cdecl; external FWLIB;
 procedure fw_weather_set_rain(amount: Single); cdecl; external FWLIB;
 procedure fw_weather_set_rain_intensity(intensity: Single); cdecl; external FWLIB;
 procedure fw_weather_set_wind(wind: Single); cdecl; external FWLIB;
+procedure fw_weather_set_snow(amount: Single); cdecl; external FWLIB;
+procedure fw_weather_set_clouds(amount: Single); cdecl; external FWLIB;
+function fw_weather_snow_level(): Single; cdecl; external FWLIB;
+function fw_weather_cloud_level(): Single; cdecl; external FWLIB;
+function fw_weather_wind_level(): Single; cdecl; external FWLIB;
 procedure fw_weather_set_fog(amount: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_weather_set_storm(strikes_per_minute: Single); cdecl; external FWLIB;
 procedure fw_weather_set_transition(seconds: Single); cdecl; external FWLIB;
@@ -3098,6 +3113,38 @@ begin _fw_popup_add(x, y, PAnsiChar(text), color); end;
 procedure _fw_popup_add_ex(x: Single; y: Single; text: PAnsiChar; color: FwColor; scale: Single); cdecl; external FWLIB name 'fw_popup_add_ex';
 procedure fw_popup_add_ex(x: Single; y: Single; const text: UTF8String; color: FwColor; scale: Single);
 begin _fw_popup_add_ex(x, y, PAnsiChar(text), color, scale); end;
+
+procedure _fw_item_set_prop(item: LongInt; name: PAnsiChar; value: Single); cdecl; external FWLIB name 'fw_item_set_prop';
+procedure fw_item_set_prop(item: LongInt; const name: UTF8String; value: Single);
+begin _fw_item_set_prop(item, PAnsiChar(name), value); end;
+
+function _fw_item_add_prop(item: LongInt; name: PAnsiChar; amount: Single): Single; cdecl; external FWLIB name 'fw_item_add_prop';
+function fw_item_add_prop(item: LongInt; const name: UTF8String; amount: Single): Single;
+begin Result := _fw_item_add_prop(item, PAnsiChar(name), amount); end;
+
+function _fw_item_prop(item: LongInt; name: PAnsiChar; default_value: Single): Single; cdecl; external FWLIB name 'fw_item_prop';
+function fw_item_prop(item: LongInt; const name: UTF8String; default_value: Single): Single;
+begin Result := _fw_item_prop(item, PAnsiChar(name), default_value); end;
+
+function _fw_item_has_prop(item: LongInt; name: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_item_has_prop';
+function fw_item_has_prop(item: LongInt; const name: UTF8String): FwBool;
+begin Result := _fw_item_has_prop(item, PAnsiChar(name)); end;
+
+procedure _fw_item_remove_prop(item: LongInt; name: PAnsiChar); cdecl; external FWLIB name 'fw_item_remove_prop';
+procedure fw_item_remove_prop(item: LongInt; const name: UTF8String);
+begin _fw_item_remove_prop(item, PAnsiChar(name)); end;
+
+function _fw_item_prop_name(item: LongInt; index: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_item_prop_name';
+function fw_item_prop_name(item: LongInt; index: LongInt): UTF8String;
+begin Result := _fw_str(_fw_item_prop_name(item, index)); end;
+
+procedure _fw_item_set_name(item: LongInt; name: PAnsiChar); cdecl; external FWLIB name 'fw_item_set_name';
+procedure fw_item_set_name(item: LongInt; const name: UTF8String);
+begin _fw_item_set_name(item, PAnsiChar(name)); end;
+
+function _fw_item_name(item: LongInt): PAnsiChar; cdecl; external FWLIB name 'fw_item_name';
+function fw_item_name(item: LongInt): UTF8String;
+begin Result := _fw_str(_fw_item_name(item)); end;
 
 function _fw_inv_to_data(inv: FwInventory; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_inv_to_data';
 function fw_inv_to_data(inv: FwInventory; data: FwData; const path: UTF8String): FwBool;

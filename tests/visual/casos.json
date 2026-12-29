@@ -33,6 +33,8 @@
   {"ejemplo": "96_romper", "partida": "partidas/96_romper.rec", "cuadros": [57, 83, 116, 176, 231, 303]},
   {"ejemplo": "97_mapa_encima", "partida": "partidas/97_mapa_encima.rec", "cuadros": [150, 220, 260, 330, 360]},
   {"ejemplo": "98_tienda", "partida": "partidas/98_tienda.rec", "cuadros": [25, 60, 85, 110, 130, 165]},
+  {"ejemplo": "99_forja", "partida": "partidas/99_forja.rec", "cuadros": [15, 100, 160, 180, 300, 360]},
+  {"ejemplo": "100_nieve_y_nubes", "partida": "partidas/100_nieve_y_nubes.rec", "cuadros": [30, 100, 180, 260, 320, 410]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [180, 348, 510]},
   {"ejemplo": "cripta_leyes", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_leyes.rec", "cuadros": [210, 530, 620, 680]},
   {"ejemplo": "cripta_pueblo", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_pueblo.rec", "cuadros": [30, 200, 560, 620, 660]}

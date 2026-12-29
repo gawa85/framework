@@ -9,6 +9,33 @@
           "do": "emit tienda"
         },
         {
+          "text": "Forjar el arma ({costo_forja} ecos y su metal)",
+          "if": "puede_forjar",
+          "do": "emit forja"
+        },
+        {
+          "text": "Forjar el arma",
+          "if": "tiene_arma && !confia",
+          "to": "herrero_no_confia"
+        },
+        {
+          "text": "Forjar el arma (me falta metal o ecos)",
+          "if": "tiene_arma && confia && !puede_forjar",
+          "to": "herrero_forja"
+        },
+        {
+          "text": "Arreglar el fuelle ({costo_fuelle} ecos y 2 de acero)",
+          "if": "puede_fuelle",
+          "do": "emit fuelle",
+          "to": "herrero_fuelle"
+        },
+        {
+          "text": "Comprar hierro ({precio_hierro} ecos; tenés {hierro})",
+          "if": "ecos >= precio_hierro",
+          "do": "emit hierro",
+          "to": "herrero"
+        },
+        {
           "text": "Dejar todo como nuevo ({costo_reparar} ecos)",
           "if": "costo_reparar > 0 && ecos >= costo_reparar",
           "do": "emit reparar",
@@ -20,7 +47,7 @@
           "to": "herrero_fiado"
         },
         {
-          "text": "¿Y la forja?",
+          "text": "¿Cómo se forja?",
           "to": "herrero_forja"
         },
         {
@@ -48,7 +75,7 @@
     },
     "herrero_forja": {
       "speaker": "Osric, el herrero",
-      "text": "El fuelle está roto y no hay carbón que aguante esta lluvia. Si un día me traés acero de verdad de allá abajo, lo vemos.",
+      "text": "Al rojo justo, ni antes ni después. Frío se raja, blanco se quema. Hierro para lo de hierro, acero para lo de acero: los caballeros de allá abajo todavía lo llevan encima. Si encontrás algo que arda solo, traelo.",
       "next": [
         {
           "to": "herrero"
@@ -247,6 +274,24 @@
           "to": "medico"
         }
       ]
+    },
+    "herrero_no_confia": {
+      "speaker": "Osric, el herrero",
+      "text": "No pongo mi yunque en manos de cualquiera. Silenciá al Carcelero, que todo el pueblo lo sepa, y hablamos.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_fuelle": {
+      "speaker": "Osric, el herrero",
+      "text": "Ahora sí sopla. Más calor, más rápido, y el acero aguanta más.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
     }
   },
   "en": {
@@ -257,6 +302,33 @@
         {
           "text": "Show me your wares",
           "do": "emit tienda"
+        },
+        {
+          "text": "Forge the weapon ({costo_forja} echoes and its metal)",
+          "if": "puede_forjar",
+          "do": "emit forja"
+        },
+        {
+          "text": "Forge the weapon",
+          "if": "tiene_arma && !confia",
+          "to": "herrero_no_confia"
+        },
+        {
+          "text": "Forge the weapon (not enough metal or echoes)",
+          "if": "tiene_arma && confia && !puede_forjar",
+          "to": "herrero_forja"
+        },
+        {
+          "text": "Fix the bellows ({costo_fuelle} echoes and 2 steel)",
+          "if": "puede_fuelle",
+          "do": "emit fuelle",
+          "to": "herrero_fuelle"
+        },
+        {
+          "text": "Buy iron ({precio_hierro} echoes; you have {hierro})",
+          "if": "ecos >= precio_hierro",
+          "do": "emit hierro",
+          "to": "herrero"
         },
         {
           "text": "Make everything like new ({costo_reparar} echoes)",
@@ -270,7 +342,7 @@
           "to": "herrero_fiado"
         },
         {
-          "text": "What about the forge?",
+          "text": "How does forging work?",
           "to": "herrero_forja"
         },
         {
@@ -298,7 +370,7 @@
     },
     "herrero_forja": {
       "speaker": "Osric the smith",
-      "text": "The bellows are broken and no coal lasts in this rain. Bring me real steel from down there someday and we'll see.",
+      "text": "At the right red, not before, not after. Cold it splits, white it burns. Iron for iron, steel for steel: the knights down there still carry it. If you find something that burns on its own, bring it.",
       "next": [
         {
           "to": "herrero"
@@ -495,6 +567,24 @@
       "next": [
         {
           "to": "medico"
+        }
+      ]
+    },
+    "herrero_no_confia": {
+      "speaker": "Osric the smith",
+      "text": "I don't put my anvil in just anyone's hands. Silence the Jailer, let the whole town know, and we'll talk.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_fuelle": {
+      "speaker": "Osric the smith",
+      "text": "Now it blows. More heat, faster, and the steel holds more.",
+      "next": [
+        {
+          "to": "herrero"
         }
       ]
     }

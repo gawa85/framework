@@ -54,6 +54,27 @@ FW_API FwBool FW_CALL fw_item_is_broken(int32_t item);
 FW_API FwBool FW_CALL fw_item_wear(int32_t item, float amount);   /* verdadero: se rompio ahora */
 FW_API float  FW_CALL fw_item_repair(int32_t item, float amount); /* devuelve lo reparado */
 
+/* Propiedades: numeros con nombre que tiene ESE objeto (no su tipo): lo que le
+ * dejo la forja, lo que trae un arma unica, el veneno de una flecha. Y un nombre
+ * propio, para las piezas unicas. Se guardan con fw_inv_to_data:
+ *   fw_item_set_prop(ESPADA, "filo", 1.15f);            // la forja la mejoro
+ *   fw_item_add_prop(ESPADA, "temple", 1);               // un golpe mas en el yunque
+ *   float filo = fw_item_prop(ESPADA, "filo", 1.0f);     // 1 si no tiene
+ *   fw_item_set_name(ESPADA, "Colmillo del Carcelero");
+ *   for (int i = 0; i < fw_item_prop_count(ESPADA); i++)  // para una ficha
+ *       ... fw_item_prop_name(ESPADA, i) ...
+ * Hasta 32 propiedades por objeto, de hasta 23 letras el nombre. */
+FW_API void        FW_CALL fw_item_set_prop(int32_t item, const char *name, float value);
+FW_API float       FW_CALL fw_item_add_prop(int32_t item, const char *name, float amount);  /* la nueva */
+FW_API float       FW_CALL fw_item_prop(int32_t item, const char *name, float default_value);
+FW_API FwBool      FW_CALL fw_item_has_prop(int32_t item, const char *name);
+FW_API void        FW_CALL fw_item_remove_prop(int32_t item, const char *name);
+FW_API int32_t     FW_CALL fw_item_prop_count(int32_t item);
+FW_API const char *FW_CALL fw_item_prop_name(int32_t item, int32_t index);   /* "" si no hay */
+FW_API void        FW_CALL fw_item_clear_props(int32_t item);                /* y el nombre */
+FW_API void        FW_CALL fw_item_set_name(int32_t item, const char *name); /* "" lo borra */
+FW_API const char *FW_CALL fw_item_name(int32_t item);                       /* "" si no tiene */
+
 /* Inventarios -------------------------------------------------------------- */
 FW_API FwInventory FW_CALL fw_inv_create(int32_t cols, int32_t rows);
 FW_API void        FW_CALL fw_inv_free(FwInventory inv);

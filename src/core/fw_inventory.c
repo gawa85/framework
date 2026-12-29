@@ -8,7 +8,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct { uint8_t cols, rows, kind, set; float dur, dur_max; } ItemDef;   /* dur_max 0: no se gasta */
+#define PROP_NAME 24
+#define PROP_MAX  32
+typedef struct { char name[PROP_NAME]; float value; } Prop;
+typedef struct { Prop list[PROP_MAX]; int32_t n; char *label; } Props;   /* de un objeto */
+typedef struct { uint8_t cols, rows, kind, set; float dur, dur_max; Props *props; } ItemDef;   /* dur_max 0: no se gasta */
 
 static FwPool   g_pool;
 static ItemDef *g_items;              /* por numero de objeto */
@@ -16,7 +20,22 @@ static Held     g_held;
 
 static void free_inv(void *p) { Inv *v = p; free(v->cells); free(v->list); free(v); }
 static bool inv_init(void) { fw__pool_init(&g_pool); g_items = NULL; memset(&g_held, 0, sizeof g_held); return true; }
-static void inv_shutdown(void) { fw__pool_clear(&g_pool, free_inv); free(g_items); g_items = NULL; memset(&g_held, 0, sizeof g_held); }
+static void free_props(ItemDef *d)
+{
+    if (!d->props) return;
+    free(d->props->label);
+    free(d->props);
+    d->props = NULL;
+}
+
+static void inv_shutdown(void)
+{
+    fw__pool_clear(&g_pool, free_inv);
+    for (int32_t i = 0; g_items && i < FW_ITEM_MAX; i++) free_props(&g_items[i]);
+    free(g_items);
+    g_items = NULL;
+    memset(&g_held, 0, sizeof g_held);
+}
 static void inv_debug_text(char *out, size_t size) { snprintf(out, size, "inventarios: %u (mano: %d)", (unsigned)fw__pool_live_count(&g_pool), (int)g_held.item); }
 
 const FwSubsystem fw__inventory_subsystem = {
@@ -328,6 +347,164 @@ FW_API FwBool FW_CALL fw_inv_return_held(void)
     return FW_TRUE;
 }
 
+/* ==== Propiedades ============================================================ */
+static Props *props_of(int32_t item, bool create, const char *fn)
+{
+    if (!valid_item(item, fn)) return NULL;
+    ItemDef *d = def(item, create);
+    if (!d) return NULL;
+    if (!d->props && create) {
+        d->props = calloc(1, sizeof *d->props);
+        if (!d->props) { fw__set_error("%s: sin memoria", fn); return NULL; }
+        if (!d->set) { d->cols = d->rows = 1; d->set = 1; }
+    }
+    return d->props;
+}
+
+static int32_t find_prop(const Props *p, const char *name)
+{
+    for (int32_t i = 0; p && name && i < p->n; i++)
+        if (strcmp(p->list[i].name, name) == 0) return i;
+    return -1;
+}
+
+static Prop *prop_slot(int32_t item, const char *name, const char *fn)
+{
+    if (!name || !*name || strlen(name) >= PROP_NAME) { fw__set_error("%s: nombre invalido", fn); return NULL; }
+    Props *p = props_of(item, true, fn);
+    if (!p) return NULL;
+    int32_t i = find_prop(p, name);
+    if (i >= 0) return &p->list[i];
+    if (p->n == PROP_MAX) { fw__set_error("%s: mas de %d propiedades en %d", fn, PROP_MAX, (int)item); return NULL; }
+    Prop *s = &p->list[p->n++];
+    snprintf(s->name, sizeof s->name, "%s", name);
+    s->value = 0;
+    return s;
+}
+
+FW_API void FW_CALL fw_item_set_prop(int32_t item, const char *name, float value)
+{
+    FW_CHECK_INIT_VOID();
+    Prop *s = prop_slot(item, name, "fw_item_set_prop");
+    if (s) s->value = value;
+}
+
+FW_API float FW_CALL fw_item_add_prop(int32_t item, const char *name, float amount)
+{
+    FW_CHECK_INIT(0);
+    Prop *s = prop_slot(item, name, "fw_item_add_prop");
+    if (!s) return 0;
+    s->value += amount;
+    return s->value;
+}
+
+FW_API float FW_CALL fw_item_prop(int32_t item, const char *name, float default_value)
+{
+    FW_CHECK_INIT(default_value);
+    if (item <= 0 || item >= FW_ITEM_MAX) return default_value;
+    Props *p = props_of(item, false, "fw_item_prop");
+    int32_t i = find_prop(p, name);
+    return i >= 0 ? p->list[i].value : default_value;
+}
+
+FW_API FwBool FW_CALL fw_item_has_prop(int32_t item, const char *name)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    if (item <= 0 || item >= FW_ITEM_MAX) return FW_FALSE;
+    return find_prop(props_of(item, false, "fw_item_has_prop"), name) >= 0 ? FW_TRUE : FW_FALSE;
+}
+
+FW_API void FW_CALL fw_item_remove_prop(int32_t item, const char *name)
+{
+    FW_CHECK_INIT_VOID();
+    if (item <= 0 || item >= FW_ITEM_MAX) return;
+    Props *p = props_of(item, false, "fw_item_remove_prop");
+    int32_t i = find_prop(p, name);
+    if (i < 0) return;
+    memmove(&p->list[i], &p->list[i + 1], (size_t)(p->n - i - 1) * sizeof p->list[0]);   /* el orden se mantiene */
+    p->n--;
+}
+
+FW_API int32_t FW_CALL fw_item_prop_count(int32_t item)
+{
+    FW_CHECK_INIT(0);
+    if (item <= 0 || item >= FW_ITEM_MAX) return 0;
+    Props *p = props_of(item, false, "fw_item_prop_count");
+    return p ? p->n : 0;
+}
+
+FW_API const char *FW_CALL fw_item_prop_name(int32_t item, int32_t index)
+{
+    FW_CHECK_INIT("");
+    if (item <= 0 || item >= FW_ITEM_MAX) return "";
+    Props *p = props_of(item, false, "fw_item_prop_name");
+    return p && index >= 0 && index < p->n ? p->list[index].name : "";
+}
+
+FW_API void FW_CALL fw_item_clear_props(int32_t item)
+{
+    FW_CHECK_INIT_VOID();
+    if (item <= 0 || item >= FW_ITEM_MAX || !g_items) return;
+    free_props(&g_items[item]);
+}
+
+FW_API void FW_CALL fw_item_set_name(int32_t item, const char *name)
+{
+    FW_CHECK_INIT_VOID();
+    Props *p = props_of(item, name && *name, "fw_item_set_name");
+    if (!p) return;
+    free(p->label);
+    p->label = NULL;
+    if (!name || !*name) return;
+    size_t n = strlen(name) + 1;
+    p->label = malloc(n);
+    if (p->label) memcpy(p->label, name, n);
+}
+
+FW_API const char *FW_CALL fw_item_name(int32_t item)
+{
+    FW_CHECK_INIT("");
+    if (item <= 0 || item >= FW_ITEM_MAX) return "";
+    Props *p = props_of(item, false, "fw_item_name");
+    return p && p->label ? p->label : "";
+}
+
+/* Lo de un objeto en "<path>.props" y "<path>.name" (para fw_inv_to_data) */
+static void props_to_data(int32_t item, FwData data, const char *path)
+{
+    const ItemDef *d = peek_def(item);
+    if (!d || !d->props) return;
+    char k[384];
+    for (int32_t i = 0; i < d->props->n; i++) {
+        snprintf(k, sizeof k, "%s.props.%s", path, d->props->list[i].name);
+        fw_data_set_number(data, k, d->props->list[i].value);
+    }
+    if (d->props->label) {
+        snprintf(k, sizeof k, "%s.name", path);
+        fw_data_set_text(data, k, d->props->label);
+    }
+}
+
+static void props_from_data(int32_t item, FwData data, const char *path)
+{
+    char k[384];
+    snprintf(k, sizeof k, "%s.props", path);
+    bool any = fw_data_type(data, k) == FW_DATA_OBJECT;
+    snprintf(k, sizeof k, "%s.name", path);
+    bool named = fw_data_type(data, k) == FW_DATA_TEXT;
+    if (!any && !named) { if (g_items) free_props(&g_items[item]); return; }
+    if (g_items) free_props(&g_items[item]);
+    if (named) fw_item_set_name(item, fw_data_get_text(data, k, ""));
+    snprintf(k, sizeof k, "%s.props", path);
+    for (int32_t i = 0, n = any ? fw_data_count(data, k) : 0; i < n; i++) {
+        char key[PROP_NAME + 8];
+        snprintf(key, sizeof key, "%s", fw_data_key(data, k, i));
+        char v[sizeof k + sizeof key + 1];
+        snprintf(v, sizeof v, "%s.%s", k, key);
+        fw_item_set_prop(item, key, (float)fw_data_get_number(data, v, 0));
+    }
+}
+
 /* ==== Partidas: que hay y donde ============================================== */
 FW_API FwBool FW_CALL fw_inv_to_data(FwInventory inv, FwData data, const char *path)
 {
@@ -348,6 +525,8 @@ FW_API FwBool FW_CALL fw_inv_to_data(FwInventory inv, FwData data, const char *p
             snprintf(k, sizeof k, "%s[%d].durability", path, (int)i);
             fw_data_set_number(data, k, d->dur);
         }
+        snprintf(k, sizeof k, "%s[%d]", path, (int)i);
+        props_to_data(v->list[i], data, k);              /* y lo que le dejo la forja */
     }
     return FW_TRUE;
 }
@@ -372,6 +551,8 @@ FW_API FwBool FW_CALL fw_inv_from_data(FwInventory inv, FwData data, const char 
             float queda = (float)fw_data_get_number(data, k, d->dur_max);
             d->dur = queda < 0 ? 0 : (queda > d->dur_max ? d->dur_max : queda);
         }
+        snprintf(k, sizeof k, "%s[%d]", path, (int)i);
+        if (item > 0 && item < FW_ITEM_MAX) props_from_data(item, data, k);
     }
     if (!ok) fw__set_error("fw_inv_from_data: algun objeto de '%s' no entro", path);
     return ok;

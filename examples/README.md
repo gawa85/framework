@@ -103,6 +103,8 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 96 | [romper](96_romper) | Que se rompe sale de los materiales: el filo corta lo blando y se mella en la piedra, la maza rompe lo quebradizo, el puno rompe el vidrio pero sangra; la fuerza del golpe sale de los atributos y el veneno los baja (`fw_matter_strike`, `fw_matter_apply_stats`) |
 | 97 | [mapa_encima](97_mapa_encima) | El mapa como en Diablo: traslucido encima del juego y centrado en el heroe, con solo lo explorado (los bordes de las paredes como rayitas, el agua y el barro con su color); se va descubriendo al caminar (`fw_minimap_draw_overlay`) |
 | 98 | [tienda](98_tienda) | Comprar, vender y recomprar como en Diablo: precios segun el valor, las tasas de la tienda y lo gastado; cada tienda compra solo ciertos tipos; un descuento (fe, fama) y la recompra al mismo precio (`fw_shop`) |
+| 99 | [forja](99_forja) | Una forja como minijuego: calentar con el fuelle, martillar al rojo justo (frio se agrieta, blanco se quema) y templar; lo que gana o pierde el arma queda en ella con nombre propio (`fw_item_set_prop`, `fw_item_set_name`) |
+| 100 | [nieve_y_nubes](100_nieve_y_nubes) | Nieve que cae lenta y se mece, y sombras de nubes que el viento arrastra por el suelo; todo llega de a poco (`fw_weather_set_snow`, `fw_weather_set_clouds`) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

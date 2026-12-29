@@ -20,6 +20,7 @@
  *   Tab                   el mapa de lo explorado, encima del juego
  *   Z                     vista lejana o cercana
  *   I                     equipo
+ *   C                     ficha: el heroe y su arma, en numeros
  *   U                     en el altar: subir de nivel con ecos
  *   T                     en el altar: volver al pueblo
  *   E                     en el pueblo: hablar, abrir el baul
@@ -37,7 +38,10 @@
  * Vado Gris, el pueblo, se alcanza desde cualquier altar (T): ahi esta el herrero
  * (compra, vende y repara: fw_shop), la hermana de la iglesia (ofrendas que dan
  * fe; la fe abarata y bendice), el viejo que da misiones (fw_quest), un medico de
- * la peste que vende frascos y tu casa con un baul. Las charlas estan en
+ * la peste que vende frascos y tu casa con un baul. El herrero tambien forja: con
+ * hierro o acero (y la brasa del Carcelero, si se tiene) se martilla el arma al
+ * rojo justo; lo que queda (filo, grietas, nombre) es del arma (fw_item_set_prop).
+ * Las charlas estan en
  * assets/dialogos.json (fw_dialog). La moneda son los ecos. La salida del pueblo
  * lleva al nivel mas hondo al que se llego.
  *
@@ -111,6 +115,12 @@
 #define PREMIO_CARCELERO   400
 #define PREMIO_LENA        150
 #define CAJAS_LENA         6
+#define COSTO_FORJA        50      /* ecos por forjar, ademas del metal */
+#define PRECIO_HIERRO      60
+#define GOLPES_FORJA       8       /* martillazos por vez; despues se templa solo */
+#define FORJA_FRIO         40      /* calor (0..100): por debajo se agrieta */
+#define FORJA_QUEMA        80      /* por encima se quema */
+#define CAJAS_POR_GEMA     5       /* cada tantas cajas rotas aparece una gema */
 #define PIENSA_CERCA       14      /* casillas: a menos de esto, piensan siempre */
 #define PIENSA_LEJOS       28      /* mas lejos, duermen; en el medio, de a ratos */
 #define OLFATO_CAZADOR     16      /* casillas: el cazador te encuentra sin verte */
@@ -142,7 +152,7 @@ enum {
 };
 enum {
     MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS, EQUIPO,
-    HABLANDO, TIENDA
+    HABLANDO, TIENDA, FORJA, FICHA
 };
 
 /* Las hojas de los personajes (assets/lpc2, formato de Aseprite), en el orden de FIGURAS */
@@ -354,8 +364,27 @@ static const Nivel NIVELES[MAX_NIVELES] = {
     { "nivel.cripta", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
       0x100C16FF, 9 },
     { "nivel.pueblo", VADO_GRIS, LARGO(VADO_GRIS), true,
-      0x6A6E86FF, 0 },
+      0xE8E0D6FF, 0 },                              /* de dia: lo nublado lo oscurece */
 };
+
+/* El clima del pueblo cambia solo: un rato despejado, despues se nubla, llueve,
+ * a veces nieva. Cada uno dice cuanto de cada cosa y como queda la luz */
+typedef struct {
+    const char *aviso;
+    float nubes, lluvia, fuerza, nieve, viento, niebla, tormenta;
+} Clima;
+
+static const Clima CLIMAS[] = {
+    { "clima.despejado", 0.25f, 0,     0,     0,     0.15f, 0.04f, 0 },
+    { "clima.nublado",   0.80f, 0,     0,     0,     0.30f, 0.12f, 0 },
+    { "clima.viento",    0.55f, 0,     0,     0,     0.90f, 0.06f, 0 },
+    { "clima.lluvia",    0.95f, 0.65f, 0.45f, 0,    -0.40f, 0.22f, 2 },
+    { "clima.nieve",     0.85f, 0,     0,     0.75f, 0.35f, 0.16f, 0 },
+};
+#define CUANTOS_CLIMAS     (int)(sizeof CLIMAS / sizeof CLIMAS[0])
+#define CLIMA_DURA         70      /* segundos, mas o menos, que dura cada clima */
+static int   clima_pueblo;                      /* CLIMAS[...] */
+static float clima_reloj = CLIMA_DURA;          /* segundos hasta el proximo cambio */
 
 /* ---- El pueblo ------------------------------------------------------------------------
  * Los vecinos no pelean: se paran, miran al heroe cuando se acerca y hablan
@@ -525,6 +554,15 @@ static FwQuests   misiones;
 static int        fe;
 static int        frascos_extra;             /* comprados al medico */
 static int        hondo;                     /* el nivel mas hondo al que se llego */
+static int        hierro, acero, brasas;     /* materiales para la forja */
+static int        acero_negro, gemas;        /* lo mejor: de los jefes y de las cajas */
+static int        martillo, fuelle;          /* 0..2: herramientas de la forja */
+static int        cajas_rotas;
+static bool       forja_negro;               /* se forja con acero negro */
+static int        forja_calor;               /* 0..100 */
+static int        forja_golpes;
+static int        forja_arma;                /* la pieza que se forja */
+static char       forja_aviso[64];
 static uint32_t   visitados;                 /* bit por nivel: la primera vez se entra por H */
 static uint32_t   jefes_caidos[MAX_NIVELES]; /* bit por jefe (en el orden del mapa) */
 static struct {
@@ -629,7 +667,14 @@ static void poner_ambiente(bool afuera)
     fw_ambience_zone("lugar", 0, 0, ancho, alto);
     fw_ambience_set_default("lugar");
     fw_ambience_zone_cells("agua", mapa, "~");
-    if (afuera) {
+    if (nivel_actual == PUEBLO) {                    /* suena lo que hace el cielo de ahora */
+        const Clima *c = &CLIMAS[clima_pueblo];
+        fw_ambience_loop("lugar", sonido.viento, 0.25f + 0.5f * fabsf(c->viento));
+        if (c->lluvia > 0)
+            fw_ambience_loop("lugar", sonido.lluvia, 0.9f * c->lluvia);
+        fw_ambience_reverb("lugar", 0.05f, 0.3f);
+        fw_ambience_loop("agua", sonido.agua, 0.6f);
+    } else if (afuera) {
         fw_ambience_loop("lugar", sonido.lluvia, 0.8f);
         fw_ambience_loop("lugar", sonido.viento, 0.5f);
         fw_ambience_reverb("lugar", 0.08f, 0.3f);
@@ -1081,7 +1126,8 @@ static float filo(void)
         return FILO_PUNOS;
     if (fw_item_is_broken(objeto_de(arma)))
         return FILO_ROTO;
-    return PIEZAS[arma].filo * firmeza(arma) * (1 - 0.5f * estado_pieza(arma, "dull"));
+    float forjado = fw_item_prop(objeto_de(arma), "filo", 1);   /* lo que le dejo la forja */
+    return PIEZAS[arma].filo * forjado * firmeza(arma) * (1 - 0.5f * estado_pieza(arma, "dull"));
 }
 
 /* Lo que cuesta en ecos dejar todo como nuevo (lo puesto y la mochila) */
@@ -1174,12 +1220,26 @@ static void preparar_pueblo(void)
     memoria = fw_data_create();
     charla = fw_dialog_create();
     fw_dialog_set_variables(charla, memoria);
-    fw_dialog_set_speed(charla, 60);
+    fw_dialog_set_speed(charla, 0);                 /* de una: hablando, el juego esta quieto */
     fw_dialog_set_colors(fw_rgba(14, 10, 12, 235), fw_rgb(200, 180, 150), fw_rgb(230, 200, 120),
                          fw_rgb(240, 150, 90));
     misiones = fw_quests_create(memoria);
     fw_quest_define(misiones, "carcelero", "mision.carcelero", "", 1);
     fw_quest_define(misiones, "lena", "mision.lena", "", CAJAS_LENA);
+}
+
+/* Lo que la forja le dejo a una pieza (fw_item_prop, se guarda con el inventario):
+ * las grietas le acortan lo que dura y, con el filo, cambian lo que vale */
+static void aplicar_forja(int pieza)
+{
+    int objeto = objeto_de(pieza);
+    float sana = fmaxf(0.3f, 1 - 0.1f * fw_item_prop(objeto, "grietas", 0));
+    float queda = fw_item_durability(objeto);
+    bool nueva = fw_item_max_durability(objeto) <= 1;
+    fw_item_set_durability(objeto, PIEZAS[pieza].durabilidad * sana);
+    if (!nueva)
+        fw_item_set_durability_left(objeto, queda);
+    fw_item_set_value(objeto, (int)(PIEZAS[pieza].valor * fw_item_prop(objeto, "filo", 1) * sana));
 }
 
 /* Al empezar: lo que trae puesto, todo nuevo */
@@ -1364,9 +1424,26 @@ static void ensuciar(void)
 }
 
 /* El clima de cada nivel: afuera llueve; abajo, una niebla verdosa */
+
+static void poner_clima_pueblo(void)
+{
+    const Clima *c = &CLIMAS[clima_pueblo];
+    fw_weather_set_clouds(c->nubes);
+    fw_weather_set_rain(c->lluvia);
+    fw_weather_set_rain_intensity(c->fuerza);
+    fw_weather_set_snow(c->nieve);
+    fw_weather_set_wind(c->viento);
+    fw_weather_set_fog(c->niebla, fw_rgb(150, 154, 166));
+    fw_weather_set_storm(c->tormenta);
+}
+
 static void poner_clima(bool afuera, bool fuerte)
 {
-    if (afuera) {
+    fw_weather_set_snow(0);
+    fw_weather_set_clouds(0);
+    if (nivel_actual == PUEBLO) {
+        poner_clima_pueblo();
+    } else if (afuera) {
         fw_weather_set_rain(fuerte ? 1.0f : 0.7f);
         fw_weather_set_rain_intensity(fuerte ? 0.9f : 0.4f);   /* llovizna; el jefe, aguacero */
         fw_weather_set_wind(fuerte ? -0.7f : -0.35f);
@@ -1496,6 +1573,18 @@ static void pueblo_inicial(void)
 {
     fe = 0;
     frascos_extra = 0;
+    hierro = 0;
+    acero = 0;
+    brasas = 0;
+    acero_negro = 0;
+    gemas = 0;
+    martillo = 0;
+    fuelle = 0;
+    cajas_rotas = 0;
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        fw_item_clear_props(objeto_de(pieza));      /* sin forjar */
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        fw_item_set_value(objeto_de(pieza), PIEZAS[pieza].valor);
     hondo = 0;
     visitados = 0;
     memset(jefes_caidos, 0, sizeof jefes_caidos);
@@ -1537,6 +1626,14 @@ static void guardar_partida(void)
     fw_shop_to_data(herrero, datos, "herrero");
     fw_data_set_number(datos, "fe", fe);
     fw_data_set_number(datos, "frascos_extra", frascos_extra);
+    fw_data_set_number(datos, "forja.hierro", hierro);
+    fw_data_set_number(datos, "forja.acero", acero);
+    fw_data_set_number(datos, "forja.brasas", brasas);
+    fw_data_set_number(datos, "forja.negro", acero_negro);
+    fw_data_set_number(datos, "forja.gemas", gemas);
+    fw_data_set_number(datos, "forja.martillo", martillo);
+    fw_data_set_number(datos, "forja.fuelle", fuelle);
+    fw_data_set_number(datos, "forja.cajas", cajas_rotas);
     fw_data_set_number(datos, "hondo", hondo);
     fw_data_set_number(datos, "visitados", visitados | 1u << nivel_actual);
     for (int n = 0; n < MAX_NIVELES; n++) {
@@ -1563,6 +1660,14 @@ static void cargar_partida(void)
     pueblo_inicial();
     fe = (int)fw_data_get_number(datos, "fe", 0);
     frascos_extra = (int)fw_data_get_number(datos, "frascos_extra", 0);
+    hierro = (int)fw_data_get_number(datos, "forja.hierro", 0);
+    acero = (int)fw_data_get_number(datos, "forja.acero", 0);
+    brasas = (int)fw_data_get_number(datos, "forja.brasas", 0);
+    acero_negro = (int)fw_data_get_number(datos, "forja.negro", 0);
+    gemas = (int)fw_data_get_number(datos, "forja.gemas", 0);
+    martillo = (int)fw_data_get_number(datos, "forja.martillo", 0);
+    fuelle = (int)fw_data_get_number(datos, "forja.fuelle", 0);
+    cajas_rotas = (int)fw_data_get_number(datos, "forja.cajas", 0);
     hondo = (int)fw_data_get_number(datos, "hondo", 0);
     visitados = (uint32_t)fw_data_get_number(datos, "visitados", (1u << (hondo + 1)) - 1);
     for (int n = 0; n < MAX_NIVELES; n++) {
@@ -1583,6 +1688,8 @@ static void cargar_partida(void)
         }
         fw_inv_from_data(mochila, datos, "equipo.mochila");
     }
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        aplicar_forja(pieza);                       /* lo forjado: cuanto dura y vale */
     aplicar_nivel();
     int lugar = (int)fw_data_get_number(datos, "lugar", 0);
     if (!fw_data_has(datos, "equipo.mochila") && lugar == 1)
@@ -1957,6 +2064,36 @@ static bool cerca_del_baul(void)
 }
 
 static int costo_ofrenda(void) { return COSTO_OFRENDA * (fe + 1); }
+
+/* El metal que hace falta para forjar el arma puesta (NULL si no hay arma o metal) */
+static int *metal_para_forjar(void)
+{
+    int arma = pieza_en(ARMA);
+    if (arma < 0)
+        return NULL;
+    if (acero_negro > 0)
+        return &acero_negro;                               /* lo mejor, para cualquier arma */
+    int *metal = strcmp(PIEZAS[arma].material, "steel") == 0 ? &acero : &hierro;
+    return *metal > 0 ? metal : NULL;
+}
+
+/* Al yunque: se paga, se gasta el metal y empieza el martillado */
+static void empezar_forja(void)
+{
+    int *metal = metal_para_forjar();
+    if (!metal || ecos < COSTO_FORJA)
+        return;
+    ecos -= COSTO_FORJA;
+    forja_negro = metal == &acero_negro;
+    (*metal)--;
+    forja_arma = pieza_en(ARMA);
+    forja_calor = 0;
+    forja_golpes = 0;
+    snprintf(forja_aviso, sizeof forja_aviso, "%s", fw_tr("forja.empieza"));
+    fw_dialog_end(charla);
+    estado = FORJA;
+    fw_set_time_scale(0);
+}
 static int precio_frasco(void) { return PRECIO_FRASCO * (frascos_extra + 1); }
 
 /* Lo que las charlas pueden preguntar: {ecos}, "if": "ecos >= costo_ofrenda" */
@@ -1969,6 +2106,19 @@ static void contar_a_las_charlas(void)
     fw_data_set_number(memoria, "precio_frasco", precio_frasco());
     fw_data_set_number(memoria, "frascos_extra", frascos_extra);
     fw_data_set_number(memoria, "frascos_max", FRASCOS_EXTRA);
+    fw_data_set_number(memoria, "costo_forja", COSTO_FORJA);
+    fw_data_set_number(memoria, "precio_hierro", PRECIO_HIERRO);
+    fw_data_set_number(memoria, "hierro", hierro);
+    fw_data_set_number(memoria, "acero", acero);
+    bool confia = fw_quest_state(misiones, "carcelero") == FW_QUEST_DONE;   /* te vio capaz */
+    fw_data_set_bool(memoria, "confia", confia);
+    fw_data_set_bool(memoria, "puede_forjar",
+                     confia && metal_para_forjar() != NULL && ecos >= COSTO_FORJA);
+    fw_data_set_number(memoria, "costo_fuelle", 200 * (fuelle + 1));
+    fw_data_set_bool(memoria, "puede_fuelle",
+                     confia && fuelle < 2 && ecos >= 200 * (fuelle + 1) && acero >= 2);
+    fw_data_set_bool(memoria, "fuelle_roto", fuelle < 2);
+    fw_data_set_bool(memoria, "tiene_arma", pieza_en(ARMA) >= 0);
 }
 
 /* E en el pueblo: hablar con quien este cerca o abrir el baul. Falso si no habia nada */
@@ -2004,6 +2154,18 @@ static void hacer(const char *evento)
     if (strcmp(evento, "tienda") == 0) {
         fw_dialog_end(charla);
         abrir_tienda();
+    } else if (strcmp(evento, "forja") == 0) {
+        empezar_forja();
+    } else if (strcmp(evento, "fuelle") == 0 && fuelle < 2 && acero >= 2 &&
+               ecos >= 200 * (fuelle + 1)) {
+        ecos -= 200 * (fuelle + 1);
+        acero -= 2;
+        fuelle++;
+        fw_sound_play(sonido.bloqueo);
+    } else if (strcmp(evento, "hierro") == 0 && ecos >= PRECIO_HIERRO) {
+        ecos -= PRECIO_HIERRO;
+        hierro++;
+        fw_sound_play(sonido.bloqueo);
     } else if (strcmp(evento, "reparar") == 0) {
         dejar_como_nuevo();
     } else if (strcmp(evento, "ofrenda") == 0 && ecos >= costo_ofrenda()) {
@@ -2241,6 +2403,11 @@ static void exponer_heroe(void)
     if (NIVELES[nivel_actual].afuera) {
         float lluvia = fw_weather_rain_level() * (0.4f + 0.6f * fw_weather_rain_intensity_level());
         fw_matter_expose_all(leyes, "rain", lluvia);
+        float nieve = fw_weather_snow_level();
+        if (nieve > 0.01f) {                              /* la nieve enfria y moja un poco */
+            exponer_puesto("cold", nieve * 0.5f);
+            fw_matter_expose_all(leyes, "rain", nieve * 0.1f);
+        }
     }
     for (int i = 0; i < cantidad_braseros; i++) {
         float lejos = fw_distance(heroe_col, heroe_fila, braseros_col[i] + 0.5f,
@@ -2423,8 +2590,16 @@ static void golpear_mapa(void)
     if (fw_matter_state(leyes, blanco, "broken") >= 1) {
         snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.rompiste"), nombre);
         avisar(texto);
-        if (fw_grid_is(mapa, col, fila, "c"))
+        if (fw_grid_is(mapa, col, fila, "c")) {
             fw_quest_advance(misiones, "lena", 1);   /* leña para el viejo */
+            cajas_rotas++;
+            if (cajas_rotas % CAJAS_POR_GEMA == 0) {
+                gemas++;                             /* entre las astillas, algo brilla */
+                mostrar(col + 0.5f, fila, fw_tr("forja.gema"), fw_rgb(230, 120, 160), 1);
+            }
+        }
+        if (fw_grid_is(mapa, col, fila, "r"))
+            hierro++;                                /* una reja rota es hierro */
         for (int i = 0; i < 5; i++)
             fw_decal_splat(mundo_x(col + 0.5f) + fw_random_float(-12, 12),
                            mundo_y(fila + 0.5f) + fw_random_float(-10, 10),
@@ -2481,6 +2656,7 @@ static void preparar_acciones(void)
     fw_action_bind_key("altar", FW_KEY_E);
     fw_action_bind_key("subir", FW_KEY_U);
     fw_action_bind_key("pueblo", FW_KEY_T);
+    fw_action_bind_key("ficha", FW_KEY_C);
     fw_action_bind_key("reparar", FW_KEY_F);
     fw_action_bind_key("equipo", FW_KEY_I);
     fw_action_bind_key("mapa", FW_KEY_TAB);
@@ -2803,6 +2979,37 @@ static void golpes_del_enemigo(Enemigo *e)
 }
 
 /* Al morir deja sus ecos */
+/* Los armados dejan metal: hierro los de hierro viejo, acero los caballeros y los
+ * jefes; el Carcelero, ademas, su brasa (una pieza unica para la forja) */
+static void ganar_materiales(const Enemigo *e)
+{
+    int tipo = e->tipo;
+    int de_hierro = tipo == HUECO || tipo == MACEADOR || tipo == PENITENTE ? 1 : 0;
+    int de_acero = tipo == CABALLERO ? 1 : (TIPOS[tipo].jefe ? 2 : 0);
+    hierro += de_hierro;
+    acero += de_acero;
+    if (tipo == CARCELERO)
+        brasas++;
+    if (tipo == REY || tipo == OSARIO)
+        acero_negro++;                                     /* lo mejor sale de lo peor */
+    int martillo_nuevo = tipo == CABALLERO ? 1 : (tipo == OSARIO ? 2 : 0);
+    if (martillo_nuevo > martillo) {                       /* lo llevaba encima */
+        martillo = martillo_nuevo;
+        char clave[24];
+        snprintf(clave, sizeof clave, "forja.martillo%d", martillo);
+        avisar(fw_tr(clave));
+    }
+    if (de_hierro + de_acero == 0 && tipo != CARCELERO)
+        return;
+    char texto[48];
+    if (tipo == CARCELERO)
+        snprintf(texto, sizeof texto, "%s", fw_tr("forja.brasa"));
+    else
+        snprintf(texto, sizeof texto, "+%d %s", de_acero ? de_acero : de_hierro,
+                 fw_tr(de_acero ? "forja.acero" : "forja.hierro"));
+    mostrar(e->col, e->fila - 0.9f, texto, fw_rgb(200, 200, 210), 1);
+}
+
 static void cobrar(Enemigo *e)
 {
     if (e->dio_ecos || !fw_fighter_is_dead(e->luchador))
@@ -2821,6 +3028,7 @@ static void cobrar(Enemigo *e)
     fw_post_flash(fw_rgba(255, 230, 200, 40), 0.15f);
     const char *texto = fw_tr_count("aviso.ganaste", TIPOS[e->tipo].ecos);
     mostrar(e->col, e->fila - 0.4f, texto, fw_rgb(160, 230, 255), 1);
+    ganar_materiales(e);
     if (TIPOS[e->tipo].jefe) {
         jefes_caidos[nivel_actual] |= 1u << numero_de_jefe((int)(e - enemigos));
         if (e->tipo == CARCELERO)
@@ -3328,8 +3536,12 @@ static void dibujar_luces(void)
 {
     float tiempo = (float)fw_time();
     float relampago = fw_weather_lightning_level();       /* el relampago aclara todo un instante */
-    fw_light_set_ambient(fw_color_lerp(NIVELES[nivel_actual].ambiente, fw_rgb(190, 196, 230),
-                                       relampago * 0.8f));
+    FwColor ambiente = NIVELES[nivel_actual].ambiente;
+    if (nivel_actual == PUEBLO) {                   /* las nubes y la lluvia oscurecen el dia */
+        float gris = fw_weather_cloud_level() * 0.35f + fw_weather_rain_level() * 0.25f;
+        ambiente = fw_color_lerp(ambiente, fw_rgb(96, 102, 124), gris);
+    }
+    fw_light_set_ambient(fw_color_lerp(ambiente, fw_rgb(190, 196, 230), relampago * 0.8f));
     if (fw_weather_lightning_started()) {
         fw_camera_shake(1.5f, 0.4f);
         fw_sound_play(sonido.trueno);
@@ -3614,7 +3826,7 @@ static void preparar_opciones(void)
     static const char *ACCIONES[] = {
         "arriba", "abajo", "izquierda", "derecha", "atacar", "guardia", "desviar", "rodar",
         "fuerte", "frasco", "altar", "subir", "reparar", "equipo", "mapa", "vista",
-        "pueblo",
+        "pueblo", "ficha",
     };
     char clave[48];
     for (int i = 0; i < (int)(sizeof ACCIONES / sizeof ACCIONES[0]); i++) {
@@ -3858,11 +4070,227 @@ static void pantalla_tienda(void)
     texto_centrado(letra, fw_tr("tienda.ayuda"), ALTO_PANTALLA - 18, fw_rgb(90, 80, 80));
 }
 
+/* ---- La forja ----------------------------------------------------------------------
+ * Con el fuelle (F o click derecho) el metal se calienta; solo, se enfria. Martillado
+ * (espacio o click) al rojo justo gana filo; frio se agrieta; blanco se quema. Al
+ * templar (Enter, o al octavo golpe) queda en el arma: las grietas le bajan lo que
+ * dura y su valor. Muy buena y sana, tiene nombre; con la brasa del Carcelero, mas. */
+
+/* Lo que cambian las herramientas: un mejor martillo agranda el rojo justo, un
+ * mejor fuelle calienta mas rapido y deja llegar mas lejos; el acero negro rinde mas */
+static int forja_frio(void) { return FORJA_FRIO - 6 * martillo; }
+static int forja_quema(void) { return FORJA_QUEMA + 6 * martillo; }
+static float tope_filo(void) { return 1.3f + 0.1f * fuelle + (forja_negro ? 0.1f : 0); }
+
+static void templar_arma(void)
+{
+    int objeto = objeto_de(forja_arma);
+    float filo_forjado = fw_clamp(fw_item_prop(objeto, "filo", 1), 0.7f, tope_filo());
+    int grietas = (int)fw_item_prop(objeto, "grietas", 0);
+    if (gemas > 0 && grietas == 0) {                      /* una gema engarzada: un poco mas */
+        gemas--;
+        filo_forjado += 0.1f;
+        fw_item_add_prop(objeto, "gemas", 1);
+    }
+    if (forja_negro)
+        fw_item_set_prop(objeto, "negro", 1);
+    if (brasas > 0 && grietas == 0) {                     /* la pieza unica: mas filo y nombre */
+        brasas--;
+        filo_forjado += 0.15f;
+        fw_item_set_name(objeto, fw_tr("forja.colmillo"));
+    } else if (filo_forjado >= 1.3f && grietas == 0 && fw_item_name(objeto)[0] == 0) {
+        char nombre[64];
+        snprintf(nombre, sizeof nombre, "%s %s", nombre_pieza(forja_arma), fw_tr("forja.de_osric"));
+        fw_item_set_name(objeto, nombre);
+    }
+    fw_item_set_prop(objeto, "filo", filo_forjado);
+    fw_item_add_prop(objeto, "temple", 1);
+    fw_item_set_durability(objeto, 1);                     /* sale del yunque como nueva */
+    aplicar_forja(forja_arma);
+    fw_matter_set_state(leyes, cosa_pieza[forja_arma], "rust", 0);
+    fw_matter_set_state(leyes, cosa_pieza[forja_arma], "dull", 0);
+    aplicar_equipo();
+    fw_sound_play(sonido.altar);
+    estado = JUGANDO;
+    fw_set_time_scale(1);
+    const char *nombre = fw_item_name(objeto);
+    avisar(nombre[0] ? nombre : fw_tr("forja.templada"));
+}
+
+static void martillar(void)
+{
+    int objeto = objeto_de(forja_arma);
+    forja_golpes++;
+    float paso = forja_negro ? 0.08f : 0.05f;
+    if (forja_calor < forja_frio()) {
+        fw_item_add_prop(objeto, "grietas", 1);
+        snprintf(forja_aviso, sizeof forja_aviso, "%s", fw_tr("forja.frio"));
+    } else if (forja_calor >= forja_quema()) {
+        fw_item_add_prop(objeto, "filo", -0.05f);
+        snprintf(forja_aviso, sizeof forja_aviso, "%s", fw_tr("forja.quema"));
+    } else {
+        fw_item_set_prop(objeto, "filo", fw_item_prop(objeto, "filo", 1) + paso);
+        snprintf(forja_aviso, sizeof forja_aviso, "%s", fw_tr("forja.justo"));
+    }
+    forja_calor = forja_calor > 12 ? forja_calor - 12 : 0;
+    fw_sound_play(sonido.bloqueo);
+    fw_camera_shake(0.5f, 0.1f);
+    if (forja_golpes >= GOLPES_FORJA)
+        templar_arma();
+}
+
+static void forjar(void)
+{
+    if (fw_is_key_down(FW_KEY_F) || fw_is_mouse_down(FW_MOUSE_RIGHT))
+        forja_calor = forja_calor + 2 + fuelle > 100 ? 100 : forja_calor + 2 + fuelle;
+    else if (fw_frame_count() % (3 + fuelle) == 0 && forja_calor > 0)
+        forja_calor--;
+    if (fw_was_key_pressed(FW_KEY_SPACE) || fw_was_mouse_pressed(FW_MOUSE_LEFT))
+        martillar();
+    else if (fw_was_key_pressed(FW_KEY_ENTER) || fw_action_pressed("pausa"))
+        templar_arma();
+}
+
+static FwColor color_del_hierro(void)
+{
+    int c = forja_calor * 80 / forja_quema();          /* el color, segun lo justo de ahora */
+    if (c < FORJA_FRIO)
+        return fw_rgb(70 + c * 3, 60, 60);
+    if (c < 60)
+        return fw_rgb(190 + c, 50 + (c - FORJA_FRIO) * 2, 30);
+    if (c < FORJA_QUEMA)
+        return fw_rgb(250, 90 + (c - 60) * 5, 30);
+    return fw_rgb(255, 230, 150 + (c - FORJA_QUEMA) * 5);
+}
+
+static void pantalla_forja(void)
+{
+    char texto[96];
+    int objeto = objeto_de(forja_arma);
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 210));
+    texto_centrado(letra_grande, fw_tr("forja.titulo"), 24, fw_rgb(200, 180, 150));
+    fw_fill_rect(200, 220, 240, 26, fw_rgb(46, 46, 52));                 /* el yunque */
+    fw_fill_rect(250, 246, 140, 40, fw_rgb(36, 36, 42));
+    fw_anim_set_scale(pieza_icono[forja_arma], 3 * ESCALA_FIGURA);       /* el arma, grande */
+    fw_anim_set_tint(pieza_icono[forja_arma], color_del_hierro());
+    fw_anim_draw(pieza_icono[forja_arma], 320, 300, FW_FLIP_NONE);
+    fw_anim_set_scale(pieza_icono[forja_arma], 0.8f * ESCALA_FIGURA);
+    fw_fill_rect(220, 70, 200, 10, fw_rgb(40, 34, 34));                  /* el calor */
+    fw_fill_rect(220, 70, forja_calor * 2, 10, color_del_hierro());
+    fw_fill_rect(220 + forja_frio() * 2, 66, 1, 18, fw_rgb(200, 200, 200));
+    fw_fill_rect(220 + forja_quema() * 2, 66, 1, 18, fw_rgb(200, 200, 200));
+    snprintf(texto, sizeof texto, "%s x%.2f   %s %d   %d/%d", fw_tr("equipo.filo"),
+             fw_item_prop(objeto, "filo", 1), fw_tr("forja.grietas"),
+             (int)fw_item_prop(objeto, "grietas", 0), forja_golpes, GOLPES_FORJA);
+    texto_centrado(letra, texto, 96, fw_rgb(200, 190, 170));
+    texto_centrado(letra, forja_aviso, 116, fw_rgb(240, 200, 120));
+    if (brasas > 0)
+        texto_centrado(letra, fw_tr("forja.con_brasa"), 132, fw_rgb(255, 140, 70));
+    char clave_martillo[24];
+    char clave_fuelle[24];
+    snprintf(clave_martillo, sizeof clave_martillo, "forja.martillo%d", martillo);
+    snprintf(clave_fuelle, sizeof clave_fuelle, "forja.fuelle%d", fuelle);
+    snprintf(texto, sizeof texto, "%s   %s   %s %d", fw_tr(clave_martillo), fw_tr(clave_fuelle),
+             fw_tr("forja.gemas"), gemas);
+    texto_centrado(letra, texto, 316, fw_rgb(160, 150, 140));
+    if (forja_negro)
+        texto_centrado(letra, fw_tr("forja.con_negro"), 148, fw_rgb(170, 170, 220));
+    texto_centrado(letra, fw_tr("forja.ayuda"), ALTO_PANTALLA - 18, fw_rgb(110, 100, 100));
+}
+
+/* ---- La ficha: el heroe y su arma, en numeros --------------------------------------- */
+static float peso_total(void)
+{
+    float kilos = 0;
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        int pieza = pieza_en(ranura);
+        if (pieza >= 0)
+            kilos += PIEZAS[pieza].peso / 10.0f;
+    }
+    return kilos;
+}
+
+static void linea_ficha(float x, float *y, const char *clave, const char *valor)
+{
+    fw_draw_text(letra, fw_tr(clave), x, *y, fw_rgb(150, 140, 130));
+    fw_draw_text(letra, valor, x + 172, *y, fw_rgb(220, 210, 190));
+    *y += 14;
+}
+
+static void pantalla_ficha(void)
+{
+    char valor[64];
+    float y = 70;
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 210));
+    texto_centrado(letra_grande, fw_tr("ficha.titulo"), 24, fw_rgb(200, 180, 150));
+    fw_draw_text(letra, fw_tr("ficha.heroe"), 40, 54, fw_rgb(230, 200, 120));
+    snprintf(valor, sizeof valor, "%d", nivel);
+    linea_ficha(40, &y, "ficha.nivel", valor);
+    snprintf(valor, sizeof valor, "%d / %d", (int)ceilf(fw_fighter_health(heroe)),
+             (int)fw_fighter_max_health(heroe));
+    linea_ficha(40, &y, "ficha.vida", valor);
+    snprintf(valor, sizeof valor, "%d", (int)fw_fighter_resource_max(heroe, FW_RES_STAMINA));
+    linea_ficha(40, &y, "ficha.aguante", valor);
+    snprintf(valor, sizeof valor, "%.1f", fw_stats_get(atributos, "strength"));
+    linea_ficha(40, &y, "ficha.fuerza", valor);
+    snprintf(valor, sizeof valor, "%.1f", fw_stats_get(atributos, "dexterity"));
+    linea_ficha(40, &y, "ficha.destreza", valor);
+    snprintf(valor, sizeof valor, "%d", fe);
+    linea_ficha(40, &y, "ficha.fe", valor);
+    snprintf(valor, sizeof valor, "%d%%", (int)proteccion());
+    linea_ficha(40, &y, "equipo.protege", valor);
+    snprintf(valor, sizeof valor, "%.1f kg", peso_total());
+    linea_ficha(40, &y, "ficha.peso", valor);
+    snprintf(valor, sizeof valor, "%d / %d", frascos, FRASCOS + frascos_extra);
+    linea_ficha(40, &y, "ficha.frascos", valor);
+    snprintf(valor, sizeof valor, "%d", ecos);
+    linea_ficha(40, &y, "tienda.ecos", valor);
+    snprintf(valor, sizeof valor, "%d, %d, %d", hierro, acero, acero_negro);
+    linea_ficha(40, &y, "ficha.metales", valor);
+    snprintf(valor, sizeof valor, "%d, %d", gemas, brasas);
+    linea_ficha(40, &y, "ficha.gemas", valor);
+
+    int arma = pieza_en(ARMA);
+    y = 70;
+    float x = 340;
+    if (arma < 0) {
+        fw_draw_text(letra, fw_tr("ficha.sin_arma"), x, 54, fw_rgb(230, 200, 120));
+        return;
+    }
+    int objeto = objeto_de(arma);
+    const char *nombre = fw_item_name(objeto);
+    fw_draw_text(letra, nombre[0] ? nombre : nombre_pieza(arma), x, 54, fw_rgb(230, 200, 120));
+    float fuerza = fw_stats_get(atributos, "strength") / fmaxf(1, regla.fuerza);
+    snprintf(valor, sizeof valor, "x%.2f", (1 + nivel * 0.15f) * filo() * fuerza);
+    linea_ficha(x, &y, "ficha.dano", valor);
+    snprintf(valor, sizeof valor, "x%.2f", filo());
+    linea_ficha(x, &y, "equipo.filo", valor);
+    linea_ficha(x, &y, "ficha.golpe",
+                fw_tr(PIEZAS[arma].golpe == FW_STRIKE_BLUNT ? "ficha.contundente" : "ficha.corte"));
+    char clave[40];
+    snprintf(clave, sizeof clave, "material.%s", PIEZAS[arma].material);
+    linea_ficha(x, &y, "ficha.material", fw_tr(clave));
+    snprintf(valor, sizeof valor, "%.1f kg", PIEZAS[arma].peso / 10.0f);
+    linea_ficha(x, &y, "ficha.peso", valor);
+    snprintf(valor, sizeof valor, "%d / %d", (int)ceilf(fw_item_durability(objeto)),
+             (int)fw_item_max_durability(objeto));
+    linea_ficha(x, &y, "ficha.dura", valor);
+    snprintf(valor, sizeof valor, "%d%% / %d%%", (int)(estado_pieza(arma, "rust") * 100),
+             (int)(estado_pieza(arma, "dull") * 100));
+    linea_ficha(x, &y, "ficha.oxido_mella", valor);
+    snprintf(valor, sizeof valor, "%d", fw_item_value(objeto));
+    linea_ficha(x, &y, "ficha.valor", valor);
+    snprintf(valor, sizeof valor, "%d / %d", (int)fw_item_prop(objeto, "temple", 0),
+             (int)fw_item_prop(objeto, "grietas", 0));
+    linea_ficha(x, &y, "ficha.forja", valor);
+    texto_centrado(letra, fw_tr("ficha.cerrar"), ALTO_PANTALLA - 18, fw_rgb(90, 80, 80));
+}
+
 /* Una charla: la caja del motor, abajo */
 static void pantalla_charla(void)
 {
     dibujar_interfaz(0);
-    fw_dialog_draw(charla, letra, 60, ALTO_PANTALLA - 122, ANCHO_PANTALLA - 120, 104);
+    fw_dialog_draw(charla, letra, 60, ALTO_PANTALLA - 152, ANCHO_PANTALLA - 120, 134);
 }
 
 /* Vestir al heroe: arrastrar piezas entre la mochila y lo puesto. El juego queda quieto. */
@@ -3998,6 +4426,24 @@ static void pantalla_relato(void)
 }
 
 /* Una partida: entrada, logica y lo que pasa al morir o al llegar a la salida */
+/* En el pueblo, el cielo no se queda quieto: cada tanto cambia, de a poco */
+static void cambiar_clima(float dt)
+{
+    if (nivel_actual != PUEBLO)
+        return;
+    clima_reloj -= dt;
+    if (clima_reloj > 0)
+        return;
+    clima_reloj = CLIMA_DURA * fw_random_float(0.7f, 1.3f);
+    int nuevo = fw_random_int(0, CUANTOS_CLIMAS - 1);
+    if (nuevo == clima_pueblo)
+        nuevo = (nuevo + 1) % CUANTOS_CLIMAS;
+    clima_pueblo = nuevo;
+    poner_clima_pueblo();                       /* la transicion (6 s) ya esta puesta */
+    poner_ambiente(true);
+    avisar(fw_tr(CLIMAS[clima_pueblo].aviso));
+}
+
 static void jugar(float dt)
 {
     if (estado == JUGANDO)
@@ -4015,6 +4461,7 @@ static void jugar(float dt)
                   NIVELES[nivel_actual].afuera ? VE_HEROE + 4 : VE_HEROE);
     fw_audio_set_listener(mundo_x(heroe_col), mundo_y(heroe_fila));   /* el oido va con el */
     golpes_del_heroe();
+    cambiar_clima(dt);
     actualizar_leyes(dt);
     actualizar_enemigos(dt);
     separar_todos();
@@ -4121,6 +4568,16 @@ int main(void)
             hablar();
         } else if (estado == TIENDA) {
             comerciar();
+        } else if (estado == FORJA) {
+            forjar();
+        } else if (estado == FICHA) {
+            if (fw_action_pressed("pausa") || fw_action_pressed("ficha")) {
+                estado = JUGANDO;
+                fw_set_time_scale(1);
+            }
+        } else if (estado == JUGANDO && fw_action_pressed("ficha")) {
+            estado = FICHA;
+            fw_set_time_scale(0);
         } else if (estado == EQUIPO) {
             if (fw_action_pressed("pausa") || fw_action_pressed("equipo"))
                 cerrar_equipo();
@@ -4142,7 +4599,7 @@ int main(void)
         /* dibujo */
         bool en_juego = estado == JUGANDO || estado == CAIDO || estado == PAUSA ||
                         estado == EQUIPO || estado == EPILOGO || estado == HABLANDO ||
-                        estado == TIENDA;
+                        estado == TIENDA || estado == FORJA || estado == FICHA;
         bool camara_de_escena = en_escena && fw_cutscene_camera(escena_jefe);
         if (en_juego && !camara_de_escena && fw_camera_zoom() != vista)
             fw_camera_set(fw_camera_x(), fw_camera_y(), vista, 0);      /* Z: lejos o cerca */
@@ -4172,6 +4629,8 @@ int main(void)
         case EQUIPO:    pantalla_equipo(); break;
         case HABLANDO:  pantalla_charla(); break;
         case TIENDA:    pantalla_tienda(); break;
+        case FORJA:     pantalla_forja(); break;
+        case FICHA:     pantalla_ficha(); break;
         default:        dibujar_interfaz(dt); break;
         }
         if (en_escena)

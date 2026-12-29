@@ -1,10 +1,12 @@
-/* fw_weather.c - Lluvia, niebla, viento y relampagos.
+/* fw_weather.c - Lluvia, nieve, nubes, niebla, viento y relampagos.
  *
  * Lluvia: gotas (segmentos) en coordenadas de pantalla que se corren con la
  * camara, y salpicaduras de un par de pixeles donde caen. Niebla: una textura
  * de ruido que se repite sin costura, tramada en pocos niveles (pixel art),
  * en dos capas que se mueven distinto. Relampago: una curva de luz con doble
- * destello. Todo se dibuja con el contrato FwRenderApi. */
+ * destello. Nieve: copos de 1 o 2 pixeles que bajan lento y se mecen. Nubes:
+ * sombras grandes y suaves (otra textura de ruido, sin trama) que el viento
+ * arrastra por el suelo. Todo se dibuja con el contrato FwRenderApi. */
 #include "fw_internal.h"
 #include <math.h>
 #include <stdio.h>
@@ -14,14 +16,20 @@
 #define MAX_DROPS   700
 #define MAX_SPLASH  96
 #define FOG         128
+#define MAX_FLAKES  600
 
 static const uint8_t BAYER[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 
 typedef struct { float x, y, len, speed; } Drop;
 typedef struct { float x, y, t; } Splash;
+typedef struct { float x, y, speed, phase; int32_t size; } Flake;
 
 static struct {
     float   rain, rain_to, wind, wind_to, fog, fog_to, storm;
+    float   snow, snow_to, clouds, clouds_to;
+    Flake   flake[MAX_FLAKES];
+    int32_t nflake;
+    void   *cloudtex;
     float   force, force_to;       /* intensidad: que tan fuerte cae cada gota (0.5 normal) */
     float   fog_rgb[3], fog_rgb_to[3];
     float   transition;
@@ -46,6 +54,8 @@ static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? 
 static void defaults(void)
 {
     W.rain = W.rain_to = W.wind = W.wind_to = W.fog = W.fog_to = W.storm = 0;
+    W.snow = W.snow_to = W.clouds = W.clouds_to = 0;
+    W.nflake = 0;
     W.force = W.force_to = 0.5f;
     W.fog_rgb[0] = W.fog_rgb_to[0] = 70; W.fog_rgb[1] = W.fog_rgb_to[1] = 74; W.fog_rgb[2] = W.fog_rgb_to[2] = 84;
     W.transition = 0;
@@ -58,6 +68,7 @@ static bool weather_init(void) { memset(&W, 0, sizeof W); defaults(); W.rng = 0x
 static void weather_shutdown(void)
 {
     if (B && W.fogtex) B->render->texture_free(B->self, W.fogtex);
+    if (B && W.cloudtex) B->render->texture_free(B->self, W.cloudtex);
     memset(&W, 0, sizeof W);
 }
 
@@ -87,6 +98,15 @@ static void respawn(Drop *d, int32_t w, int32_t h, bool anywhere)
     d->speed = 230 + rand01() * 120;
 }
 
+static void respawn_flake(Flake *f, int32_t w, int32_t h, bool anywhere)
+{
+    f->x = rand01() * (float)(w + 120) - 60;
+    f->y = anywhere ? rand01() * (float)h : -rand01() * 30 - 4;
+    f->speed = 16 + rand01() * 26;
+    f->phase = rand01() * 6.2832f;
+    f->size = rand01() < 0.25f ? 2 : 1;                  /* algunos, mas cerca */
+}
+
 static void weather_begin_frame(void)
 {
     float dt = fw_delta();
@@ -97,6 +117,8 @@ static void weather_begin_frame(void)
     W.force = approach(W.force, W.force_to, 1, dt);
     W.fog = approach(W.fog, W.fog_to, 1, dt);
     W.wind = approach(W.wind, W.wind_to, 2, dt);
+    W.snow = approach(W.snow, W.snow_to, 1, dt);
+    W.clouds = approach(W.clouds, W.clouds_to, 1, dt);
     for (int i = 0; i < 3; i++) W.fog_rgb[i] = approach(W.fog_rgb[i], W.fog_rgb_to[i], 255, dt);
 
     if (W.strike_t >= 0) { W.strike_t += dt; if (W.strike_t > 3) W.strike_t = -1; }
@@ -123,6 +145,17 @@ static void weather_begin_frame(void)
         d->y += vy * d->speed * hard * dt - my;
         if (d->y > (float)h || d->x < -60 || d->x > (float)w + 60) respawn(d, w, h, false);
     }
+    int32_t flakes = (int32_t)(W.snow * 220.0f * (float)w * (float)h / (384.0f * 216.0f));
+    if (flakes > MAX_FLAKES) flakes = MAX_FLAKES;
+    while (W.nflake < flakes) respawn_flake(&W.flake[W.nflake++], w, h, true);
+    if (W.nflake > flakes) W.nflake = flakes;
+    for (int32_t i = 0; i < W.nflake; i++) {             /* la nieve: el viento la lleva mucho */
+        Flake *f = &W.flake[i];
+        float sway = sinf(W.time * 1.3f + f->phase) * 9;
+        f->x += (W.wind * 46 + sway) * dt * (float)f->size - mx;
+        f->y += f->speed * dt * (float)f->size * 0.8f - my;
+        if (f->y > (float)h || f->x < -80 || f->x > (float)w + 80) respawn_flake(f, w, h, false);
+    }
     for (int32_t i = 0; i < MAX_SPLASH; i++) if (W.splash[i].t > 0) {
         W.splash[i].t -= dt; W.splash[i].x -= mx; W.splash[i].y -= my;
     }
@@ -137,12 +170,14 @@ static void weather_begin_frame(void)
 
 static void weather_end_frame(void)
 {
-    if (!W.drawn && (W.rain > 0 || W.fog > 0 || W.strike_t >= 0)) fw_weather_draw();
+    if (!W.drawn && (W.rain > 0 || W.fog > 0 || W.snow > 0 || W.clouds > 0 || W.strike_t >= 0))
+        fw_weather_draw();
 }
 
 static void weather_debug_text(char *out, size_t size)
 {
-    snprintf(out, size, "clima: lluvia %.2f niebla %.2f gotas %d", (double)W.rain, (double)W.fog, (int)W.ndrop);
+    snprintf(out, size, "clima: lluvia %.2f nieve %.2f nubes %.2f niebla %.2f gotas %d", (double)W.rain,
+             (double)W.snow, (double)W.clouds, (double)W.fog, (int)W.ndrop);
 }
 
 const FwSubsystem fw__weather_subsystem = {
@@ -173,11 +208,11 @@ static float smooth_noise(float x, float y, uint32_t period)
     return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
 }
 
-static bool build_fog(void)
+/* Niebla: tramada en pocos niveles (pixel art). Nubes: suaves, con huecos de cielo */
+static void *build_noise(bool clouds)
 {
-    if (W.fogtex) return true;
     uint32_t *px = malloc((size_t)FOG * FOG * sizeof *px);
-    if (!px) return false;
+    if (!px) return NULL;
     const int steps = 4;
     for (int y = 0; y < FOG; y++)
         for (int x = 0; x < FOG; x++) {
@@ -187,20 +222,38 @@ static bool build_fog(void)
                 v += smooth_noise((float)x * scale, (float)y * scale, period) * amp;
                 sum += amp; amp *= 0.5f;
             }
+            if (clouds) {
+                float c = clamp((v / sum - 0.42f) / 0.3f, 0, 1);
+                px[y * FOG + x] = 0xFFFFFF00u | (uint32_t)(c * c * (3 - 2 * c) * 255.0f);
+                continue;
+            }
             v = clamp((v / sum - 0.35f) / 0.5f, 0, 1);                  /* bancos y huecos */
             float level = v * steps, threshold = ((float)BAYER[y & 3][x & 3] + 0.5f) / 16.0f;
             float q = (floorf(level) + (level - floorf(level) > threshold ? 1.0f : 0.0f)) / steps;
             px[y * FOG + x] = 0xFFFFFF00u | (uint32_t)(q * 255.0f);
         }
-    W.fogtex = B->render->texture_from_pixels(B->self, FOG, FOG, px);
+    void *tex = B->render->texture_from_pixels(B->self, FOG, FOG, px);
     free(px);
-    if (!W.fogtex) return false;
-    B->render->texture_filter(B->self, W.fogtex, FW_FILTER_NEAREST);
-    B->render->texture_blend(B->self, W.fogtex, FW_BLEND_ALPHA);
-    return true;
+    if (!tex) return NULL;
+    B->render->texture_filter(B->self, tex, clouds ? FW_FILTER_LINEAR : FW_FILTER_NEAREST);
+    B->render->texture_blend(B->self, tex, FW_BLEND_ALPHA);
+    return tex;
 }
 
-static void draw_fog_layer(int32_t w, int32_t h, float scale, float ox, float oy, float alpha, FwColor rgb)
+static bool build_fog(void)
+{
+    if (!W.fogtex) W.fogtex = build_noise(false);
+    return W.fogtex != NULL;
+}
+
+static bool build_clouds(void)
+{
+    if (!W.cloudtex) W.cloudtex = build_noise(true);
+    return W.cloudtex != NULL;
+}
+
+static void draw_fog_layer(void *tex, int32_t w, int32_t h, float scale, float ox, float oy, float alpha,
+                           FwColor rgb)
 {
     float tile = FOG * scale;
     ox = fmodf(ox, tile); if (ox > 0) ox -= tile;
@@ -211,7 +264,7 @@ static void draw_fog_layer(int32_t w, int32_t h, float scale, float ox, float oy
     for (float y = oy; y < (float)h; y += tile)
         for (float x = ox; x < (float)w; x += tile) {
             float dst[4] = { x, y, tile, tile };
-            B->render->texture_draw(B->self, W.fogtex, src, dst, 0, 0, 0, FW_FLIP_NONE, tint);
+            B->render->texture_draw(B->self, tex, src, dst, 0, 0, 0, FW_FLIP_NONE, tint);
         }
 }
 
@@ -227,11 +280,16 @@ FW_API void FW_CALL fw_weather_draw(void)
     if (w <= 0 || h <= 0) return;
     float light = strike_light(W.strike_t);
 
+    if (W.clouds > 0.001f && build_clouds()) {          /* sombras de nubes, a favor del viento */
+        float z = fw_camera_zoom(), cx = fw_camera_x() * z, cy = fw_camera_y() * z;
+        draw_fog_layer(W.cloudtex, w, h, 6, -cx - W.time * (5 + 30 * W.wind), -cy - W.time * 3,
+                       W.clouds * 0.5f, 0x0A0C1400u);
+    }
     if (W.fog > 0.001f && build_fog()) {
         float z = fw_camera_zoom(), cx = fw_camera_x() * z, cy = fw_camera_y() * z;
         FwColor rgb = ((uint32_t)W.fog_rgb[0] << 24) | ((uint32_t)W.fog_rgb[1] << 16) | ((uint32_t)W.fog_rgb[2] << 8);
-        draw_fog_layer(w, h, 3, -cx - W.time * (6 + 14 * W.wind), -cy - W.time * 2, W.fog * 0.55f, rgb);
-        draw_fog_layer(w, h, 2, -cx * 1.15f - W.time * (10 + 22 * W.wind), -cy * 1.15f + W.time * 3,
+        draw_fog_layer(W.fogtex, w, h, 3, -cx - W.time * (6 + 14 * W.wind), -cy - W.time * 2, W.fog * 0.55f, rgb);
+        draw_fog_layer(W.fogtex, w, h, 2, -cx * 1.15f - W.time * (10 + 22 * W.wind), -cy * 1.15f + W.time * 3,
                        W.fog * 0.45f, rgb);
     }
     if (W.ndrop > 0) {
@@ -260,6 +318,15 @@ FW_API void FW_CALL fw_weather_draw(void)
             }
         }
     }
+    if (W.nflake > 0) {
+        R->set_blend(self, FW_BLEND_ALPHA);
+        uint32_t a = (uint32_t)clamp((150 + 90 * light) * (0.6f + 0.4f * W.snow), 0, 255);
+        for (int32_t i = 0; i < W.nflake; i++) {
+            const Flake *f = &W.flake[i];
+            float s = (float)f->size;
+            R->fill_rect(self, floorf(f->x), floorf(f->y), s, s, 0xE6ECF400u | (f->size > 1 ? a : a * 2 / 3));
+        }
+    }
     if (light > 0) {
         R->set_blend(self, FW_BLEND_ALPHA);
         R->fill_rect(self, 0, 0, (float)w, (float)h, 0xDCE4FF00u | (uint32_t)(light * 110.0f));
@@ -275,6 +342,21 @@ FW_API void FW_CALL fw_weather_set_rain_intensity(float intensity)
     W.force_to = clamp(intensity, 0, 1);
     if (W.transition <= 0) W.force = W.force_to;
 }
+FW_API void FW_CALL fw_weather_set_snow(float amount)
+{
+    FW_CHECK_INIT_VOID();
+    W.snow_to = clamp(amount, 0, 1);
+    if (W.transition <= 0) W.snow = W.snow_to;
+}
+FW_API void FW_CALL fw_weather_set_clouds(float amount)
+{
+    FW_CHECK_INIT_VOID();
+    W.clouds_to = clamp(amount, 0, 1);
+    if (W.transition <= 0) W.clouds = W.clouds_to;
+}
+FW_API float FW_CALL fw_weather_snow_level(void)   { FW_CHECK_INIT(0.0f); return W.snow; }
+FW_API float FW_CALL fw_weather_cloud_level(void)  { FW_CHECK_INIT(0.0f); return W.clouds; }
+FW_API float FW_CALL fw_weather_wind_level(void)   { FW_CHECK_INIT(0.0f); return W.wind; }
 FW_API void FW_CALL fw_weather_set_wind(float wind)   { FW_CHECK_INIT_VOID(); W.wind_to = clamp(wind, -1, 1); if (W.transition <= 0) W.wind = W.wind_to; }
 FW_API void FW_CALL fw_weather_set_fog(float amount, FwColor color)
 {

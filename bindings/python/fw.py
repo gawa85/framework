@@ -2441,6 +2441,36 @@ def fw_item_wear(item, amount): return _lib.fw_item_wear(item, amount)
 _lib.fw_item_repair.argtypes = [ctypes.c_int32, ctypes.c_float]
 _lib.fw_item_repair.restype = ctypes.c_float
 def fw_item_repair(item, amount): return _lib.fw_item_repair(item, amount)
+_lib.fw_item_set_prop.argtypes = [ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_item_set_prop.restype = None
+def fw_item_set_prop(item, name, value): return _lib.fw_item_set_prop(item, _s(name), value)
+_lib.fw_item_add_prop.argtypes = [ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_item_add_prop.restype = ctypes.c_float
+def fw_item_add_prop(item, name, amount): return _lib.fw_item_add_prop(item, _s(name), amount)
+_lib.fw_item_prop.argtypes = [ctypes.c_int32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_item_prop.restype = ctypes.c_float
+def fw_item_prop(item, name, default_value): return _lib.fw_item_prop(item, _s(name), default_value)
+_lib.fw_item_has_prop.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_item_has_prop.restype = ctypes.c_int32
+def fw_item_has_prop(item, name): return _lib.fw_item_has_prop(item, _s(name))
+_lib.fw_item_remove_prop.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_item_remove_prop.restype = None
+def fw_item_remove_prop(item, name): return _lib.fw_item_remove_prop(item, _s(name))
+_lib.fw_item_prop_count.argtypes = [ctypes.c_int32]
+_lib.fw_item_prop_count.restype = ctypes.c_int32
+def fw_item_prop_count(item): return _lib.fw_item_prop_count(item)
+_lib.fw_item_prop_name.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_item_prop_name.restype = ctypes.c_char_p
+def fw_item_prop_name(item, index): return (_lib.fw_item_prop_name(item, index) or b'').decode('utf-8')
+_lib.fw_item_clear_props.argtypes = [ctypes.c_int32]
+_lib.fw_item_clear_props.restype = None
+def fw_item_clear_props(item): return _lib.fw_item_clear_props(item)
+_lib.fw_item_set_name.argtypes = [ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_item_set_name.restype = None
+def fw_item_set_name(item, name): return _lib.fw_item_set_name(item, _s(name))
+_lib.fw_item_name.argtypes = [ctypes.c_int32]
+_lib.fw_item_name.restype = ctypes.c_char_p
+def fw_item_name(item): return (_lib.fw_item_name(item) or b'').decode('utf-8')
 _lib.fw_inv_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_inv_create.restype = ctypes.c_uint32
 def fw_inv_create(cols, rows): return _lib.fw_inv_create(cols, rows)
@@ -3475,6 +3505,21 @@ def fw_weather_set_rain_intensity(intensity): return _lib.fw_weather_set_rain_in
 _lib.fw_weather_set_wind.argtypes = [ctypes.c_float]
 _lib.fw_weather_set_wind.restype = None
 def fw_weather_set_wind(wind): return _lib.fw_weather_set_wind(wind)
+_lib.fw_weather_set_snow.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_snow.restype = None
+def fw_weather_set_snow(amount): return _lib.fw_weather_set_snow(amount)
+_lib.fw_weather_set_clouds.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_clouds.restype = None
+def fw_weather_set_clouds(amount): return _lib.fw_weather_set_clouds(amount)
+_lib.fw_weather_snow_level.argtypes = []
+_lib.fw_weather_snow_level.restype = ctypes.c_float
+def fw_weather_snow_level(): return _lib.fw_weather_snow_level()
+_lib.fw_weather_cloud_level.argtypes = []
+_lib.fw_weather_cloud_level.restype = ctypes.c_float
+def fw_weather_cloud_level(): return _lib.fw_weather_cloud_level()
+_lib.fw_weather_wind_level.argtypes = []
+_lib.fw_weather_wind_level.restype = ctypes.c_float
+def fw_weather_wind_level(): return _lib.fw_weather_wind_level()
 _lib.fw_weather_set_fog.argtypes = [ctypes.c_float, ctypes.c_uint32]
 _lib.fw_weather_set_fog.restype = None
 def fw_weather_set_fog(amount, color): return _lib.fw_weather_set_fog(amount, color)

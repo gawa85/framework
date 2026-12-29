@@ -91,7 +91,7 @@
       "c4": "Espacio           rodar hacia donde caminás",
       "c5": "1 / botón atrás   frasco",
       "c6": "E altar/hablar  T pueblo  U nivel  F reparar  I equipo  Tab mapa",
-      "c7": "Z vista    Todo se cambia en Opciones > Teclas"
+      "c7": "Z vista  C ficha   Todo se cambia en Opciones > Teclas"
     },
     "opciones": {
       "titulo": "OPCIONES",
@@ -129,7 +129,8 @@
       "guardia": "Guardia",
       "mapa": "Mapa",
       "vista": "Vista lejos/cerca",
-      "pueblo": "Volver al pueblo"
+      "pueblo": "Volver al pueblo",
+      "ficha": "Ficha"
     },
     "logros": {
       "titulo": "LOGROS",
@@ -229,6 +230,63 @@
       "recompra": "Recompra",
       "paga": "Te paga",
       "ayuda": "click: comprar o vender   Esc: salir"
+    },
+    "forja": {
+      "titulo": "LA FORJA",
+      "hierro": "hierro",
+      "acero": "acero",
+      "brasa": "la brasa del Carcelero",
+      "empieza": "Calentá con el fuelle y martillá al rojo justo",
+      "frio": "Frío: se agrieta",
+      "quema": "Blanco: se quema",
+      "justo": "Justo: gana filo",
+      "grietas": "grietas",
+      "templada": "Templada",
+      "de_osric": "de Osric",
+      "colmillo": "Colmillo del Carcelero",
+      "con_brasa": "La brasa del Carcelero arde en el fuego",
+      "ayuda": "F / click der: fuelle   Espacio / click: martillar   Enter: templar",
+      "martillo0": "Martillo viejo",
+      "martillo1": "Martillo de la Orden",
+      "martillo2": "Martillo del Osario",
+      "fuelle0": "Fuelle roto",
+      "fuelle1": "Fuelle remendado",
+      "fuelle2": "Fuelle nuevo",
+      "gemas": "Gemas",
+      "gema": "una gema",
+      "con_negro": "Acero negro: rinde más y llega más lejos"
+    },
+    "ficha": {
+      "titulo": "FICHA",
+      "heroe": "El portador",
+      "nivel": "Nivel",
+      "vida": "Vida",
+      "aguante": "Aguante",
+      "fuerza": "Fuerza",
+      "destreza": "Destreza",
+      "fe": "Fe",
+      "peso": "Peso",
+      "frascos": "Frascos",
+      "metales": "Hierro, acero, negro",
+      "sin_arma": "Sin arma",
+      "dano": "Daño",
+      "golpe": "Golpe",
+      "contundente": "contundente",
+      "corte": "corte",
+      "material": "Material",
+      "dura": "Durabilidad",
+      "oxido_mella": "Óxido / mella",
+      "valor": "Valor",
+      "forja": "Temple / grietas",
+      "gemas": "Gemas, brasas",
+      "cerrar": "C o Esc: volver"
+    },
+    "clima": {
+      "despejado": "Se abre el cielo",
+      "nublado": "Se nubla",
+      "viento": "Se levanta viento",
+      "lluvia": "Empieza a llover",
+      "nieve": "Empieza a nevar"
     }
   },
   "en": {
@@ -323,7 +381,7 @@
       "c4": "Space             roll where you walk",
       "c5": "1 / back button   flask",
       "c6": "E altar/talk  T town  U level  F repair  I gear  Tab map  Z view",
-      "c7": "Everything can be changed in Options > Keys"
+      "c7": "Z view  C sheet   Everything can be changed in Options > Keys"
     },
     "opciones": {
       "titulo": "OPTIONS",
@@ -361,7 +419,8 @@
       "guardia": "Guard",
       "mapa": "Map",
       "vista": "Far/near view",
-      "pueblo": "Back to town"
+      "pueblo": "Back to town",
+      "ficha": "Sheet"
     },
     "logros": {
       "titulo": "ACHIEVEMENTS",
@@ -461,6 +520,63 @@
       "recompra": "Buy back",
       "paga": "Pays you",
       "ayuda": "click: buy or sell   Esc: leave"
+    },
+    "forja": {
+      "titulo": "THE FORGE",
+      "hierro": "iron",
+      "acero": "steel",
+      "brasa": "the Jailer's ember",
+      "empieza": "Heat it with the bellows and hammer at the right red",
+      "frio": "Cold: it cracks",
+      "quema": "White: it burns",
+      "justo": "Right: it gains edge",
+      "grietas": "cracks",
+      "templada": "Tempered",
+      "de_osric": "of Osric",
+      "colmillo": "Jailer's Fang",
+      "con_brasa": "The Jailer's ember burns in the fire",
+      "ayuda": "F / right click: bellows   Space / click: hammer   Enter: temper",
+      "martillo0": "Old hammer",
+      "martillo1": "Hammer of the Order",
+      "martillo2": "Ossuary hammer",
+      "fuelle0": "Broken bellows",
+      "fuelle1": "Patched bellows",
+      "fuelle2": "New bellows",
+      "gemas": "Gems",
+      "gema": "a gem",
+      "con_negro": "Black steel: yields more and goes further"
+    },
+    "ficha": {
+      "titulo": "SHEET",
+      "heroe": "The bearer",
+      "nivel": "Level",
+      "vida": "Health",
+      "aguante": "Stamina",
+      "fuerza": "Strength",
+      "destreza": "Dexterity",
+      "fe": "Faith",
+      "peso": "Weight",
+      "frascos": "Flasks",
+      "metales": "Iron, steel, black",
+      "sin_arma": "No weapon",
+      "dano": "Damage",
+      "golpe": "Strike",
+      "contundente": "blunt",
+      "corte": "cut",
+      "material": "Material",
+      "dura": "Durability",
+      "oxido_mella": "Rust / notch",
+      "valor": "Value",
+      "forja": "Temper / cracks",
+      "gemas": "Gems, embers",
+      "cerrar": "C or Esc: back"
+    },
+    "clima": {
+      "despejado": "The sky clears",
+      "nublado": "It clouds over",
+      "viento": "The wind picks up",
+      "lluvia": "It starts to rain",
+      "nieve": "It starts to snow"
     }
   }
 }
