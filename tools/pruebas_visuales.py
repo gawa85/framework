@@ -8,7 +8,8 @@ pantalla con las referencias guardadas (fw_snapshot, variable FW_COMPARE).
     py tools/pruebas_visuales.py --tolerancia 4   cuanto puede variar cada canal
 
 Los casos estan en tests/visual/casos.json ("carpeta" y "lenguajes" son
-opcionales: por ejemplo un juego de juegos/ que solo esta en C). Si algo cambia, la imagen de
+opcionales: por ejemplo un juego de juegos/ que solo esta en C; "programa" sirve para probar
+el mismo programa con otra partida bajo otro nombre). Si algo cambia, la imagen de
 diferencias (gris lo igual, magenta lo distinto) queda en build/visual/.
 Las referencias son de C: Python y Pascal se comparan con las mismas, asi
 que tambien prueba que los tres lenguajes den exactamente lo mismo.
@@ -42,7 +43,8 @@ def jugar(caso, lenguaje, partida, cuadro, variables):
     entorno.update(variables)
     carpeta = os.path.join(RAIZ, caso.get("carpeta", os.path.join("examples", ejemplo)))
     try:
-        hecho = subprocess.run(comando(ejemplo, lenguaje), cwd=carpeta, env=entorno, timeout=300,
+        programa = caso.get("programa", ejemplo)
+        hecho = subprocess.run(comando(programa, lenguaje), cwd=carpeta, env=entorno, timeout=300,
                                capture_output=True, text=True, errors="replace")
     except (OSError, subprocess.TimeoutExpired) as error:
         return "ERROR " + str(error)
