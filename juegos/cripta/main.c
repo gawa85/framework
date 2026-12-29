@@ -2537,8 +2537,12 @@ static void dibujar_luchador(FwAnimator anim, FwFighter quien, bool armado, floa
         x += fw_dir_x(frente) * 8;
         y += fw_dir_y(frente) * 8;
     }
+    /* la caida (y el aturdido) de LPC es una sola, de frente: mirando a la izquierda,
+     * se espeja */
+    bool cae = fw_fighter_is_dead(quien) || fw_fighter_phase(quien) == FW_PHASE_STAGGER;
+    bool espejo = cae && mira_a_la_izquierda(fw_fighter_facing(quien));
     fw_anim_set_tint(anim, tinte);
-    fw_anim_draw(anim, floorf(x), floorf(y), FW_FLIP_NONE);
+    fw_anim_draw(anim, floorf(x), floorf(y), espejo ? FW_FLIP_H : FW_FLIP_NONE);
 }
 
 static void dibujar_heroe(void)
