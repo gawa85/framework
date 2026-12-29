@@ -7,8 +7,11 @@
  * agacharse. Cada postura deja hacer distintas cosas: nadando o trepando no
  * se usa el mandoble ni el arco, si la daga o la magia. Un arquero tira cada
  * dos segundos: agachado detras de un murete, la flecha pega en el murete.
- * Y lo que uno lleva pesa: con cota de malla o placas uno se hunde (no nada),
- * con placas no trepa, y el peso frena y cansa, mucho mas en el agua.
+ * Lo que uno lleva pesa, y depende del terreno: con cuero se nada comodo, con
+ * cota de malla con esfuerzo (y en el cieno espeso no), con placas uno se
+ * hunde. Las placas trepan con esfuerzo la enredadera y comodas la ladera de
+ * roca. El barro frena. Quieto en el agua tambien se cansa: sin aguante, uno
+ * se hunde y vuelve a la orilla.
  *
  *   Flechas    caminar (un paso por casilla)
  *   C          agacharse / pararse
@@ -22,8 +25,9 @@
  * fw_stance_set_stamina, fw_stance_set_allowed, fw_stance_speed,
  * fw_stance_stamina, fw_stance_allowed, fw_stance_allows, fw_stance_at,
  * fw_stance_covered, fw_stance_set_max_load, fw_stance_max_load,
- * fw_stance_set_load_effect, fw_stance_can_carry, fw_stance_speed_loaded,
- * fw_stance_stamina_loaded.
+ * fw_stance_set_load_effect, fw_stance_load_level, fw_stance_can_carry,
+ * fw_stance_speed_loaded, fw_stance_stamina_loaded, fw_stance_set_ease,
+ * fw_stance_ease, fw_stance_ease_at.
  */
 #include <fw/fw.h>
 #include <stdio.h>
@@ -37,18 +41,20 @@
 #define CADA_FLECHA     120     /* cuadros entre flecha y flecha */
 #define SE_VE_FLECHA    12      /* cuadros que se ve la flecha */
 #define SE_VE_AVISO     60      /* cuadros que se ve lo que paso */
+#define CADA_BRAZADA    30      /* cuadros entre brazada y brazada, quieto en el agua */
 
-/* # pared, ~ agua honda, - puente, % enredadera, = murete, A el arquero */
+/* # pared, ~ agua honda, o cieno, - puente, % enredadera, ^ ladera de roca, , barro,
+ * = murete, A el arquero */
 static const char *PATIO =
     "####################\n"
-    "#......%%..........#\n"
-    "#......%%..~~~~~...#\n"
-    "#..=...%%..~~~~~...#\n"
+    "#.....^%%..........#\n"
+    "#.....^%%..~~~~~...#\n"
+    "#..=..^%%..~~~~~...#\n"
     "#..=.......~~-~~...#\n"
     "#..........~~-~~.A.#\n"
     "#......=...~~-~~...#\n"
-    "#..........~~~~~...#\n"
-    "#..................#\n"
+    "#......,,,.ooooo...#\n"
+    "#......,,,.........#\n"
     "####################\n";
 
 static const char *NOMBRE_POSTURA[] = { "de pie", "agachado", "nadando", "trepando" };
@@ -56,7 +62,7 @@ static const char *NOMBRE_ARMA[] = { "daga", "mandoble", "arco", "magia" };
 static const int   USA_ARMA[] = { FW_CAN_ONE_HAND, FW_CAN_TWO_HANDS, FW_CAN_BOW, FW_CAN_CAST };
 static const int   PESO_ARMA[] = { 1, 3, 1, 1 };                    /* kilos */
 static const char *NOMBRE_ARMADURA[] = { "sin armadura", "cuero", "cota", "placas" };
-static const int   PESO_ARMADURA[] = { 0, 4, 12, 25 };
+static const int   PESO_ARMADURA[] = { 0, 4, 10, 25 };
 
 static FwGrid   patio;            /* el mapa */
 static FwStance reglas;           /* que postura da cada casilla y que deja hacer */
@@ -74,12 +80,17 @@ static int      flecha_fila;
 static int      aviso_tiempo;     /* cuadros que le quedan al aviso */
 static char     aviso[64];        /* lo ultimo que paso */
 static int      golpes;           /* flechas que le pegaron */
+static int      orilla_col = 4;   /* la ultima casilla seca que piso */
+static int      orilla_fila = 8;
 
 static void preparar_reglas(void)
 {
     reglas = fw_stance_create();
-    fw_stance_set_terrain(reglas, "~", FW_STANCE_SWIM);
-    fw_stance_set_terrain(reglas, "%", FW_STANCE_CLIMB);
+    fw_stance_set_terrain(reglas, "~o", FW_STANCE_SWIM);
+    fw_stance_set_terrain(reglas, "%^", FW_STANCE_CLIMB);
+    fw_stance_set_ease(reglas, "o", 0.6f);                 /* cieno: espeso, sostiene menos */
+    fw_stance_set_ease(reglas, ",", 0.6f);                 /* barro: frena */
+    fw_stance_set_ease(reglas, "^", 1.6f);                 /* ladera: mas facil que la enredadera */
     fw_stance_set_cover(reglas, "=");
     fw_stance_set_stamina(reglas, FW_STANCE_SWIM, 4);      /* puntos por paso, en este ejemplo */
     fw_stance_set_stamina(reglas, FW_STANCE_CLIMB, 3);
@@ -102,6 +113,15 @@ static void avisar(const char *texto)
     aviso_tiempo = SE_VE_AVISO;
 }
 
+/* Sin aguante en el agua: se hunde y sale como puede a la orilla */
+static void hundirse(void)
+{
+    col = orilla_col;
+    fila = orilla_fila;
+    aguante = 0;
+    avisar("Te hundiste: volves a la orilla");
+}
+
 /* Un paso hacia (dc, df) si se puede pisar y alcanza el aguante */
 static void caminar(int dc, int df)
 {
@@ -110,7 +130,9 @@ static void caminar(int dc, int df)
     if (fw_grid_is(patio, destino_col, destino_fila, "#=A"))
         return;
     int destino = fw_stance_at(reglas, patio, destino_col, destino_fila, agachado);
-    if (!fw_stance_can_carry(reglas, destino, carga())) {
+    float facil = fw_stance_ease_at(reglas, patio, destino_col, destino_fila);
+    int esfuerzo = fw_stance_load_level(reglas, destino, carga(), facil);
+    if (esfuerzo == FW_LOAD_TOO_MUCH) {
         char texto[64];
         if (destino == FW_STANCE_SWIM)
             snprintf(texto, sizeof texto, "Con %s te hundis", NOMBRE_ARMADURA[armadura]);
@@ -119,15 +141,24 @@ static void caminar(int dc, int df)
         avisar(texto);
         return;
     }
-    int gasto = (int)fw_stance_stamina_loaded(reglas, destino, carga());
+    int gasto = (int)fw_stance_stamina_loaded(reglas, destino, carga(), facil);
     if (gasto > aguante) {
-        avisar("Sin aguante: hay que descansar");
+        if (postura() == FW_STANCE_SWIM)
+            hundirse();
+        else
+            avisar("Sin aguante: hay que descansar");
         return;
     }
+    if (esfuerzo == FW_LOAD_STRAIN)
+        avisar("Con este peso cuesta");
     aguante -= gasto;
     col = destino_col;
     fila = destino_fila;
-    espera = (int)(CUADROS_PASO / fw_stance_speed_loaded(reglas, destino, carga()));
+    if (destino <= FW_STANCE_CROUCH) {
+        orilla_col = col;
+        orilla_fila = fila;
+    }
+    espera = (int)(CUADROS_PASO / fw_stance_speed_loaded(reglas, destino, carga(), facil));
 }
 
 static void usar_arma(void)
@@ -192,6 +223,12 @@ static void actualizar(void)
         espera--;
     if (postura() <= FW_STANCE_CROUCH && aguante < AGUANTE_MAXIMO && cuadro % 4 == 0)
         aguante++;                                 /* en el piso se recupera */
+    if (postura() == FW_STANCE_SWIM && espera == 0 && cuadro % CADA_BRAZADA == 0) {
+        float facil = fw_stance_ease_at(reglas, patio, col, fila);
+        aguante -= (int)fw_stance_stamina_loaded(reglas, FW_STANCE_SWIM, carga(), facil) / 2;
+        if (aguante <= 0)
+            hundirse();                            /* quieto en el agua tambien cansa */
+    }
     if (cuadro % CADA_FLECHA == 0)
         tirar_flecha();
     if (flecha > 0)
@@ -204,6 +241,9 @@ static FwColor color_de(int casilla)
 {
     if (casilla == '#') return fw_rgb(60, 56, 64);
     if (casilla == '~') return fw_rgb(30, 60, 110);
+    if (casilla == 'o') return fw_rgb(50, 60, 40);
+    if (casilla == '^') return fw_rgb(90, 84, 70);
+    if (casilla == ',') return fw_rgb(60, 48, 34);
     if (casilla == '-') return fw_rgb(110, 80, 50);
     if (casilla == '%') return fw_rgb(40, 100, 50);
     if (casilla == '=') return fw_rgb(120, 112, 100);

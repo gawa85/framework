@@ -467,6 +467,9 @@ const
   FW_CAN_BLOCK = 16;
   FW_CAN_ROLL = 32;
   FW_CAN_USER = 256;
+  FW_LOAD_EASY = 0;
+  FW_LOAD_STRAIN = 1;
+  FW_LOAD_TOO_MUCH = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2317,6 +2320,9 @@ function fw_stance_create(): FwStance; cdecl; external FWLIB;
 procedure fw_stance_free(rules: FwStance); cdecl; external FWLIB;
 procedure fw_stance_set_terrain(rules: FwStance; const chars: UTF8String; stance: LongInt);
 function fw_stance_terrain(rules: FwStance; cell: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_stance_set_ease(rules: FwStance; const chars: UTF8String; ease: Single);
+function fw_stance_ease(rules: FwStance; cell: LongInt): Single; cdecl; external FWLIB;
+function fw_stance_ease_at(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt): Single; cdecl; external FWLIB;
 procedure fw_stance_set_cover(rules: FwStance; const chars: UTF8String);
 procedure fw_stance_set_speed(rules: FwStance; stance: LongInt; multiplier: Single); cdecl; external FWLIB;
 procedure fw_stance_set_stamina(rules: FwStance; stance: LongInt; per_second: Single); cdecl; external FWLIB;
@@ -2325,12 +2331,13 @@ function fw_stance_speed(rules: FwStance; stance: LongInt): Single; cdecl; exter
 function fw_stance_stamina(rules: FwStance; stance: LongInt): Single; cdecl; external FWLIB;
 function fw_stance_allowed(rules: FwStance; stance: LongInt): LongInt; cdecl; external FWLIB;
 function fw_stance_allows(rules: FwStance; stance: LongInt; can: LongInt): FwBool; cdecl; external FWLIB;
-procedure fw_stance_set_max_load(rules: FwStance; stance: LongInt; max_load: Single); cdecl; external FWLIB;
+procedure fw_stance_set_max_load(rules: FwStance; stance: LongInt; max_load: Single; strain: Single); cdecl; external FWLIB;
 function fw_stance_max_load(rules: FwStance; stance: LongInt): Single; cdecl; external FWLIB;
 procedure fw_stance_set_load_effect(rules: FwStance; stance: LongInt; slowdown: Single; stamina: Single); cdecl; external FWLIB;
-function fw_stance_can_carry(rules: FwStance; stance: LongInt; load: Single): FwBool; cdecl; external FWLIB;
-function fw_stance_speed_loaded(rules: FwStance; stance: LongInt; load: Single): Single; cdecl; external FWLIB;
-function fw_stance_stamina_loaded(rules: FwStance; stance: LongInt; load: Single): Single; cdecl; external FWLIB;
+function fw_stance_load_level(rules: FwStance; stance: LongInt; load: Single; ease: Single): LongInt; cdecl; external FWLIB;
+function fw_stance_can_carry(rules: FwStance; stance: LongInt; load: Single; ease: Single): FwBool; cdecl; external FWLIB;
+function fw_stance_speed_loaded(rules: FwStance; stance: LongInt; load: Single; ease: Single): Single; cdecl; external FWLIB;
+function fw_stance_stamina_loaded(rules: FwStance; stance: LongInt; load: Single; ease: Single): Single; cdecl; external FWLIB;
 function fw_stance_at(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; crouching: FwBool): LongInt; cdecl; external FWLIB;
 function fw_stance_covered(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; from_col: LongInt; from_row: LongInt; crouching: FwBool): FwBool; cdecl; external FWLIB;
 { fw_net.h }
@@ -4199,6 +4206,10 @@ begin Result := _fw_cvar_set_file(PAnsiChar(path)); end;
 procedure _fw_stance_set_terrain(rules: FwStance; chars: PAnsiChar; stance: LongInt); cdecl; external FWLIB name 'fw_stance_set_terrain';
 procedure fw_stance_set_terrain(rules: FwStance; const chars: UTF8String; stance: LongInt);
 begin _fw_stance_set_terrain(rules, PAnsiChar(chars), stance); end;
+
+procedure _fw_stance_set_ease(rules: FwStance; chars: PAnsiChar; ease: Single); cdecl; external FWLIB name 'fw_stance_set_ease';
+procedure fw_stance_set_ease(rules: FwStance; const chars: UTF8String; ease: Single);
+begin _fw_stance_set_ease(rules, PAnsiChar(chars), ease); end;
 
 procedure _fw_stance_set_cover(rules: FwStance; chars: PAnsiChar); cdecl; external FWLIB name 'fw_stance_set_cover';
 procedure fw_stance_set_cover(rules: FwStance; const chars: UTF8String);
