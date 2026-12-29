@@ -68,7 +68,6 @@
 #define RUIDO_PELEA        7.0f    /* un golpe se oye lejos */
 #define RUIDO_GRITO        4.0f    /* el que te ve avisa a los de al lado */
 #define MAX_ENEMIGOS       256
-#define MAX_PASOS          64
 #define MAX_BRASEROS       64
 #define TIEMPO_CAIDO       3.0f    /* segundos de "has caido" antes de volver al altar */
 #define DESTELLO           0.12f   /* segundos que brilla alguien al recibir un golpe */
@@ -77,7 +76,6 @@
 #define FRENO_BARRO        0.6f
 #define PISADA             0.3f    /* segundos entre huellas u ondas */
 #define TOQUE              0.3f    /* segundos: soltar antes es un tajo; despues, cargado */
-#define DOBLE_CLICK        0.3f
 #define MAX_MANCHAS_ALTAS  64      /* sangre en paredes y columnas */
 #define MAX_NIVELES        3
 #define PIENSA_CERCA       14      /* casillas: a menos de esto, piensan siempre */
@@ -368,9 +366,6 @@ static FwFighter  heroe;
 static float      heroe_col, heroe_fila;
 static float      rodar_col, rodar_fila;
 static float      heroe_destello;
-static int        camino_col[MAX_PASOS], camino_fila[MAX_PASOS];
-static int        camino_largo, camino_paso;
-static int        objetivo = -1;             /* enemigo al que va a atacar */
 static Enemigo    enemigos[MAX_ENEMIGOS];
 static int        cantidad_enemigos;
 static int        braseros_col[MAX_BRASEROS], braseros_fila[MAX_BRASEROS];
@@ -1069,8 +1064,6 @@ static void descansar(void)
     frascos = FRASCOS;
     heroe_col = altar_col + 1.5f;
     heroe_fila = altar_fila + 1.5f;
-    camino_largo = 0;
-    objetivo = -1;
     revivir_enemigos();
 }
 
@@ -1159,8 +1152,6 @@ static void cargar_nivel(int numero)
     revivir_enemigos();
     heroe_col = inicio_col + 0.5f;
     heroe_fila = inicio_fila + 0.5f;
-    camino_largo = 0;
-    objetivo = -1;
     fw_popup_clear();
 }
 
@@ -1458,18 +1449,6 @@ static int enemigo_bajo_mouse(float mouse_x, float mouse_y)
 
 /* ---- Heroe ------------------------------------------------------------------------ */
 
-static void ir_a(int col, int fila)
-{
-    int pasos = fw_grid_find_path(mapa, (int)heroe_col, (int)heroe_fila, col, fila, CAMINABLE,
-                                  FW_TRUE);
-    camino_largo = pasos < MAX_PASOS ? pasos : MAX_PASOS;
-    for (int i = 0; i < camino_largo; i++) {
-        camino_col[i] = fw_path_col(i);
-        camino_fila[i] = fw_path_row(i);
-    }
-    camino_paso = 0;
-}
-
 static void atacar(int movimiento, float hacia_col, float hacia_fila)
 {
     if (!fw_fighter_is_free(heroe))
@@ -1477,7 +1456,6 @@ static void atacar(int movimiento, float hacia_col, float hacia_fila)
     fw_fighter_set_facing(heroe, fw_angle_to(heroe_col, heroe_fila, hacia_col, hacia_fila));
     if (!fw_fighter_start(heroe, movimiento))
         return;
-    camino_largo = 0;
     sonar(sonido.tajo, heroe_col, heroe_fila);
 }
 
@@ -1566,9 +1544,15 @@ static void revisar_hallazgos(void)
 /* Los controles son acciones: el juego pregunta por "guardia", no por el boton */
 static void preparar_acciones(void)
 {
-    fw_action_bind_mouse("pisar", FW_MOUSE_LEFT);
-    fw_action_bind_mouse_mod("tajo_aqui", FW_MOUSE_LEFT, FW_KEY_LSHIFT);
-    fw_action_bind_mouse_mod("tajo_aqui", FW_MOUSE_LEFT, FW_KEY_RSHIFT);
+    fw_action_bind_key("arriba", FW_KEY_W);
+    fw_action_bind_key("abajo", FW_KEY_S);
+    fw_action_bind_key("izquierda", FW_KEY_A);
+    fw_action_bind_key("derecha", FW_KEY_D);
+    fw_action_bind_pad("arriba", FW_PAD_DPAD_UP);
+    fw_action_bind_pad("abajo", FW_PAD_DPAD_DOWN);
+    fw_action_bind_pad("izquierda", FW_PAD_DPAD_LEFT);
+    fw_action_bind_pad("derecha", FW_PAD_DPAD_RIGHT);
+    fw_action_bind_mouse("atacar", FW_MOUSE_LEFT);   /* tocar: tajo; mantener: golpe cargado */
     fw_action_bind_mouse("guardia", FW_MOUSE_RIGHT);
     fw_action_bind_mouse("desviar", FW_MOUSE_MIDDLE);
     fw_action_bind_key("desviar", FW_KEY_Q);
@@ -1592,67 +1576,41 @@ static void preparar_acciones(void)
     fw_action_bind_key("menu_aceptar", FW_KEY_SPACE);
 }
 
-static void rodar_hacia(float col, float fila)
+/* Hacia donde pide caminar (WASD o lo que se haya elegido): -1..1 en cada eje */
+static float pide_col(void)
 {
+    return fw_action_axis("izquierda", "derecha");
+}
+
+static float pide_fila(void)
+{
+    return fw_action_axis("arriba", "abajo");
+}
+
+/* Rueda hacia donde camina; si esta quieto, hacia el mouse */
+static void rodar(float mouse_col, float mouse_fila)
+{
+    float hacia = fw_angle_to(heroe_col, heroe_fila, mouse_col, mouse_fila);
+    if (pide_col() != 0 || pide_fila() != 0)
+        hacia = fw_angle_to(0, 0, pide_col(), pide_fila());
     if (!fw_fighter_start(heroe, RODAR))
         return;
     fw_sound_play(sonido.rodar);
-    float hacia = fw_angle_to(heroe_col, heroe_fila, col, fila);
     rodar_col = fw_dir_x(hacia);
     rodar_fila = fw_dir_y(hacia);
     fw_fighter_set_facing(heroe, hacia);
-    camino_largo = 0;
-    objetivo = -1;
 }
 
-/* Click mantenido: lo que esta debajo del mouse manda en cada momento. Sobre
- * un enemigo, lo persigue y le pega una y otra vez (cada golpe sale cuando
- * termina el anterior); en el piso, camina hacia el mouse y cambia el camino
- * apenas el mouse pasa a otra casilla. */
-static void click_sostenido(float mouse_x, float mouse_y)
-{
-    int bajo_mouse = enemigo_bajo_mouse(mouse_x, mouse_y);
-    if (bajo_mouse >= 0) {
-        objetivo = bajo_mouse;
-        return;
-    }
-    objetivo = -1;
-    int col = (int)floorf(mouse_x / CASILLA);
-    int fila = (int)floorf(mouse_y / CASILLA);
-    if (col == (int)heroe_col && fila == (int)heroe_fila)
-        return;
-    bool mismo_destino = camino_paso < camino_largo && camino_col[camino_largo - 1] == col &&
-                         camino_fila[camino_largo - 1] == fila;
-    if (!mismo_destino)
-        ir_a(col, fila);
-}
-
+/* Moverse y pelear van separados: se camina con el teclado y todo golpe va
+ * hacia el mouse. Tocar atacar es un tajo; mantenerlo, un golpe cargado. */
 static void entrada_heroe(void)
 {
-    float mouse_x = fw_screen_to_world_x(fw_mouse_x(), fw_mouse_y());
-    float mouse_y = fw_screen_to_world_y(fw_mouse_x(), fw_mouse_y());
-    float mouse_col = mouse_x / CASILLA;
-    float mouse_fila = mouse_y / CASILLA;
-    bool con_shift = fw_action_down("tajo_aqui") || fw_action_released("tajo_aqui");
-
-    /* shift + click: tocar es un tajo; mantener, un golpe cargado */
-    if (fw_action_held("tajo_aqui", TOQUE))
+    float mouse_col = fw_screen_to_world_x(fw_mouse_x(), fw_mouse_y()) / CASILLA;
+    float mouse_fila = fw_screen_to_world_y(fw_mouse_x(), fw_mouse_y()) / CASILLA;
+    if (fw_action_held("atacar", TOQUE))
         atacar(FUERTE, mouse_col, mouse_fila);
-    if (fw_action_tapped("tajo_aqui", TOQUE))
+    if (fw_action_tapped("atacar", TOQUE))
         atacar(TAJO, mouse_col, mouse_fila);
-
-    if (!con_shift && fw_action_double("pisar", DOBLE_CLICK)) {
-        rodar_hacia(mouse_col, mouse_fila);
-    } else if (!con_shift && fw_action_pressed("pisar")) {
-        int bajo_mouse = enemigo_bajo_mouse(mouse_x, mouse_y);
-        objetivo = -1;
-        if (bajo_mouse >= 0)
-            objetivo = bajo_mouse;
-        else
-            ir_a((int)floorf(mouse_col), (int)floorf(mouse_fila));
-    } else if (!con_shift && fw_action_down("pisar")) {
-        click_sostenido(mouse_x, mouse_y);                      /* mantener: pega o sigue el mouse */
-    }
     if (fw_action_pressed("fuerte"))
         atacar(FUERTE, mouse_col, mouse_fila);
     if (fw_action_pressed("desviar") && fw_fighter_is_free(heroe)) {
@@ -1660,7 +1618,7 @@ static void entrada_heroe(void)
         fw_fighter_start(heroe, DESVIAR);
     }
     if (fw_action_pressed("rodar"))
-        rodar_hacia(mouse_col, mouse_fila);
+        rodar(mouse_col, mouse_fila);
     if (fw_action_pressed("frasco")) tomar_frasco();
     if (fw_action_pressed("altar")) usar_altar();
     if (fw_action_pressed("subir")) subir_nivel();
@@ -1668,13 +1626,11 @@ static void entrada_heroe(void)
 
     bool guardia = fw_action_down("guardia");
     fw_fighter_set_blocking(heroe, guardia);
-    if (guardia && fw_fighter_is_free(heroe)) {
+    if (guardia && fw_fighter_is_free(heroe))
         fw_fighter_set_facing(heroe, fw_angle_to(heroe_col, heroe_fila, mouse_col, mouse_fila));
-        camino_largo = 0;
-    }
 }
 
-/* Camina por el camino del click, hacia el objetivo o con el teclado */
+/* Camina hacia donde se pide; mira hacia donde va (con la guardia, al mouse) */
 static bool mover_heroe(float dt)
 {
     if (fw_fighter_move(heroe) == RODAR) {
@@ -1687,38 +1643,8 @@ static bool mover_heroe(float dt)
     float velocidad = fw_fighter_is_blocking(heroe) ? VELOCIDAD_GUARDIA : VELOCIDAD_HEROE;
     velocidad *= freno(heroe_col, heroe_fila);
 
-    /* el teclado manda */
-    float hacia_col = fw_axis_x();
-    float hacia_fila = fw_axis_y();
-    if (hacia_col != 0 || hacia_fila != 0) {
-        camino_largo = 0;
-        objetivo = -1;
-    } else if (objetivo >= 0) {
-        Enemigo *e = &enemigos[objetivo];
-        if (fw_fighter_is_dead(e->luchador)) {
-            objetivo = -1;
-            return false;
-        }
-        if (fw_distance(heroe_col, heroe_fila, e->col, e->fila) < ALCANCE_HEROE - 0.2f) {
-            atacar(TAJO, e->col, e->fila);            /* llego: pega */
-            objetivo = -1;
-            return false;
-        }
-        hacia_col = e->col - heroe_col;
-        hacia_fila = e->fila - heroe_fila;
-    } else if (camino_paso < camino_largo) {
-        float destino_col = camino_col[camino_paso] + 0.5f;
-        float destino_fila = camino_fila[camino_paso] + 0.5f;
-        if (fw_distance(heroe_col, heroe_fila, destino_col, destino_fila) < 0.15f) {
-            camino_paso++;
-            return camino_paso < camino_largo;
-        }
-        hacia_col = destino_col - heroe_col;
-        hacia_fila = destino_fila - heroe_fila;
-    } else {
-        camino_largo = 0;
-        return false;
-    }
+    float hacia_col = pide_col();
+    float hacia_fila = pide_fila();
     float largo = sqrtf(hacia_col * hacia_col + hacia_fila * hacia_fila);
     if (largo < 0.001f)
         return false;
@@ -2420,7 +2346,7 @@ static void dibujar_interfaz(float dt)
                        fw_rgb(160, 16, 16));
 
     /* golpe cargado: una barrita que se llena manteniendo shift + click */
-    float carga = fw_action_held_time("tajo_aqui") / TOQUE;
+    float carga = fw_action_held_time("atacar") / TOQUE;
     if (carga > 0 && estado == JUGANDO) {
         float x = fw_mouse_x() - 8;
         float y = fw_mouse_y() + 10;
@@ -2488,8 +2414,10 @@ static void recargar_textos(void)
  * opciones.json, aparte de la partida. Estas son las teclas que se pueden cambiar. */
 static void preparar_opciones(void)
 {
-    static const char *ACCIONES[] = { "rodar", "fuerte", "desviar", "frasco", "altar", "subir",
-                                      "reparar", "equipo" };
+    static const char *ACCIONES[] = {
+        "arriba", "abajo", "izquierda", "derecha", "atacar", "guardia", "desviar", "rodar",
+        "fuerte", "frasco", "altar", "subir", "reparar", "equipo",
+    };
     char clave[48];
     for (int i = 0; i < (int)(sizeof ACCIONES / sizeof ACCIONES[0]); i++) {
         snprintf(clave, sizeof clave, "acciones.%s", ACCIONES[i]);

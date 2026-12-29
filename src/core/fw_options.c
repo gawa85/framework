@@ -233,10 +233,15 @@ static void tab_access(void)
     checkbox("voz", tr("opciones.voz", "Leer en voz alta"));
 }
 
-static void tab_controls(void)
+/* Si las acciones no entran en la pantalla, van en una zona con scroll (rueda o barra) */
+static void tab_controls(float top, bool just_caught)
 {
     const char *listening = fw_action_listening();
     char text[128];
+    float row = fw_ui_row_height();
+    float room = (float)fw_screen_height() - top - row * 5 - 24;   /* titulo, pestanas, botones */
+    bool scroll = (float)OP.nctl * (row + 4) > room && room > row * 3;
+    if (scroll) fw_ui_scroll_begin(room);
     for (int i = 0; i < OP.nctl; i++) {
         Ctl *c = &OP.ctl[i];
         if (!strcmp(listening, c->action)) {
@@ -252,8 +257,9 @@ static void tab_controls(void)
         }
         fw_ui_columns(2);
         fw_ui_label(c->label);
-        if (fw_ui_button(text) && !*listening) fw_action_listen(c->action);
+        if (fw_ui_button(text) && !*listening && !just_caught) fw_action_listen(c->action);
     }
+    if (scroll) fw_ui_scroll_end();
 }
 
 static void restore_controls(void)
@@ -272,6 +278,14 @@ FW_API FwBool FW_CALL fw_options_menu(const char *title)
     /* una tecla recien asignada: se anota */
     static char was_listening[32];
     const char *listening = fw_action_listening();
+    /* el click que se acaba de asignar no aprieta ningun boton hasta que se suelte
+     * (los botones responden al soltar) */
+    static bool swallow;
+    if (was_listening[0] && !listening[0]) swallow = true;
+    bool just_caught = swallow;
+    bool mouse_down = false;
+    for (int32_t m = FW_MOUSE_LEFT; m <= FW_MOUSE_X2; m++) if (fw_is_mouse_down(m)) mouse_down = true;
+    if (!mouse_down && !(was_listening[0] && !listening[0])) swallow = false;
     if (was_listening[0] && strcmp(listening, was_listening) != 0)
         for (int i = 0; i < OP.nctl; i++)
             if (!strcmp(OP.ctl[i].action, was_listening)) store_binding(&OP.ctl[i]);
@@ -298,13 +312,13 @@ FW_API FwBool FW_CALL fw_options_menu(const char *title)
     if (OP.tab == 0) tab_sound();
     else if (OP.tab == 1) tab_screen();
     else if (OP.tab == 2) tab_access();
-    else tab_controls();
+    else tab_controls(top, just_caught);
     fw_ui_separator();
     if (OP.tab == 3) {                           /* en la misma fila: entra en pantallas chicas */
         fw_ui_columns(2);
-        if (fw_ui_button(tr("opciones.restaurar", "Restaurar controles"))) restore_controls();
+        if (fw_ui_button(tr("opciones.restaurar", "Restaurar controles")) && !just_caught) restore_controls();
     }
-    bool close = fw_ui_button(tr("opciones.volver", "Volver")) != 0;
+    bool close = fw_ui_button(tr("opciones.volver", "Volver")) && !just_caught;
     fw_ui_end();
     if (!*listening && fw_was_key_pressed(FW_KEY_ESCAPE) && !was_listening[0]) close = true;
     if (close) {

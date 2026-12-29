@@ -50,6 +50,7 @@ FW_API void FW_CALL fw_ui_set_image(int32_t slot, FwTexture tex, float src_x, fl
 FW_API void FW_CALL fw_ui_begin(const char *title, float x, float y, float width);  /* x/y -1 = centrado */
 FW_API void FW_CALL fw_ui_end(void);
 FW_API void FW_CALL fw_ui_columns(int32_t count);   /* los proximos 'count' controles van lado a lado */
+FW_API float FW_CALL fw_ui_row_height(void);        /* alto de una fila con la letra de ahora */
 FW_API void FW_CALL fw_ui_space(float pixels);
 
 /* Ventanas: se arrastran por el titulo y tienen boton de cerrar. x/y son la

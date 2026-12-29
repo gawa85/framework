@@ -47,7 +47,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_action.h](#fw_actionh---acciones-el-juego-pregunta-por-saltar-no-por-teclas) — 28 funciones
 - [fw_anim.h](#fw_animh---animaciones-con-nombre-sobre-una-hoja-de-sprites-cuadros-iguales) — 46 funciones
 - [fw_debug.h](#fw_debugh---panel-de-depuracion-f1-por-defecto) — 3 funciones
-- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 29 funciones
+- [fw_ui.h](#fw_uih---interfaz-paneles-botones-casillas-deslizadores-opciones-y-texto) — 30 funciones
 - [fw_entity.h](#fw_entityh---entidades-las-cosas-del-juego-unidades-edificios-items) — 36 funciones
 - [fw_data.h](#fw_datah---datos-estructurados-json-partidas-guardadas-y-contenido-del-juego) — 20 funciones
 - [fw_sort.h](#fw_sorth---orden-de-dibujo-por-profundidad-lo-de-mas-adelante-tapa-a-lo-de-atras) — 4 funciones
@@ -1510,6 +1510,7 @@ Se dibuja en coordenadas de pantalla aunque haya camara.
 - `void fw_ui_begin(const char *title, float x, float y, float width)` — x/y -1 = centrado · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_end(void)` · [ej. 17](../examples/17_interfaz)
 - `void fw_ui_columns(int32_t count)` — los proximos 'count' controles van lado a lado · [ej. 17](../examples/17_interfaz)
+- `float fw_ui_row_height(void)` — alto de una fila con la letra de ahora
 - `void fw_ui_space(float pixels)`
 - `FwBool fw_ui_window_begin(const char *title, float x, float y, float width)` · [ej. 27](../examples/27_interfaz_completa)
 - `void fw_ui_scroll_begin(float height)` · [ej. 27](../examples/27_interfaz_completa)
