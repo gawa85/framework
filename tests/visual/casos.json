@@ -33,8 +33,8 @@
   {"ejemplo": "96_romper", "partida": "partidas/96_romper.rec", "cuadros": [57, 83, 116, 176, 231, 303]},
   {"ejemplo": "97_mapa_encima", "partida": "partidas/97_mapa_encima.rec", "cuadros": [150, 220, 260, 330, 360]},
   {"ejemplo": "98_tienda", "partida": "partidas/98_tienda.rec", "cuadros": [25, 60, 85, 110, 130, 165]},
-  {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]},
-  {"ejemplo": "cripta_leyes", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_leyes.rec", "cuadros": [150, 470, 560, 620]},
-  {"ejemplo": "cripta_pueblo", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_pueblo.rec", "cuadros": [50, 250, 290, 320, 360]}
+  {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [180, 348, 510]},
+  {"ejemplo": "cripta_leyes", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_leyes.rec", "cuadros": [210, 530, 620, 680]},
+  {"ejemplo": "cripta_pueblo", "programa": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "partidas/cripta_pueblo.rec", "cuadros": [30, 200, 560, 620, 660]}
  ]
 }

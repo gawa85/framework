@@ -319,7 +319,8 @@ static const char *SALA_OSARIO[] = {       /* el guardian y la bajada a la cript
 };
 /* Vado Gris: casas de piedra alrededor de una plaza con un pozo. Arriba la herreria (1)
  * y la casa del viejo (3); en el medio la iglesia, con su altar y la hermana (2); abajo
- * tu casa con el baul (5) y la del medico de la peste (4). La escalera baja al patio */
+ * tu casa con el baul (5) y la del medico de la peste (4). Se empieza junto a la
+ * escalera, que baja al patio */
 static const char *VADO_GRIS[] = {
     "############################################",
     "#,,,,.........b............b..........,,,,,#",
@@ -338,8 +339,8 @@ static const char *VADO_GRIS[] = {
     "#..#...#...,..#..............#...,.#...#...#",
     "#..##.##...,..#######..#######...,.##.##...#",
     "#..........,,,,,,,,,,,,,,,,,,,,,,,,........#",
-    "#..b.....H.....................b...........#",
-    "#..........................,,,,............#",
+    "#..b............................b..........#",
+    "#..........................,H,,............#",
     "#~~~......................,,P,,..........~~#",
     "############################################",
 };
@@ -524,6 +525,7 @@ static FwQuests   misiones;
 static int        fe;
 static int        frascos_extra;             /* comprados al medico */
 static int        hondo;                     /* el nivel mas hondo al que se llego */
+static uint32_t   visitados;                 /* bit por nivel: la primera vez se entra por H */
 static uint32_t   jefes_caidos[MAX_NIVELES]; /* bit por jefe (en el orden del mapa) */
 static struct {
     float fuerza, destreza;
@@ -1495,6 +1497,7 @@ static void pueblo_inicial(void)
     fe = 0;
     frascos_extra = 0;
     hondo = 0;
+    visitados = 0;
     memset(jefes_caidos, 0, sizeof jefes_caidos);
     fw_inv_clear(baul);
     fw_shop_clear(herrero);
@@ -1535,6 +1538,7 @@ static void guardar_partida(void)
     fw_data_set_number(datos, "fe", fe);
     fw_data_set_number(datos, "frascos_extra", frascos_extra);
     fw_data_set_number(datos, "hondo", hondo);
+    fw_data_set_number(datos, "visitados", visitados | 1u << nivel_actual);
     for (int n = 0; n < MAX_NIVELES; n++) {
         char clave[24];
         snprintf(clave, sizeof clave, "jefes_caidos.n%d", n);
@@ -1560,6 +1564,7 @@ static void cargar_partida(void)
     fe = (int)fw_data_get_number(datos, "fe", 0);
     frascos_extra = (int)fw_data_get_number(datos, "frascos_extra", 0);
     hondo = (int)fw_data_get_number(datos, "hondo", 0);
+    visitados = (uint32_t)fw_data_get_number(datos, "visitados", (1u << (hondo + 1)) - 1);
     for (int n = 0; n < MAX_NIVELES; n++) {
         char clave[24];
         snprintf(clave, sizeof clave, "jefes_caidos.n%d", n);
@@ -1620,12 +1625,13 @@ static void empezar_partida(void)
     equipo_inicial();
     pueblo_inicial();
     aplicar_nivel();
-    cargar_nivel(0);
+    cargar_nivel(PUEBLO);                         /* se empieza en el pueblo, como en Diablo */
+    visitados = 1u << PUEBLO;
     estado = JUGANDO;
     hay_partida = true;
     fw_savegame_set_clock(0);
     fw_post_flash(FW_BLACK, 1.5f);                  /* se abre desde lo oscuro */
-    avisar(fw_tr(NIVELES[0].titulo));
+    avisar(fw_tr(NIVELES[PUEBLO].titulo));
 }
 
 /* ---- Utilidades ------------------------------------------------------------------- */
@@ -2964,12 +2970,13 @@ static bool jefes_muertos(void)
 
 static void contar(const char **paginas, int cantidad, int despues);
 
-/* Ir a otro lugar: se llega al altar (o al pueblo, a la entrada), descansado */
+/* Ir a otro lugar: se llega al altar, descansado (la primera vez y al pueblo, a la entrada) */
 static void ir_a(int numero)
 {
     cargar_nivel(numero);
-    if (numero != PUEBLO)
-        descansar();
+    if (numero != PUEBLO && (visitados >> numero & 1))
+        descansar();                              /* ya se conocia: se llega al altar */
+    visitados |= 1u << numero;
     guardar_partida();
     fw_post_flash(FW_BLACK, 1.5f);
     fw_effects_pulse(FW_EFFECT_PIXELATE, 10, 1.0f);
@@ -2989,6 +2996,7 @@ static void revisar_salida(void)
     }
     if (nivel_actual < ULTIMO_NIVEL) {
         cargar_nivel(nivel_actual + 1);
+        visitados |= 1u << nivel_actual;
         guardar_partida();
         fw_post_flash(FW_BLACK, 2.0f);
         fw_effects_pulse(FW_EFFECT_PIXELATE, 10, 1.2f);          /* se arma de a poco */
