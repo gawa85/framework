@@ -67,9 +67,9 @@
 #define RUIDO_PASO         2.5f    /* casillas hasta donde se oye un paso (en agua, mas) */
 #define RUIDO_PELEA        7.0f    /* un golpe se oye lejos */
 #define RUIDO_GRITO        4.0f    /* el que te ve avisa a los de al lado */
-#define MAX_ENEMIGOS       16
+#define MAX_ENEMIGOS       256
 #define MAX_PASOS          64
-#define MAX_BRASEROS       16
+#define MAX_BRASEROS       64
 #define TIEMPO_CAIDO       3.0f    /* segundos de "has caido" antes de volver al altar */
 #define DESTELLO           0.12f   /* segundos que brilla alguien al recibir un golpe */
 #define COSTO_NIVEL        150     /* ecos por nivel, por el nivel que se tiene */
@@ -79,22 +79,38 @@
 #define TOQUE              0.3f    /* segundos: soltar antes es un tajo; despues, cargado */
 #define DOBLE_CLICK        0.3f
 #define MAX_MANCHAS_ALTAS  64      /* sangre en paredes y columnas */
-#define MAX_NIVELES        2
+#define MAX_NIVELES        3
+#define PIENSA_CERCA       14      /* casillas: a menos de esto, piensan siempre */
+#define PIENSA_LEJOS       28      /* mas lejos, duermen; en el medio, de a ratos */
+#define OLFATO_CAZADOR     16      /* casillas: el cazador te encuentra sin verte */
+#define SEMILLA_CATACUMBAS 1331    /* las catacumbas son siempre las mismas */
+#define COLUMNAS_CATACUMBAS 96
+#define FILAS_CATACUMBAS   72
+#define MAX_HALLAZGOS      16      /* piezas de equipo tiradas en un nivel */
+#define LADO_INVENTARIO    32      /* pixeles de una casilla en la pantalla de equipo */
 
 /* Movimientos: el numero es del juego, de 0 a 63 */
 enum {
     TAJO, FUERTE, RODAR, DESVIAR,                           /* del heroe */
     AHOGADO_GOLPE, HUECO_GOLPE, PESTE_GOLPE,
-    CARCELERO_TAJO, CARCELERO_MAZAZO, REY_TAJO, REY_BARRIDA
+    CARCELERO_TAJO, CARCELERO_MAZAZO, REY_TAJO, REY_BARRIDA,
+    PENITENTE_GOLPE, MACEADOR_GOLPE, CABALLERO_TAJO, CABALLERO_ESTOCADA, CAZADOR_TAJO,
+    OSARIO_HACHAZO, OSARIO_BARRIDA
 };
 
-enum { AHOGADO, HUECO, PESTE, CARCELERO, REY, HEROE, FIGURAS };
-enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS };
+enum {
+    AHOGADO, HUECO, PESTE, CARCELERO, REY, PENITENTE, MACEADOR, CABALLERO, CAZADOR, OSARIO,
+    HEROE, FIGURAS
+};
+enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS, EQUIPO };
 
 /* Las hojas de los personajes (assets/lpc, formato de Aseprite), en el orden de FIGURAS */
 static const char *HOJAS[] = {
     "assets/lpc/ahogado.json", "assets/lpc/hueco.json", "assets/lpc/peste.json",
-    "assets/lpc/carcelero.json", "assets/lpc/rey.json", "assets/lpc/heroe.json",
+    "assets/lpc/carcelero.json", "assets/lpc/rey.json", "assets/lpc/penitente.json",
+    "assets/lpc/maceador.json", "assets/lpc/caballero_hueco.json", "assets/lpc/cazador.json",
+    "assets/lpc/osario.json",
+    "assets/lpc/equipo/cuerpo.json",            /* el heroe: lo demas se lo pone (ver Equipo) */
 };
 #define ALTO_COLUMNA 104   /* pixeles del centro de su casilla a la punta de una columna */
 #define PASO_HOJA   2.6f   /* casillas por segundo que camina la hoja a velocidad 1 */
@@ -127,15 +143,21 @@ typedef struct {
     bool  armado;              /* sin arma, al pegar se tira encima */
     bool  jefe;
     FwColor sangre;
+    bool  siempre;             /* piensa aunque este lejos (el cazador) */
 } TipoEnemigo;
 
 static const TipoEnemigo TIPOS[] = {
-    /* nombre (clave en textos.json) vida velocidad alcance ecos armado jefe  sangre */
-    { "enemigo.ahogado",            70,  1.3f,     1.3f,   40,  false,  false, 0x3A1C22E6 },
-    { "enemigo.hueco",              50,  2.3f,     1.4f,   60,  true,   false, 0x5A5048C8 },
-    { "enemigo.medico",             90,  1.9f,     1.5f,   90,  false,  false, 0x6E0A10E6 },
-    { "enemigo.carcelero",          380, 1.7f,     2.0f,   500, true,   true,  0x6E0A10E6 },
-    { "enemigo.rey",                620, 1.8f,     2.1f,   1200, true,  true,  0x1E3A2CF0 },
+    /* nombre (clave en textos.json) vida velocidad alcance ecos armado jefe  sangre  siempre */
+    { "enemigo.ahogado",            70,  1.3f,     1.3f,   40,  false,  false, 0x3A1C22E6, false },
+    { "enemigo.hueco",              50,  2.3f,     1.4f,   60,  true,   false, 0x5A5048C8, false },
+    { "enemigo.medico",             90,  1.9f,     1.5f,   90,  false,  false, 0x6E0A10E6, false },
+    { "enemigo.carcelero",          380, 1.7f,     2.0f,   500, true,   true,  0x6E0A10E6, true },
+    { "enemigo.rey",                620, 1.8f,     2.1f,   1200, true,  true,  0x1E3A2CF0, true },
+    { "enemigo.penitente",          110, 1.5f,     1.7f,   110, true,   false, 0x3A1C22E6, false },
+    { "enemigo.maceador",           90,  1.9f,     1.5f,   100, true,   false, 0x5A5048C8, false },
+    { "enemigo.caballero",          200, 1.8f,     1.8f,   250, true,   false, 0x5A5048C8, false },
+    { "enemigo.cazador",            130, 3.0f,     1.5f,   200, true,   false, 0x6E0A10E6, true },
+    { "enemigo.osario",             520, 1.7f,     2.0f,   900, true,   true,  0x5A5048C8, true },
 };
 
 /* Un nivel: su mapa y su clima */
@@ -145,6 +167,7 @@ typedef struct {
     int          filas;
     bool         afuera;          /* a cielo abierto: llueve */
     FwColor      ambiente;
+    int          primer_hallazgo; /* las 'I' del mapa son HALLAZGOS[primer_hallazgo], ... */
 } Nivel;
 
 static const char *PATIO[] = {
@@ -157,7 +180,7 @@ static const char *PATIO[] = {
     "#..........b....,,,,.....~~~~..........#",
     "#...~~~.........,,,....................#",
     "#..~~~~~...E.........#####....M........#",
-    "#...~~~.............######.............#",
+    "#...~~~.......I.....######.............#",
     "#.......x...........######.....~~~.....#",
     "#.....Z.......,,....######....~~~~~....#",
     "#............,,,,..............~~~.....#",
@@ -167,7 +190,7 @@ static const char *PATIO[] = {
     "#...~~~~...........M.....,,,,........###",
     "#..~~~~~~......b.....................###",
     "#...~~~~..............~~~~.......C...###",
-    "#.....E...x..........~~~~~~..........###",
+    "#.....E...x..........~~~~~~...I......###",
     "#.....................~~~~........P..###",
     "########################################",
 };
@@ -204,17 +227,110 @@ static const char *CRIPTA[] = {
     "###.B.~~~~.....,,,...B.###########",
     "###..~~~~~~x....,,.....###########",
     "###P..~~~~...R.........###########",
-    "###..............x.....###########",
+    "###.....I........x.....###########",
     "###.B................B.###########",
     "##################################",
 };
 
+/* Las catacumbas no se dibujan a mano: salen de fw_grid_dungeon con una semilla fija
+ * (ver armar_catacumbas), con tres salas hechas a mano adentro */
+static char        catacumbas_texto[FILAS_CATACUMBAS][COLUMNAS_CATACUMBAS + 1];
+static const char *CATACUMBAS[FILAS_CATACUMBAS];
+
+static const char *SALA_ENTRADA[] = {      /* el altar, al llegar */
+    "         ",
+    " B     B ",
+    "         ",
+    "    A    ",
+    "   H     ",
+    " B     B ",
+    "         ",
+};
+static const char *SALA_CAPILLA[] = {      /* un caballero cuida algo */
+    "             ",
+    " B         B ",
+    "   x     x   ",
+    "      N      ",
+    "  ,,  I  ,,  ",
+    "             ",
+    "   x     x   ",
+    " B         B ",
+    "             ",
+};
+static const char *SALA_OSARIO[] = {       /* el guardian y la bajada a la cripta */
+    "               ",
+    " B    x x    B ",
+    "   ,,     ,,   ",
+    "  ,,,     ,,,  ",
+    "       O       ",
+    "   x       x   ",
+    "  ~~~     ~~~  ",
+    " B~~~  P  ~~~B ",
+    "   ~       ~   ",
+    "     x   x     ",
+    "               ",
+};
+#define LARGO(lista) ((int)(sizeof lista / sizeof lista[0]))
+
 static const Nivel NIVELES[MAX_NIVELES] = {
     { "nivel.patio", PATIO, (int)(sizeof PATIO / sizeof PATIO[0]), true,
-      0x464A62FF },
+      0x464A62FF, 0 },
+    { "nivel.catacumbas", CATACUMBAS, FILAS_CATACUMBAS, false,
+      0x0E0C14FF, 2 },
     { "nivel.cripta", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
-      0x100C16FF },
+      0x100C16FF, 9 },
 };
+
+/* ---- Equipo -------------------------------------------------------------------------
+ * El heroe es un cuerpo (equipo/cuerpo.json) con lo que lleva puesto pegado encima
+ * (fw_anim_attach): cambiar una pieza le cambia el aspecto. Cada pieza es un objeto
+ * de inventario (su numero: la pieza + 1) que se gasta con los golpes (unas aguantan
+ * mas que otras), se rompe (rota no protege y se ve oscura) y se repara en el altar. */
+enum { CABEZA, TORSO, PIERNAS, ESPALDA, ARMA, RANURAS };
+
+typedef struct {
+    const char *nombre;        /* su hoja en assets/lpc/equipo y su clave en textos.json */
+    int   ranura;
+    int   profundidad;         /* adelante del cuerpo (las de LPC) */
+    int   profundidad_atras;   /* su hoja de atras; 0: no tiene */
+    int   durabilidad;
+    int   proteccion;          /* por ciento de dano que para */
+    float filo;                /* las armas: cuanto multiplica el dano */
+} Pieza;
+
+enum {
+    CAPUCHA, CAPACETE, YELMO, GRAN_YELMO, CUERO, COTA, CORAZA, GREBAS, CAPA,
+    ESPADA_VIEJA, ESPADA_LARGA, HACHA, MAZA, MAYAL, CUANTAS_PIEZAS
+};
+
+static const Pieza PIEZAS[CUANTAS_PIEZAS] = {
+    /* nombre        ranura   adelante atras durab. protege filo */
+    { "capucha",      CABEZA,  130, 0,    40,  2,  0 },
+    { "capacete",     CABEZA,  130, 0,    120, 4,  0 },
+    { "yelmo",        CABEZA,  130, 0,    160, 5,  0 },
+    { "gran_yelmo",   CABEZA,  130, 0,    220, 7,  0 },
+    { "cuero",        TORSO,   60,  0,    100, 6,  0 },
+    { "cota",         TORSO,   55,  0,    180, 9,  0 },
+    { "coraza",       TORSO,   60,  0,    300, 14, 0 },
+    { "grebas",       PIERNAS, 15,  0,    200, 5,  0 },
+    { "capa",         ESPALDA, 85,  -5,   70,  2,  0 },
+    { "espada_vieja", ARMA,    140, -2,   80,  0,  0.85f },
+    { "espada_larga", ARMA,    140, -1,   200, 0,  1.0f },
+    { "hacha",        ARMA,    140, -2,   220, 0,  1.2f },
+    { "maza",         ARMA,    140, -2,   300, 0,  1.15f },
+    { "mayal",        ARMA,    140, -2,   150, 0,  1.3f },
+};
+static const int EQUIPO_INICIAL[] = { YELMO, COTA, CAPA, ESPADA_LARGA };
+/* Lo que se encuentra tirado, en orden: 2 en el patio, 7 en las catacumbas, 1 en la cripta */
+static const int HALLAZGOS[] = {
+    GREBAS, HACHA, CAPUCHA, CUERO, CAPACETE, MAZA, MAYAL, CORAZA, ESPADA_VIEJA, GRAN_YELMO,
+};
+#define FILO_ROTO   0.5f       /* con el arma rota se pega la mitad */
+#define FILO_PUNOS  0.6f
+#define GASTO_TAJO  1.5f       /* lo que se gasta el arma al pegar... */
+#define GASTO_GUARDIA 3.0f     /* ...y al parar un golpe */
+#define PIES_ICONO_Y 50        /* pixeles: el icono se recorta a la parte que importa */
+static const int ALTURA_ICONO[RANURAS] = { 0, -10, -24, -12, -17 };
 
 /* La historia: se cuenta con fw_dialog, una pagina por nodo */
 /* Los textos estan en assets/textos.json (castellano e ingles); aca van sus claves */
@@ -271,6 +387,14 @@ static bool       hay_mancha;
 static float      mancha_col, mancha_fila;
 static int        mancha_ecos;
 static int        estado;
+static FwWake     despiertos;                /* solo piensan los enemigos de cerca */
+static int        hallazgos_col[MAX_HALLAZGOS], hallazgos_fila[MAX_HALLAZGOS];
+static int        hallazgos_pieza[MAX_HALLAZGOS];
+static int        cantidad_hallazgos;
+static FwAnimator pieza_puesta[CUANTAS_PIEZAS], pieza_atras[CUANTAS_PIEZAS];
+static FwAnimator pieza_icono[CUANTAS_PIEZAS];
+static FwInventory ranuras[RANURAS];
+static FwInventory mochila;
 static float      tiempo_caido;
 static char       aviso[80];
 static float      aviso_tiempo;
@@ -413,6 +537,23 @@ static void preparar_movimientos(void)
     fw_move_set_damage(REY_BARRIDA, 50, 60);
     fw_move_set_unblockable(CARCELERO_MAZAZO, FW_TRUE);
     fw_move_set_unblockable(REY_BARRIDA, FW_TRUE);
+
+    fw_move_set(PENITENTE_GOLPE,    FW_MOVE_ATTACK, 0.80f, 0.20f, 0.80f);   /* el mayal */
+    fw_move_set(MACEADOR_GOLPE,     FW_MOVE_ATTACK, 0.55f, 0.15f, 0.55f);
+    fw_move_set(CABALLERO_TAJO,     FW_MOVE_ATTACK, 0.45f, 0.15f, 0.45f);
+    fw_move_set(CABALLERO_ESTOCADA, FW_MOVE_ATTACK, 0.70f, 0.15f, 0.65f);
+    fw_move_set(CAZADOR_TAJO,       FW_MOVE_ATTACK, 0.35f, 0.10f, 0.40f);
+    fw_move_set(OSARIO_HACHAZO,     FW_MOVE_ATTACK, 0.65f, 0.20f, 0.60f);
+    fw_move_set(OSARIO_BARRIDA,     FW_MOVE_ATTACK, 1.05f, 0.25f, 0.85f);
+    fw_move_set_damage(PENITENTE_GOLPE, 30, 45);
+    fw_move_set_damage(MACEADOR_GOLPE, 20, 35);
+    fw_move_set_damage(CABALLERO_TAJO, 22, 20);
+    fw_move_set_damage(CABALLERO_ESTOCADA, 30, 30);
+    fw_move_set_damage(CAZADOR_TAJO, 15, 10);
+    fw_move_set_damage(OSARIO_HACHAZO, 30, 35);
+    fw_move_set_damage(OSARIO_BARRIDA, 46, 55);
+    fw_move_set_unblockable(CABALLERO_ESTOCADA, FW_TRUE);
+    fw_move_set_unblockable(OSARIO_BARRIDA, FW_TRUE);
 }
 
 /* Que pieza de pared va segun sus 8 vecinas (bit prendido = vecina pared):
@@ -464,6 +605,9 @@ static void agregar_enemigo(int tipo, int col, int fila)
     fw_senses_set_walls(e->sentidos, mapa, OPACO);
     fw_senses_set_near(e->sentidos, 1.5f * CASILLA);     /* pegado, te nota aunque no mire */
     fw_senses_set_alert_speed(e->sentidos, TIPOS[tipo].jefe ? 4.0f : 2.5f, 0.15f);
+    int numero = cantidad_enemigos - 1;
+    fw_wake_set(despiertos, numero, e->inicio_col, e->inicio_fila);
+    fw_wake_set_always(despiertos, numero, TIPOS[tipo].siempre);
 }
 
 /* Algunos frentes de pared llevan un agujero o un estandarte */
@@ -480,6 +624,143 @@ static void romper_paredes(void)
                 fw_grid_set(mapa, col, fila, 'v');
         }
     }
+}
+
+/* ---- Las catacumbas ------------------------------------------------------------------ */
+
+/* Una sala hecha a mano (texto) como grilla, para estamparla */
+static FwGrid sala_como_grilla(const char **dibujo, int filas)
+{
+    int columnas = (int)strlen(dibujo[0]);
+    FwGrid sala = fw_grid_create(columnas, filas, ' ');
+    for (int fila = 0; fila < filas; fila++)
+        for (int col = 0; col < columnas; col++)
+            fw_grid_set(sala, col, fila, dibujo[fila][col]);
+    return sala;
+}
+
+/* Una casilla de piso libre adentro de una sala (sin tocar los bordes); -1 si no hay */
+static bool lugar_libre(FwGrid grilla, FwRng azar, int sala, int *col, int *fila)
+{
+    for (int intento = 0; intento < 20; intento++) {
+        *col = fw_room_col(sala) + fw_rng_int(azar, 1, fw_room_cols(sala) - 2);
+        *fila = fw_room_row(sala) + fw_rng_int(azar, 1, fw_room_rows(sala) - 2);
+        if (fw_grid_get(grilla, *col, *fila) == '.')
+            return true;
+    }
+    return false;
+}
+
+/* Lo que hay en una sala de las de al azar: agua, barro, huesos, fuego y muertos */
+static void llenar_sala(FwGrid grilla, FwRng azar, int sala, int *braseros)
+{
+    int col0 = fw_room_col(sala);
+    int fila0 = fw_room_row(sala);
+    int ancho = fw_room_cols(sala);
+    int alto = fw_room_rows(sala);
+    int dado = fw_rng_int(azar, 0, 99);
+    char charco = dado < 30 ? '~' : (dado < 55 ? ',' : 0);
+    if (charco && ancho > 6 && alto > 6) {
+        int charco_ancho = fw_rng_int(azar, 2, ancho / 2);
+        int charco_alto = fw_rng_int(azar, 2, alto / 2);
+        int charco_col = col0 + fw_rng_int(azar, 2, ancho - charco_ancho - 2);
+        int charco_fila = fila0 + fw_rng_int(azar, 2, alto - charco_alto - 2);
+        for (int fila = 0; fila < charco_alto; fila++)
+            for (int col = 0; col < charco_ancho; col++)
+                fw_grid_set(grilla, charco_col + col, charco_fila + fila, charco);
+    }
+    int col, fila;
+    for (int i = fw_rng_int(azar, 0, 3); i > 0; i--) {
+        if (lugar_libre(grilla, azar, sala, &col, &fila))
+            fw_grid_set(grilla, col, fila, 'x');
+    }
+    if (ancho * alto > 60 && *braseros < MAX_BRASEROS - 4 && fw_rng_int(azar, 0, 99) < 45) {
+        fw_grid_set(grilla, col0 + 1, fila0 + 1, 'B');
+        fw_grid_set(grilla, col0 + ancho - 2, fila0 + alto - 2, 'B');
+        *braseros += 2;
+    }
+    /*                     ahogado hueco peste penitente maceador caballero */
+    static const char LETRAS[] = { 'Z', 'E', 'M', 'F', 'K', 'N' };
+    int cuantos = fw_rng_int(azar, 1, 2 + ancho * alto / 25);
+    for (int i = 0; i < cuantos; i++) {
+        if (lugar_libre(grilla, azar, sala, &col, &fila))
+            fw_grid_set(grilla, col, fila, LETRAS[fw_rng_pick(azar, "30,25,10,15,15,5")]);
+    }
+}
+
+/* Mazmorra de salas y pasillos con la entrada, una capilla y el osario hechos a mano.
+ * Se prueban semillas (siempre las mismas) hasta que el osario queda lejos. */
+static void armar_catacumbas(void)
+{
+    FwGrid grilla = fw_grid_create(COLUMNAS_CATACUMBAS, FILAS_CATACUMBAS, '#');
+    FwGrid entrada = sala_como_grilla(SALA_ENTRADA, LARGO(SALA_ENTRADA));
+    FwGrid capilla = sala_como_grilla(SALA_CAPILLA, LARGO(SALA_CAPILLA));
+    FwGrid osario = sala_como_grilla(SALA_OSARIO, LARGO(SALA_OSARIO));
+    FwGrid salas[] = { entrada, capilla, osario };
+    uint32_t semilla = SEMILLA_CATACUMBAS;
+    int sala_entrada, sala_capilla, sala_osario;
+    fw_dungeon_set_corridor_width(2);
+    for (;; semilla++) {
+        for (int i = 0; i < 3; i++)
+            fw_dungeon_reserve(fw_grid_cols(salas[i]), fw_grid_rows(salas[i]));
+        fw_grid_dungeon(grilla, semilla, 46, 6, 13, "#", ".");
+        sala_entrada = fw_room_find_reserved(0);
+        sala_capilla = fw_room_find_reserved(1);
+        sala_osario = fw_room_find_reserved(2);
+        if (sala_entrada < 0 || sala_capilla < 0 || sala_osario < 0)
+            continue;
+        float lejos = fw_distance((float)fw_room_center_col(sala_entrada),
+                                  (float)fw_room_center_row(sala_entrada),
+                                  (float)fw_room_center_col(sala_osario),
+                                  (float)fw_room_center_row(sala_osario));
+        if (lejos > 55)
+            break;
+    }
+    fw_dungeon_set_corridor_width(1);
+    FwRng azar = fw_rng_create(semilla);
+    int braseros = 12;                               /* los de las salas hechas a mano */
+    int salas_al_azar = 0;
+    for (int sala = 0; sala < fw_room_count(); sala++) {
+        if (fw_room_reserved(sala) >= 0)
+            continue;
+        llenar_sala(grilla, azar, sala, &braseros);
+        salas_al_azar++;
+    }
+    /* las piezas tiradas y los dos cazadores, repartidos a lo largo de la cadena de salas */
+    int piezas = 0;
+    int cazadores = 0;
+    int col, fila;
+    for (int sala = 1; sala < fw_room_count(); sala++) {
+        if (fw_room_reserved(sala) >= 0)
+            continue;
+        bool toca_pieza = piezas < 6 && sala % 6 == 3;
+        float desde_la_entrada = fw_distance((float)fw_room_center_col(sala),
+                                             (float)fw_room_center_row(sala),
+                                             (float)fw_room_center_col(sala_entrada),
+                                             (float)fw_room_center_row(sala_entrada));
+        bool toca_cazador = cazadores < 2 && sala % 7 == 4 && desde_la_entrada > 35;
+        if (toca_pieza && lugar_libre(grilla, azar, sala, &col, &fila)) {
+            fw_grid_set(grilla, col, fila, 'I');
+            piezas++;
+        }
+        if (toca_cazador && lugar_libre(grilla, azar, sala, &col, &fila)) {
+            fw_grid_set(grilla, col, fila, 'J');
+            cazadores++;
+        }
+    }
+    fw_rng_free(azar);
+    int lugares[] = { sala_entrada, sala_capilla, sala_osario };
+    for (int i = 0; i < 3; i++)
+        fw_grid_stamp(grilla, salas[i], fw_room_col(lugares[i]), fw_room_row(lugares[i]), " ");
+    for (fila = 0; fila < FILAS_CATACUMBAS; fila++) {
+        for (col = 0; col < COLUMNAS_CATACUMBAS; col++)
+            catacumbas_texto[fila][col] = (char)fw_grid_get(grilla, col, fila);
+        catacumbas_texto[fila][COLUMNAS_CATACUMBAS] = 0;
+        CATACUMBAS[fila] = catacumbas_texto[fila];
+    }
+    for (int i = 0; i < 3; i++)
+        fw_grid_free(salas[i]);
+    fw_grid_free(grilla);
 }
 
 /* Lee el mapa: las letras de cosas se cambian por lo que va en la casilla */
@@ -499,6 +780,21 @@ static void preparar_mapa(const Nivel *n)
             if (letra_mapa == 'M') { agregar_enemigo(PESTE, col, fila); casilla = '.'; }
             if (letra_mapa == 'C') { agregar_enemigo(CARCELERO, col, fila); casilla = '.'; }
             if (letra_mapa == 'R') { agregar_enemigo(REY, col, fila); casilla = '.'; }
+            if (letra_mapa == 'F') { agregar_enemigo(PENITENTE, col, fila); casilla = '.'; }
+            if (letra_mapa == 'K') { agregar_enemigo(MACEADOR, col, fila); casilla = '.'; }
+            if (letra_mapa == 'N') { agregar_enemigo(CABALLERO, col, fila); casilla = '.'; }
+            if (letra_mapa == 'J') { agregar_enemigo(CAZADOR, col, fila); casilla = '.'; }
+            if (letra_mapa == 'O') { agregar_enemigo(OSARIO, col, fila); casilla = '.'; }
+            if (letra_mapa == 'I') {                   /* una pieza de equipo tirada */
+                int hallazgo = n->primer_hallazgo + cantidad_hallazgos;
+                if (cantidad_hallazgos < MAX_HALLAZGOS && hallazgo < LARGO(HALLAZGOS)) {
+                    hallazgos_col[cantidad_hallazgos] = col;
+                    hallazgos_fila[cantidad_hallazgos] = fila;
+                    hallazgos_pieza[cantidad_hallazgos] = HALLAZGOS[hallazgo];
+                    cantidad_hallazgos++;
+                }
+                casilla = '.';
+            }
             if (letra_mapa == 'A') { altar_col = col; altar_fila = fila; casilla = 'a'; }
             if (letra_mapa == 'P') { salida_col = col; salida_fila = fila; }
             if (letra_mapa == 'B') {
@@ -545,17 +841,197 @@ static void preparar_heroe(void)
     fw_fighter_set_guard(heroe, 140, 0.15f);       /* arco de la guardia y cuanto dano pasa */
 }
 
-/* Aguante y fuerza segun el nivel */
+/* ---- Equipo (lo que se sabe de el) --------------------------------------------------- */
+
+static int objeto_de(int pieza)
+{
+    return pieza + 1;
+}
+
+/* La pieza puesta en una ranura; -1 si no hay */
+static int pieza_en(int ranura)
+{
+    if (fw_inv_count(ranuras[ranura]) == 0)
+        return -1;
+    return fw_inv_item(ranuras[ranura], 0) - 1;
+}
+
+static bool la_tiene(int pieza)
+{
+    if (fw_inv_contains(mochila, objeto_de(pieza)) || fw_inv_held() == objeto_de(pieza))
+        return true;
+    return fw_inv_contains(ranuras[PIEZAS[pieza].ranura], objeto_de(pieza));
+}
+
+/* Por ciento del dano que paran las piezas puestas (las rotas no cuentan) */
+static int proteccion(void)
+{
+    int total = 0;
+    for (int ranura = 0; ranura < ARMA; ranura++) {
+        int pieza = pieza_en(ranura);
+        if (pieza >= 0 && !fw_item_is_broken(objeto_de(pieza)))
+            total += PIEZAS[pieza].proteccion;
+    }
+    return total;
+}
+
+static float filo(void)
+{
+    int arma = pieza_en(ARMA);
+    if (arma < 0)
+        return FILO_PUNOS;
+    if (fw_item_is_broken(objeto_de(arma)))
+        return FILO_ROTO;
+    return PIEZAS[arma].filo;
+}
+
+/* Lo que cuesta en ecos dejar todo como nuevo (lo puesto y la mochila) */
+static int costo_reparar(void)
+{
+    float falta = 0;
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++) {
+        int objeto = objeto_de(pieza);
+        if (la_tiene(pieza))
+            falta += fw_item_max_durability(objeto) - fw_item_durability(objeto);
+    }
+    return (int)ceilf(falta / 4);
+}
+
+/* La fuerza segun el nivel y el arma; la armadura, segun lo puesto */
+static void aplicar_equipo(void)
+{
+    fw_fighter_set_attack_multiplier(heroe, (1 + nivel * 0.15f) * filo());
+    fw_fighter_set_armor(heroe, proteccion() / 100.0f);
+}
+
+/* El aguante segun el nivel */
 static void aplicar_nivel(void)
 {
     fw_fighter_set_resource(heroe, FW_RES_STAMINA, 100 + nivel * 12.0f, 50, 0.5f);
-    fw_fighter_set_attack_multiplier(heroe, 1 + nivel * 0.15f);
+    aplicar_equipo();
 }
 
 static void avisar(const char *texto)
 {
     snprintf(aviso, sizeof aviso, "%s", texto);
     aviso_tiempo = 2.5f;
+}
+
+/* Las piezas en su hoja: puestas (pegadas al cuerpo) y como icono */
+static void cargar_equipo(void)
+{
+    char ruta[96];
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++) {
+        snprintf(ruta, sizeof ruta, "assets/lpc/equipo/%s.json", PIEZAS[pieza].nombre);
+        pieza_puesta[pieza] = fw_anim_load_aseprite(ruta);
+        pieza_icono[pieza] = fw_anim_copy(pieza_puesta[pieza]);
+        fw_anim_set_scale(pieza_icono[pieza], 0.8f);
+        fw_anim_set_angle(pieza_icono[pieza], 90);
+        fw_anim_play(pieza_icono[pieza], "quieto");
+        pieza_atras[pieza] = FW_NONE;
+        if (PIEZAS[pieza].profundidad_atras == 0)
+            continue;
+        snprintf(ruta, sizeof ruta, "assets/lpc/equipo/%s_atras.json", PIEZAS[pieza].nombre);
+        pieza_atras[pieza] = fw_anim_load_aseprite(ruta);
+        FwAnimator icono_atras = fw_anim_copy(pieza_atras[pieza]);
+        fw_anim_attach(pieza_icono[pieza], icono_atras, PIEZAS[pieza].profundidad_atras);
+    }
+}
+
+/* Cinco ranuras de una casilla (cada una acepta lo suyo) y la mochila */
+static void preparar_inventarios(void)
+{
+    fw_inv_set_colors(fw_rgba(28, 24, 30, 230), fw_rgba(70, 60, 64, 255),
+                      fw_rgba(90, 160, 90, 120), fw_rgba(170, 60, 60, 120));
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        ranuras[ranura] = fw_inv_create(1, 1);
+        fw_inv_set_single(ranuras[ranura], FW_TRUE);
+        fw_inv_set_accept(ranuras[ranura], 1u << ranura);
+        fw_inv_set_layout(ranuras[ranura], 300, 70.0f + ranura * (LADO_INVENTARIO + 12),
+                          LADO_INVENTARIO);
+    }
+    mochila = fw_inv_create(4, 4);
+    fw_inv_set_layout(mochila, 460, 70, LADO_INVENTARIO);
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        fw_item_set_kind(objeto_de(pieza), PIEZAS[pieza].ranura);
+}
+
+/* Al empezar: lo que trae puesto, todo nuevo */
+static void equipo_inicial(void)
+{
+    fw_inv_return_held();
+    fw_inv_clear(mochila);
+    for (int ranura = 0; ranura < RANURAS; ranura++)
+        fw_inv_clear(ranuras[ranura]);
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        fw_item_set_durability(objeto_de(pieza), (float)PIEZAS[pieza].durabilidad);
+    for (int i = 0; i < LARGO(EQUIPO_INICIAL); i++) {
+        int pieza = EQUIPO_INICIAL[i];
+        fw_inv_add(ranuras[PIEZAS[pieza].ranura], objeto_de(pieza));
+    }
+}
+
+/* Gastado se ve mas oscuro; roto, casi negro */
+static FwColor color_de_pieza(int pieza)
+{
+    int objeto = objeto_de(pieza);
+    if (fw_item_is_broken(objeto))
+        return fw_rgb(70, 55, 50);
+    return fw_color_lerp(fw_rgb(120, 105, 95), FW_WHITE, fw_item_condition(objeto));
+}
+
+/* Se arma cada cuadro: el cuerpo y encima (o detras) lo que lleva */
+static void vestir_heroe(void)
+{
+    fw_anim_detach_all(heroe_anim);
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        int pieza = pieza_en(ranura);
+        if (pieza < 0)
+            continue;
+        fw_anim_set_tint(pieza_puesta[pieza], color_de_pieza(pieza));
+        fw_anim_attach(heroe_anim, pieza_puesta[pieza], PIEZAS[pieza].profundidad);
+        if (pieza_atras[pieza]) {
+            fw_anim_set_tint(pieza_atras[pieza], color_de_pieza(pieza));
+            fw_anim_attach(heroe_anim, pieza_atras[pieza], PIEZAS[pieza].profundidad_atras);
+        }
+    }
+}
+
+/* Su nombre en el idioma elegido (clave pieza.<nombre>) */
+static const char *nombre_pieza(int pieza)
+{
+    char clave[40];
+    snprintf(clave, sizeof clave, "pieza.%s", PIEZAS[pieza].nombre);
+    return fw_tr(clave);
+}
+
+static void avisar_roto(int pieza)
+{
+    char texto[80];
+    snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.roto"),
+             nombre_pieza(pieza));
+    avisar(texto);
+    fw_sound_play(sonido.bloqueo);
+    aplicar_equipo();
+}
+
+/* Un golpe recibido gasta lo que protege (cada pieza, un poco distinto) */
+static void gastar_armadura(float dano)
+{
+    for (int ranura = 0; ranura < ARMA; ranura++) {
+        int pieza = pieza_en(ranura);
+        if (pieza < 0)
+            continue;
+        if (fw_item_wear(objeto_de(pieza), dano * fw_random_float(0.15f, 0.35f)))
+            avisar_roto(pieza);
+    }
+}
+
+static void gastar_arma(float cantidad)
+{
+    int arma = pieza_en(ARMA);
+    if (arma >= 0 && fw_item_wear(objeto_de(arma), cantidad))
+        avisar_roto(arma);
 }
 
 /* Los muertos vuelven a su lugar (el guardian, solo si sigue en pie) */
@@ -574,6 +1050,7 @@ static void revivir_enemigos(void)
         fw_fighter_set_weak_spot(e->luchador, 180, 100, 2); /* la espalda: dano doble */
         e->col = e->inicio_col;
         e->fila = e->inicio_fila;
+        fw_wake_set(despiertos, i, e->col, e->fila);
         e->despierto = false;
         e->sospecha = false;
         fw_senses_forget(e->sentidos);
@@ -619,7 +1096,9 @@ static void liberar_nivel(void)
         fw_grid_free(mapa);
     mapa = FW_NONE;
     cantidad_altas = 0;
+    cantidad_hallazgos = 0;
     hay_mancha = false;
+    fw_wake_clear(despiertos);
 }
 
 /* Mugre de entrada: el barro en su lugar, manchas viejas y sangre junto a los huesos */
@@ -649,6 +1128,7 @@ static void poner_clima(bool afuera, bool fuerte)
 {
     if (afuera) {
         fw_weather_set_rain(fuerte ? 1.0f : 0.7f);
+        fw_weather_set_rain_intensity(fuerte ? 0.9f : 0.4f);   /* llovizna; el jefe, aguacero */
         fw_weather_set_wind(fuerte ? -0.7f : -0.35f);
         fw_weather_set_fog(fuerte ? 0.45f : 0.3f, fw_rgb(58, 64, 82));
         fw_weather_set_storm(fuerte ? 14 : 4);
@@ -715,6 +1195,12 @@ static void guardar_partida(void)
     fw_data_set_number(datos, "mancha.col", mancha_col);
     fw_data_set_number(datos, "mancha.fila", mancha_fila);
     fw_data_set_number(datos, "mancha.ecos", mancha_ecos);
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        char clave[24];
+        snprintf(clave, sizeof clave, "equipo.r%d", ranura);
+        fw_inv_to_data(ranuras[ranura], datos, clave);
+    }
+    fw_inv_to_data(mochila, datos, "equipo.mochila");
     fw_savegame_write(RANURA, datos, NIVELES[nivel_actual].titulo);   /* la clave del titulo */
     fw_data_free(datos);
 }
@@ -729,8 +1215,19 @@ static void cargar_partida(void)
     preparar_heroe();
     nivel = (int)fw_data_get_number(datos, "nivel", 0);
     ecos = (int)fw_data_get_number(datos, "ecos", 0);
+    equipo_inicial();
+    if (fw_data_has(datos, "equipo.mochila")) {     /* las partidas viejas no lo tienen */
+        for (int ranura = 0; ranura < RANURAS; ranura++) {
+            char clave[24];
+            snprintf(clave, sizeof clave, "equipo.r%d", ranura);
+            fw_inv_from_data(ranuras[ranura], datos, clave);
+        }
+        fw_inv_from_data(mochila, datos, "equipo.mochila");
+    }
     aplicar_nivel();
     int lugar = (int)fw_data_get_number(datos, "lugar", 0);
+    if (!fw_data_has(datos, "equipo.mochila") && lugar == 1)
+        lugar = 2;                                /* de antes de las catacumbas: la cripta */
     cargar_nivel(lugar >= 0 && lugar < MAX_NIVELES ? lugar : 0);
     for (int i = 0; i < cantidad_enemigos; i++) {
         char clave[24];
@@ -761,6 +1258,7 @@ static void empezar_partida(void)
     nivel = 0;
     ecos = 0;
     frascos = FRASCOS;
+    equipo_inicial();
     aplicar_nivel();
     cargar_nivel(0);
     estado = JUGANDO;
@@ -1025,6 +1523,46 @@ static void subir_nivel(void)
     avisar(fw_tr("aviso.subiste"));
 }
 
+/* En el altar se deja todo como nuevo, por ecos */
+static void reparar(void)
+{
+    int costo = costo_reparar();
+    if (!cerca_del_altar() || costo == 0)
+        return;
+    if (ecos < costo) {
+        avisar(fw_tr("aviso.sin_ecos"));
+        return;
+    }
+    ecos -= costo;
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++) {
+        if (la_tiene(pieza))
+            fw_item_repair(objeto_de(pieza), 0);
+    }
+    aplicar_equipo();
+    fw_sound_play(sonido.altar);
+    avisar(fw_tr("aviso.reparado"));
+}
+
+/* Pasar por encima de una pieza tirada la guarda en la mochila */
+static void revisar_hallazgos(void)
+{
+    for (int i = 0; i < cantidad_hallazgos; i++) {
+        int pieza = hallazgos_pieza[i];
+        float col = hallazgos_col[i] + 0.5f;
+        float fila = hallazgos_fila[i] + 0.5f;
+        if (la_tiene(pieza) || fw_distance(heroe_col, heroe_fila, col, fila) > 0.7f)
+            continue;
+        if (!fw_inv_add(mochila, objeto_de(pieza))) {
+            avisar(fw_tr("aviso.mochila_llena"));
+            continue;
+        }
+        char texto[80];
+        snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.encontraste"), nombre_pieza(pieza));
+        avisar(texto);
+        fw_sound_play(sonido.frasco);
+    }
+}
+
 /* Los controles son acciones: el juego pregunta por "guardia", no por el boton */
 static void preparar_acciones(void)
 {
@@ -1040,6 +1578,9 @@ static void preparar_acciones(void)
     fw_action_bind_key("frasco", FW_KEY_1);
     fw_action_bind_key("altar", FW_KEY_E);
     fw_action_bind_key("subir", FW_KEY_U);
+    fw_action_bind_key("reparar", FW_KEY_F);
+    fw_action_bind_key("equipo", FW_KEY_I);
+    fw_action_bind_key("equipo", FW_KEY_TAB);
     fw_action_bind_key("pausa", FW_KEY_ESCAPE);
     fw_action_bind_key("menu_arriba", FW_KEY_UP);
     fw_action_bind_key("menu_arriba", FW_KEY_W);
@@ -1123,6 +1664,7 @@ static void entrada_heroe(void)
     if (fw_action_pressed("frasco")) tomar_frasco();
     if (fw_action_pressed("altar")) usar_altar();
     if (fw_action_pressed("subir")) subir_nivel();
+    if (fw_action_pressed("reparar")) reparar();
 
     bool guardia = fw_action_down("guardia");
     fw_fighter_set_blocking(heroe, guardia);
@@ -1199,6 +1741,8 @@ static void golpes_del_heroe(void)
         if (resultado == FW_HIT_NONE)
             continue;
         mostrar_golpe(resultado, e->luchador, e->col, e->fila, false);
+        if (resultado >= FW_HIT_BLOCKED)                     /* esquivado: no toco nada */
+            gastar_arma(resultado == FW_HIT_BLOCKED ? GASTO_GUARDIA : GASTO_TAJO);
         if (resultado >= FW_HIT_TAKEN) {
             e->destello = DESTELLO;
             e->despierto = true;
@@ -1250,6 +1794,11 @@ static int elegir_ataque(const Enemigo *e)
     case HUECO:     return HUECO_GOLPE;
     case PESTE:     return PESTE_GOLPE;
     case CARCELERO: return fw_random_pick("60,40") == 0 ? CARCELERO_TAJO : CARCELERO_MAZAZO;
+    case PENITENTE: return PENITENTE_GOLPE;
+    case MACEADOR:  return MACEADOR_GOLPE;
+    case CABALLERO: return fw_random_pick("65,35") == 0 ? CABALLERO_TAJO : CABALLERO_ESTOCADA;
+    case CAZADOR:   return CAZADOR_TAJO;
+    case OSARIO:    return fw_random_pick("60,40") == 0 ? OSARIO_HACHAZO : OSARIO_BARRIDA;
     default:        return fw_random_pick("55,45") == 0 ? REY_TAJO : REY_BARRIDA;
     }
 }
@@ -1327,7 +1876,8 @@ static void pensar_enemigo(Enemigo *e, float dt)
     if (fw_fighter_is_dead(yo) || fw_fighter_is_dead(heroe))
         return;
     float distancia = fw_distance(e->col, e->fila, heroe_col, heroe_fila);
-    if (!e->despierto && !despertar(e, dt))
+    bool olfatea = e->tipo == CAZADOR && distancia < OLFATO_CAZADOR;   /* te encuentra igual */
+    if (!e->despierto && !olfatea && !despertar(e, dt))
         return;
     if (!e->despierto) {
         e->despierto = true;
@@ -1369,7 +1919,10 @@ static void golpes_del_enemigo(Enemigo *e)
     mostrar_golpe(resultado, heroe, heroe_col, heroe_fila, true);
     if (resultado == FW_HIT_PARRIED)
         mostrar(e->col, e->fila, fw_tr("aviso.aturdido"), fw_rgb(200, 200, 255), 1);
+    if (resultado == FW_HIT_BLOCKED)
+        gastar_arma(GASTO_GUARDIA);                         /* parar con el arma la gasta */
     if (resultado >= FW_HIT_TAKEN) {
+        gastar_armadura(fw_fighter_last_damage(heroe));
         heroe_destello = DESTELLO;
         fw_effects_pulse(FW_EFFECT_ABERRATION, 2.5f, 0.3f);    /* el golpe se siente */
         if (e->tipo == PESTE)
@@ -1399,7 +1952,8 @@ static void cobrar(Enemigo *e)
     const char *texto = fw_tr_count("aviso.ganaste", TIPOS[e->tipo].ecos);
     mostrar(e->col, e->fila - 0.4f, texto, fw_rgb(160, 230, 255), 1);
     if (TIPOS[e->tipo].jefe) {
-        avisar(fw_tr(nivel_actual == 0 ? "aviso.puertas" : "aviso.aquieta"));
+        static const char *ABRE[MAX_NIVELES] = { "aviso.bajada", "aviso.puertas", "aviso.aquieta" };
+        avisar(fw_tr(ABRE[nivel_actual]));
         tormenta_fuerte = false;
         poner_clima(NIVELES[nivel_actual].afuera, false);
     }
@@ -1418,22 +1972,31 @@ static FwColor tinte_enemigo(const Enemigo *e)
     if (fw_fighter_phase(yo) != FW_PHASE_WINDUP)
         return FW_WHITE;
     int ataque = fw_fighter_move(yo);
-    FwColor aviso_color = ataque == CARCELERO_MAZAZO || ataque == REY_BARRIDA ? FW_RED : FW_YELLOW;
+    bool imparable = ataque == CARCELERO_MAZAZO || ataque == REY_BARRIDA ||
+                     ataque == CABALLERO_ESTOCADA || ataque == OSARIO_BARRIDA;
+    FwColor aviso_color = imparable ? FW_RED : FW_YELLOW;
     return fw_color_lerp(FW_WHITE, aviso_color, fw_fighter_phase_progress(yo));
 }
 
+/* Solo piensan los de cerca (fw_wake): los de mas lejos, de a ratos y con el tiempo
+ * juntado; los muy lejos, nada. Los jefes y el cazador piensan siempre. */
 static void actualizar_enemigos(float dt)
 {
+    fw_wake_update(despiertos, heroe_col, heroe_fila, dt);
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *e = &enemigos[i];
+        if (!fw_wake_thinks(despiertos, i))
+            continue;
+        float paso = fw_wake_dt(despiertos, i);
         float antes_col = e->col;
         float antes_fila = e->fila;
-        pensar_enemigo(e, dt);
+        pensar_enemigo(e, paso);
         fw_fighter_set_position(e->luchador, e->col, e->fila);
+        fw_wake_set(despiertos, i, e->col, e->fila);
         golpes_del_enemigo(e);
         cobrar(e);
         if (e->destello > 0)
-            e->destello -= dt;
+            e->destello -= paso;
         bool caminando = antes_col != e->col || antes_fila != e->fila;
         animar_luchador(e->anim, e->luchador, caminando, TIPOS[e->tipo].velocidad / PASO_HOJA);
         bool en_agua = fw_water_is_at(mundo_x(e->col), mundo_y(e->fila));
@@ -1460,13 +2023,14 @@ static void separar_todos(void)
 {
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *a = &enemigos[i];
-        if (fw_fighter_is_dead(a->luchador))
-            continue;
+        if (fw_fighter_is_dead(a->luchador) || fw_wake_level(despiertos, i) != FW_WAKE_AWAKE)
+            continue;                                   /* los de lejos no se cruzan con nadie */
         if (fw_fighter_move(heroe) != RODAR)            /* rodando se pasa entre ellos */
             separar(&heroe_col, &heroe_fila, &a->col, &a->fila, false);
         for (int j = i + 1; j < cantidad_enemigos; j++) {
             Enemigo *b = &enemigos[j];
-            if (!fw_fighter_is_dead(b->luchador))
+            bool cerca = fw_wake_level(despiertos, j) == FW_WAKE_AWAKE;
+            if (cerca && !fw_fighter_is_dead(b->luchador))
                 separar(&a->col, &a->fila, &b->col, &b->fila, true);
         }
     }
@@ -1553,6 +2117,16 @@ static void revisar_salida(void)
 
 /* ---- Dibujo ----------------------------------------------------------------------- */
 
+/* Esta en pantalla (en pixeles del mundo, con un margen)? En un mapa grande no se
+ * dibuja ni se ilumina lo que no se ve */
+static bool en_pantalla(float x, float y, float margen)
+{
+    float izquierda = fw_screen_to_world_x(0, 0);
+    float arriba = fw_screen_to_world_y(0, 0);
+    return x > izquierda - margen && x < izquierda + ANCHO_PANTALLA + margen &&
+           y > arriba - margen && y < arriba + ALTO_PANTALLA + margen;
+}
+
 /* Quien esta de pie: el cuerpo (con su arma, que viene en la hoja) con los pies en
  * (x, y). Sin arma, al pegar se tira encima. */
 static void dibujar_luchador(FwAnimator anim, FwFighter quien, bool armado, float x, float y,
@@ -1589,6 +2163,8 @@ static void dibujar_enemigos(void)
         Enemigo *e = &enemigos[i];
         float x = mundo_x(e->col);
         float y = mundo_y(e->fila);
+        if (!en_pantalla(x, y, 96))
+            continue;
         if (fw_fighter_is_dead(e->luchador))
             fw_sort_depth(y - CASILLA);                 /* tirado en el piso, debajo de todo */
         else
@@ -1621,7 +2197,8 @@ static void dibujar_reflejos(void)
     fw_water_begin();
     for (int i = 0; i < cantidad_enemigos; i++) {
         Enemigo *e = &enemigos[i];
-        if (!fw_fighter_is_dead(e->luchador))
+        bool se_ve = en_pantalla(mundo_x(e->col), mundo_y(e->fila), 96);
+        if (se_ve && !fw_fighter_is_dead(e->luchador))
             fw_water_reflect_anim(e->anim, floorf(mundo_x(e->col)), floorf(mundo_y(e->fila)));
     }
     if (!fw_fighter_is_dead(heroe))
@@ -1633,6 +2210,24 @@ static void dibujar_reflejos(void)
         fw_fill_rect(x, llama, 10, 8, fw_rgba(255, 150, 60, 200));
     }
     fw_water_end();
+}
+
+/* Las piezas tiradas: chicas, mirando para abajo, con un brillo que va y viene */
+static void dibujar_hallazgos(void)
+{
+    float brillo = 0.5f + 0.5f * sinf((float)fw_time() * 3);
+    for (int i = 0; i < cantidad_hallazgos; i++) {
+        int pieza = hallazgos_pieza[i];
+        float x = (hallazgos_col[i] + 0.5f) * CASILLA;
+        float y = (hallazgos_fila[i] + 0.5f) * CASILLA;
+        if (la_tiene(pieza) || !en_pantalla(x, y, 64))
+            continue;
+        FwColor tinte = fw_color_lerp(fw_rgb(170, 160, 150), FW_WHITE, brillo);
+        float pies = y + 14 + ALTURA_ICONO[PIEZAS[pieza].ranura];
+        fw_sort_depth(y - CASILLA / 2);
+        fw_anim_set_tint(pieza_icono[pieza], tinte);
+        fw_anim_draw(pieza_icono[pieza], floorf(x), floorf(pies), FW_FLIP_NONE);
+    }
 }
 
 /* La sangre en paredes y columnas va a la misma altura que la pieza */
@@ -1661,6 +2256,7 @@ static void actualizar_efectos(void)
 
 static void dibujar_mundo(void)
 {
+    vestir_heroe();
     fw_clear(fw_rgb(6, 4, 8));
     fw_tileset_draw_part(baldosas, mapa, FW_TILESET_FLOOR);   /* primero el piso */
     dibujar_agua();
@@ -1676,11 +2272,15 @@ static void dibujar_mundo(void)
                            floorf(mundo_y(mancha_fila) - 24), 32, 32, 0, 0, 0, FW_FLIP_NONE,
                            fw_color_lerp(fw_rgb(40, 90, 90), fw_rgb(120, 255, 230), brillo));
     }
+    dibujar_hallazgos();
     dibujar_enemigos();
     dibujar_heroe();
     fw_sort_end();
-    for (int i = 0; i < cantidad_braseros; i++)
-        fw_emitter_draw(fuegos[i]);
+    for (int i = 0; i < cantidad_braseros; i++) {
+        float x = (braseros_col[i] + 0.5f) * CASILLA;
+        if (en_pantalla(x, braseros_fila[i] * CASILLA, ALTO_COLUMNA + 32))
+            fw_emitter_draw(fuegos[i]);
+    }
     fw_emitter_draw(brillos_altar);
 }
 
@@ -1698,8 +2298,16 @@ static void dibujar_luces(void)
     for (int i = 0; i < cantidad_braseros; i++) {
         float x = (braseros_col[i] + 0.5f) * CASILLA;
         float y = (braseros_fila[i] + 0.5f) * CASILLA;
+        if (!en_pantalla(x, y, 220))
+            continue;
         float titila = 176 + 16 * sinf(tiempo * 9 + i * 1.7f) + 10 * sinf(tiempo * 23 + i);
         fw_light_add(x, y - 20, titila, fw_rgba(255, 130, 45, 235));
+    }
+    for (int i = 0; i < cantidad_hallazgos; i++) {       /* lo tirado se ve un poco */
+        float x = (hallazgos_col[i] + 0.5f) * CASILLA;
+        float y = (hallazgos_fila[i] + 0.5f) * CASILLA;
+        if (!la_tiene(hallazgos_pieza[i]) && en_pantalla(x, y, 80))
+            fw_light_add(x, y, 56, fw_rgba(200, 190, 150, 160));
     }
     fw_light_add((altar_col + 0.5f) * CASILLA, (altar_fila + 0.5f) * CASILLA, 160,
                  fw_rgba(120, 160, 255, 230));
@@ -1750,6 +2358,25 @@ static void dibujar_enemigo_marcado(void)
                   fw_fighter_max_health(e->luchador), fw_rgb(150, 24, 24));
 }
 
+/* Abajo a la izquierda, una rayita por pieza puesta: dorada, roja si le queda poco,
+ * gris si esta rota */
+static void dibujar_desgaste(void)
+{
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        int pieza = pieza_en(ranura);
+        if (pieza < 0)
+            continue;
+        float estado_pieza = fw_item_condition(objeto_de(pieza));
+        FwColor color = estado_pieza < 0.25f ? fw_rgb(200, 60, 40) : fw_rgb(190, 160, 80);
+        if (fw_item_is_broken(objeto_de(pieza)))
+            color = fw_rgb(70, 60, 60);
+        float x = 8 + ranura * 20.0f;
+        float y = ALTO_PANTALLA - 10;
+        fw_fill_rect(x, y, 16, 3, fw_rgb(30, 22, 22));
+        fw_fill_rect(x, y, fmaxf(1, floorf(16 * estado_pieza)), 3, color);
+    }
+}
+
 static void dibujar_interfaz(float dt)
 {
     char texto[64];
@@ -1771,10 +2398,15 @@ static void dibujar_interfaz(float dt)
         fw_draw_text(letra, texto, x, ALTO_PANTALLA - 26, fw_rgb(140, 140, 160));
     }
     dibujar_enemigo_marcado();
+    dibujar_desgaste();
 
     if (cerca_del_altar() && estado == JUGANDO) {
         const char *altar = fw_tr_count("aviso.altar", COSTO_NIVEL * (nivel + 1));
         texto_centrado(letra, altar, ALTO_PANTALLA - 48, fw_rgb(150, 170, 240));
+        int costo = costo_reparar();
+        if (costo > 0)
+            texto_centrado(letra, fw_tr_count("aviso.reparar", costo), ALTO_PANTALLA - 36,
+                           fw_rgb(150, 170, 240));
     }
     if (aviso_tiempo > 0) {
         aviso_tiempo -= dt;
@@ -1856,9 +2488,10 @@ static void recargar_textos(void)
  * opciones.json, aparte de la partida. Estas son las teclas que se pueden cambiar. */
 static void preparar_opciones(void)
 {
-    static const char *ACCIONES[] = { "rodar", "fuerte", "desviar", "frasco", "altar", "subir" };
+    static const char *ACCIONES[] = { "rodar", "fuerte", "desviar", "frasco", "altar", "subir",
+                                      "reparar", "equipo" };
     char clave[48];
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < (int)(sizeof ACCIONES / sizeof ACCIONES[0]); i++) {
         snprintf(clave, sizeof clave, "acciones.%s", ACCIONES[i]);
         fw_options_add_action(ACCIONES[i], fw_tr(clave));
     }
@@ -1998,11 +2631,114 @@ static void menu_pausa(void)
         fw_set_time_scale(1);
 }
 
+/* El icono de una pieza: su hoja sola, chica y recortada a la casilla, y lo que le queda */
+static void dibujar_icono(int pieza, float x, float y)
+{
+    int ranura = PIEZAS[pieza].ranura;
+    fw_anim_set_tint(pieza_icono[pieza], color_de_pieza(pieza));
+    fw_clip_set((int)x, (int)y, LADO_INVENTARIO, LADO_INVENTARIO);
+    fw_anim_draw(pieza_icono[pieza], x + LADO_INVENTARIO / 2,
+                 y + PIES_ICONO_Y + ALTURA_ICONO[ranura], FW_FLIP_NONE);
+    fw_clip_reset();
+    float queda = fw_item_condition(objeto_de(pieza));
+    fw_fill_rect(x + 2, y + LADO_INVENTARIO - 4, LADO_INVENTARIO - 4, 2, fw_rgb(50, 20, 20));
+    fw_fill_rect(x + 2, y + LADO_INVENTARIO - 4, floorf((LADO_INVENTARIO - 4) * queda), 2,
+                 fw_rgb(200, 170, 80));
+}
+
+static void dibujar_inventario(FwInventory inventario)
+{
+    fw_inv_draw(inventario);
+    for (int i = 0; i < fw_inv_count(inventario); i++) {
+        int objeto = fw_inv_item(inventario, i);
+        dibujar_icono(objeto - 1, fw_inv_item_x(inventario, objeto),
+                      fw_inv_item_y(inventario, objeto));
+    }
+}
+
+/* Lo que dice la pieza que esta bajo el mouse */
+static void dibujar_ficha_pieza(void)
+{
+    int objeto = fw_inv_hovered_item(mochila);
+    for (int ranura = 0; ranura < RANURAS && objeto == 0; ranura++)
+        objeto = fw_inv_hovered_item(ranuras[ranura]);
+    if (objeto == 0)
+        return;
+    int pieza = objeto - 1;
+    char texto[96];
+    fw_draw_text(letra, nombre_pieza(pieza), 300, 290, fw_rgb(230, 210, 170));
+    if (fw_item_is_broken(objeto))
+        snprintf(texto, sizeof texto, "%s", fw_tr("equipo.rota"));
+    else if (PIEZAS[pieza].ranura == ARMA)
+        snprintf(texto, sizeof texto, "%s x%.2f  %d/%d", fw_tr("equipo.filo"), PIEZAS[pieza].filo,
+                 (int)ceilf(fw_item_durability(objeto)), (int)fw_item_max_durability(objeto));
+    else
+        snprintf(texto, sizeof texto, "%s %d%%  %d/%d", fw_tr("equipo.protege"),
+                 PIEZAS[pieza].proteccion, (int)ceilf(fw_item_durability(objeto)),
+                 (int)fw_item_max_durability(objeto));
+    fw_draw_text(letra, texto, 300, 304, fw_rgb(170, 160, 150));
+}
+
+/* Vestir al heroe: arrastrar piezas entre la mochila y lo puesto. El juego queda quieto. */
+static void pantalla_equipo(void)
+{
+    static const char *RANURA_TEXTO[RANURAS] = {
+        "equipo.cabeza", "equipo.torso", "equipo.piernas", "equipo.espalda", "equipo.arma",
+    };
+    for (int ranura = 0; ranura < RANURAS; ranura++)
+        fw_inv_update(ranuras[ranura]);
+    fw_inv_update(mochila);
+    aplicar_equipo();
+
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 200));
+    texto_centrado(letra_grande, fw_tr("equipo.titulo"), 24, fw_rgb(200, 180, 150));
+    fw_fill_rect(40, 60, 220, 250, fw_rgba(20, 18, 22, 230));          /* el heroe, grande */
+    vestir_heroe();
+    fw_anim_set_scale(heroe_anim, 3);
+    fw_anim_set_angle(heroe_anim, 90);
+    fw_anim_play(heroe_anim, "quieto");
+    fw_anim_set_tint(heroe_anim, FW_WHITE);
+    fw_anim_draw(heroe_anim, 150, 270, FW_FLIP_NONE);
+    fw_anim_set_scale(heroe_anim, 1);
+    char texto[64];
+    snprintf(texto, sizeof texto, "%s %d%%", fw_tr("equipo.protege"), proteccion());
+    fw_draw_text(letra, texto, 52, 286, fw_rgb(170, 160, 150));
+    snprintf(texto, sizeof texto, "%s x%.2f", fw_tr("equipo.filo"), filo());
+    fw_draw_text(letra, texto, 52, 298, fw_rgb(170, 160, 150));
+
+    for (int ranura = 0; ranura < RANURAS; ranura++) {
+        dibujar_inventario(ranuras[ranura]);
+        float y = 70.0f + ranura * (LADO_INVENTARIO + 12) + 12;
+        fw_draw_text(letra, fw_tr(RANURA_TEXTO[ranura]), 340, y, fw_rgb(170, 160, 150));
+    }
+    fw_draw_text(letra, fw_tr("equipo.mochila"), 460, 56, fw_rgb(170, 160, 150));
+    dibujar_inventario(mochila);
+    if (fw_inv_held() != 0)
+        dibujar_icono(fw_inv_held() - 1, fw_inv_held_x(), fw_inv_held_y());
+    else
+        dibujar_ficha_pieza();
+    texto_centrado(letra, fw_tr("equipo.cerrar"), ALTO_PANTALLA - 18, fw_rgb(90, 80, 80));
+}
+
+static void abrir_equipo(void)
+{
+    estado = EQUIPO;
+    fw_set_time_scale(0);
+}
+
+static void cerrar_equipo(void)
+{
+    fw_inv_return_held();                           /* lo que estaba en la mano vuelve */
+    aplicar_equipo();
+    estado = JUGANDO;
+    fw_set_time_scale(1);
+}
+
 static void pantalla_controles(void)
 {
     static const char *lineas[] = {
         "controles.c0", "controles.c1", "controles.c2", "controles.c3",
-        "controles.c4", "controles.c5", "controles.c6",
+        "controles.c4", "controles.c5", "controles.c6", "controles.c7",
     };
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 190));
     texto_centrado(letra_grande, fw_tr("controles.titulo"), 40, fw_rgb(200, 180, 150));
@@ -2086,6 +2822,7 @@ static void jugar(float dt)
     animar_heroe(caminando);
     revisar_muerte(dt);
     revisar_mancha();
+    revisar_hallazgos();
     revisar_salida();
 }
 
@@ -2109,6 +2846,7 @@ static void cargar_arte(void)
         plantillas[i] = fw_anim_load_aseprite(HOJAS[i]);
     heroe_anim = fw_anim_copy(plantillas[HEROE]);
     fw_anim_play(heroe_anim, "quieto");
+    cargar_equipo();
     for (int i = 0; i < 3; i++)                          /* blancas: se tinen al dibujarlas */
         manchas[i] = fw_decal_make(4.0f + 2 * i, fw_rgba(110, 8, 12, 235));
 }
@@ -2142,6 +2880,10 @@ int main(void)
     preparar_opciones();
     preparar_logros();
     preparar_baldosas();
+    despiertos = fw_wake_create(PIENSA_CERCA, PIENSA_LEJOS);
+    armar_catacumbas();
+    preparar_inventarios();
+    equipo_inicial();
     preparar_heroe();
     aplicar_nivel();
     cargar_nivel(0);                                /* el fondo del menu */
@@ -2163,10 +2905,15 @@ int main(void)
                 en_escena = false;
                 fw_set_time_scale(1);
             }
+        } else if (estado == EQUIPO) {
+            if (fw_action_pressed("pausa") || fw_action_pressed("equipo"))
+                cerrar_equipo();
         } else if (estado == JUGANDO && fw_action_pressed("pausa")) {
             estado = PAUSA;
             menu_elegido = 0;
             fw_set_time_scale(0);
+        } else if (estado == JUGANDO && fw_action_pressed("equipo")) {
+            abrir_equipo();
         } else if (estado == PAUSA && fw_action_pressed("pausa")) {
             estado = JUGANDO;
             fw_set_time_scale(1);
@@ -2178,7 +2925,7 @@ int main(void)
 
         /* dibujo */
         bool en_juego = estado == JUGANDO || estado == CAIDO || estado == PAUSA ||
-                        (estado == EPILOGO);
+                        estado == EQUIPO || estado == EPILOGO;
         bool camara_de_escena = en_escena && fw_cutscene_camera(escena_jefe);
         if (en_juego && !camara_de_escena)
             fw_camera_follow(mundo_x(heroe_col), mundo_y(heroe_fila) - 20, 8);
@@ -2203,6 +2950,7 @@ int main(void)
         case HISTORIA:
         case EPILOGO:   pantalla_relato(); break;
         case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;
+        case EQUIPO:    pantalla_equipo(); break;
         default:        dibujar_interfaz(dt); break;
         }
         if (en_escena)

@@ -571,6 +571,30 @@ static void test_clima_y_agua(void)
     fw_weather_reset();
     CHECK(fw_weather_rain_level() == 0 && fw_weather_fog_level() == 0);
 
+    /* intensidad, aparte de la cantidad: las mismas gotas, mas fuertes salpican mas */
+    CHECK(fw_weather_rain_intensity_level() == 0.5f);
+    fw_weather_set_rain_intensity(3);
+    CHECK(fw_weather_rain_intensity_level() == 1);
+    fw_weather_set_rain(1);
+    fw_weather_set_rain_intensity(0);
+    for (int i = 0; i < 10; i++) fw_frame();
+    antes = st->draw_calls;
+    fw_weather_draw();
+    int floja = st->draw_calls - antes;
+    fw_weather_set_rain_intensity(1);
+    for (int i = 0; i < 10; i++) fw_frame();
+    antes = st->draw_calls;
+    fw_weather_draw();
+    int fuerte = st->draw_calls - antes;
+    CHECK(floja > 100 && fuerte > floja);
+    fw_weather_set_transition(2);
+    fw_weather_set_rain_intensity(0);
+    fw_frame();
+    CHECK(fw_weather_rain_intensity_level() < 1 && fw_weather_rain_intensity_level() > 0);
+    fw_weather_set_transition(0);
+    fw_weather_reset();
+    CHECK(fw_weather_rain_intensity_level() == 0.5f);
+
     /* agua: casillas de un mapa */
     FwGrid mapa = fw_grid_from_text("....\n.~~.\n.~~.\n....");
     fw_grid_set_cell_size(mapa, 16, 16);
@@ -5296,6 +5320,13 @@ static void test_light(void)
     fw_light_set_shadows(FW_FALSE);
     CHECK(fw_light_level(55, 15) > 0.25f);
     fw_light_set_shadows(FW_TRUE);
+    CHECK(fw_frame());                                     /* una luz metida en la pared (una */
+    fw_light_add(35, 15, 60, FW_WHITE);                    /* antorcha) alumbra igual alrededor */
+    fw_light_add_occluder_grid(m, "#");
+    CHECK(fw_light_level(35, 25) > 0.5f && fw_light_level(55, 15) > 0.5f);
+    CHECK(fw_frame());
+    fw_light_add(15, 15, 60, FW_WHITE);
+    fw_light_add_occluder_grid(m, "#");
     fw_light_add_occluder(20, 0, 2, 100);                  /* rectangulo que tapa todo a la derecha */
     CHECK(fw_light_level(25, 25) < 0.25f && fw_light_level(15, 25) > 0.5f);
     /* dibujar: mapa de luz por destinos y multiplicado al final */

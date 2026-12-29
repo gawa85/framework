@@ -3431,6 +3431,9 @@ def fw_decal_count(): return _lib.fw_decal_count()
 _lib.fw_weather_set_rain.argtypes = [ctypes.c_float]
 _lib.fw_weather_set_rain.restype = None
 def fw_weather_set_rain(amount): return _lib.fw_weather_set_rain(amount)
+_lib.fw_weather_set_rain_intensity.argtypes = [ctypes.c_float]
+_lib.fw_weather_set_rain_intensity.restype = None
+def fw_weather_set_rain_intensity(intensity): return _lib.fw_weather_set_rain_intensity(intensity)
 _lib.fw_weather_set_wind.argtypes = [ctypes.c_float]
 _lib.fw_weather_set_wind.restype = None
 def fw_weather_set_wind(wind): return _lib.fw_weather_set_wind(wind)
@@ -3455,6 +3458,9 @@ def fw_weather_lightning_started(): return _lib.fw_weather_lightning_started()
 _lib.fw_weather_rain_level.argtypes = []
 _lib.fw_weather_rain_level.restype = ctypes.c_float
 def fw_weather_rain_level(): return _lib.fw_weather_rain_level()
+_lib.fw_weather_rain_intensity_level.argtypes = []
+_lib.fw_weather_rain_intensity_level.restype = ctypes.c_float
+def fw_weather_rain_intensity_level(): return _lib.fw_weather_rain_intensity_level()
 _lib.fw_weather_fog_level.argtypes = []
 _lib.fw_weather_fog_level.restype = ctypes.c_float
 def fw_weather_fog_level(): return _lib.fw_weather_fog_level()

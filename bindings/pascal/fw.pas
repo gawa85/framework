@@ -1492,6 +1492,7 @@ procedure fw_decal_clear(); cdecl; external FWLIB;
 function fw_decal_count(): LongInt; cdecl; external FWLIB;
 { fw_weather.h }
 procedure fw_weather_set_rain(amount: Single); cdecl; external FWLIB;
+procedure fw_weather_set_rain_intensity(intensity: Single); cdecl; external FWLIB;
 procedure fw_weather_set_wind(wind: Single); cdecl; external FWLIB;
 procedure fw_weather_set_fog(amount: Single; color: FwColor); cdecl; external FWLIB;
 procedure fw_weather_set_storm(strikes_per_minute: Single); cdecl; external FWLIB;
@@ -1500,6 +1501,7 @@ procedure fw_weather_lightning(); cdecl; external FWLIB;
 function fw_weather_lightning_level(): Single; cdecl; external FWLIB;
 function fw_weather_lightning_started(): FwBool; cdecl; external FWLIB;
 function fw_weather_rain_level(): Single; cdecl; external FWLIB;
+function fw_weather_rain_intensity_level(): Single; cdecl; external FWLIB;
 function fw_weather_fog_level(): Single; cdecl; external FWLIB;
 procedure fw_weather_draw(); cdecl; external FWLIB;
 procedure fw_weather_reset(); cdecl; external FWLIB;

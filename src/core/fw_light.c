@@ -274,12 +274,14 @@ static void collect_shadows(const Light *l)
     for (int32_t k = 0; k < L.ng; k++) {
         const Grid *g = fw__grid_peek(L.grid[k].g);
         if (!g) continue;
-        int32_t c0, r0, c1, r1;
+        int32_t c0, r0, c1, r1, lc, lr;
         g->shape->cell_at(g, l->x - l->r, l->y - l->r, &c0, &r0);
         g->shape->cell_at(g, l->x + l->r, l->y + l->r, &c1, &r1);
-        float xy[FW_GRID_MAX_CORNERS * 2];
+        g->shape->cell_at(g, l->x, l->y, &lc, &lr);      /* la casilla de la luz no la tapa: */
+        float xy[FW_GRID_MAX_CORNERS * 2];               /* una antorcha pegada a la pared   */
         for (int32_t r = r0 - 1; r <= r1 + 1; r++)
             for (int32_t c = c0 - 1; c <= c1 + 1; c++) {
+                if (c == lc && r == lr) continue;
                 if (!fw__grid_inside(g, c, r) || !fw__grid_in_chars(g->cells[r * g->cols + c], L.grid[k].chars)) continue;
                 shadow_poly(l, xy, g->shape->corners(g, c, r, xy));
             }
@@ -415,7 +417,7 @@ static bool blocked(const Light *l, float x, float y)
         g->shape->cell_at(g, l->x, l->y, &lc, &lr);
         g->shape->cell_at(g, x, y, &pc, &pr);
         int32_t n = g->shape->line(lc, lr, pc, pr, line, 512);
-        for (int32_t i = 0; i < n - 1; i++) {                   /* la casilla del punto no tapa */
+        for (int32_t i = 1; i < n - 1; i++) {                   /* ni la de la luz ni la del punto */
             int32_t c = line[2 * i], r = line[2 * i + 1];
             if (fw__grid_inside(g, c, r) && fw__grid_in_chars(g->cells[r * g->cols + c], L.grid[k].chars)) return true;
         }

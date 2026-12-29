@@ -1969,6 +1969,8 @@ static int l_fw_decal_count(lua_State *L)
 { int32_t r = fw_decal_count(); lua_pushinteger(L, r); return 1; }
 static int l_fw_weather_set_rain(lua_State *L)
 { fw_weather_set_rain((float)luaL_checknumber(L, 1)); return 0; }
+static int l_fw_weather_set_rain_intensity(lua_State *L)
+{ fw_weather_set_rain_intensity((float)luaL_checknumber(L, 1)); return 0; }
 static int l_fw_weather_set_wind(lua_State *L)
 { fw_weather_set_wind((float)luaL_checknumber(L, 1)); return 0; }
 static int l_fw_weather_set_fog(lua_State *L)
@@ -1985,6 +1987,8 @@ static int l_fw_weather_lightning_started(lua_State *L)
 { FwBool r = fw_weather_lightning_started(); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_weather_rain_level(lua_State *L)
 { float r = fw_weather_rain_level(); lua_pushnumber(L, r); return 1; }
+static int l_fw_weather_rain_intensity_level(lua_State *L)
+{ float r = fw_weather_rain_intensity_level(); lua_pushnumber(L, r); return 1; }
 static int l_fw_weather_fog_level(lua_State *L)
 { float r = fw_weather_fog_level(); lua_pushnumber(L, r); return 1; }
 static int l_fw_weather_draw(lua_State *L)
@@ -4494,6 +4498,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_decal_clear", l_fw_decal_clear },
     { "fw_decal_count", l_fw_decal_count },
     { "fw_weather_set_rain", l_fw_weather_set_rain },
+    { "fw_weather_set_rain_intensity", l_fw_weather_set_rain_intensity },
     { "fw_weather_set_wind", l_fw_weather_set_wind },
     { "fw_weather_set_fog", l_fw_weather_set_fog },
     { "fw_weather_set_storm", l_fw_weather_set_storm },
@@ -4502,6 +4507,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_weather_lightning_level", l_fw_weather_lightning_level },
     { "fw_weather_lightning_started", l_fw_weather_lightning_started },
     { "fw_weather_rain_level", l_fw_weather_rain_level },
+    { "fw_weather_rain_intensity_level", l_fw_weather_rain_intensity_level },
     { "fw_weather_fog_level", l_fw_weather_fog_level },
     { "fw_weather_draw", l_fw_weather_draw },
     { "fw_weather_reset", l_fw_weather_reset },
