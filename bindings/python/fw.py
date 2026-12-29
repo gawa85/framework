@@ -421,6 +421,22 @@ FW_SPEECH_ALL = 7
 FW_WAKE_ASLEEP = 0
 FW_WAKE_DROWSY = 1
 FW_WAKE_AWAKE = 2
+# fw_stance.h
+FW_STANCE_STAND = 0
+FW_STANCE_CROUCH = 1
+FW_STANCE_SWIM = 2
+FW_STANCE_CLIMB = 3
+FW_STANCE_COUNT = 4
+FW_CAN_ONE_HAND = 1
+FW_CAN_TWO_HANDS = 2
+FW_CAN_BOW = 4
+FW_CAN_CAST = 8
+FW_CAN_BLOCK = 16
+FW_CAN_ROLL = 32
+FW_CAN_USER = 256
+FW_LOAD_EASY = 0
+FW_LOAD_STRAIN = 1
+FW_LOAD_TOO_MUCH = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5761,6 +5777,79 @@ def fw_wake_count(wake, level): return _lib.fw_wake_count(wake, level)
 _lib.fw_wake_draw_debug.argtypes = [ctypes.c_uint32]
 _lib.fw_wake_draw_debug.restype = None
 def fw_wake_draw_debug(wake): return _lib.fw_wake_draw_debug(wake)
+# fw_stance.h
+_lib.fw_stance_create.argtypes = []
+_lib.fw_stance_create.restype = ctypes.c_uint32
+def fw_stance_create(): return _lib.fw_stance_create()
+_lib.fw_stance_free.argtypes = [ctypes.c_uint32]
+_lib.fw_stance_free.restype = None
+def fw_stance_free(rules): return _lib.fw_stance_free(rules)
+_lib.fw_stance_set_terrain.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_int32]
+_lib.fw_stance_set_terrain.restype = None
+def fw_stance_set_terrain(rules, chars, stance): return _lib.fw_stance_set_terrain(rules, _s(chars), stance)
+_lib.fw_stance_terrain.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_terrain.restype = ctypes.c_int32
+def fw_stance_terrain(rules, cell): return _lib.fw_stance_terrain(rules, cell)
+_lib.fw_stance_set_ease.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_stance_set_ease.restype = None
+def fw_stance_set_ease(rules, chars, ease): return _lib.fw_stance_set_ease(rules, _s(chars), ease)
+_lib.fw_stance_ease.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_ease.restype = ctypes.c_float
+def fw_stance_ease(rules, cell): return _lib.fw_stance_ease(rules, cell)
+_lib.fw_stance_ease_at.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_stance_ease_at.restype = ctypes.c_float
+def fw_stance_ease_at(rules, grid, col, row): return _lib.fw_stance_ease_at(rules, grid, col, row)
+_lib.fw_stance_set_cover.argtypes = [ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_stance_set_cover.restype = None
+def fw_stance_set_cover(rules, chars): return _lib.fw_stance_set_cover(rules, _s(chars))
+_lib.fw_stance_set_speed.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_stance_set_speed.restype = None
+def fw_stance_set_speed(rules, stance, multiplier): return _lib.fw_stance_set_speed(rules, stance, multiplier)
+_lib.fw_stance_set_stamina.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_stance_set_stamina.restype = None
+def fw_stance_set_stamina(rules, stance, per_second): return _lib.fw_stance_set_stamina(rules, stance, per_second)
+_lib.fw_stance_set_allowed.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_stance_set_allowed.restype = None
+def fw_stance_set_allowed(rules, stance, can): return _lib.fw_stance_set_allowed(rules, stance, can)
+_lib.fw_stance_speed.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_speed.restype = ctypes.c_float
+def fw_stance_speed(rules, stance): return _lib.fw_stance_speed(rules, stance)
+_lib.fw_stance_stamina.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_stamina.restype = ctypes.c_float
+def fw_stance_stamina(rules, stance): return _lib.fw_stance_stamina(rules, stance)
+_lib.fw_stance_allowed.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_allowed.restype = ctypes.c_int32
+def fw_stance_allowed(rules, stance): return _lib.fw_stance_allowed(rules, stance)
+_lib.fw_stance_allows.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_stance_allows.restype = ctypes.c_int32
+def fw_stance_allows(rules, stance, can): return _lib.fw_stance_allows(rules, stance, can)
+_lib.fw_stance_set_max_load.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_set_max_load.restype = None
+def fw_stance_set_max_load(rules, stance, max_load, strain): return _lib.fw_stance_set_max_load(rules, stance, max_load, strain)
+_lib.fw_stance_max_load.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_stance_max_load.restype = ctypes.c_float
+def fw_stance_max_load(rules, stance): return _lib.fw_stance_max_load(rules, stance)
+_lib.fw_stance_set_load_effect.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_set_load_effect.restype = None
+def fw_stance_set_load_effect(rules, stance, slowdown, stamina): return _lib.fw_stance_set_load_effect(rules, stance, slowdown, stamina)
+_lib.fw_stance_load_level.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_load_level.restype = ctypes.c_int32
+def fw_stance_load_level(rules, stance, load, ease): return _lib.fw_stance_load_level(rules, stance, load, ease)
+_lib.fw_stance_can_carry.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_can_carry.restype = ctypes.c_int32
+def fw_stance_can_carry(rules, stance, load, ease): return _lib.fw_stance_can_carry(rules, stance, load, ease)
+_lib.fw_stance_speed_loaded.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_speed_loaded.restype = ctypes.c_float
+def fw_stance_speed_loaded(rules, stance, load, ease): return _lib.fw_stance_speed_loaded(rules, stance, load, ease)
+_lib.fw_stance_stamina_loaded.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_stance_stamina_loaded.restype = ctypes.c_float
+def fw_stance_stamina_loaded(rules, stance, load, ease): return _lib.fw_stance_stamina_loaded(rules, stance, load, ease)
+_lib.fw_stance_at.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_stance_at.restype = ctypes.c_int32
+def fw_stance_at(rules, grid, col, row, crouching): return _lib.fw_stance_at(rules, grid, col, row, crouching)
+_lib.fw_stance_covered.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_stance_covered.restype = ctypes.c_int32
+def fw_stance_covered(rules, grid, col, row, from_col, from_row, crouching): return _lib.fw_stance_covered(rules, grid, col, row, from_col, from_row, crouching)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32
