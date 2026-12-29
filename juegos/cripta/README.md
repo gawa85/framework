@@ -32,6 +32,24 @@ aguantan más que otras; gastadas se ven más oscuras y rotas no sirven. En el
 altar se repara todo por ecos. La pantalla de equipo (I o Tab) es un
 inventario: se arrastran las piezas entre la mochila y lo puesto.
 
+**Leyes naturales** (`fw_matter`): el portador, cada pieza y las cajas,
+puertas, rejas y charcos del mapa son de un material y tienen estados. La
+lluvia moja; el hierro mojado o con sangre se oxida (protege y corta menos, y
+se ve rojizo); con armadura pesada el agua y el barro frenan más, y la tela
+mojada pesa. En la tormenta el rayo busca el metal (con cuero casi nunca te
+elige) y si cae en un charco electriza a quien esté parado en él. Los
+braseros secan y calientan. El médico de la peste envenena (menos fuerza);
+los golpes con poca armadura hacen sangrar. Remedios: rodar por el piso apaga
+el fuego y descarga, el agua apaga, el frasco venda y algo cura el veneno, y
+el altar deja todo limpio (y por ecos, sin óxido y afilado). Las cajas, la
+puerta de roble y la reja se rompen a golpes según el arma y la fuerza: la
+maza quiebra la reja, la espada se mella contra ella y el puño sangra.
+
+**Balancear**: todos los números están en `assets/reglas.json` (materiales,
+reglas y la sección `"juego"`: daños por segundo, cuánto busca el rayo el
+metal, cuánto envenena la peste, cuánto frena el peso). Con el juego abierto
+se recarga al guardarlo.
+
 Los muertos no te sienten por arte de magia: ven en un cono que las
 paredes tapan, oyen tus pasos (más si chapoteás) y el ruido de la pelea, se
 dan vuelta con un "?" y el primero que te ve avisa a los de al lado.

@@ -52,7 +52,12 @@
       "reparado": "Todo como nuevo",
       "reparar": "F reparar ({n} ecos)",
       "encontraste": "Encontraste",
-      "mochila_llena": "No entra en la mochila"
+      "mochila_llena": "No entra en la mochila",
+      "rompiste": "Rompiste",
+      "mano": "Te sangra la mano",
+      "mella": "se mella",
+      "casi_nada": "Casi nada: hace falta algo mas fuerte",
+      "reglas": "Reglas recargadas"
     },
     "titulo": {
       "arriba": "LA CRIPTA",
@@ -145,7 +150,9 @@
       "protege": "Protege",
       "filo": "Filo",
       "rota": "Rota: no sirve hasta repararla",
-      "cerrar": "I o Esc: volver   arrastrá las piezas con el mouse"
+      "cerrar": "I o Esc: volver   arrastrá las piezas con el mouse",
+      "oxido": "óxido",
+      "mellada": "mellada"
     },
     "pieza": {
       "capucha": "Capucha de arpillera",
@@ -162,6 +169,37 @@
       "hacha": "Hacha de verdugo",
       "maza": "Maza",
       "mayal": "Mayal"
+    },
+    "estado": {
+      "ardes": "¡Te prendiste fuego! Rodá o buscá agua",
+      "apagado": "Se apagó el fuego",
+      "envenenado": "Envenenado: menos fuerza",
+      "sangras": "Sangrás",
+      "aturdido": "Aturdido",
+      "rayo": "El rayo busca el metal",
+      "arde": "se prende fuego",
+      "quema": "quema de caliente",
+      "oxido": "se oxida",
+      "burning": "Ardiendo",
+      "stunned": "Aturdido",
+      "shocked": "Electrizado",
+      "poisoned": "Envenenado",
+      "bleeding": "Sangrando",
+      "confused": "Confundido",
+      "chilled": "Helado",
+      "wet": "Mojado",
+      "muddy": "Embarrado"
+    },
+    "mapa": {
+      "caja": "la caja",
+      "puerta": "la puerta de roble",
+      "reja": "la reja"
+    },
+    "material": {
+      "cloth": "Tela",
+      "iron": "Hierro",
+      "steel": "Acero",
+      "leather": "Cuero"
     }
   },
   "en": {
@@ -217,7 +255,12 @@
       "reparado": "Good as new",
       "reparar": "F repair ({n} echoes)",
       "encontraste": "You found",
-      "mochila_llena": "Your pack is full"
+      "mochila_llena": "Your pack is full",
+      "rompiste": "You broke",
+      "mano": "Your hand bleeds",
+      "mella": "gets notched",
+      "casi_nada": "Barely a dent: you need something stronger",
+      "reglas": "Rules reloaded"
     },
     "titulo": {
       "arriba": "THE CRYPT",
@@ -310,7 +353,9 @@
       "protege": "Guards",
       "filo": "Edge",
       "rota": "Broken: useless until repaired",
-      "cerrar": "I or Esc: back   drag pieces with the mouse"
+      "cerrar": "I or Esc: back   drag pieces with the mouse",
+      "oxido": "rust",
+      "mellada": "notched"
     },
     "pieza": {
       "capucha": "Sackcloth hood",
@@ -327,6 +372,37 @@
       "hacha": "Headsman's axe",
       "maza": "Mace",
       "mayal": "Flail"
+    },
+    "estado": {
+      "ardes": "You are on fire! Roll or find water",
+      "apagado": "The fire is out",
+      "envenenado": "Poisoned: less strength",
+      "sangras": "You are bleeding",
+      "aturdido": "Stunned",
+      "rayo": "Lightning seeks the metal",
+      "arde": "catches fire",
+      "quema": "is burning hot",
+      "oxido": "is rusting",
+      "burning": "Burning",
+      "stunned": "Stunned",
+      "shocked": "Shocked",
+      "poisoned": "Poisoned",
+      "bleeding": "Bleeding",
+      "confused": "Confused",
+      "chilled": "Chilled",
+      "wet": "Wet",
+      "muddy": "Muddy"
+    },
+    "mapa": {
+      "caja": "the crate",
+      "puerta": "the oak door",
+      "reja": "the iron bars"
+    },
+    "material": {
+      "cloth": "Cloth",
+      "iron": "Iron",
+      "steel": "Steel",
+      "leather": "Leather"
     }
   }
 }

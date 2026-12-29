@@ -1,0 +1,31 @@
+{
+  "materials": {
+    "hero":  { "density": 0.4,  "hardness": 0.2, "conduct": 0.5,  "flammable": 0.2, "absorb": 0.3,
+               "rusts": 0,      "shine": 0.1,    "noise": 0.3,    "insulate": 0.6,  "brittle": 0,
+               "living": 1,     "dries": 0.5 },
+    "oak":   { "density": 0.35, "hardness": 0.6, "conduct": 0.05, "flammable": 0.5, "absorb": 0.4,
+               "rusts": 0,      "shine": 0.1,    "noise": 0.3,    "insulate": 0.4,  "brittle": 0.1,
+               "living": 0,     "dries": 0.3 },
+    "bars":  { "density": 0.8,  "hardness": 0.7, "conduct": 0.8,  "flammable": 0,   "absorb": 0,
+               "rusts": 0.8,    "shine": 0.4,    "noise": 0.7,    "insulate": 0.1,  "brittle": 0.2,
+               "living": 0,     "dries": 1 }
+  },
+  "rules": [],
+  "fade": {},
+  "juego": {
+    "fuerza": 10,
+    "destreza": 10,
+    "dano_fuego": 10,
+    "dano_calor": 6,
+    "dano_veneno": 3,
+    "dano_sangrado": 4,
+    "dano_rayo": 12,
+    "rayo_busca_metal": 0.08,
+    "rayo_al_cuerpo": 0.5,
+    "agua_electrizada": 0.4,
+    "veneno_peste": 0.5,
+    "sangrado_por_dano": 0.01,
+    "calor_brasero": 0.1,
+    "peso_frena": 0.008
+  }
+}
