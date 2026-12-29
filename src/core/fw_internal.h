@@ -189,7 +189,12 @@ void   *fw__screen_base(void);                   /* NULL o el lienzo del filtro 
 void    fw__set_screen_base(void *native);
 /* Dibuja una textura del backend en el destino actual, pasando por un shader
  * (fw_shader.c); w y h van a p[3] */
-void    fw__shader_draw_native(FwShader shader, void *native, int32_t w, int32_t h);
+/* native mide w * k por h * k pixeles (k: detalle de la pantalla) y se dibuja en w por h */
+void    fw__shader_draw_native(FwShader shader, void *native, int32_t w, int32_t h, int32_t k);
+int32_t fw__screen_detail(void);
+void    fw__set_user_detail(int32_t pixels);
+bool    fw__logical_size(int32_t *w, int32_t *h, bool *pixel);
+void   *fw__screen_texture(int32_t w, int32_t h);
 /* fw_access: cuanto quedan los temblores y los destellos (0..1) */
 float   fw__access_shake(void);
 float   fw__access_flashes(void);

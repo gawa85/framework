@@ -483,9 +483,13 @@ function fw_window_is_fullscreen(): FwBool; cdecl; external FWLIB;
 function fw_window_has_focus(): FwBool; cdecl; external FWLIB;
 function fw_window_was_resized(): FwBool; cdecl; external FWLIB;
 procedure fw_window_set_icon(const image_path: UTF8String);
+function fw_window_display_width(): LongInt; cdecl; external FWLIB;
+function fw_window_display_height(): LongInt; cdecl; external FWLIB;
 procedure fw_set_logical_size(width: LongInt; height: LongInt; scale_mode: LongInt); cdecl; external FWLIB;
 function fw_screen_width(): LongInt; cdecl; external FWLIB;
 function fw_screen_height(): LongInt; cdecl; external FWLIB;
+procedure fw_set_pixel_detail(pixels: LongInt); cdecl; external FWLIB;
+function fw_pixel_detail(): LongInt; cdecl; external FWLIB;
 procedure fw_cursor_show(visible: FwBool); cdecl; external FWLIB;
 { fw_graphics.h }
 function fw_rgba(r: LongInt; g: LongInt; b: LongInt; a: LongInt): FwColor; cdecl; external FWLIB;

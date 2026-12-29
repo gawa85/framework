@@ -267,7 +267,8 @@ static const FwPlatformApi k_platform = {
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     NULL,   /* sin idioma del sistema */
     p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    p_achievement, p_stat_store, p_dir_exists, p_pad_type, p_make_dir
+    p_achievement, p_stat_store, p_dir_exists, p_pad_type, p_make_dir,
+    NULL
 };
 
 /* ---- Render -------------------------------------------------------------- */
@@ -396,7 +397,8 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
     r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
-    r_tex_update, r_read_pixels, r_image_decode, r_image_save
+    r_tex_update, r_read_pixels, r_image_decode, r_image_save,
+    NULL, NULL
 };
 
 /* ---- Fuentes falsas: medidas predecibles para los tests ----------------- *

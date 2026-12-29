@@ -136,3 +136,15 @@ direcciones están arriba del script):
 ```powershell
 herramientas/armar_lpc.ps1 -lpc <generador> -atlas <terrain_atlas.png> -castillo <lpc_castle_2.png> -mazmorra <dungeonex.png>
 ```
+
+Después `herramientas/detallar_lpc.ps1` redibuja las figuras al doble de pixeles en
+`assets/lpc2`, más serias: las agranda sin borronear (Scale2x), les achica la cabeza
+y les alarga el cuerpo (de muñeco a persona), las entinta (contorno, líneas internas,
+luz de un lado) y empaqueta los cuadros recortados. El juego dibuja con el doble de
+pixeles (`fw_set_pixel_detail`) y las figuras a la mitad: miden lo mismo, con el
+doble de detalle. La resolución se puede bajar en Opciones > Pantalla.
+
+```powershell
+herramientas/detallar_lpc.ps1 -Origen assets/lpc/equipo -Destino assets/lpc2/equipo -Base cuerpo.json
+herramientas/detallar_lpc.ps1 -Origen assets/lpc -Destino assets/lpc2 -Base rey.json -Hojas rey.json   # y cada enemigo
+```

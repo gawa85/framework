@@ -14,7 +14,10 @@
  *       en_opciones = false;                         // (ya se guardo)
  *
  * Valores de siempre (0..1): "volumen", "musica", "efectos", "voces",
- * "pantalla_completa" (0 o 1). Texto: "idioma". El juego puede guardar los
+ * "pantalla_completa" (0 o 1). Con resolucion logica (fw_set_logical_size): "ventana"
+ * (la ventana mide k veces la logica; 0 = como arranco) y, con FW_SCALE_PIXEL,
+ * "resolucion" (k pixeles de verdad por pixel logico, ver fw_set_pixel_detail; 0 = la
+ * del juego). Texto: "idioma". El juego puede guardar los
  * suyos con fw_options_set / fw_options_set_text (no salen en el menu).
  * Los textos del menu salen de fw_lang si existen las claves
  * "opciones.sonido", "opciones.volver", etc.; si no, en castellano.

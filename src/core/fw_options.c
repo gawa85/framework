@@ -29,6 +29,8 @@ static void defaults(void)
     fw_data_set_number(OP.data, "efectos", 1);
     fw_data_set_number(OP.data, "voces", 1);
     fw_data_set_number(OP.data, "pantalla_completa", 0);
+    fw_data_set_number(OP.data, "ventana", 0);
+    fw_data_set_number(OP.data, "resolucion", 0);
     fw_data_set_number(OP.data, "daltonismo", 0);
     fw_data_set_number(OP.data, "texto", 1);
     fw_data_set_number(OP.data, "subtitulos", 1);
@@ -55,6 +57,19 @@ static FwData data(void)
 
 static void path(char *out, size_t size) { snprintf(out, size, "%sopciones.json", fw__savegame_folder()); }
 
+/* "ventana": la ventana mide k veces la resolucion logica (0: como arranco).
+ * "resolucion": k pixeles de verdad por pixel logico (0: lo que pide el juego). */
+static void apply_window(FwData d, bool full)
+{
+    int32_t lw, lh;
+    bool pixel;
+    if (!fw__logical_size(&lw, &lh, &pixel)) return;
+    int32_t k = (int32_t)fw_data_get_number(d, "ventana", 0);
+    if (k > 0 && !full && (fw_window_width() != lw * k || fw_window_height() != lh * k))
+        fw_window_set_size(lw * k, lh * k);
+    if (pixel) fw__set_user_detail((int32_t)fw_data_get_number(d, "resolucion", 0));
+}
+
 FW_API void FW_CALL fw_options_apply(void)
 {
     FW_CHECK_INIT_VOID();
@@ -65,6 +80,7 @@ FW_API void FW_CALL fw_options_apply(void)
     fw_audio_set_group_volume(FW_AUDIO_VOICE, (float)fw_data_get_number(d, "voces", 1));
     bool full = fw_data_get_number(d, "pantalla_completa", 0) > 0.5;
     if (full != (fw_window_is_fullscreen() != 0)) fw_window_set_fullscreen(full);
+    apply_window(d, full);
     fw_access_set_colorblind((int32_t)fw_data_get_number(d, "daltonismo", 0), 1);
     fw_access_set_text_scale((float)fw_data_get_number(d, "texto", 1));
     fw_subtitles_set_enabled(fw_data_get_number(d, "subtitulos", 1) > 0.5);
@@ -186,11 +202,42 @@ static void tab_sound(void)
     slider("voces", tr("opciones.voces", "Voces"));
 }
 
+/* Una eleccion de tamanos k * (w x h), k = 1..max; la primera es "como esta" (0) */
+static void size_choice(const char *key, const char *label, const char *first, int32_t w, int32_t h,
+                        int32_t max)
+{
+    char list[256];
+    snprintf(list, sizeof list, "%s", first);
+    for (int32_t k = 1; k <= max; k++) {
+        char one[32];
+        snprintf(one, sizeof one, "|%dx%d", (int)(w * k), (int)(h * k));
+        strncat(list, one, sizeof list - strlen(list) - 1);
+    }
+    int32_t before = (int32_t)fw_data_get_number(data(), key, 0);
+    if (before > max) before = 0;
+    int32_t now = fw_ui_choice(label, before, list);
+    if (now != before) fw_options_set(key, (float)now);
+}
+
 static void tab_screen(void)
 {
     bool full = fw_data_get_number(data(), "pantalla_completa", 0) > 0.5;
     bool now = fw_ui_checkbox(tr("opciones.pantalla_completa", "Pantalla completa"), full) != 0;
     if (now != full) fw_options_set("pantalla_completa", now ? 1.0f : 0.0f);
+    int32_t lw, lh;
+    bool pixel;
+    if (fw__logical_size(&lw, &lh, &pixel)) {
+        int32_t dw = fw_window_display_width(), dh = fw_window_display_height();
+        int32_t fits = 1;                                      /* las ventanas que entran */
+        while (fits < 8 && dw > 0 && lw * (fits + 1) <= dw && lh * (fits + 1) <= dh) fits++;
+        if (dw <= 0) fits = 4;
+        if (!full)
+            size_choice("ventana", tr("opciones.ventana", "Ventana"),
+                        tr("opciones.como_arranca", "Como arranca"), lw, lh, fits);
+        if (pixel)
+            size_choice("resolucion", tr("opciones.resolucion", "Resolucion"),
+                        tr("opciones.del_juego", "La del juego"), lw, lh, 4);
+    }
     int32_t n = fw_lang_count();
     if (n < 2) return;
     char list[512] = "";

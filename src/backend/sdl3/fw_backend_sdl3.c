@@ -50,7 +50,9 @@ typedef struct SdlState {
     uint64_t        frame;
     /* FW_SCALE_PIXEL: se dibuja en este lienzo y se agranda al presentar */
     SDL_Texture    *canvas;
-    int             canvas_w, canvas_h;
+    int             canvas_w, canvas_h;        /* logicos */
+    int             detail;                    /* pixeles del lienzo por pixel logico */
+    int             log_w, log_h, log_mode;    /* para rehacer el lienzo */
     /* FW_INIT_SHADERS: el renderer es el de la GPU */
     SDL_GPUDevice  *gpu;
 } SdlState;
@@ -231,7 +233,20 @@ static FwBool p_poll(void *self, FwEvent *out)
 }
 
 static void p_set_title(void *self, const char *t)      { SDL_SetWindowTitle(S->window, t); }
-static void p_set_size(void *self, int32_t w, int32_t h) { SDL_SetWindowSize(S->window, w, h); }
+static void p_set_size(void *self, int32_t w, int32_t h)
+{
+    SDL_SetWindowSize(S->window, w, h);
+    if (!(SDL_GetWindowFlags(S->window) & SDL_WINDOW_FULLSCREEN))      /* que no quede afuera */
+        SDL_SetWindowPosition(S->window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+}
+static void p_display_size(void *self, int32_t *w, int32_t *h)
+{
+    SDL_Rect r = { 0, 0, 0, 0 };
+    SDL_DisplayID d = SDL_GetDisplayForWindow(S->window);
+    if (!d) d = SDL_GetPrimaryDisplay();
+    SDL_GetDisplayUsableBounds(d, &r);
+    *w = r.w; *h = r.h;
+}
 static void p_get_size(void *self, int32_t *w, int32_t *h)
 {
     int iw = 0, ih = 0;
@@ -473,7 +488,7 @@ static const FwPlatformApi k_platform = {
     p_fullscreen, p_cursor, p_text_input, p_rumble, p_ticks_ns, p_delay_ns,
     p_load_file, p_free_file, p_set_icon, p_save_file, p_file_exists, p_base_path, p_pref_path,
     p_locale, p_remove_file, p_wall_clock, p_read_range, p_list_dir,
-    NULL, NULL, p_dir_exists, p_pad_type, p_make_dir
+    NULL, NULL, p_dir_exists, p_pad_type, p_make_dir, p_display_size
 };
 
 /* ==== Render ============================================================== */
@@ -511,6 +526,10 @@ static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
     default: break;
     }
     if (w <= 0 || h <= 0) { w = h = 0; m = SDL_LOGICAL_PRESENTATION_DISABLED; }
+    S->log_w = w;
+    S->log_h = h;
+    S->log_mode = mode;
+    int k = S->detail > 1 ? S->detail : 1;
     if (S->canvas) {
         SDL_SetRenderTarget(S->renderer, NULL);
         SDL_DestroyTexture(S->canvas);
@@ -518,14 +537,30 @@ static void r_logical(void *self, int32_t w, int32_t h, int32_t mode)
     }
     SDL_SetRenderLogicalPresentation(S->renderer, w, h, m);
     if (mode == FW_SCALE_PIXEL && w > 0) {
-        S->canvas = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+        S->canvas = SDL_CreateTexture(S->renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET,
+                                      w * k, h * k);
         if (!S->canvas) { sdl_fail("fw_set_logical_size (lienzo)"); return; }
         SDL_SetTextureScaleMode(S->canvas, SDL_SCALEMODE_NEAREST);
         SDL_SetTextureBlendMode(S->canvas, SDL_BLENDMODE_NONE);
         S->canvas_w = w;
         S->canvas_h = h;
         SDL_SetRenderTarget(S->renderer, S->canvas);
+        SDL_SetRenderScale(S->renderer, (float)k, (float)k);   /* la escala es de este destino */
     }
+}
+
+static void r_set_detail(void *self, int32_t k)
+{
+    S->detail = k;
+    if (S->canvas) r_logical(self, S->log_w, S->log_h, S->log_mode);
+}
+
+static void r_tex_detail(void *self, void *tex, int32_t k)
+{
+    SDL_Texture *before = SDL_GetRenderTarget(S->renderer);
+    SDL_SetRenderTarget(S->renderer, tex);
+    SDL_SetRenderScale(S->renderer, (float)k, (float)k);
+    SDL_SetRenderTarget(S->renderer, before);
 }
 
 static void r_blend(void *self, int32_t mode)
@@ -784,7 +819,8 @@ static const FwRenderApi k_render = {
     r_tex_draw, r_target, r_debug_text, r_output_size, r_screenshot,
     r_tex_pixels, r_tex_blend,
     r_shader_formats, r_shader_create, r_shader_free, r_shader_use,
-    r_tex_update, r_read_pixels, r_image_decode, r_image_save
+    r_tex_update, r_read_pixels, r_image_decode, r_image_save,
+    r_set_detail, r_tex_detail
 };
 
 /* ==== Audio (SDL3_mixer) ================================================== */

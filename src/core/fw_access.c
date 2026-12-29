@@ -19,7 +19,7 @@ static struct {
     FwShader shader;
     bool     failed;
     void    *canvas;
-    int32_t  cw, ch;
+    int32_t  cw, ch, ck;
     bool     capturing;
 } AC;
 
@@ -63,13 +63,15 @@ static void ac_draw_start(void)
 {
     if (AC.type == FW_COLORBLIND_NONE || AC.strength <= 0 || !ensure_shader()) return;
     int32_t w = fw_screen_width(), h = fw_screen_height();
-    if (AC.canvas && (AC.cw != w || AC.ch != h)) {
+    int32_t k = fw__screen_detail();
+    if (AC.canvas && (AC.cw != w || AC.ch != h || AC.ck != k)) {
         B->render->texture_free(B->self, AC.canvas);
         AC.canvas = NULL;
     }
     if (!AC.canvas) {
-        AC.canvas = B->render->texture_create(B->self, w, h);
+        AC.canvas = fw__screen_texture(w, h);
         if (!AC.canvas) return;
+        AC.ck = k;
         B->render->texture_blend(B->self, AC.canvas, FW_BLEND_NONE);
         AC.cw = w;
         AC.ch = h;
@@ -91,7 +93,7 @@ static void ac_end_frame(void)
     fw_shader_set(AC.shader, 0, (float)AC.type);
     fw_shader_set(AC.shader, 1, AC.simulate ? 1.0f : 0.0f);
     fw_shader_set(AC.shader, 2, AC.strength);
-    fw__shader_draw_native(AC.shader, AC.canvas, AC.cw, AC.ch);
+    fw__shader_draw_native(AC.shader, AC.canvas, AC.cw, AC.ch, AC.ck);
 }
 
 static void ac_debug_text(char *out, size_t size)

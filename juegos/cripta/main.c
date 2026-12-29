@@ -102,17 +102,23 @@ enum {
 };
 enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS, EQUIPO };
 
-/* Las hojas de los personajes (assets/lpc, formato de Aseprite), en el orden de FIGURAS */
+/* Las hojas de los personajes (assets/lpc2, formato de Aseprite), en el orden de FIGURAS */
 static const char *HOJAS[] = {
-    "assets/lpc/ahogado.json", "assets/lpc/hueco.json", "assets/lpc/peste.json",
-    "assets/lpc/carcelero.json", "assets/lpc/rey.json", "assets/lpc/penitente.json",
-    "assets/lpc/maceador.json", "assets/lpc/caballero_hueco.json", "assets/lpc/cazador.json",
-    "assets/lpc/osario.json",
-    "assets/lpc/equipo/cuerpo.json",            /* el heroe: lo demas se lo pone (ver Equipo) */
+    "assets/lpc2/ahogado.json", "assets/lpc2/hueco.json", "assets/lpc2/peste.json",
+    "assets/lpc2/carcelero.json", "assets/lpc2/rey.json", "assets/lpc2/penitente.json",
+    "assets/lpc2/maceador.json", "assets/lpc2/caballero_hueco.json", "assets/lpc2/cazador.json",
+    "assets/lpc2/osario.json",
+    "assets/lpc2/equipo/cuerpo.json",           /* el heroe: lo demas se lo pone (ver Equipo) */
 };
+/* Las figuras estan redibujadas al doble de pixeles, con proporciones de persona
+ * (herramientas/detallar_lpc.ps1 a partir de assets/lpc): la pantalla tiene ese detalle
+ * (fw_set_pixel_detail) y se dibujan a la mitad */
+#define DETALLE       2
+#define ESCALA_FIGURA (1.0f / DETALLE)
+#define EQUIPO_HOJAS  "assets/lpc2/equipo"
 #define ALTO_COLUMNA 104   /* pixeles del centro de su casilla a la punta de una columna */
 #define PASO_HOJA   2.6f   /* casillas por segundo que camina la hoja a velocidad 1 */
-#define ALTO_FIGURA 46     /* pixeles de alto de un personaje, de los pies a la cabeza */
+#define ALTO_FIGURA 60     /* pixeles de alto de un personaje, de los pies a la cabeza */
 #define ANCHO_FIGURA 24
 
 #define FRASCO_X  26    /* iconos de armas.png (0x72) */
@@ -287,7 +293,7 @@ static const Nivel NIVELES[MAX_NIVELES] = {
 enum { CABEZA, TORSO, PIERNAS, ESPALDA, ARMA, RANURAS };
 
 typedef struct {
-    const char *nombre;        /* su hoja en assets/lpc/equipo y su clave en textos.json */
+    const char *nombre;        /* su hoja en assets/lpc2/equipo y su clave en textos.json */
     int   ranura;
     int   profundidad;         /* adelante del cuerpo (las de LPC) */
     int   profundidad_atras;   /* su hoja de atras; 0: no tiene */
@@ -917,16 +923,16 @@ static void cargar_equipo(void)
 {
     char ruta[96];
     for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++) {
-        snprintf(ruta, sizeof ruta, "assets/lpc/equipo/%s.json", PIEZAS[pieza].nombre);
+        snprintf(ruta, sizeof ruta, EQUIPO_HOJAS "/%s.json", PIEZAS[pieza].nombre);
         pieza_puesta[pieza] = fw_anim_load_aseprite(ruta);
         pieza_icono[pieza] = fw_anim_copy(pieza_puesta[pieza]);
-        fw_anim_set_scale(pieza_icono[pieza], 0.8f);
+        fw_anim_set_scale(pieza_icono[pieza], 0.8f * ESCALA_FIGURA);
         fw_anim_set_angle(pieza_icono[pieza], 90);
         fw_anim_play(pieza_icono[pieza], "quieto");
         pieza_atras[pieza] = FW_NONE;
         if (PIEZAS[pieza].profundidad_atras == 0)
             continue;
-        snprintf(ruta, sizeof ruta, "assets/lpc/equipo/%s_atras.json", PIEZAS[pieza].nombre);
+        snprintf(ruta, sizeof ruta, EQUIPO_HOJAS "/%s_atras.json", PIEZAS[pieza].nombre);
         pieza_atras[pieza] = fw_anim_load_aseprite(ruta);
         FwAnimator icono_atras = fw_anim_copy(pieza_atras[pieza]);
         fw_anim_attach(pieza_icono[pieza], icono_atras, PIEZAS[pieza].profundidad_atras);
@@ -2622,12 +2628,12 @@ static void pantalla_equipo(void)
     texto_centrado(letra_grande, fw_tr("equipo.titulo"), 24, fw_rgb(200, 180, 150));
     fw_fill_rect(40, 60, 220, 250, fw_rgba(20, 18, 22, 230));          /* el heroe, grande */
     vestir_heroe();
-    fw_anim_set_scale(heroe_anim, 3);
+    fw_anim_set_scale(heroe_anim, 3 * ESCALA_FIGURA);
     fw_anim_set_angle(heroe_anim, 90);
     fw_anim_play(heroe_anim, "quieto");
     fw_anim_set_tint(heroe_anim, FW_WHITE);
     fw_anim_draw(heroe_anim, 150, 270, FW_FLIP_NONE);
-    fw_anim_set_scale(heroe_anim, 1);
+    fw_anim_set_scale(heroe_anim, ESCALA_FIGURA);
     char texto[64];
     snprintf(texto, sizeof texto, "%s %d%%", fw_tr("equipo.protege"), proteccion());
     fw_draw_text(letra, texto, 52, 286, fw_rgb(170, 160, 150));
@@ -2770,9 +2776,12 @@ static void cargar_arte(void)
     letra_grande = fw_font_load("assets/PressStart2P.ttf", 16);
     fw_popup_set_font(letra);
     armas = fw_texture_load("assets/armas.png");
-    for (int i = 0; i < FIGURAS; i++)
+    for (int i = 0; i < FIGURAS; i++) {
         plantillas[i] = fw_anim_load_aseprite(HOJAS[i]);
+        fw_anim_set_scale(plantillas[i], ESCALA_FIGURA);   /* las copias la heredan */
+    }
     heroe_anim = fw_anim_copy(plantillas[HEROE]);
+    fw_anim_set_scale(heroe_anim, ESCALA_FIGURA);
     fw_anim_play(heroe_anim, "quieto");
     cargar_equipo();
     for (int i = 0; i < 3; i++)                          /* blancas: se tinen al dibujarlas */
@@ -2785,6 +2794,7 @@ int main(void)
                  ALTO_PANTALLA * ZOOM_VENTANA, FW_INIT_SHADERS))
         return 1;
     fw_set_logical_size(ANCHO_PANTALLA, ALTO_PANTALLA, FW_SCALE_PIXEL);
+    fw_set_pixel_detail(DETALLE);
     if (fw_file_exists("cripta.pak"))            /* repartido en un paquete (tools/empaquetar.py) */
         fw_pack_mount("cripta.pak");
     fw_lang_load(TEXTOS);                        /* castellano (el primero) e ingles */

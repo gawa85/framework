@@ -82,6 +82,8 @@ typedef struct FwPlatformApi {
     int32_t (*pad_type)(void *self, int32_t pad);
     /* Opcional: crear una carpeta (y las de arriba que falten). */
     FwBool  (*make_dir)(void *self, const char *path);
+    /* Opcional: lo que se puede usar del monitor de la ventana (sin la barra de tareas). */
+    void    (*display_size)(void *self, int32_t *w, int32_t *h);
 } FwPlatformApi;
 
 /* ---- Render: solo lo que el nucleo necesita; camara/escala viven arriba - */
@@ -126,6 +128,11 @@ typedef struct FwRenderApi {
     uint32_t *(*read_pixels)(void *self, int32_t *w, int32_t *h);
     uint32_t *(*image_decode)(void *self, const void *data, int32_t size, int32_t *w, int32_t *h);
     FwBool    (*image_save)(void *self, const char *path, const uint32_t *rgba, int32_t w, int32_t h);
+    /* Opcionales: detalle de pixel. set_detail: el lienzo de FW_SCALE_PIXEL tiene k veces
+     * mas pixeles por lado (las medidas siguen siendo logicas). texture_detail: lo mismo
+     * para una textura de destino de k veces el tamano logico. */
+    void      (*set_detail)(void *self, int32_t k);
+    void      (*texture_detail)(void *self, void *tex, int32_t k);
 } FwRenderApi;
 
 /* ---- Audio --------------------------------------------------------------- */
