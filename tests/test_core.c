@@ -6235,6 +6235,25 @@ static void test_stance(void)
     CHECK(fw_stance_stamina(reglas, FW_STANCE_CLIMB) == 10);
     CHECK(fw_stance_speed(reglas, 9) == 1);                               /* postura que no existe */
 
+    /* carga: con placas (25) no se nada ni se trepa; el peso frena y cansa, mas en el agua */
+    CHECK(fw_stance_can_carry(reglas, FW_STANCE_STAND, 60));
+    CHECK(fw_stance_can_carry(reglas, FW_STANCE_SWIM, 3));                 /* una daga y cuero */
+    CHECK(!fw_stance_can_carry(reglas, FW_STANCE_SWIM, 12));               /* cota de malla */
+    CHECK(!fw_stance_can_carry(reglas, FW_STANCE_CLIMB, 25));              /* placas */
+    CHECK(fw_stance_max_load(reglas, FW_STANCE_SWIM) == 8 && fw_stance_max_load(reglas, FW_STANCE_STAND) == 0);
+    CHECK(fw_stance_speed_loaded(reglas, FW_STANCE_STAND, 0) == 1);
+    CHECK(fw_stance_speed_loaded(reglas, FW_STANCE_STAND, 25) < 1);
+    CHECK(fw_stance_speed_loaded(reglas, FW_STANCE_STAND, 1000) == 0.25f);   /* nunca menos */
+    float freno_piso = 1 - fw_stance_speed_loaded(reglas, FW_STANCE_STAND, 5);
+    float freno_agua = 1 - fw_stance_speed_loaded(reglas, FW_STANCE_SWIM, 5) / fw_stance_speed(reglas, FW_STANCE_SWIM);
+    CHECK(freno_agua > freno_piso);
+    CHECK(fw_stance_stamina_loaded(reglas, FW_STANCE_SWIM, 5) > fw_stance_stamina(reglas, FW_STANCE_SWIM));
+    CHECK(fw_stance_stamina_loaded(reglas, FW_STANCE_STAND, 25) == 0);
+    fw_stance_set_max_load(reglas, FW_STANCE_SWIM, 15);
+    fw_stance_set_load_effect(reglas, FW_STANCE_SWIM, 0.1f, 2);
+    CHECK(fw_stance_can_carry(reglas, FW_STANCE_SWIM, 12));
+    CHECK(fw_stance_stamina_loaded(reglas, FW_STANCE_SWIM, 1) == 10);       /* 8 + 1 * 2 */
+
     /* cobertura: agachado, con el murete del lado de donde viene */
     CHECK(fw_stance_covered(reglas, mapa, 1, 2, 1, 0, FW_TRUE));            /* de arriba: murete */
     CHECK(!fw_stance_covered(reglas, mapa, 1, 2, 1, 0, FW_FALSE));          /* de pie no */

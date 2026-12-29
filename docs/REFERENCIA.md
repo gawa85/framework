@@ -116,7 +116,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_console.h](#fw_consoleh---consola-de-comandos-y-variables-ajustables-en-vivo) — 23 funciones
 - [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
 - [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
-- [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 14 funciones
+- [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 20 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -5233,6 +5233,24 @@ trepando    velocidad 0.35  aguante 6   una mano, magia
 Lo que puede hacer cada postura es una suma de FW_CAN_*; los bits de
 FW_CAN_USER en adelante son del juego.
 
+CARGA: lo que uno lleva encima (en kilos, o en la unidad del juego) pesa.
+Cada postura tiene una carga maxima: con mas, no se puede (con armadura de
+placas uno se hunde: no nada; ni trepa). Y el peso frena y cansa, mas en el
+agua que en el piso:
+
+```c
+velocidad = velocidad de la postura * (1 - carga * freno), nunca menos de 0.25
+aguante   = aguante de la postura + carga * cansancio
+             carga maxima   freno por kilo   cansancio por kilo
+de pie      sin limite     0.008            0
+agachado    sin limite     0.012            0
+nadando     8              0.05             0.6
+trepando    20             0.025            0.3
+
+if (!fw_stance_can_carry(reglas, postura, kilos)) ... "con las placas te hundis"
+velocidad *= fw_stance_speed_loaded(reglas, postura, kilos);
+```
+
 - `FW_STANCE_STAND = 0`
 - `FW_STANCE_CROUCH = 1`
 - `FW_STANCE_SWIM = 2`
@@ -5254,10 +5272,16 @@ FW_CAN_USER en adelante son del juego.
 - `void fw_stance_set_speed(FwStance rules, int32_t stance, float multiplier)`
 - `void fw_stance_set_stamina(FwStance rules, int32_t stance, float per_second)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 - `void fw_stance_set_allowed(FwStance rules, int32_t stance, int32_t can)`
-- `float fw_stance_speed(FwStance rules, int32_t stance)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
-- `float fw_stance_stamina(FwStance rules, int32_t stance)` — gasto por segundo · [ej. 93](../examples/93_nadar_trepar_agacharse)
+- `float fw_stance_speed(FwStance rules, int32_t stance)`
+- `float fw_stance_stamina(FwStance rules, int32_t stance)` — gasto por segundo
 - `int32_t fw_stance_allowed(FwStance rules, int32_t stance)`
 - `FwBool fw_stance_allows(FwStance rules, int32_t stance, int32_t can)` — todo lo pedido · [ej. 93](../examples/93_nadar_trepar_agacharse)
+- `void fw_stance_set_max_load(FwStance rules, int32_t stance, float max_load)`
+- `float fw_stance_max_load(FwStance rules, int32_t stance)`
+- `void fw_stance_set_load_effect(FwStance rules, int32_t stance, float slowdown, float stamina)`
+- `FwBool fw_stance_can_carry(FwStance rules, int32_t stance, float load)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
+- `float fw_stance_speed_loaded(FwStance rules, int32_t stance, float load)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
+- `float fw_stance_stamina_loaded(FwStance rules, int32_t stance, float load)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 - `int32_t fw_stance_at(FwStance rules, FwGrid grid, int32_t col, int32_t row, FwBool crouching)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 - `FwBool fw_stance_covered(FwStance rules, FwGrid grid, int32_t col, int32_t row, int32_t from_col, int32_t from_row, FwBool crouching)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 

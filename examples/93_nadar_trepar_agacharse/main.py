@@ -6,10 +6,13 @@ enredadera y unos muretes. Donde esta decide la postura: en el agua nada
 agacharse. Cada postura deja hacer distintas cosas: nadando o trepando no
 se usa el mandoble ni el arco, si la daga o la magia. Un arquero tira cada
 dos segundos: agachado detras de un murete, la flecha pega en el murete.
+Y lo que uno lleva pesa: con cota de malla o placas uno se hunde (no nada),
+con placas no trepa, y el peso frena y cansa, mucho mas en el agua.
 
   Flechas    caminar (un paso por casilla)
   C          agacharse / pararse
   1 2 3 4    daga, mandoble, arco, magia
+  A          cambiar la armadura (ninguna, cuero, cota, placas)
   Espacio    usar el arma
   Esc        salir
 
@@ -17,7 +20,9 @@ Novedades: fw_stance_create, fw_stance_free, fw_stance_set_terrain,
 fw_stance_terrain, fw_stance_set_cover, fw_stance_set_speed,
 fw_stance_set_stamina, fw_stance_set_allowed, fw_stance_speed,
 fw_stance_stamina, fw_stance_allowed, fw_stance_allows, fw_stance_at,
-fw_stance_covered.
+fw_stance_covered, fw_stance_set_max_load, fw_stance_max_load,
+fw_stance_set_load_effect, fw_stance_can_carry, fw_stance_speed_loaded,
+fw_stance_stamina_loaded.
 """
 import os
 import sys
@@ -50,6 +55,9 @@ PATIO = (
 NOMBRE_POSTURA = ["de pie", "agachado", "nadando", "trepando"]
 NOMBRE_ARMA = ["daga", "mandoble", "arco", "magia"]
 USA_ARMA = [FW_CAN_ONE_HAND, FW_CAN_TWO_HANDS, FW_CAN_BOW, FW_CAN_CAST]
+PESO_ARMA = [1, 3, 1, 1]                    # kilos
+NOMBRE_ARMADURA = ["sin armadura", "cuero", "cota", "placas"]
+PESO_ARMADURA = [0, 4, 12, 25]
 
 patio = 0               # el mapa
 reglas = 0              # que postura da cada casilla y que deja hacer
@@ -59,6 +67,7 @@ agachado = 0            # pidio agacharse (1) o no (0)
 espera = 0              # cuadros que faltan para poder dar otro paso
 aguante = AGUANTE_MAXIMO
 arma = 0                # indice en NOMBRE_ARMA
+armadura = 1            # indice en NOMBRE_ARMADURA
 cuadro = 0              # cuadros desde que empezo
 flecha = 0              # cuadros que le quedan a la flecha en pantalla
 flecha_col = 0          # donde pego la flecha
@@ -82,6 +91,11 @@ def postura():
     return fw_stance_at(reglas, patio, col, fila, agachado)
 
 
+def carga():
+    """Los kilos que lleva encima"""
+    return PESO_ARMADURA[armadura] + PESO_ARMA[arma]
+
+
 def avisar(texto):
     global aviso, aviso_tiempo
     aviso = texto
@@ -96,14 +110,20 @@ def caminar(dc, df):
     if fw_grid_is(patio, destino_col, destino_fila, "#=A"):
         return
     destino = fw_stance_at(reglas, patio, destino_col, destino_fila, agachado)
-    gasto = int(fw_stance_stamina(reglas, destino))
+    if not fw_stance_can_carry(reglas, destino, carga()):
+        if destino == FW_STANCE_SWIM:
+            avisar(f"Con {NOMBRE_ARMADURA[armadura]} te hundis")
+        else:
+            avisar(f"Con {NOMBRE_ARMADURA[armadura]} no se trepa")
+        return
+    gasto = int(fw_stance_stamina_loaded(reglas, destino, carga()))
     if gasto > aguante:
         avisar("Sin aguante: hay que descansar")
         return
     aguante -= gasto
     col = destino_col
     fila = destino_fila
-    espera = int(CUADROS_PASO / fw_stance_speed(reglas, destino))
+    espera = int(CUADROS_PASO / fw_stance_speed_loaded(reglas, destino, carga()))
 
 
 def usar_arma():
@@ -114,6 +134,15 @@ def usar_arma():
     avisar(texto)
 
 
+def cambiar_armadura():
+    """Nadando o trepando no hay como sacarse ni ponerse nada"""
+    global armadura
+    if postura() >= FW_STANCE_SWIM:
+        avisar("Asi no se cambia la armadura")
+        return
+    armadura = (armadura + 1) % 4
+
+
 def teclas():
     global agachado, arma
     if fw_was_key_pressed(FW_KEY_ESCAPE): fw_quit()
@@ -122,6 +151,7 @@ def teclas():
     if fw_was_key_pressed(FW_KEY_2):      arma = 1
     if fw_was_key_pressed(FW_KEY_3):      arma = 2
     if fw_was_key_pressed(FW_KEY_4):      arma = 3
+    if fw_was_key_pressed(FW_KEY_A):      cambiar_armadura()
     if fw_was_key_pressed(FW_KEY_SPACE):  usar_arma()
     if espera > 0:
         return
@@ -206,7 +236,8 @@ def dibujar_flecha():
 
 
 def dibujar_interfaz():
-    texto = f"{NOMBRE_POSTURA[postura()]}, aguante {aguante}, {NOMBRE_ARMA[arma]}"
+    texto = (f"{NOMBRE_POSTURA[postura()]}, aguante {aguante}, {NOMBRE_ARMA[arma]}, "
+             f"{NOMBRE_ARMADURA[armadura]}")
     fw_draw_debug_text(texto, 4, ALTO - 18, fw_rgb(220, 220, 230))
     fw_draw_debug_text(f"golpes {golpes}", ANCHO - 76, 4, fw_rgb(220, 220, 230))
     if aviso_tiempo > 0:

@@ -2325,6 +2325,12 @@ function fw_stance_speed(rules: FwStance; stance: LongInt): Single; cdecl; exter
 function fw_stance_stamina(rules: FwStance; stance: LongInt): Single; cdecl; external FWLIB;
 function fw_stance_allowed(rules: FwStance; stance: LongInt): LongInt; cdecl; external FWLIB;
 function fw_stance_allows(rules: FwStance; stance: LongInt; can: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_stance_set_max_load(rules: FwStance; stance: LongInt; max_load: Single); cdecl; external FWLIB;
+function fw_stance_max_load(rules: FwStance; stance: LongInt): Single; cdecl; external FWLIB;
+procedure fw_stance_set_load_effect(rules: FwStance; stance: LongInt; slowdown: Single; stamina: Single); cdecl; external FWLIB;
+function fw_stance_can_carry(rules: FwStance; stance: LongInt; load: Single): FwBool; cdecl; external FWLIB;
+function fw_stance_speed_loaded(rules: FwStance; stance: LongInt; load: Single): Single; cdecl; external FWLIB;
+function fw_stance_stamina_loaded(rules: FwStance; stance: LongInt; load: Single): Single; cdecl; external FWLIB;
 function fw_stance_at(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; crouching: FwBool): LongInt; cdecl; external FWLIB;
 function fw_stance_covered(rules: FwStance; grid: FwGrid; col: LongInt; row: LongInt; from_col: LongInt; from_row: LongInt; crouching: FwBool): FwBool; cdecl; external FWLIB;
 { fw_net.h }

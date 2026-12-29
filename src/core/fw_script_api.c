@@ -3517,6 +3517,18 @@ static int l_fw_stance_allowed(lua_State *L)
 { int32_t r = fw_stance_allowed((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
 static int l_fw_stance_allows(lua_State *L)
 { FwBool r = fw_stance_allows((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_stance_set_max_load(lua_State *L)
+{ fw_stance_set_max_load((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_stance_max_load(lua_State *L)
+{ float r = fw_stance_max_load((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stance_set_load_effect(lua_State *L)
+{ fw_stance_set_load_effect((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_stance_can_carry(lua_State *L)
+{ FwBool r = fw_stance_can_carry((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_stance_speed_loaded(lua_State *L)
+{ float r = fw_stance_speed_loaded((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
+static int l_fw_stance_stamina_loaded(lua_State *L)
+{ float r = fw_stance_stamina_loaded((FwStance)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3)); lua_pushnumber(L, r); return 1; }
 static int l_fw_stance_at(lua_State *L)
 { int32_t r = fw_stance_at((FwStance)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4), arg_bool(L, 5)); lua_pushinteger(L, r); return 1; }
 static int l_fw_stance_covered(lua_State *L)
@@ -5310,6 +5322,12 @@ static const luaL_Reg k_funcs[] = {
     { "fw_stance_stamina", l_fw_stance_stamina },
     { "fw_stance_allowed", l_fw_stance_allowed },
     { "fw_stance_allows", l_fw_stance_allows },
+    { "fw_stance_set_max_load", l_fw_stance_set_max_load },
+    { "fw_stance_max_load", l_fw_stance_max_load },
+    { "fw_stance_set_load_effect", l_fw_stance_set_load_effect },
+    { "fw_stance_can_carry", l_fw_stance_can_carry },
+    { "fw_stance_speed_loaded", l_fw_stance_speed_loaded },
+    { "fw_stance_stamina_loaded", l_fw_stance_stamina_loaded },
     { "fw_stance_at", l_fw_stance_at },
     { "fw_stance_covered", l_fw_stance_covered },
     { "fw_net_host", l_fw_net_host },

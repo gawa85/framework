@@ -22,7 +22,22 @@
  *   nadando     velocidad 0.45  aguante 8   una mano, magia
  *   trepando    velocidad 0.35  aguante 6   una mano, magia
  * Lo que puede hacer cada postura es una suma de FW_CAN_*; los bits de
- * FW_CAN_USER en adelante son del juego. */
+ * FW_CAN_USER en adelante son del juego.
+ *
+ * CARGA: lo que uno lleva encima (en kilos, o en la unidad del juego) pesa.
+ * Cada postura tiene una carga maxima: con mas, no se puede (con armadura de
+ * placas uno se hunde: no nada; ni trepa). Y el peso frena y cansa, mas en el
+ * agua que en el piso:
+ *   velocidad = velocidad de la postura * (1 - carga * freno), nunca menos de 0.25
+ *   aguante   = aguante de la postura + carga * cansancio
+ *                carga maxima   freno por kilo   cansancio por kilo
+ *   de pie      sin limite     0.008            0
+ *   agachado    sin limite     0.012            0
+ *   nadando     8              0.05             0.6
+ *   trepando    20             0.025            0.3
+ *
+ *   if (!fw_stance_can_carry(reglas, postura, kilos)) ... "con las placas te hundis"
+ *   velocidad *= fw_stance_speed_loaded(reglas, postura, kilos); */
 #ifndef FW_STANCE_H
 #define FW_STANCE_H
 #include "fw_types.h"
@@ -59,6 +74,15 @@ FW_API float   FW_CALL fw_stance_speed(FwStance rules, int32_t stance);
 FW_API float   FW_CALL fw_stance_stamina(FwStance rules, int32_t stance);   /* gasto por segundo */
 FW_API int32_t FW_CALL fw_stance_allowed(FwStance rules, int32_t stance);
 FW_API FwBool  FW_CALL fw_stance_allows(FwStance rules, int32_t stance, int32_t can);   /* todo lo pedido */
+
+/* Carga: maximo (0 = sin limite) y cuanto frena y cansa cada unidad de carga */
+FW_API void    FW_CALL fw_stance_set_max_load(FwStance rules, int32_t stance, float max_load);
+FW_API float   FW_CALL fw_stance_max_load(FwStance rules, int32_t stance);
+FW_API void    FW_CALL fw_stance_set_load_effect(FwStance rules, int32_t stance, float slowdown,
+                                                 float stamina);
+FW_API FwBool  FW_CALL fw_stance_can_carry(FwStance rules, int32_t stance, float load);
+FW_API float   FW_CALL fw_stance_speed_loaded(FwStance rules, int32_t stance, float load);
+FW_API float   FW_CALL fw_stance_stamina_loaded(FwStance rules, int32_t stance, float load);
 
 /* La postura en esa casilla: la que impone el terreno; si no impone ninguna, agachado
  * si se pide (crouching) y si no de pie. Fuera del mapa: de pie. */

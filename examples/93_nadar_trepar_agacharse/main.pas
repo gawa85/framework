@@ -6,10 +6,13 @@
   agacharse. Cada postura deja hacer distintas cosas: nadando o trepando no
   se usa el mandoble ni el arco, si la daga o la magia. Un arquero tira cada
   dos segundos: agachado detras de un murete, la flecha pega en el murete.
+  Y lo que uno lleva pesa: con cota de malla o placas uno se hunde (no nada),
+  con placas no trepa, y el peso frena y cansa, mucho mas en el agua.
 
     Flechas    caminar (un paso por casilla)
     C          agacharse / pararse
     1 2 3 4    daga, mandoble, arco, magia
+    A          cambiar la armadura (ninguna, cuero, cota, placas)
     Espacio    usar el arma
     Esc        salir
 
@@ -17,7 +20,9 @@
   fw_stance_terrain, fw_stance_set_cover, fw_stance_set_speed,
   fw_stance_set_stamina, fw_stance_set_allowed, fw_stance_speed,
   fw_stance_stamina, fw_stance_allowed, fw_stance_allows, fw_stance_at,
-  fw_stance_covered. }
+  fw_stance_covered, fw_stance_set_max_load, fw_stance_max_load,
+  fw_stance_set_load_effect, fw_stance_can_carry, fw_stance_speed_loaded,
+  fw_stance_stamina_loaded. }
 program NadarTreparAgacharse;
 
 uses SysUtils, fw;
@@ -49,6 +54,9 @@ const
   NOMBRE_POSTURA: array[0..3] of PChar = ('de pie', 'agachado', 'nadando', 'trepando');
   NOMBRE_ARMA: array[0..3] of PChar = ('daga', 'mandoble', 'arco', 'magia');
   USA_ARMA: array[0..3] of LongInt = (FW_CAN_ONE_HAND, FW_CAN_TWO_HANDS, FW_CAN_BOW, FW_CAN_CAST);
+  PESO_ARMA: array[0..3] of LongInt = (1, 3, 1, 1);                 { kilos }
+  NOMBRE_ARMADURA: array[0..3] of PChar = ('sin armadura', 'cuero', 'cota', 'placas');
+  PESO_ARMADURA: array[0..3] of LongInt = (0, 4, 12, 25);
 
 var
   patio: FwGrid;                  { el mapa }
@@ -59,6 +67,7 @@ var
   espera: LongInt = 0;            { cuadros que faltan para poder dar otro paso }
   aguante: LongInt = AGUANTE_MAXIMO;
   arma: LongInt = 0;              { indice en NOMBRE_ARMA }
+  armadura: LongInt = 1;          { indice en NOMBRE_ARMADURA }
   cuadro: LongInt = 0;            { cuadros desde que empezo }
   flecha: LongInt = 0;            { cuadros que le quedan a la flecha en pantalla }
   flecha_col: LongInt = 0;        { donde pego la flecha }
@@ -82,6 +91,12 @@ begin
   Result := fw_stance_at(reglas, patio, col, fila, agachado <> 0);
 end;
 
+{ Los kilos que lleva encima }
+function Carga: LongInt;
+begin
+  Result := PESO_ARMADURA[armadura] + PESO_ARMA[arma];
+end;
+
 procedure Avisar(texto: AnsiString);
 begin
   aviso := texto;
@@ -98,7 +113,15 @@ begin
   if fw_grid_is(patio, destino_col, destino_fila, '#=A') then
     Exit;
   destino := fw_stance_at(reglas, patio, destino_col, destino_fila, agachado <> 0);
-  gasto := Trunc(fw_stance_stamina(reglas, destino));
+  if not fw_stance_can_carry(reglas, destino, Carga) then
+  begin
+    if destino = FW_STANCE_SWIM then
+      Avisar(Format('Con %s te hundis', [NOMBRE_ARMADURA[armadura]]))
+    else
+      Avisar(Format('Con %s no se trepa', [NOMBRE_ARMADURA[armadura]]));
+    Exit;
+  end;
+  gasto := Trunc(fw_stance_stamina_loaded(reglas, destino, Carga));
   if gasto > aguante then
   begin
     Avisar('Sin aguante: hay que descansar');
@@ -107,7 +130,7 @@ begin
   aguante := aguante - gasto;
   col := destino_col;
   fila := destino_fila;
-  espera := Trunc(CUADROS_PASO / fw_stance_speed(reglas, destino));
+  espera := Trunc(CUADROS_PASO / fw_stance_speed_loaded(reglas, destino, Carga));
 end;
 
 procedure UsarArma;
@@ -118,6 +141,17 @@ begin
     Avisar(Format('No se puede usar %s %s', [NOMBRE_ARMA[arma], NOMBRE_POSTURA[Postura]]));
 end;
 
+{ Nadando o trepando no hay como sacarse ni ponerse nada }
+procedure CambiarArmadura;
+begin
+  if Postura >= FW_STANCE_SWIM then
+  begin
+    Avisar('Asi no se cambia la armadura');
+    Exit;
+  end;
+  armadura := (armadura + 1) mod 4;
+end;
+
 procedure Teclas;
 begin
   if fw_was_key_pressed(FW_KEY_ESCAPE) then fw_quit();
@@ -126,6 +160,7 @@ begin
   if fw_was_key_pressed(FW_KEY_2) then      arma := 1;
   if fw_was_key_pressed(FW_KEY_3) then      arma := 2;
   if fw_was_key_pressed(FW_KEY_4) then      arma := 3;
+  if fw_was_key_pressed(FW_KEY_A) then      CambiarArmadura;
   if fw_was_key_pressed(FW_KEY_SPACE) then  UsarArma;
   if espera > 0 then
     Exit;
@@ -230,7 +265,8 @@ procedure DibujarInterfaz;
 var
   texto: AnsiString;
 begin
-  texto := Format('%s, aguante %d, %s', [NOMBRE_POSTURA[Postura], aguante, NOMBRE_ARMA[arma]]);
+  texto := Format('%s, aguante %d, %s, %s', [NOMBRE_POSTURA[Postura], aguante, NOMBRE_ARMA[arma],
+                                            NOMBRE_ARMADURA[armadura]]);
   fw_draw_debug_text(PChar(texto), 4, ALTO - 18, fw_rgb(220, 220, 230));
   texto := Format('golpes %d', [golpes]);
   fw_draw_debug_text(PChar(texto), ANCHO - 76, 4, fw_rgb(220, 220, 230));

@@ -11,7 +11,12 @@ typedef struct {
     float    speed[FW_STANCE_COUNT];
     float    stamina[FW_STANCE_COUNT];
     int32_t  allowed[FW_STANCE_COUNT];
+    float    max_load[FW_STANCE_COUNT];   /* 0: sin limite */
+    float    slowdown[FW_STANCE_COUNT];   /* por unidad de carga */
+    float    tiring[FW_STANCE_COUNT];     /* aguante por segundo por unidad de carga */
 } Rules;
+
+#define MIN_SPEED_LOADED 0.25f
 
 static FwPool g_pool;
 
@@ -46,6 +51,12 @@ FW_API FwStance FW_CALL fw_stance_create(void)
     memcpy(r->speed, speed, sizeof speed);
     memcpy(r->stamina, stamina, sizeof stamina);
     memcpy(r->allowed, allowed, sizeof allowed);
+    static const float max_load[FW_STANCE_COUNT] = { 0, 0, 8, 20 };
+    static const float slowdown[FW_STANCE_COUNT] = { 0.008f, 0.012f, 0.05f, 0.025f };
+    static const float tiring[FW_STANCE_COUNT] = { 0, 0, 0.6f, 0.3f };
+    memcpy(r->max_load, max_load, sizeof max_load);
+    memcpy(r->slowdown, slowdown, sizeof slowdown);
+    memcpy(r->tiring, tiring, sizeof tiring);
     r->handle = fw__pool_add(&g_pool, r);
     if (!r->handle) { free(r); return 0; }
     return r->handle;
@@ -127,6 +138,55 @@ FW_API int32_t FW_CALL fw_stance_allowed(FwStance h, int32_t stance)
 FW_API FwBool FW_CALL fw_stance_allows(FwStance h, int32_t stance, int32_t can)
 {
     return (fw_stance_allowed(h, stance) & can) == can;
+}
+
+FW_API void FW_CALL fw_stance_set_max_load(FwStance h, int32_t stance, float max_load)
+{
+    FW_CHECK_INIT_VOID();
+    Rules *r = get(h, "fw_stance_set_max_load");
+    if (r && valid(stance, "fw_stance_set_max_load")) r->max_load[stance] = max_load < 0 ? 0 : max_load;
+}
+
+FW_API float FW_CALL fw_stance_max_load(FwStance h, int32_t stance)
+{
+    FW_CHECK_INIT(0);
+    Rules *r = get(h, "fw_stance_max_load");
+    return (r && valid(stance, "fw_stance_max_load")) ? r->max_load[stance] : 0;
+}
+
+FW_API void FW_CALL fw_stance_set_load_effect(FwStance h, int32_t stance, float slowdown, float stamina)
+{
+    FW_CHECK_INIT_VOID();
+    Rules *r = get(h, "fw_stance_set_load_effect");
+    if (!r || !valid(stance, "fw_stance_set_load_effect")) return;
+    r->slowdown[stance] = slowdown < 0 ? 0 : slowdown;
+    r->tiring[stance] = stamina;
+}
+
+FW_API FwBool FW_CALL fw_stance_can_carry(FwStance h, int32_t stance, float load)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    Rules *r = get(h, "fw_stance_can_carry");
+    if (!r || !valid(stance, "fw_stance_can_carry")) return FW_FALSE;
+    return r->max_load[stance] <= 0 || load <= r->max_load[stance];
+}
+
+FW_API float FW_CALL fw_stance_speed_loaded(FwStance h, int32_t stance, float load)
+{
+    FW_CHECK_INIT(1);
+    Rules *r = get(h, "fw_stance_speed_loaded");
+    if (!r || !valid(stance, "fw_stance_speed_loaded")) return 1;
+    float k = 1 - (load > 0 ? load : 0) * r->slowdown[stance];
+    if (k < MIN_SPEED_LOADED) k = MIN_SPEED_LOADED;
+    return r->speed[stance] * k;
+}
+
+FW_API float FW_CALL fw_stance_stamina_loaded(FwStance h, int32_t stance, float load)
+{
+    FW_CHECK_INIT(0);
+    Rules *r = get(h, "fw_stance_stamina_loaded");
+    if (!r || !valid(stance, "fw_stance_stamina_loaded")) return 0;
+    return r->stamina[stance] + (load > 0 ? load : 0) * r->tiring[stance];
 }
 
 FW_API int32_t FW_CALL fw_stance_at(FwStance h, FwGrid grid, int32_t col, int32_t row, FwBool crouching)
