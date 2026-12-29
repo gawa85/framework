@@ -63,6 +63,11 @@ piden compartir igual (CC-BY-SA, GPL) alcanzan al arte, no al codigo del juego.
   Autores: Matthew Krohn (makrohn), Johannes Sjölund (wulax)
   Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+- hat/cloth/hood
+  Autores: Johannes Sjölund (wulax), JaidynReiman
+  Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+  https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 - hat/cloth/hood_sack/adult
   Autores: Nila122, JaidynReiman
   Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -74,16 +79,20 @@ piden compartir igual (CC-BY-SA, GPL) alcanzan al arte, no al codigo del juego.
   https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
   https://opengameart.org/content/lpc-crown
   https://opengameart.org/content/lpc-expanded-hats-facial-helmets
-- hat/helmet/bascinet
-  Autores: bluecarrot16, ElizaWy, Sander Frenken (castelonia)
-  Licencias: OGA-BY 3.0, CC-BY-SA 4.0, CC-BY-SA 3.0, GPL 3.0
-  https://opengameart.org/content/lpc-realistic-helmet-pack
-  https://opengameart.org/content/lpc-helmets-mega-pack
+- hat/helmet/close
+  Autores: bluecarrot16
+  Licencias: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+  https://opengameart.org/content/lpc-helmets
   https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 - hat/helmet/greathelm
   Autores: bluecarrot16
   Licencias: OGA-BY 3.0, CC-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
   https://opengameart.org/content/lpc-helmets
+  https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+- hat/helmet/kettle
+  Autores: Johannes Sjölund (wulax), JaidynReiman, Napsio (Vitruvian Studio)
+  Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   https://opengameart.org/content/lpc-expanded-hats-facial-helmets
 - head/heads/human/male
   Autores: bluecarrot16, Benjamin K. Smith (BenCreating), Stephen Challener (Redshrike)
@@ -127,6 +136,10 @@ piden compartir igual (CC-BY-SA, GPL) alcanzan al arte, no al codigo del juego.
   Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
   https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
   https://opengameart.org/content/lpc-combat-armor-for-women
+- torso/chainmail
+  Autores: Johannes Sjölund (wulax), Napsio (Vitruvian Studio), JaidynReiman
+  Licencias: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+  https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
 - weapon/blunt/waraxe
   Autores: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
   Licencias: CC-BY-SA 3.0, GPL 3.0
