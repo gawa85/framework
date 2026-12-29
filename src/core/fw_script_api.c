@@ -973,6 +973,8 @@ static int l_fw_ui_end(lua_State *L)
 { (void)L; fw_ui_end(); return 0; }
 static int l_fw_ui_columns(lua_State *L)
 { fw_ui_columns((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_ui_row_height(lua_State *L)
+{ float r = fw_ui_row_height(); lua_pushnumber(L, r); return 1; }
 static int l_fw_ui_space(lua_State *L)
 { fw_ui_space((float)luaL_checknumber(L, 1)); return 0; }
 static int l_fw_ui_window_begin(lua_State *L)
@@ -4000,6 +4002,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_ui_begin", l_fw_ui_begin },
     { "fw_ui_end", l_fw_ui_end },
     { "fw_ui_columns", l_fw_ui_columns },
+    { "fw_ui_row_height", l_fw_ui_row_height },
     { "fw_ui_space", l_fw_ui_space },
     { "fw_ui_window_begin", l_fw_ui_window_begin },
     { "fw_ui_scroll_begin", l_fw_ui_scroll_begin },

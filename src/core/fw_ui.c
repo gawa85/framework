@@ -210,6 +210,7 @@ FW_API void FW_CALL fw_ui_set_image(int32_t slot, FwTexture tex, float sx, float
 
 /* ---- Acomodo ------------------------------------------------------------------ */
 static float row_h(void) { return fw__ui_text_h(&U.style) + U.style.pad * 2; }
+FW_API float FW_CALL fw_ui_row_height(void) { FW_CHECK_INIT(0.0f); return row_h(); }
 
 static uint32_t hash(const char *s)
 {

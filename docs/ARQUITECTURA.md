@@ -408,6 +408,11 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Una luz metida en la pared alumbra igual:** la casilla donde está la luz ya no tapa su propia luz (antes, un personaje pegado a una pared de arriba, con la luz a la altura del pecho, quedaba a oscuras).
     - **La cripta grande:** un nivel nuevo, las catacumbas, sale de `fw_grid_dungeon` con semilla fija (96x72, 46 salas, entrada, capilla y osario hechos a mano con `fw_dungeon_reserve` y `fw_grid_stamp`, unos 100 enemigos de 6 tipos, un cazador que piensa siempre y te huele); `fw_wake` hace que solo piensen los de cerca. El heroe se viste con `fw_anim_attach`: lo que se encuentra cambia cómo se ve, se gasta con los golpes, se rompe y se repara en el altar; pantalla de equipo con I o Tab.
     ✅ (ejemplo 91: cantidad e intensidad con flechas y cuatro climas; mismo resultado en C, Python y Pascal)
+98. **Teclas que entran y se pueden cambiar** (`fw_options.c`, `fw_ui.c`):
+    - Con muchas acciones, la pestaña de teclas pasa a una zona con scroll y los botones de abajo siguen a la vista. `fw_ui_row_height` da el alto de una fila con la letra de ahora (para calcular cuánto entra).
+    - El click con el que se asigna un botón del mouse ya no aprieta también el botón que está debajo (los botones responden al soltar: se ignora hasta soltarlo).
+    - El texto de `fw_ui` se dibuja en pixeles enteros: centrado en medio pixel, la letra de pixel salía corrida.
+    - La cripta: se camina con WASD y se pelea hacia el mouse (el click ya no hace las dos cosas); las 14 acciones, movimiento incluido, se cambian en Opciones > Teclas.
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

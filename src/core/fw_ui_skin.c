@@ -1,4 +1,5 @@
 /* fw_ui_skin.c - Aspecto por defecto de la interfaz: rectangulos planos. */
+#include <math.h>
 #include "fw_ui_skin.h"
 #include <string.h>
 
@@ -9,6 +10,8 @@ float fw__ui_text_w(const FwUiStyle *s, const char *t)
 float fw__ui_text_h(const FwUiStyle *s) { return s->font ? (float)fw_text_height(s->font) : 8.0f; }
 void fw__ui_text(const FwUiStyle *s, const char *t, float x, float y, FwColor c)
 {
+    x = floorf(x);                               /* en medio pixel la letra se ve corrida */
+    y = floorf(y);
     if (s->font) fw_draw_text(s->font, t, x, y, c);
     else fw_draw_debug_text(t, x, y, c);
 }

@@ -2,7 +2,7 @@
 
 Prueba de concepto de un juego de acción oscuro, hecho solo con el motor
 (`fw`): pixel art del LPC en baldosas de 32 px, vista de arriba y click para caminar como
-los clásicos del género, con combate exigente estilo "souls" (aguante,
+con WASD y el mouse para apuntar, con combate exigente estilo "souls" (aguante,
 guardia, desvío, rodar, enemigos que avisan, morir cuesta).
 
 > Hubo una Llama que ardía sobre el valle. Aldric, el último rey, bebió del
@@ -78,15 +78,19 @@ MSYS2 UCRT64, que es donde están gcc, cmake y SDL3.
 
 ## Controles
 
+Moverse y pelear van separados: se camina con el teclado y todo golpe sale
+hacia el mouse. **Todo se puede cambiar** en Opciones > Teclas (teclas, botones
+del mouse o del joystick); queda guardado en `opciones.json`.
+
 | Mouse / tecla | Qué hace |
 |---|---|
-| Click izquierdo | caminar / atacar al enemigo marcado (mantener: sigue al mouse) |
-| Doble click | rodar hacia el mouse (nada te toca) |
-| Shift + click | tajo ahí mismo; mantenido medio segundo, golpe cargado |
-| Click derecho | guardia (mantener) |
+| WASD | caminar (mira hacia donde va) |
+| Click izquierdo | tajo hacia el mouse; mantenido medio segundo, golpe cargado |
+| R | golpe fuerte hacia el mouse |
+| Click derecho | guardia (mantener; mira al mouse) |
 | Click de la rueda o Q | desviar justo antes del golpe |
+| Espacio | rodar hacia donde camina (quieto: hacia el mouse); nada te toca |
 | Botón "atrás" del mouse o 1 | tomar un frasco |
-| WASD, Espacio, R | caminar, rodar, golpe fuerte |
 | E | descansar en el altar (cura, recarga frascos, revive a los muertos) |
 | U | en el altar: subir de nivel con ecos |
 | F | en el altar: reparar el equipo con ecos |

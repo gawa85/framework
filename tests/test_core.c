@@ -1497,6 +1497,7 @@ static void test_ui(void)
     fw_ui_columns(2);
     fw_ui_button("1"); fw_ui_button("2");
     fw_ui_end();
+    CHECK(fw_ui_row_height() > 8 && fw_ui_row_height() < 40);    /* letra + margen */
     fw_ui_set_color(99, 0);
     CHECK(fw_last_error()[0]);
 }

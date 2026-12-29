@@ -74,14 +74,14 @@
     },
     "controles": {
       "titulo": "CONTROLES",
-      "c0": "Click izquierdo   caminar / atacar",
-      "c1": "Doble click       rodar",
-      "c2": "Shift + click     tajo (mantener: cargado)",
-      "c3": "Click derecho     guardia",
-      "c4": "Rueda (click), Q  desviar",
-      "c5": "Botón atrás, 1    frasco",
-      "c6": "WASD  Espacio  R  E altar  U nivel",
-      "c7": "I o Tab  equipo     F reparar (en el altar)"
+      "c0": "WASD              caminar",
+      "c1": "Click izquierdo   tajo hacia el mouse",
+      "c2": "Mantenerlo        golpe cargado (o R)",
+      "c3": "Click derecho     guardia     Q / rueda  desviar",
+      "c4": "Espacio           rodar hacia donde caminás",
+      "c5": "1 / botón atrás   frasco",
+      "c6": "E altar   U nivel   F reparar   I / Tab equipo",
+      "c7": "Todo se cambia en Opciones > Teclas"
     },
     "opciones": {
       "titulo": "OPCIONES",
@@ -94,7 +94,7 @@
       "voces": "Voces",
       "pantalla_completa": "Pantalla completa",
       "idioma": "Idioma",
-      "esperando": "Apretá una tecla (Esc: no)",
+      "esperando": "Tecla... (Esc: no)",
       "restaurar": "Como estaban",
       "volver": "Volver"
     },
@@ -106,7 +106,13 @@
       "altar": "Altar",
       "subir": "Subir nivel",
       "reparar": "Reparar",
-      "equipo": "Equipo"
+      "equipo": "Equipo",
+      "arriba": "Arriba",
+      "abajo": "Abajo",
+      "izquierda": "Izquierda",
+      "derecha": "Derecha",
+      "atacar": "Atacar",
+      "guardia": "Guardia"
     },
     "logros": {
       "titulo": "LOGROS",
@@ -229,14 +235,14 @@
     },
     "controles": {
       "titulo": "CONTROLS",
-      "c0": "Left click        walk / attack",
-      "c1": "Double click      roll",
-      "c2": "Shift + click     heavy (hold: charged)",
-      "c3": "Right click       guard",
-      "c4": "Wheel (click), Q  parry",
-      "c5": "Back button, 1    flask",
-      "c6": "WASD  Space  R  E altar  U level",
-      "c7": "I or Tab  gear      F repair (at the altar)"
+      "c0": "WASD              walk",
+      "c1": "Left click        slash toward the mouse",
+      "c2": "Hold it           charged blow (or R)",
+      "c3": "Right click       guard       Q / wheel  parry",
+      "c4": "Space             roll where you walk",
+      "c5": "1 / back button   flask",
+      "c6": "E altar   U level   F repair   I / Tab gear",
+      "c7": "Everything can be changed in Options > Keys"
     },
     "opciones": {
       "titulo": "OPTIONS",
@@ -249,7 +255,7 @@
       "voces": "Voices",
       "pantalla_completa": "Fullscreen",
       "idioma": "Language",
-      "esperando": "Press a key (Esc: no)",
+      "esperando": "Key... (Esc: no)",
       "restaurar": "Defaults",
       "volver": "Back"
     },
@@ -261,7 +267,13 @@
       "altar": "Altar",
       "subir": "Level up",
       "reparar": "Repair",
-      "equipo": "Gear"
+      "equipo": "Gear",
+      "arriba": "Up",
+      "abajo": "Down",
+      "izquierda": "Left",
+      "derecha": "Right",
+      "atacar": "Attack",
+      "guardia": "Guard"
     },
     "logros": {
       "titulo": "ACHIEVEMENTS",

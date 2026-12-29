@@ -970,6 +970,7 @@ procedure fw_ui_set_image(slot: LongInt; tex: FwTexture; src_x: Single; src_y: S
 procedure fw_ui_begin(const title: UTF8String; x: Single; y: Single; width: Single);
 procedure fw_ui_end(); cdecl; external FWLIB;
 procedure fw_ui_columns(count: LongInt); cdecl; external FWLIB;
+function fw_ui_row_height(): Single; cdecl; external FWLIB;
 procedure fw_ui_space(pixels: Single); cdecl; external FWLIB;
 function fw_ui_window_begin(const title: UTF8String; x: Single; y: Single; width: Single): FwBool;
 procedure fw_ui_scroll_begin(height: Single); cdecl; external FWLIB;

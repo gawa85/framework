@@ -1913,6 +1913,9 @@ def fw_ui_end(): return _lib.fw_ui_end()
 _lib.fw_ui_columns.argtypes = [ctypes.c_int32]
 _lib.fw_ui_columns.restype = None
 def fw_ui_columns(count): return _lib.fw_ui_columns(count)
+_lib.fw_ui_row_height.argtypes = []
+_lib.fw_ui_row_height.restype = ctypes.c_float
+def fw_ui_row_height(): return _lib.fw_ui_row_height()
 _lib.fw_ui_space.argtypes = [ctypes.c_float]
 _lib.fw_ui_space.restype = None
 def fw_ui_space(pixels): return _lib.fw_ui_space(pixels)
