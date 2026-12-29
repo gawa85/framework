@@ -39,6 +39,30 @@
  *   float brillo = fw_matter_value(leyes, espada, "shine");   // baja con el oxido
  *   if (fw_matter_rose(leyes, heroe, "burning", 0.5f)) ... "te prendiste fuego"
  *
+ * EL MAPA: cada letra puede ser de un material (fw_matter_set_cell) y, al
+ * enganchar el mapa (fw_matter_attach), cada casilla es una cosa mas. Lo que
+ * tiene una casilla alcanza a sus 4 vecinas (fw_matter_add_spread: el fuego
+ * pasa al pasto de al lado; el agua no prende, asi que un rio lo corta), y el
+ * viento empuja: a favor pasa el doble, en contra nada. Una casilla puede
+ * volverse otra letra (fw_matter_add_transform): la enredadera quemada es
+ * ceniza (ya no se trepa) y el puente quemado, agua. El mapa cambia de verdad,
+ * asi que fw_stance y los caminos lo ven. fw_matter_hit_connected pega en
+ * todas las casillas unidas que cumplan algo: el rayo en el rio electriza todo
+ * el rio, pero no el charco de al lado; keep es lo que queda en cada casilla
+ * que pasa (0.8: se debilita con la distancia; 1: llega igual a todas).
+ *
+ * INTENSIDAD: todo lo natural tiene intensidad. Exponer y golpear reciben una
+ * (llovizna 0.3, tormenta 1; una antorcha 0.5, un incendio 1), el viento es un
+ * vector (largo 0.5 brisa, 1 fuerte, 2 vendaval) y lo que pasa a las vecinas
+ * es proporcional a cuanto tiene la casilla (un fuego que se apaga contagia
+ * menos).
+ *
+ *   fw_matter_set_cell(leyes, "\"", "grass");
+ *   fw_matter_set_cell(leyes, "~", "water");
+ *   fw_matter_add_transform(leyes, "grass", "charred", 0.9f, ",");
+ *   fw_matter_attach(leyes, mapa);
+ *   fw_matter_hit(leyes, fw_matter_cell(leyes, col, fila), "fire", 1);   // una antorcha
+ *
  * Para balancear, todo se puede cargar de un json (fw_matter_load):
  *   { "materials": { "iron": { "rusts": 0.8, "shine": 0.5 } },
  *     "rules":   [ { "cause": "wet", "state": "rust", "rate": 0.03, "by": "rusts" } ],
@@ -51,7 +75,7 @@
  *   propiedades: density hardness conduct flammable absorb rusts shine noise
  *                insulate brittle living dries
  *   materiales:  iron steel tempered_steel bronze silver leather cloth wood
- *                bone stone glass flesh
+ *                bone stone glass flesh grass vine water
  *   ambiente:    water rain fire cold lightning blood mud oil poison spores
  *                smoke
  *   remedios:    ground (tirarse al piso: apaga y descarga) sand antidote
@@ -60,7 +84,9 @@
  *                abriga, casi todo se va solo con el tiempo. La madera no
  *                descarga: aisla (conduce poco), protege del rayo.
  *   estados:     wet bloody muddy oiled rust hot chilled burning shocked
- *                stunned poisoned confused bleeding
+ *                stunned poisoned confused bleeding charred (quemado: ya no
+ *                arde) frozen (el agua se congela con frio)
+ *   el fuego (burning) pasa a las casillas vecinas como "fire"
  */
 #ifndef FW_MATTER_H
 #define FW_MATTER_H
@@ -105,6 +131,23 @@ FW_API void        FW_CALL fw_matter_set_state(FwMatter matter, int32_t thing, c
 FW_API FwBool      FW_CALL fw_matter_rose(FwMatter matter, int32_t thing, const char *state, float level);
 FW_API FwBool      FW_CALL fw_matter_fell(FwMatter matter, int32_t thing, const char *state, float level);
 FW_API float       FW_CALL fw_matter_value(FwMatter matter, int32_t thing, const char *property);
+FW_API void        FW_CALL fw_matter_expose_all(FwMatter matter, const char *cause,
+                                                float intensity);   /* lluvia sobre todo */
+
+/* El mapa (ver arriba) */
+FW_API void    FW_CALL fw_matter_set_cell(FwMatter matter, const char *chars,
+                                          const char *material);   /* "" = de ninguno */
+FW_API void    FW_CALL fw_matter_attach(FwMatter matter, FwGrid grid);   /* 0 = soltar; rearma todo */
+FW_API int32_t FW_CALL fw_matter_cell(FwMatter matter, int32_t col, int32_t row);   /* 0 si no hay */
+FW_API void    FW_CALL fw_matter_add_spread(FwMatter matter, const char *state, const char *cause,
+                                            float rate);
+FW_API void    FW_CALL fw_matter_set_wind(FwMatter matter, float dx, float dy);   /* (1, 0) = al este */
+FW_API void    FW_CALL fw_matter_add_transform(FwMatter matter, const char *material, const char *state,
+                                               float level, const char *to);   /* to: una letra */
+FW_API int32_t FW_CALL fw_matter_hit_connected(FwMatter matter, int32_t col, int32_t row,
+                                               const char *cause, float intensity,
+                                               const char *property, float min_value,
+                                               float keep);   /* cuantas */
 
 #ifdef __cplusplus
 }

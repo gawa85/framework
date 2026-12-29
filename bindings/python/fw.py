@@ -5917,6 +5917,30 @@ def fw_matter_fell(matter, thing, state, level): return _lib.fw_matter_fell(matt
 _lib.fw_matter_value.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_char_p]
 _lib.fw_matter_value.restype = ctypes.c_float
 def fw_matter_value(matter, thing, property): return _lib.fw_matter_value(matter, thing, _s(property))
+_lib.fw_matter_expose_all.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_expose_all.restype = None
+def fw_matter_expose_all(matter, cause, intensity): return _lib.fw_matter_expose_all(matter, _s(cause), intensity)
+_lib.fw_matter_set_cell.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
+_lib.fw_matter_set_cell.restype = None
+def fw_matter_set_cell(matter, chars, material): return _lib.fw_matter_set_cell(matter, _s(chars), _s(material))
+_lib.fw_matter_attach.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_matter_attach.restype = None
+def fw_matter_attach(matter, grid): return _lib.fw_matter_attach(matter, grid)
+_lib.fw_matter_cell.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_matter_cell.restype = ctypes.c_int32
+def fw_matter_cell(matter, col, row): return _lib.fw_matter_cell(matter, col, row)
+_lib.fw_matter_add_spread.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_add_spread.restype = None
+def fw_matter_add_spread(matter, state, cause, rate): return _lib.fw_matter_add_spread(matter, _s(state), _s(cause), rate)
+_lib.fw_matter_set_wind.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_matter_set_wind.restype = None
+def fw_matter_set_wind(matter, dx, dy): return _lib.fw_matter_set_wind(matter, dx, dy)
+_lib.fw_matter_add_transform.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p]
+_lib.fw_matter_add_transform.restype = None
+def fw_matter_add_transform(matter, material, state, level, to): return _lib.fw_matter_add_transform(matter, _s(material), _s(state), level, _s(to))
+_lib.fw_matter_hit_connected.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
+_lib.fw_matter_hit_connected.restype = ctypes.c_int32
+def fw_matter_hit_connected(matter, col, row, cause, intensity, property, min_value, keep): return _lib.fw_matter_hit_connected(matter, col, row, _s(cause), intensity, _s(property), min_value, keep)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

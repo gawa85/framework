@@ -2364,6 +2364,14 @@ procedure fw_matter_set_state(matter: FwMatter; thing: LongInt; const state: UTF
 function fw_matter_rose(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
 function fw_matter_fell(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
 function fw_matter_value(matter: FwMatter; thing: LongInt; const property_: UTF8String): Single;
+procedure fw_matter_expose_all(matter: FwMatter; const cause: UTF8String; intensity: Single);
+procedure fw_matter_set_cell(matter: FwMatter; const chars: UTF8String; const material: UTF8String);
+procedure fw_matter_attach(matter: FwMatter; grid: FwGrid); cdecl; external FWLIB;
+function fw_matter_cell(matter: FwMatter; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_matter_add_spread(matter: FwMatter; const state: UTF8String; const cause: UTF8String; rate: Single);
+procedure fw_matter_set_wind(matter: FwMatter; dx: Single; dy: Single); cdecl; external FWLIB;
+procedure fw_matter_add_transform(matter: FwMatter; const material: UTF8String; const state: UTF8String; level: Single; const to_: UTF8String);
+function fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; const cause: UTF8String; intensity: Single; const property_: UTF8String; min_value: Single; keep: Single): LongInt;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -4302,6 +4310,26 @@ begin Result := _fw_matter_fell(matter, thing, PAnsiChar(state), level); end;
 function _fw_matter_value(matter: FwMatter; thing: LongInt; property_: PAnsiChar): Single; cdecl; external FWLIB name 'fw_matter_value';
 function fw_matter_value(matter: FwMatter; thing: LongInt; const property_: UTF8String): Single;
 begin Result := _fw_matter_value(matter, thing, PAnsiChar(property_)); end;
+
+procedure _fw_matter_expose_all(matter: FwMatter; cause: PAnsiChar; intensity: Single); cdecl; external FWLIB name 'fw_matter_expose_all';
+procedure fw_matter_expose_all(matter: FwMatter; const cause: UTF8String; intensity: Single);
+begin _fw_matter_expose_all(matter, PAnsiChar(cause), intensity); end;
+
+procedure _fw_matter_set_cell(matter: FwMatter; chars: PAnsiChar; material: PAnsiChar); cdecl; external FWLIB name 'fw_matter_set_cell';
+procedure fw_matter_set_cell(matter: FwMatter; const chars: UTF8String; const material: UTF8String);
+begin _fw_matter_set_cell(matter, PAnsiChar(chars), PAnsiChar(material)); end;
+
+procedure _fw_matter_add_spread(matter: FwMatter; state: PAnsiChar; cause: PAnsiChar; rate: Single); cdecl; external FWLIB name 'fw_matter_add_spread';
+procedure fw_matter_add_spread(matter: FwMatter; const state: UTF8String; const cause: UTF8String; rate: Single);
+begin _fw_matter_add_spread(matter, PAnsiChar(state), PAnsiChar(cause), rate); end;
+
+procedure _fw_matter_add_transform(matter: FwMatter; material: PAnsiChar; state: PAnsiChar; level: Single; to_: PAnsiChar); cdecl; external FWLIB name 'fw_matter_add_transform';
+procedure fw_matter_add_transform(matter: FwMatter; const material: UTF8String; const state: UTF8String; level: Single; const to_: UTF8String);
+begin _fw_matter_add_transform(matter, PAnsiChar(material), PAnsiChar(state), level, PAnsiChar(to_)); end;
+
+function _fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; cause: PAnsiChar; intensity: Single; property_: PAnsiChar; min_value: Single; keep: Single): LongInt; cdecl; external FWLIB name 'fw_matter_hit_connected';
+function fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; const cause: UTF8String; intensity: Single; const property_: UTF8String; min_value: Single; keep: Single): LongInt;
+begin Result := _fw_matter_hit_connected(matter, col, row, PAnsiChar(cause), intensity, PAnsiChar(property_), min_value, keep); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

@@ -117,7 +117,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
 - [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
 - [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 24 funciones
-- [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 22 funciones
+- [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 30 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -5359,6 +5359,33 @@ float brillo = fw_matter_value(leyes, espada, "shine");   // baja con el oxido
 if (fw_matter_rose(leyes, heroe, "burning", 0.5f)) ... "te prendiste fuego"
 ```
 
+EL MAPA: cada letra puede ser de un material (fw_matter_set_cell) y, al
+enganchar el mapa (fw_matter_attach), cada casilla es una cosa mas. Lo que
+tiene una casilla alcanza a sus 4 vecinas (fw_matter_add_spread: el fuego
+pasa al pasto de al lado; el agua no prende, asi que un rio lo corta), y el
+viento empuja: a favor pasa el doble, en contra nada. Una casilla puede
+volverse otra letra (fw_matter_add_transform): la enredadera quemada es
+ceniza (ya no se trepa) y el puente quemado, agua. El mapa cambia de verdad,
+asi que fw_stance y los caminos lo ven. fw_matter_hit_connected pega en
+todas las casillas unidas que cumplan algo: el rayo en el rio electriza todo
+el rio, pero no el charco de al lado; keep es lo que queda en cada casilla
+que pasa (0.8: se debilita con la distancia; 1: llega igual a todas).
+
+INTENSIDAD: todo lo natural tiene intensidad. Exponer y golpear reciben una
+(llovizna 0.3, tormenta 1; una antorcha 0.5, un incendio 1), el viento es un
+vector (largo 0.5 brisa, 1 fuerte, 2 vendaval) y lo que pasa a las vecinas
+es proporcional a cuanto tiene la casilla (un fuego que se apaga contagia
+menos).
+
+
+```c
+fw_matter_set_cell(leyes, "\"", "grass");
+fw_matter_set_cell(leyes, "~", "water");
+fw_matter_add_transform(leyes, "grass", "charred", 0.9f, ",");
+fw_matter_attach(leyes, mapa);
+fw_matter_hit(leyes, fw_matter_cell(leyes, col, fila), "fire", 1);   // una antorcha
+```
+
 Para balancear, todo se puede cargar de un json (fw_matter_load):
 
 ```c
@@ -5377,7 +5404,7 @@ LEYES DE BASE (fw_matter_add_nature), nombres en ingles:
 propiedades: density hardness conduct flammable absorb rusts shine noise
              insulate brittle living dries
 materiales:  iron steel tempered_steel bronze silver leather cloth wood
-             bone stone glass flesh
+             bone stone glass flesh grass vine water
 ambiente:    water rain fire cold lightning blood mud oil poison spores
              smoke
 remedios:    ground (tirarse al piso: apaga y descarga) sand antidote
@@ -5386,7 +5413,9 @@ remedios:    ground (tirarse al piso: apaga y descarga) sand antidote
              abriga, casi todo se va solo con el tiempo. La madera no
              descarga: aisla (conduce poco), protege del rayo.
 estados:     wet bloody muddy oiled rust hot chilled burning shocked
-             stunned poisoned confused bleeding
+             stunned poisoned confused bleeding charred (quemado: ya no
+             arde) frozen (el agua se congela con frio)
+el fuego (burning) pasa a las casillas vecinas como "fire"
 ```
 
 - `FwMatter fw_matter_create(void)` · [ej. 94](../examples/94_materia)
@@ -5411,6 +5440,14 @@ estados:     wet bloody muddy oiled rust hot chilled burning shocked
 - `FwBool fw_matter_rose(FwMatter matter, int32_t thing, const char *state, float level)` · [ej. 94](../examples/94_materia)
 - `FwBool fw_matter_fell(FwMatter matter, int32_t thing, const char *state, float level)` · [ej. 94](../examples/94_materia)
 - `float fw_matter_value(FwMatter matter, int32_t thing, const char *property)` · [ej. 94](../examples/94_materia)
+- `void fw_matter_expose_all(FwMatter matter, const char *cause, float intensity)` — lluvia sobre todo · [ej. 95](../examples/95_fuego_por_casilla)
+- `void fw_matter_set_cell(FwMatter matter, const char *chars, const char *material)` — "" = de ninguno · [ej. 95](../examples/95_fuego_por_casilla)
+- `void fw_matter_attach(FwMatter matter, FwGrid grid)` — 0 = soltar; rearma todo · [ej. 95](../examples/95_fuego_por_casilla)
+- `int32_t fw_matter_cell(FwMatter matter, int32_t col, int32_t row)` — 0 si no hay · [ej. 95](../examples/95_fuego_por_casilla)
+- `void fw_matter_add_spread(FwMatter matter, const char *state, const char *cause, float rate)`
+- `void fw_matter_set_wind(FwMatter matter, float dx, float dy)` — (1, 0) = al este · [ej. 95](../examples/95_fuego_por_casilla)
+- `void fw_matter_add_transform(FwMatter matter, const char *material, const char *state, float level, const char *to)` — to: una letra · [ej. 95](../examples/95_fuego_por_casilla)
+- `int32_t fw_matter_hit_connected(FwMatter matter, int32_t col, int32_t row, const char *cause, float intensity, const char *property, float min_value, float keep)` — cuantas · [ej. 95](../examples/95_fuego_por_casilla)
 
 
 ---
