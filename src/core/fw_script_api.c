@@ -3585,6 +3585,22 @@ static int l_fw_matter_fell(lua_State *L)
 { FwBool r = fw_matter_fell((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_matter_value(lua_State *L)
 { float r = fw_matter_value((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushnumber(L, r); return 1; }
+static int l_fw_matter_expose_all(lua_State *L)
+{ fw_matter_expose_all((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_matter_set_cell(lua_State *L)
+{ fw_matter_set_cell((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); return 0; }
+static int l_fw_matter_attach(lua_State *L)
+{ fw_matter_attach((FwMatter)luaL_checkinteger(L, 1), (FwGrid)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_matter_cell(lua_State *L)
+{ int32_t r = fw_matter_cell((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); lua_pushinteger(L, r); return 1; }
+static int l_fw_matter_add_spread(lua_State *L)
+{ fw_matter_add_spread((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_matter_set_wind(lua_State *L)
+{ fw_matter_set_wind((FwMatter)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_matter_add_transform(lua_State *L)
+{ fw_matter_add_transform((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), luaL_optstring(L, 5, NULL)); return 0; }
+static int l_fw_matter_hit_connected(lua_State *L)
+{ int32_t r = fw_matter_hit_connected((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), luaL_optstring(L, 4, NULL), (float)luaL_checknumber(L, 5), luaL_optstring(L, 6, NULL), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8)); lua_pushinteger(L, r); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -5408,6 +5424,14 @@ static const luaL_Reg k_funcs[] = {
     { "fw_matter_rose", l_fw_matter_rose },
     { "fw_matter_fell", l_fw_matter_fell },
     { "fw_matter_value", l_fw_matter_value },
+    { "fw_matter_expose_all", l_fw_matter_expose_all },
+    { "fw_matter_set_cell", l_fw_matter_set_cell },
+    { "fw_matter_attach", l_fw_matter_attach },
+    { "fw_matter_cell", l_fw_matter_cell },
+    { "fw_matter_add_spread", l_fw_matter_add_spread },
+    { "fw_matter_set_wind", l_fw_matter_set_wind },
+    { "fw_matter_add_transform", l_fw_matter_add_transform },
+    { "fw_matter_hit_connected", l_fw_matter_hit_connected },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },

@@ -191,6 +191,24 @@ Con costo, para que no sea gratis:
 - cauterizar corta la sangre pero quema;
 - el antídoto es escaso.
 
+## Intensidad: nada es todo o nada
+
+Todo lo natural tiene intensidad, y el efecto es proporcional:
+
+| Elemento | Poco | Mucho |
+|---|---|---|
+| lluvia | llovizna: moja de a poco, no apaga un incendio | tormenta: empapa, apaga el fuego, tapa los pasos |
+| viento | brisa: el fuego avanza un poco más a favor, igual llega en contra | vendaval: el fuego vuela a favor y en contra no avanza; desvía flechas |
+| fuego | brasa o antorcha: calienta, prende lo seco | incendio: prende lo húmedo, seca todo alrededor |
+| rayo | lejos de donde cae, en el agua: cosquilla | donde cae, con placas mojadas: aturde |
+| frío | fresco: cansa un poco a quien está mojado | helada: congela el agua quieta, quiebra el hierro |
+| veneno | una nube que se dispersa | un charco o un dardo directo |
+| sangre, barro | salpicado | cubierto |
+
+Además el fuego contagia según cuánto arde: una casilla que se está apagando
+casi no prende a la de al lado. Y la electricidad pierde fuerza por cada
+casilla de agua que recorre.
+
 ## Cómo se combinan (ejemplos que salen solos)
 
 - **Tormenta + lago + placas**: te hundís, si no te hundís te mojás, y mojado con acero el rayo te electrocuta. Con cuero nadás y el rayo casi no te hace nada, pero la flecha sí.

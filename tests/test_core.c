@@ -6286,6 +6286,63 @@ static void test_matter(void)
     CHECK(fw_matter_state(leyes, curado, "shocked") == 0);
     CHECK(fw_matter_state(leyes, curado, "burning") == 0);
 
+    /* el mapa: el fuego pasa por el pasto, el rio lo corta, el viento lo empuja */
+    FwGrid campo = fw_grid_from_text("\"\"\"~\"\"\n"
+                                     "\"\"\"~\"\"\n"
+                                     "..\"-~~\n");
+    fw_matter_set_cell(leyes, "\"", "grass");
+    fw_matter_set_cell(leyes, "-", "wood");
+    fw_matter_set_cell(leyes, "~", "water");
+    fw_matter_set_cell(leyes, "x", "nada");                                /* no existe: error */
+    fw_matter_add_transform(leyes, "grass", "charred", 0.9f, ",");
+    fw_matter_add_transform(leyes, "wood", "charred", 0.9f, "~");
+    fw_matter_attach(leyes, campo);
+    CHECK(fw_matter_cell(leyes, 0, 0) > 0 && fw_matter_cell(leyes, 0, 2) == 0);   /* '.' no es nada */
+    CHECK(strcmp(fw_matter_material(leyes, fw_matter_cell(leyes, 3, 0)), "water") == 0);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 3, 0), "wet") == 0);
+    fw_matter_update(leyes, 0.1f);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 3, 0), "wet") > 0.2f);  /* el agua moja sola */
+    fw_matter_hit(leyes, fw_matter_cell(leyes, 0, 0), "fire", 1);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 0, 0), "burning") > 0.9f);
+    for (int i = 0; i < 40; i++) fw_matter_update(leyes, 0.1f);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 2, 1), "burning") > 0.3f
+          || fw_grid_get(campo, 2, 1) == ',');                             /* llego al otro lado del pasto */
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 4, 0), "burning") == 0);   /* el rio lo corta */
+    for (int i = 0; i < 300; i++) fw_matter_update(leyes, 0.1f);
+    CHECK(fw_grid_get(campo, 0, 0) == ',');                                /* quemado: ceniza */
+    CHECK(fw_matter_cell(leyes, 0, 0) == 0);                               /* la ceniza no es nada */
+    CHECK(fw_grid_get(campo, 3, 2) == '~');                                /* el puente ardio: agua */
+    CHECK(strcmp(fw_matter_material(leyes, fw_matter_cell(leyes, 3, 2)), "water") == 0);
+    CHECK(fw_grid_get(campo, 4, 0) == '"');                                /* del otro lado, intacto */
+
+    /* el rayo en el rio electriza el rio entero, no el pasto */
+    int tocadas = fw_matter_hit_connected(leyes, 3, 0, "lightning", 1, "conduct", 0.5f, 0.5f);
+    CHECK(tocadas == 5);                                                   /* 3,0 3,1 4,2 5,2 y 3,2 */
+    float cerca_rayo = fw_matter_state(leyes, fw_matter_cell(leyes, 3, 1), "shocked");
+    float lejos_rayo = fw_matter_state(leyes, fw_matter_cell(leyes, 5, 2), "shocked");
+    CHECK(lejos_rayo > 0 && lejos_rayo < cerca_rayo * 0.5f);              /* se debilita al pasar */
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 4, 1), "shocked") == 0);
+    CHECK(fw_matter_hit_connected(leyes, 4, 0, "lightning", 1, "conduct", 0.5f, 1) == 0);  /* pasto */
+
+    /* viento: en contra no pasa */
+    FwGrid fila = fw_grid_from_text("\"\"\"\n");
+    fw_matter_attach(leyes, fila);
+    CHECK(fw_matter_cell(leyes, 4, 2) == 0);                               /* el mapa viejo se solto */
+    fw_matter_set_wind(leyes, 1, 0);
+    fw_matter_hit(leyes, fw_matter_cell(leyes, 1, 0), "fire", 1);
+    for (int i = 0; i < 10; i++) fw_matter_update(leyes, 0.1f);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 2, 0), "burning") > 0.3f);   /* a favor */
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 0, 0), "burning") == 0);     /* en contra */
+    fw_matter_set_wind(leyes, 0, 0);
+    fw_matter_expose_all(leyes, "rain", 1);
+    fw_matter_update(leyes, 0.1f);
+    CHECK(fw_matter_state(leyes, fw_matter_cell(leyes, 0, 0), "wet") == 0);   /* el fuego de al lado seca mas */
+    CHECK(fw_matter_state(leyes, hierro, "wet") > 0);                      /* tambien lo que no es mapa */
+    fw_matter_attach(leyes, 0);
+    CHECK(fw_matter_cell(leyes, 0, 0) == 0);
+    fw_grid_free(campo);
+    fw_grid_free(fila);
+
     /* tela mojada pesa el doble y abriga menos */
     int capa = fw_matter_thing(leyes, "cloth");
     float pesa = fw_matter_value(leyes, capa, "density");

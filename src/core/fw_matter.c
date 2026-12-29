@@ -17,10 +17,13 @@ typedef struct {
 typedef struct { int16_t cause, state, by; bool inv; float rate; } Rule;
 typedef struct { int16_t blocker, state; } Block;
 typedef struct { int16_t prop, state, by; bool inv; float factor; } Change;
+typedef struct { int16_t state, cause; float rate; } Spread;          /* a las casillas vecinas */
+typedef struct { int16_t material, state; float level; int32_t to; } Transform;
 
 typedef struct {
     bool  alive;
     int   material;
+    int   col, row;              /* la casilla del mapa (-1: no es una casilla) */
     float now[MAX_NAMES];
     float before[MAX_NAMES];     /* antes del ultimo update (para rose / fell) */
     float exposed[MAX_NAMES];    /* lo del ambiente, hasta el proximo update */
@@ -37,6 +40,14 @@ typedef struct {
     Change  *changes; int change_count, change_cap;
     float    fade[MAX_NAMES];
     Thing   *things;  int thing_count, thing_cap;
+    /* el mapa */
+    int16_t  letter_material[256];   /* -1: esa letra no es de ningun material */
+    FwGrid   grid;
+    int      cols, rows;
+    int32_t *cell_thing;             /* cols * rows: la cosa de cada casilla (0 ninguna) */
+    Spread  *spreads;    int spread_count, spread_cap;
+    Transform *transforms; int transform_count, transform_cap;
+    float    wind_x, wind_y;
 } Matter;
 
 static FwPool g_pool;
@@ -129,6 +140,7 @@ FW_API FwMatter FW_CALL fw_matter_create(void)
     FW_CHECK_INIT(0);
     Matter *m = calloc(1, sizeof *m);
     if (!m) return 0;
+    for (int i = 0; i < 256; i++) m->letter_material[i] = -1;
     m->handle = fw__pool_add(&g_pool, m);
     if (!m->handle) { free(m); return 0; }
     return m->handle;
@@ -142,6 +154,9 @@ static void destroy(void *p)
     free(m->blocks);
     free(m->changes);
     free(m->things);
+    free(m->cell_thing);
+    free(m->spreads);
+    free(m->transforms);
     free(m);
 }
 
@@ -157,6 +172,7 @@ FW_API void FW_CALL fw_matter_clear(FwMatter h)
     Matter *m = get(h, "fw_matter_clear");
     if (!m) return;
     m->rule_count = m->block_count = m->change_count = 0;
+    m->spread_count = m->transform_count = 0;
     memset(m->fade, 0, sizeof m->fade);
     for (int i = 0; i < m->material_count; i++)            /* los nombres quedan: las cosas los usan */
         memset(m->materials[i].prop, 0, sizeof m->materials[i].prop);
@@ -259,6 +275,7 @@ FW_API int32_t FW_CALL fw_matter_thing(FwMatter h, const char *material)
     memset(t, 0, sizeof *t);
     t->alive = true;
     t->material = mat;
+    t->col = t->row = -1;
     return slot + 1;
 }
 
@@ -268,7 +285,9 @@ FW_API void FW_CALL fw_matter_remove(FwMatter h, int32_t thing)
     Matter *m = get(h, "fw_matter_remove");
     if (!m) return;
     Thing *t = thing_get(m, thing, "fw_matter_remove");
-    if (t) t->alive = false;
+    if (!t) return;
+    if (t->col >= 0 && m->cell_thing) m->cell_thing[t->row * m->cols + t->col] = 0;
+    t->alive = false;
 }
 
 FW_API const char *FW_CALL fw_matter_material(FwMatter h, int32_t thing)
@@ -296,8 +315,12 @@ static void apply_rules(Matter *m, Thing *t, float dt, int only, float intensity
     for (int i = 0; i < m->rule_count; i++) {
         const Rule *r = &m->rules[i];
         if (only >= 0 && r->cause != only) continue;
-        float amount = only >= 0 ? intensity
-                     : (t->exposed[r->cause] > t->now[r->cause] ? t->exposed[r->cause] : t->now[r->cause]);
+        float amount = intensity;
+        if (only < 0) {          /* lo de afuera, lo que ya tiene, o lo que es (el agua moja siempre) */
+            amount = t->exposed[r->cause] > t->now[r->cause] ? t->exposed[r->cause] : t->now[r->cause];
+            float own = m->materials[t->material].prop[r->cause];
+            if (own > amount) amount = own;
+        }
         if (amount <= 0) continue;
         float k = r->rate * amount * dt;
         if (r->by >= 0) {
@@ -331,13 +354,270 @@ FW_API void FW_CALL fw_matter_hit(FwMatter h, int32_t thing, const char *cause, 
     if (t && c >= 0 && intensity > 0) apply_rules(m, t, 1, c, intensity);
 }
 
+static int32_t cell_at(const Matter *m, int col, int row)
+{
+    if (!m->cell_thing || col < 0 || row < 0 || col >= m->cols || row >= m->rows) return 0;
+    return m->cell_thing[row * m->cols + col];
+}
+
+/* Lo que tiene una casilla (fuego) alcanza a las 4 vecinas; el viento empuja */
+static void spread_cells(Matter *m)
+{
+    static const int DC[4] = { 1, -1, 0, 0 }, DR[4] = { 0, 0, 1, -1 };
+    for (int s = 0; s < m->spread_count; s++) {
+        const Spread *sp = &m->spreads[s];
+        for (int i = 0; i < m->thing_count; i++) {
+            Thing *t = &m->things[i];
+            if (!t->alive || t->col < 0 || t->now[sp->state] <= 0) continue;
+            for (int k = 0; k < 4; k++) {
+                int32_t n = cell_at(m, t->col + DC[k], t->row + DR[k]);
+                if (!n) continue;
+                float wind = 1 + DC[k] * m->wind_x + DR[k] * m->wind_y;
+                float v = t->now[sp->state] * sp->rate * (wind > 0 ? wind : 0);
+                Thing *o = &m->things[n - 1];
+                if (v > o->exposed[sp->cause]) o->exposed[sp->cause] = v;
+            }
+        }
+    }
+}
+
+/* Sin nada encima ni nada que hacer, no se calcula (casi todo el mapa, casi siempre) */
+static bool awake(const Matter *m, const Thing *t, const bool *self_cause)
+{
+    if (self_cause[t->material]) return true;
+    for (int s = 0; s < m->name_count; s++)
+        if (t->now[s] > 0 || t->exposed[s] > 0) return true;
+    return false;
+}
+
+static int32_t new_thing_at(Matter *m, int material, int col, int row);
+
+/* La enredadera quemada es ceniza; el puente quemado, agua */
+static void transform_cells(Matter *m)
+{
+    if (!m->transform_count || !m->cell_thing) return;
+    for (int i = 0; i < m->cols * m->rows; i++) {
+        int32_t id = m->cell_thing[i];
+        if (!id) continue;
+        Thing *t = &m->things[id - 1];
+        for (int k = 0; k < m->transform_count; k++) {
+            const Transform *tr = &m->transforms[k];
+            if (tr->material != t->material || t->now[tr->state] < tr->level) continue;
+            int col = t->col, row = t->row;
+            t->alive = false;
+            m->cell_thing[i] = 0;
+            fw_grid_set(m->grid, col, row, tr->to);
+            int mat = (tr->to >= 0 && tr->to < 256) ? m->letter_material[tr->to] : -1;
+            if (mat >= 0) m->cell_thing[i] = new_thing_at(m, mat, col, row);
+            break;
+        }
+    }
+}
+
 FW_API void FW_CALL fw_matter_update(FwMatter h, float dt)
 {
     FW_CHECK_INIT_VOID();
     Matter *m = get(h, "fw_matter_update");
     if (!m || dt <= 0) return;
+    if (m->grid && fw_grid_cols(m->grid) != m->cols) {        /* el mapa ya no existe */
+        free(m->cell_thing);
+        m->cell_thing = NULL;
+        m->grid = 0;
+    }
+    spread_cells(m);
+    bool self_cause[MAX_MATERIALS] = { false };
+    for (int k = 0; k < m->material_count; k++)
+        for (int i = 0; i < m->rule_count; i++)
+            if (m->materials[k].prop[m->rules[i].cause] > 0) self_cause[k] = true;
+    for (int i = 0; i < m->thing_count; i++) {
+        Thing *t = &m->things[i];
+        if (!t->alive) continue;
+        if (awake(m, t, self_cause)) {
+            apply_rules(m, t, dt, -1, 0);
+            continue;
+        }
+        memcpy(t->before, t->now, sizeof t->before);
+    }
+    transform_cells(m);
+}
+
+/* ---- el mapa ---- */
+
+static int32_t new_thing_at(Matter *m, int material, int col, int row)
+{
+    int slot = -1;
     for (int i = 0; i < m->thing_count; i++)
-        if (m->things[i].alive) apply_rules(m, &m->things[i], dt, -1, 0);
+        if (!m->things[i].alive) { slot = i; break; }
+    if (slot < 0) {
+        if (!grow((void **)&m->things, &m->thing_cap, m->thing_count, sizeof(Thing))) return 0;
+        slot = m->thing_count++;
+    }
+    Thing *t = &m->things[slot];
+    memset(t, 0, sizeof *t);
+    t->alive = true;
+    t->material = material;
+    t->col = col;
+    t->row = row;
+    return slot + 1;
+}
+
+static void detach(Matter *m)
+{
+    for (int i = 0; i < m->thing_count; i++)
+        if (m->things[i].col >= 0) m->things[i].alive = false;
+    free(m->cell_thing);
+    m->cell_thing = NULL;
+    m->grid = 0;
+    m->cols = m->rows = 0;
+}
+
+FW_API void FW_CALL fw_matter_set_cell(FwMatter h, const char *chars, const char *material)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_set_cell");
+    if (!m || !chars) return;
+    int mat = -1;
+    if (material && material[0]) {
+        mat = material_index(m, material, false, "fw_matter_set_cell");
+        if (mat < 0) {
+            fw__set_error("fw_matter_set_cell: no hay material '%s'", material);
+            return;
+        }
+    }
+    for (const unsigned char *ch = (const unsigned char *)chars; *ch; ch++) m->letter_material[*ch] = (int16_t)mat;
+}
+
+FW_API void FW_CALL fw_matter_attach(FwMatter h, FwGrid grid)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_attach");
+    if (!m) return;
+    detach(m);
+    if (!grid) return;
+    int cols = fw_grid_cols(grid), rows = fw_grid_rows(grid);
+    if (cols <= 0 || rows <= 0) {
+        fw__set_error("fw_matter_attach: mapa invalido");
+        return;
+    }
+    m->cell_thing = calloc((size_t)cols * rows, sizeof *m->cell_thing);
+    if (!m->cell_thing) return;
+    m->grid = grid;
+    m->cols = cols;
+    m->rows = rows;
+    for (int row = 0; row < rows; row++) {
+        for (int col = 0; col < cols; col++) {
+            int letter = fw_grid_get(grid, col, row);
+            int mat = (letter >= 0 && letter < 256) ? m->letter_material[letter] : -1;
+            if (mat >= 0) m->cell_thing[row * cols + col] = new_thing_at(m, mat, col, row);
+        }
+    }
+}
+
+FW_API int32_t FW_CALL fw_matter_cell(FwMatter h, int32_t col, int32_t row)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_cell");
+    return m ? cell_at(m, col, row) : 0;
+}
+
+FW_API void FW_CALL fw_matter_add_spread(FwMatter h, const char *state, const char *cause, float rate)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_spread");
+    if (!m) return;
+    Spread s;
+    s.state = (int16_t)name_index(m, state, true, "fw_matter_add_spread");
+    s.cause = (int16_t)name_index(m, cause, true, "fw_matter_add_spread");
+    s.rate = rate;
+    if (s.state < 0 || s.cause < 0) return;
+    if (!grow((void **)&m->spreads, &m->spread_cap, m->spread_count, sizeof s)) return;
+    m->spreads[m->spread_count++] = s;
+}
+
+FW_API void FW_CALL fw_matter_set_wind(FwMatter h, float dx, float dy)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_set_wind");
+    if (!m) return;
+    m->wind_x = dx;
+    m->wind_y = dy;
+}
+
+FW_API void FW_CALL fw_matter_add_transform(FwMatter h, const char *material, const char *state, float level,
+                                            const char *to)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_transform");
+    if (!m) return;
+    Transform tr;
+    tr.material = (int16_t)material_index(m, material, false, "fw_matter_add_transform");
+    tr.state = (int16_t)name_index(m, state, true, "fw_matter_add_transform");
+    tr.level = level;
+    tr.to = (to && to[0]) ? (unsigned char)to[0] : -1;
+    if (tr.material < 0 || tr.state < 0 || tr.to < 0) {
+        fw__set_error("fw_matter_add_transform: material o letra invalidos");
+        return;
+    }
+    if (!grow((void **)&m->transforms, &m->transform_cap, m->transform_count, sizeof tr)) return;
+    m->transforms[m->transform_count++] = tr;
+}
+
+FW_API void FW_CALL fw_matter_expose_all(FwMatter h, const char *cause, float intensity)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_expose_all");
+    if (!m) return;
+    int c = name_index(m, cause, true, "fw_matter_expose_all");
+    if (c < 0) return;
+    for (int i = 0; i < m->thing_count; i++) {
+        Thing *t = &m->things[i];
+        if (t->alive && intensity > t->exposed[c]) t->exposed[c] = intensity;
+    }
+}
+
+FW_API int32_t FW_CALL fw_matter_hit_connected(FwMatter h, int32_t col, int32_t row, const char *cause,
+                                               float intensity, const char *property, float min_value,
+                                               float keep)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_hit_connected");
+    if (!m || !m->cell_thing) return 0;
+    int p = name_index(m, property, false, "fw_matter_hit_connected");
+    int c = name_index(m, cause, true, "fw_matter_hit_connected");
+    int32_t first = cell_at(m, col, row);
+    if (p < 0 || c < 0 || !first || value_of(m, &m->things[first - 1], p) < min_value) return 0;
+    int n = m->cols * m->rows;
+    int *queue = malloc((size_t)n * sizeof *queue);
+    bool *seen = calloc((size_t)n, sizeof *seen);
+    float *power = malloc((size_t)n * sizeof *power);     /* lo que llega a cada casilla */
+    int count = 0;
+    if (keep < 0) keep = 0;
+    if (keep > 1) keep = 1;
+    if (queue && seen && power) {
+        power[row * m->cols + col] = intensity;
+        int head = 0, tail = 0;
+        queue[tail++] = row * m->cols + col;
+        seen[row * m->cols + col] = true;
+        while (head < tail) {
+            int i = queue[head++];
+            apply_rules(m, &m->things[m->cell_thing[i] - 1], 1, c, power[i]);
+            count++;
+            static const int DC[4] = { 1, -1, 0, 0 }, DR[4] = { 0, 0, 1, -1 };
+            for (int k = 0; k < 4; k++) {
+                int nc = i % m->cols + DC[k], nr = i / m->cols + DR[k];
+                int32_t id = cell_at(m, nc, nr);
+                if (!id || seen[nr * m->cols + nc]) continue;
+                if (value_of(m, &m->things[id - 1], p) < min_value) continue;
+                seen[nr * m->cols + nc] = true;
+                power[nr * m->cols + nc] = power[i] * keep;
+                queue[tail++] = nr * m->cols + nc;
+            }
+        }
+    }
+    free(queue);
+    free(seen);
+    free(power);
+    return count;
 }
 
 FW_API float FW_CALL fw_matter_state(FwMatter h, int32_t thing, const char *state)
@@ -473,6 +753,9 @@ static const struct { const char *name; float v[12]; } MATERIALS[] = {
     { "stone",          { 0.9f, 0.9f, 0.2f, 0,    0.1f, 0,    0.1f, 0.5f, 0.3f, 0.1f, 0,    0.5f } },
     { "glass",          { 0.9f, 0.7f, 0,    0,    0,    0,    1.0f, 0.2f, 0.1f, 0.5f, 0,    1    } },
     { "flesh",          { 0.4f, 0.2f, 0.5f, 0.2f, 0.3f, 0,    0.1f, 0.3f, 0.2f, 0,    1,    0.5f } },
+    { "grass",          { 0.1f, 0.05f,0.05f,0.9f, 0.5f, 0,    0,    0.1f, 0.2f, 0,    0,    0.6f } },
+    { "vine",           { 0.2f, 0.2f, 0.05f,0.7f, 0.5f, 0,    0,    0.2f, 0.3f, 0.1f, 0,    0.3f } },
+    { "water",          { 1.0f, 0,    0.6f, 0,    1,    0,    0.3f, 0.2f, 0.1f, 0,    0,    0    } },
 };
 static const struct { const char *cause, *state; float rate; const char *by; } RULES[] = {
     { "water", "wet", 3, "" },           { "rain", "wet", 0.4f, "" },
@@ -489,7 +772,7 @@ static const struct { const char *cause, *state; float rate; const char *by; } R
     { "cold", "hot", -1, "" },
     { "fire", "burning", 1.5f, "flammable" },     { "burning", "burning", 0.3f, "flammable" },
     { "lightning", "burning", 0.6f, "flammable" },   { "water", "burning", -6, "" },
-    { "rain", "burning", -0.6f, "" },
+    { "rain", "burning", -1.5f, "" },
     { "cold", "chilled", 0.4f, "!insulate" },     { "wet", "chilled", 0.05f, "!insulate" },
     { "fire", "chilled", -1, "" },       { "hot", "chilled", -0.5f, "" },
     { "lightning", "shocked", 1, "conduct" },     { "shocked", "stunned", 4, "living" },
@@ -504,10 +787,13 @@ static const struct { const char *cause, *state; float rate; const char *by; } R
     { "fresh_air", "confused", -0.3f, "" },       { "rest", "confused", -0.5f, "" },
     { "rest", "stunned", -1, "" },       { "bandage", "bleeding", -3, "" },
     { "warmth", "chilled", -1, "" },     { "scrub", "rust", -0.3f, "" },
+    /* lo que arde se consume; el agua quieta se congela con frio */
+    { "burning", "charred", 0.12f, "" }, { "cold", "frozen", 0.3f, "water" },
+    { "fire", "frozen", -2, "" },        { "hot", "frozen", -1, "" },
     { "scrub", "muddy", -2, "" },        { "scrub", "bloody", -2, "" },
 };
 static const struct { const char *blocker, *state; } BLOCKS[] = {
-    { "oiled", "rust" }, { "wet", "burning" }, { "wet", "oiled" },
+    { "oiled", "rust" }, { "wet", "burning" }, { "wet", "oiled" }, { "charred", "burning" },
 };
 static const struct { const char *prop, *state; float factor; const char *by; } CHANGES[] = {
     { "shine", "rust", -0.9f, "" },      { "shine", "muddy", -0.7f, "" },
@@ -519,6 +805,8 @@ static const struct { const char *prop, *state; float factor; const char *by; } 
     { "density", "wet", 1, "absorb" },   { "density", "muddy", 0.3f, "" },
     { "noise", "oiled", -0.3f, "" },     { "noise", "muddy", -0.2f, "" },
     { "noise", "rust", 0.3f, "" },       { "insulate", "wet", -0.7f, "absorb" },
+    { "flammable", "charred", -1, "" },  { "hardness", "charred", -0.9f, "" },
+    { "shine", "charred", -0.8f, "" },
 };
 static const struct { const char *state; float per_second; } FADES[] = {
     { "wet", 0.01f },     { "bloody", 0.002f }, { "muddy", 0.01f },   { "oiled", 0.005f },
@@ -543,6 +831,8 @@ FW_API void FW_CALL fw_matter_add_nature(FwMatter h)
         fw_matter_add_change(h, CHANGES[i].prop, CHANGES[i].state, CHANGES[i].factor, CHANGES[i].by);
     for (int i = 0; i < COUNT(FADES); i++)
         fw_matter_set_fade(h, FADES[i].state, FADES[i].per_second);
+    fw_matter_set_property(h, "water", "water", 1);          /* el agua moja y apaga siempre */
+    fw_matter_add_spread(h, "burning", "fire", 1);            /* el fuego pasa a la casilla de al lado */
 }
 
 static bool matter_init(void) { fw__pool_init(&g_pool); return true; }
