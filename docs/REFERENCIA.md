@@ -71,7 +71,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_replay.h](#fw_replayh---entrada-simulada-y-partidas-grabadas) — 21 funciones
 - [fw_post.h](#fw_posth---retoque-final-de-la-imagen-el-look-del-juego) — 9 funciones
 - [fw_decal.h](#fw_decalh---marcas-que-quedan-en-el-piso-sangre-quemaduras-restos) — 7 funciones
-- [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 12 funciones
+- [fw_weather.h](#fw_weatherh---clima-y-atmosfera-lluvia-niebla-viento-y-tormenta) — 14 funciones
 - [fw_water.h](#fw_waterh---agua-en-el-piso-reflejos-que-ondulan-ondas-y-brillos) — 10 funciones
 - [fw_ambience.h](#fw_ambienceh---el-sonido-de-cada-lugar-zonas-con-sonidos-de-fondo-en) — 12 funciones
 - [fw_brain.h](#fw_brainh---cerebros-para-la-ia-estados-con-nombre-y-cuando-cambiar) — 14 funciones
@@ -2823,7 +2823,8 @@ si la camara se mueve, la lluvia y la niebla no "viajan" con ella.
 
 
 ```c
-fw_weather_set_rain(0.7f);                       // 0 nada .. 1 diluvio
+fw_weather_set_rain(0.7f);                       // cantidad: 0 nada .. 1 diluvio
+fw_weather_set_rain_intensity(0.8f);             // fuerza: 0 garua .. 1 aguacero
 fw_weather_set_wind(-0.3f);                      // inclina la lluvia, corre la niebla
 fw_weather_set_fog(0.5f, fw_rgb(60, 66, 80));    // niebla tramada en bancos
 fw_weather_set_storm(6);                         // ~6 relampagos por minuto
@@ -2833,6 +2834,10 @@ if (fw_weather_lightning_started()) ...trueno (con demora)...
 luz = fw_weather_lightning_level();              // 0..1 para aclarar el ambiente
 ```
 
+Cantidad e intensidad van aparte: mucha lluvia floja (garua espesa) o
+pocas gotas que caen con fuerza (aguacero que empieza). La intensidad
+(0.5 si no se dice) cambia la velocidad y el largo de las gotas, lo que
+se notan y cuanto salpican.
 Atmosfera que cambia: fw_weather_set_transition(8) hace que los proximos
 cambios lleguen de a poco en 8 segundos (se nubla, para de llover...).
 El azar es propio: no cambia fw_random y se repite igual en partidas
@@ -2840,6 +2845,7 @@ grabadas. Si el juego no llama a fw_weather_draw, se dibuja al final del
 frame (antes de fw_post).
 
 - `void fw_weather_set_rain(float amount)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
+- `void fw_weather_set_rain_intensity(float intensity)` — 0..1 (0.5) · [ej. 91](../examples/91_cuanta_lluvia_y_que_tan_fuerte)
 - `void fw_weather_set_wind(float wind)` — -1..1 · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_set_fog(float amount, FwColor color)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_set_storm(float strikes_per_minute)` — 0 = sin relampagos · [ej. 48](../examples/48_clima_y_agua)
@@ -2847,7 +2853,8 @@ frame (antes de fw_post).
 - `void fw_weather_lightning(void)` — un relampago ahora · [ej. 48](../examples/48_clima_y_agua)
 - `float fw_weather_lightning_level(void)` — 0..1 · [ej. 48](../examples/48_clima_y_agua)
 - `FwBool fw_weather_lightning_started(void)` — este frame · [ej. 48](../examples/48_clima_y_agua)
-- `float fw_weather_rain_level(void)` — valor actual (en transicion)
+- `float fw_weather_rain_level(void)` — valor actual (en transicion) · [ej. 91](../examples/91_cuanta_lluvia_y_que_tan_fuerte)
+- `float fw_weather_rain_intensity_level(void)` — valor actual · [ej. 91](../examples/91_cuanta_lluvia_y_que_tan_fuerte)
 - `float fw_weather_fog_level(void)`
 - `void fw_weather_draw(void)` · [ej. 48](../examples/48_clima_y_agua)
 - `void fw_weather_reset(void)` — despejado

@@ -7,11 +7,17 @@
       "hueco": "Hueco de la guardia",
       "medico": "Médico de la peste",
       "carcelero": "El Carcelero de las puertas",
-      "rey": "Aldric, el Rey Ahogado"
+      "rey": "Aldric, el Rey Ahogado",
+      "penitente": "Penitente",
+      "maceador": "Hueco de la maza",
+      "caballero": "Caballero hueco",
+      "cazador": "El cazador de la Orden",
+      "osario": "El Guardián del Osario"
     },
     "nivel": {
       "patio": "I. El patio de los ahogados",
-      "cripta": "II. La cripta inundada"
+      "catacumbas": "II. Las catacumbas",
+      "cripta": "III. La cripta inundada"
     },
     "historia": {
       "p0": "Hubo un tiempo en que la Llama de Vhal ardía sobre el valle, y los muertos dormían.",
@@ -40,7 +46,13 @@
         "other": "Recuperaste {n} ecos"
       },
       "altar": "E descansar  U nivel ({n})",
-      "caido": "HAS CAÍDO"
+      "caido": "HAS CAÍDO",
+      "bajada": "Se abre la bajada a las catacumbas",
+      "roto": "Se rompió",
+      "reparado": "Todo como nuevo",
+      "reparar": "F reparar ({n} ecos)",
+      "encontraste": "Encontraste",
+      "mochila_llena": "No entra en la mochila"
     },
     "titulo": {
       "arriba": "LA CRIPTA",
@@ -68,7 +80,8 @@
       "c3": "Click derecho     guardia",
       "c4": "Rueda (click), Q  desviar",
       "c5": "Botón atrás, 1    frasco",
-      "c6": "WASD  Espacio  R  E altar  U nivel"
+      "c6": "WASD  Espacio  R  E altar  U nivel",
+      "c7": "I o Tab  equipo     F reparar (en el altar)"
     },
     "opciones": {
       "titulo": "OPCIONES",
@@ -91,7 +104,9 @@
       "desviar": "Desviar",
       "frasco": "Frasco",
       "altar": "Altar",
-      "subir": "Subir nivel"
+      "subir": "Subir nivel",
+      "reparar": "Reparar",
+      "equipo": "Equipo"
     },
     "logros": {
       "titulo": "LOGROS",
@@ -108,6 +123,35 @@
       "ahogado_d": "Caé por primera vez.",
       "llama": "La Llama",
       "llama_d": "Llega al final de la cripta."
+    },
+    "equipo": {
+      "titulo": "EQUIPO",
+      "cabeza": "Cabeza",
+      "torso": "Torso",
+      "piernas": "Piernas",
+      "espalda": "Espalda",
+      "arma": "Arma",
+      "mochila": "Mochila",
+      "protege": "Protege",
+      "filo": "Filo",
+      "rota": "Rota: no sirve hasta repararla",
+      "cerrar": "I o Esc: volver   arrastrá las piezas con el mouse"
+    },
+    "pieza": {
+      "capucha": "Capucha de arpillera",
+      "capacete": "Capacete",
+      "yelmo": "Yelmo cerrado",
+      "gran_yelmo": "Gran yelmo",
+      "cuero": "Jubón de cuero",
+      "cota": "Cota de malla",
+      "coraza": "Coraza de placas",
+      "grebas": "Grebas",
+      "capa": "Capa rasgada",
+      "espada_vieja": "Espada mellada",
+      "espada_larga": "Espada larga",
+      "hacha": "Hacha de verdugo",
+      "maza": "Maza",
+      "mayal": "Mayal"
     }
   },
   "en": {
@@ -118,11 +162,17 @@
       "hueco": "Hollow guard",
       "medico": "Plague doctor",
       "carcelero": "The Gate Warden",
-      "rey": "Aldric, the Drowned King"
+      "rey": "Aldric, the Drowned King",
+      "penitente": "Penitent",
+      "maceador": "Hollow mace-bearer",
+      "caballero": "Hollow knight",
+      "cazador": "The Order's hunter",
+      "osario": "The Ossuary Warden"
     },
     "nivel": {
       "patio": "I. The yard of the drowned",
-      "cripta": "II. The flooded crypt"
+      "catacumbas": "II. The catacombs",
+      "cripta": "III. The flooded crypt"
     },
     "historia": {
       "p0": "There was a time when the Flame of Vhal burned over the valley, and the dead slept.",
@@ -151,7 +201,13 @@
         "other": "You recovered {n} echoes"
       },
       "altar": "E rest  U level up ({n})",
-      "caido": "YOU FELL"
+      "caido": "YOU FELL",
+      "bajada": "The way down to the catacombs opens",
+      "roto": "Broken",
+      "reparado": "Good as new",
+      "reparar": "F repair ({n} echoes)",
+      "encontraste": "You found",
+      "mochila_llena": "Your pack is full"
     },
     "titulo": {
       "arriba": "THE CRYPT",
@@ -179,7 +235,8 @@
       "c3": "Right click       guard",
       "c4": "Wheel (click), Q  parry",
       "c5": "Back button, 1    flask",
-      "c6": "WASD  Space  R  E altar  U level"
+      "c6": "WASD  Space  R  E altar  U level",
+      "c7": "I or Tab  gear      F repair (at the altar)"
     },
     "opciones": {
       "titulo": "OPTIONS",
@@ -202,7 +259,9 @@
       "desviar": "Parry",
       "frasco": "Flask",
       "altar": "Altar",
-      "subir": "Level up"
+      "subir": "Level up",
+      "reparar": "Repair",
+      "equipo": "Gear"
     },
     "logros": {
       "titulo": "ACHIEVEMENTS",
@@ -219,6 +278,35 @@
       "ahogado_d": "Fall for the first time.",
       "llama": "The Flame",
       "llama_d": "Reach the end of the crypt."
+    },
+    "equipo": {
+      "titulo": "GEAR",
+      "cabeza": "Head",
+      "torso": "Body",
+      "piernas": "Legs",
+      "espalda": "Back",
+      "arma": "Weapon",
+      "mochila": "Pack",
+      "protege": "Guards",
+      "filo": "Edge",
+      "rota": "Broken: useless until repaired",
+      "cerrar": "I or Esc: back   drag pieces with the mouse"
+    },
+    "pieza": {
+      "capucha": "Sackcloth hood",
+      "capacete": "Kettle hat",
+      "yelmo": "Close helm",
+      "gran_yelmo": "Great helm",
+      "cuero": "Leather jerkin",
+      "cota": "Chainmail",
+      "coraza": "Plate cuirass",
+      "grebas": "Greaves",
+      "capa": "Torn cloak",
+      "espada_vieja": "Notched sword",
+      "espada_larga": "Longsword",
+      "hacha": "Headsman's axe",
+      "maza": "Mace",
+      "mayal": "Flail"
     }
   }
 }

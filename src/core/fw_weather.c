@@ -22,6 +22,7 @@ typedef struct { float x, y, t; } Splash;
 
 static struct {
     float   rain, rain_to, wind, wind_to, fog, fog_to, storm;
+    float   force, force_to;       /* intensidad: que tan fuerte cae cada gota (0.5 normal) */
     float   fog_rgb[3], fog_rgb_to[3];
     float   transition;
     float   strike_t;              /* segundos desde el ultimo relampago (<0 = ninguno) */
@@ -45,6 +46,7 @@ static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? 
 static void defaults(void)
 {
     W.rain = W.rain_to = W.wind = W.wind_to = W.fog = W.fog_to = W.storm = 0;
+    W.force = W.force_to = 0.5f;
     W.fog_rgb[0] = W.fog_rgb_to[0] = 70; W.fog_rgb[1] = W.fog_rgb_to[1] = 74; W.fog_rgb[2] = W.fog_rgb_to[2] = 84;
     W.transition = 0;
     W.strike_t = -1;
@@ -92,6 +94,7 @@ static void weather_begin_frame(void)
     W.started = false;
     W.time += dt;
     W.rain = approach(W.rain, W.rain_to, 1, dt);
+    W.force = approach(W.force, W.force_to, 1, dt);
     W.fog = approach(W.fog, W.fog_to, 1, dt);
     W.wind = approach(W.wind, W.wind_to, 2, dt);
     for (int i = 0; i < 3; i++) W.fog_rgb[i] = approach(W.fog_rgb[i], W.fog_rgb_to[i], 255, dt);
@@ -113,17 +116,17 @@ static void weather_begin_frame(void)
     if (fabsf(mx) > (float)w || fabsf(my) > (float)h) mx = my = 0;          /* salto: no arrastrar */
     W.cam_x = cx; W.cam_y = cy; W.cam_known = true;
 
-    float vx = W.wind * 0.55f, vy = 1;
+    float vx = W.wind * 0.55f, vy = 1, hard = 0.5f + W.force;      /* 1 con intensidad 0.5 */
     for (int32_t i = 0; i < W.ndrop; i++) {
         Drop *d = &W.drop[i];
-        d->x += vx * d->speed * dt - mx;
-        d->y += vy * d->speed * dt - my;
+        d->x += vx * d->speed * hard * dt - mx;
+        d->y += vy * d->speed * hard * dt - my;
         if (d->y > (float)h || d->x < -60 || d->x > (float)w + 60) respawn(d, w, h, false);
     }
     for (int32_t i = 0; i < MAX_SPLASH; i++) if (W.splash[i].t > 0) {
         W.splash[i].t -= dt; W.splash[i].x -= mx; W.splash[i].y -= my;
     }
-    W.splash_acc += W.rain * 90.0f * dt;
+    W.splash_acc += W.rain * 90.0f * (2 * W.force) * dt;      /* mas fuerte, mas salpica */
     for (int32_t i = 0; i < MAX_SPLASH && W.splash_acc >= 1; i++)
         if (W.splash[i].t <= 0) {
             W.splash[i] = (Splash){ floorf(rand01() * (float)w), floorf(rand01() * (float)h), 0.22f };
@@ -232,7 +235,8 @@ FW_API void FW_CALL fw_weather_draw(void)
                        W.fog * 0.45f, rgb);
     }
     if (W.ndrop > 0) {
-        uint32_t a = (uint32_t)clamp((90 + 120 * light) * (0.5f + 0.5f * W.rain), 0, 255);
+        float hard = 0.5f + W.force;
+        uint32_t a = (uint32_t)clamp((90 + 120 * light) * (0.5f + 0.5f * W.rain) * hard, 0, 255);
         FwColor c = 0xA8B8D000u | a;
         R->set_blend(self, FW_BLEND_ALPHA);
         float vx = W.wind * 0.55f;
@@ -240,7 +244,8 @@ FW_API void FW_CALL fw_weather_draw(void)
         for (int32_t i = 0; i < W.ndrop; i++) {
             const Drop *d = &W.drop[i];
             float x = floorf(d->x), y = floorf(d->y);
-            float p[4] = { x, y, floorf(x - vx * d->len * norm), floorf(y - d->len * norm) };
+            float len = d->len * hard;                     /* fuerte: rayas largas */
+            float p[4] = { x, y, floorf(x - vx * len * norm), floorf(y - len * norm) };
             R->lines(self, p, 2, c);
         }
         for (int32_t i = 0; i < MAX_SPLASH; i++) {
@@ -264,6 +269,12 @@ FW_API void FW_CALL fw_weather_draw(void)
 
 /* ---- API ------------------------------------------------------------------------ */
 FW_API void FW_CALL fw_weather_set_rain(float amount) { FW_CHECK_INIT_VOID(); W.rain_to = clamp(amount, 0, 1); if (W.transition <= 0) W.rain = W.rain_to; }
+FW_API void FW_CALL fw_weather_set_rain_intensity(float intensity)
+{
+    FW_CHECK_INIT_VOID();
+    W.force_to = clamp(intensity, 0, 1);
+    if (W.transition <= 0) W.force = W.force_to;
+}
 FW_API void FW_CALL fw_weather_set_wind(float wind)   { FW_CHECK_INIT_VOID(); W.wind_to = clamp(wind, -1, 1); if (W.transition <= 0) W.wind = W.wind_to; }
 FW_API void FW_CALL fw_weather_set_fog(float amount, FwColor color)
 {
@@ -288,5 +299,6 @@ FW_API void   FW_CALL fw_weather_lightning(void)         { FW_CHECK_INIT_VOID();
 FW_API float  FW_CALL fw_weather_lightning_level(void)   { FW_CHECK_INIT(0.0f); return strike_light(W.strike_t); }
 FW_API FwBool FW_CALL fw_weather_lightning_started(void) { FW_CHECK_INIT(FW_FALSE); return W.started ? FW_TRUE : FW_FALSE; }
 FW_API float  FW_CALL fw_weather_rain_level(void)        { FW_CHECK_INIT(0.0f); return W.rain; }
+FW_API float  FW_CALL fw_weather_rain_intensity_level(void) { FW_CHECK_INIT(0.0f); return W.force; }
 FW_API float  FW_CALL fw_weather_fog_level(void)         { FW_CHECK_INIT(0.0f); return W.fog; }
 FW_API void   FW_CALL fw_weather_reset(void)             { FW_CHECK_INIT_VOID(); defaults(); }

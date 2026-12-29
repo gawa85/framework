@@ -9,14 +9,28 @@ guardia, desvío, rodar, enemigos que avisan, morir cuesta).
 > agua negra para no morir; la Llama se apagó y desde entonces llueve y los
 > muertos caminan. Sos el último de la Orden de la Ceniza.
 
-Menú, historia contada (y epílogo) y dos niveles:
+Menú, historia contada (y epílogo) y tres niveles:
 
 1. **El patio de los ahogados**: a cielo abierto, con lluvia, viento, niebla
    y tormenta. Charcos que reflejan (y hacen ondas al pisarlos), barro que
    frena y deja huellas. Lo cuida el Carcelero de las puertas: cuando
    despierta, la tormenta empeora.
-2. **La cripta inundada**: niebla verdosa, salas con agua y Aldric, el Rey
+2. **Las catacumbas**: grandes (96x72 casillas, 46 salas), generadas siempre
+   igual con `fw_grid_dungeon` y una semilla fija, con tres salas hechas a mano
+   adentro (la entrada con su altar, una capilla y el osario). Un centenar de
+   muertos de seis clases; solo piensan los de cerca (`fw_wake`). Hay un
+   cazador de la Orden que piensa siempre y te encuentra por el olor. Lo
+   cuida el Guardián del Osario.
+3. **La cripta inundada**: niebla verdosa, salas con agua y Aldric, el Rey
    Ahogado.
+
+**Equipo**: el portador se viste por piezas (cabeza, torso, piernas,
+espalda y arma) pegadas al cuerpo con `fw_anim_attach`: lo que lleva puesto
+es lo que se ve. Hay diez piezas tiradas por los niveles. Cada una se gasta
+con los golpes (la armadura al recibirlos, el arma al pegar y al parar), unas
+aguantan más que otras; gastadas se ven más oscuras y rotas no sirven. En el
+altar se repara todo por ecos. La pantalla de equipo (I o Tab) es un
+inventario: se arrastran las piezas entre la mochila y lo puesto.
 
 Los muertos no te sienten por arte de magia: ven en un cono que las
 paredes tapan, oyen tus pasos (más si chapoteás) y el ruido de la pelea, se
@@ -75,6 +89,8 @@ MSYS2 UCRT64, que es donde están gcc, cmake y SDL3.
 | WASD, Espacio, R | caminar, rodar, golpe fuerte |
 | E | descansar en el altar (cura, recarga frascos, revive a los muertos) |
 | U | en el altar: subir de nivel con ecos |
+| F | en el altar: reparar el equipo con ecos |
+| I o Tab | equipo: vestir al portador (el juego queda quieto) |
 | Esc | pausa (en el menú: salir) |
 
 Los enemigos se iluminan antes de pegar: amarillo se bloquea o se desvía,
