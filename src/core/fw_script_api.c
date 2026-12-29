@@ -1191,6 +1191,8 @@ static int l_fw_minimap_mouse_y(lua_State *L)
 { float r = fw_minimap_mouse_y(); lua_pushnumber(L, r); return 1; }
 static int l_fw_minimap_set_colors(lua_State *L)
 { fw_minimap_set_colors((FwColor)luaL_checkinteger(L, 1), (FwColor)luaL_checkinteger(L, 2), (FwColor)luaL_checkinteger(L, 3)); return 0; }
+static int l_fw_minimap_draw_overlay(lua_State *L)
+{ fw_minimap_draw_overlay((FwGrid)luaL_checkinteger(L, 1), (FwFog)luaL_checkinteger(L, 2), (float)luaL_checknumber(L, 3), (float)luaL_checknumber(L, 4), (float)luaL_checknumber(L, 5), luaL_optstring(L, 6, NULL), (FwColor)luaL_checkinteger(L, 7)); return 0; }
 static int l_fw_flow_create(lua_State *L)
 { FwFlow r = fw_flow_create((FwGrid)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
 static int l_fw_flow_free(lua_State *L)
@@ -4233,6 +4235,7 @@ static const luaL_Reg k_funcs[] = {
     { "fw_minimap_mouse_x", l_fw_minimap_mouse_x },
     { "fw_minimap_mouse_y", l_fw_minimap_mouse_y },
     { "fw_minimap_set_colors", l_fw_minimap_set_colors },
+    { "fw_minimap_draw_overlay", l_fw_minimap_draw_overlay },
     { "fw_flow_create", l_fw_flow_create },
     { "fw_flow_free", l_fw_flow_free },
     { "fw_flow_build", l_fw_flow_build },

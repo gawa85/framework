@@ -2265,6 +2265,9 @@ def fw_minimap_mouse_y(): return _lib.fw_minimap_mouse_y()
 _lib.fw_minimap_set_colors.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32]
 _lib.fw_minimap_set_colors.restype = None
 def fw_minimap_set_colors(background, border, view): return _lib.fw_minimap_set_colors(background, border, view)
+_lib.fw_minimap_draw_overlay.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float, ctypes.c_char_p, ctypes.c_uint32]
+_lib.fw_minimap_draw_overlay.restype = None
+def fw_minimap_draw_overlay(grid, fog, center_x, center_y, scale, walls, color): return _lib.fw_minimap_draw_overlay(grid, fog, center_x, center_y, scale, _s(walls), color)
 # fw_flow.h
 _lib.fw_flow_create.argtypes = [ctypes.c_uint32]
 _lib.fw_flow_create.restype = ctypes.c_uint32

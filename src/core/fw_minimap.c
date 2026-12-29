@@ -172,3 +172,76 @@ FW_API FwBool FW_CALL fw_minimap_is_hovered(void)
 FW_API float FW_CALL fw_minimap_mouse_x(void) { FW_CHECK_INIT(0); return M.w > 0 ? M.wx + (fw_mouse_x() - M.x) / M.w * M.ww : 0; }
 FW_API float FW_CALL fw_minimap_mouse_y(void) { FW_CHECK_INIT(0); return M.h > 0 ? M.wy + (fw_mouse_y() - M.y) / M.h * M.wh : 0; }
 FW_API void  FW_CALL fw_minimap_set_colors(FwColor background, FwColor border, FwColor view) { FW_CHECK_INIT_VOID(); M.bg = background; M.border = border; M.view = view; }
+
+/* ---- El mapa encima (Diablo) ---------------------------------------------------- */
+
+static int32_t g_overlay_runs;
+
+static void add_run(FwColor color, float x0, float y0, float x1, float y1)
+{
+    if (g_overlay_runs == M.cap) {
+        int32_t cap = M.cap ? M.cap * 2 : 1024;
+        Run *r = realloc(M.runs, (size_t)cap * sizeof *r);
+        if (!r) return;
+        M.runs = r; M.cap = cap;
+    }
+    Run *run = &M.runs[g_overlay_runs++];
+    run->color = color;
+    run->x0 = x0; run->y0 = y0; run->x1 = x1; run->y1 = y1;
+}
+
+FW_API void FW_CALL fw_minimap_draw_overlay(FwGrid grid, FwFog fog, float center_x, float center_y,
+                                            float scale, const char *walls, FwColor color)
+{
+    FW_CHECK_INIT_VOID();
+    Grid *g = fw__grid_peek(grid);
+    if (!g) { fw__set_error("fw_minimap_draw_overlay: mapa invalido (%u)", (unsigned)grid); return; }
+    if (scale <= 0) return;
+    if (!walls) walls = "";
+    FW_BEFORE_DRAW();
+    bool cam = fw__cam_resume();
+    fw__cam_set_active(false);
+    float sw = (float)fw_screen_width(), sh = (float)fw_screen_height();
+    float ox = sw / 2 - center_x * scale, oy = sh / 2 - center_y * scale;   /* mundo -> pantalla */
+    float cw = g->cw * scale, ch = g->ch * scale;
+    float grosor = cw / 16 < 1 ? 1 : cw / 16;
+    bool square = g->shape == &fw__grid_square;
+    const uint8_t *fogst = fog ? fw__fog_states(fog, g->cols, g->rows) : NULL;
+    for (int32_t pass = 0; pass < 2; pass++) {             /* el relleno abajo, las paredes arriba */
+        g_overlay_runs = 0;
+        for (int32_t r = 0; r < g->rows; r++) {
+            for (int32_t c = 0; c < g->cols; c++) {
+                int32_t idx = r * g->cols + c;
+                if (fogst && fogst[idx] == FW_FOG_HIDDEN) continue;
+                if (fog && !fogst) continue;
+                float x, y;
+                g->shape->center(g, c, r, &x, &y);
+                x = ox + x * scale;
+                y = oy + y * scale;
+                if (x < -cw || y < -ch || x > sw + cw || y > sh + ch) continue;
+                bool wall = fw__grid_in_chars(g->cells[idx], walls);
+                if (pass == 0) {
+                    FwColor fill = wall ? 0 : fw__grid_color(g, g->cells[idx]);
+                    if (fill) add_run(fill, x - cw / 2, y - ch / 2, x + cw / 2, y + ch / 2);
+                    continue;
+                }
+                if (!square) {                                  /* otras formas: un punto */
+                    if (wall) add_run(color, x - cw / 4, y - ch / 4, x + cw / 4, y + ch / 4);
+                    continue;
+                }
+                if (wall) continue;
+                float x0 = x - cw / 2, y0 = y - ch / 2, x1 = x + cw / 2, y1 = y + ch / 2;
+                if (fw__grid_inside(g, c, r - 1) && fw__grid_in_chars(g->cells[idx - g->cols], walls))
+                    add_run(color, x0, y0, x1, y0 + grosor);
+                if (fw__grid_inside(g, c, r + 1) && fw__grid_in_chars(g->cells[idx + g->cols], walls))
+                    add_run(color, x0, y1 - grosor, x1, y1);
+                if (fw__grid_inside(g, c - 1, r) && fw__grid_in_chars(g->cells[idx - 1], walls))
+                    add_run(color, x0, y0, x0 + grosor, y1);
+                if (fw__grid_inside(g, c + 1, r) && fw__grid_in_chars(g->cells[idx + 1], walls))
+                    add_run(color, x1 - grosor, y0, x1, y1);
+            }
+        }
+        flush(g_overlay_runs);
+    }
+    fw__cam_set_active(cam);
+}

@@ -29,7 +29,7 @@ espalda y arma) pegadas al cuerpo con `fw_anim_attach`: lo que lleva puesto
 es lo que se ve. Hay diez piezas tiradas por los niveles. Cada una se gasta
 con los golpes (la armadura al recibirlos, el arma al pegar y al parar), unas
 aguantan más que otras; gastadas se ven más oscuras y rotas no sirven. En el
-altar se repara todo por ecos. La pantalla de equipo (I o Tab) es un
+altar se repara todo por ecos. La pantalla de equipo (I) es un
 inventario: se arrastran las piezas entre la mochila y lo puesto.
 
 **Leyes naturales** (`fw_matter`): el portador, cada pieza y las cajas,
@@ -120,7 +120,9 @@ del mouse o del joystick); queda guardado en `opciones.json`.
 | E | descansar en el altar (cura, recarga frascos, revive a los muertos) |
 | U | en el altar: subir de nivel con ecos |
 | F | en el altar: reparar el equipo con ecos |
-| I o Tab | equipo: vestir al portador (el juego queda quieto) |
+| I | equipo: vestir al portador (el juego queda quieto) |
+| Tab | el mapa de lo explorado, traslúcido encima del juego (como en Diablo) |
+| Z | vista lejana (por defecto, se ve el doble) o cercana |
 | Esc | pausa (en el menú: salir) |
 
 Los enemigos se iluminan antes de pegar: amarillo se bloquea o se desvía,
