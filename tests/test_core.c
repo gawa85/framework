@@ -6194,6 +6194,55 @@ static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex
                                             ph_sem, ph_post, ph_wait, ph_sem_free };
 #endif
 
+static void test_shop(void)
+{
+    CHECK(fw_init("Tienda", 320, 200, FW_INIT_HEADLESS));
+    enum { ARMA = 1, FRASCO = 2 };
+    fw_item_set_kind(10, ARMA); fw_item_set_value(10, 100);
+    fw_item_set_kind(11, ARMA); fw_item_set_value(11, 50); fw_item_set_durability(11, 10);
+    fw_item_set_kind(12, FRASCO); fw_item_set_value(12, 20);
+    CHECK(fw_item_value(10) == 100 && fw_item_value(99) == 0);
+    FwShop herrero = fw_shop_create(4, 4);
+    CHECK(herrero != FW_NONE && fw_shop_stock(herrero) != FW_NONE);
+    fw_shop_set_rates(herrero, 1.0f, 0.4f);
+    fw_shop_set_buys(herrero, 1u << ARMA);
+    CHECK(fw_shop_add(herrero, 10));
+    CHECK(fw_shop_price(herrero, 10) == 100);
+    CHECK(fw_shop_price(herrero, 11) == 0);                  /* no lo tiene */
+    FwInventory mochila = fw_inv_create(4, 4);
+    CHECK(fw_shop_buy(herrero, 10, mochila, 99) == -1);      /* no alcanza */
+    CHECK(fw_shop_buy(herrero, 10, mochila, 130) == 30);
+    CHECK(fw_inv_contains(mochila, 10) && !fw_inv_contains(fw_shop_stock(herrero), 10));
+    /* vender: 40%, y gastado vale menos */
+    fw_inv_add(mochila, 11);
+    CHECK(fw_shop_offer(herrero, 11) == 20);
+    fw_item_wear(11, 10);                                    /* roto: 25% */
+    CHECK(fw_shop_offer(herrero, 11) == 5);
+    fw_inv_add(mochila, 12);
+    CHECK(fw_shop_offer(herrero, 12) == 0);                  /* frascos no compra */
+    CHECK(fw_shop_sell(herrero, 12, mochila, 30) == -1);
+    CHECK(fw_shop_sell(herrero, 10, mochila, 30) == 70);
+    CHECK(fw_shop_is_buyback(herrero, 10) && fw_shop_price(herrero, 10) == 40);   /* recompra */
+    /* descuento (fe, fama) */
+    fw_shop_set_discount(herrero, 0.2f);
+    CHECK(fw_shop_offer(herrero, 11) == 6);
+    /* con la mano */
+    CHECK(fw_shop_buy(herrero, 10, FW_NONE, 70) == 30 && fw_inv_held() == 10);
+    CHECK(!fw_shop_is_buyback(herrero, 10));
+    CHECK(fw_shop_sell(herrero, 10, FW_NONE, 30) > 30 && fw_inv_held() == 0);
+    /* guardar y cargar */
+    FwData d = fw_data_create();
+    CHECK(fw_shop_to_data(herrero, d, "tiendas.herrero"));
+    fw_shop_clear(herrero);
+    CHECK(fw_inv_count(fw_shop_stock(herrero)) == 0);
+    CHECK(fw_shop_from_data(herrero, d, "tiendas.herrero"));
+    CHECK(fw_inv_contains(fw_shop_stock(herrero), 10) && fw_shop_is_buyback(herrero, 10));
+    fw_data_free(d);
+    fw_shop_free(herrero);
+    CHECK(fw_shop_price(herrero, 10) == 0);                  /* invalida */
+    fw_shutdown();
+}
+
 static void test_matter(void)
 {
     CHECK(fw_init("MA", 320, 200, FW_INIT_HEADLESS));
@@ -8183,6 +8232,7 @@ int main(void)
     RUN(test_wake);
     RUN(test_stance);
     RUN(test_matter);
+    RUN(test_shop);
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);

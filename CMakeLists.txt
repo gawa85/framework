@@ -117,6 +117,7 @@ set(FW_SOURCES
     src/core/fw_rewind.c
     src/core/fw_wake.c
     src/core/fw_stance.c
+    src/core/fw_shop.c
     src/core/fw_matter.c
     src/core/fw_text_wrap.c
     src/core/fw_nine_slice.c

@@ -1,0 +1,502 @@
+{
+  "es": {
+    "herrero": {
+      "speaker": "Osric, el herrero",
+      "text": "Fuego, martillo y paciencia. Tenés {ecos} ecos. ¿Qué necesitás?",
+      "choices": [
+        {
+          "text": "Ver lo que vendés",
+          "do": "emit tienda"
+        },
+        {
+          "text": "Dejar todo como nuevo ({costo_reparar} ecos)",
+          "if": "costo_reparar > 0 && ecos >= costo_reparar",
+          "do": "emit reparar",
+          "to": "herrero_listo"
+        },
+        {
+          "text": "Dejar todo como nuevo ({costo_reparar} ecos, no me alcanza)",
+          "if": "costo_reparar > 0 && ecos < costo_reparar",
+          "to": "herrero_fiado"
+        },
+        {
+          "text": "¿Y la forja?",
+          "to": "herrero_forja"
+        },
+        {
+          "text": "Adiós"
+        }
+      ]
+    },
+    "herrero_listo": {
+      "speaker": "Osric, el herrero",
+      "text": "Ahí está. El óxido vuelve, siempre vuelve: no lo dejes dormir mojado.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_fiado": {
+      "speaker": "Osric, el herrero",
+      "text": "Acá no se fía. El acero no se forja con promesas.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_forja": {
+      "speaker": "Osric, el herrero",
+      "text": "El fuelle está roto y no hay carbón que aguante esta lluvia. Si un día me traés acero de verdad de allá abajo, lo vemos.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "hermana": {
+      "speaker": "Hermana Ilse",
+      "text": "La Llama se apagó, pero la fe no. Tenés {fe} de fe. ¿Venís a rezar?",
+      "choices": [
+        {
+          "text": "Ofrendar {costo_ofrenda} ecos",
+          "if": "ecos >= costo_ofrenda",
+          "do": "emit ofrenda",
+          "to": "hermana_gracias"
+        },
+        {
+          "text": "Ofrendar {costo_ofrenda} ecos (no me alcanzan)",
+          "if": "ecos < costo_ofrenda",
+          "to": "hermana_pobre"
+        },
+        {
+          "text": "Pedir una bendición",
+          "if": "fe > 0",
+          "do": "emit bendicion",
+          "to": "hermana_bendice"
+        },
+        {
+          "text": "¿Para qué sirve la fe?",
+          "to": "hermana_fe"
+        },
+        {
+          "text": "Adiós"
+        }
+      ]
+    },
+    "hermana_gracias": {
+      "speaker": "Hermana Ilse",
+      "text": "Que la ceniza te guarde. La gente del pueblo lo va a notar."
+    },
+    "hermana_pobre": {
+      "speaker": "Hermana Ilse",
+      "text": "La ofrenda no es por los ecos: es por lo que cuestan. Volvé cuando los tengas.",
+      "next": [
+        {
+          "to": "hermana"
+        }
+      ]
+    },
+    "hermana_bendice": {
+      "speaker": "Hermana Ilse",
+      "text": "Que la ceniza te limpie: el veneno, la sangre y el fuego se van con ella."
+    },
+    "hermana_fe": {
+      "speaker": "Hermana Ilse",
+      "text": "Al que tiene fe la gente le cobra menos y le paga mejor. Y la bendición limpia lo que el agua negra te pega.",
+      "next": [
+        {
+          "to": "hermana"
+        }
+      ]
+    },
+    "viejo": {
+      "next": [
+        {
+          "if": "quests.carcelero.state == 'ready'",
+          "to": "viejo_carcelero_ok"
+        },
+        {
+          "if": "quests.lena.state == 'ready'",
+          "to": "viejo_lena_ok"
+        },
+        {
+          "if": "!quests.carcelero.state",
+          "to": "viejo_pide"
+        },
+        {
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_pide": {
+      "speaker": "El viejo Tobías",
+      "text": "En el patio inundado manda el Carcelero. Mientras ande, ni los muertos se quedan quietos. Silencialo y te pago lo que tengo.",
+      "choices": [
+        {
+          "text": "Lo voy a silenciar",
+          "do": "quests.carcelero.state = 'active'",
+          "to": "viejo_gracias"
+        },
+        {
+          "text": "Todavía no",
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_gracias": {
+      "speaker": "El viejo Tobías",
+      "text": "Que la Orden no te abandone, muchacho."
+    },
+    "viejo_charla": {
+      "speaker": "El viejo Tobías",
+      "text": "Se acabó la leña y el invierno viene mojado. Las cajas viejas de allá abajo arden bien.",
+      "choices": [
+        {
+          "text": "Te traigo leña (romper cajas)",
+          "if": "!quests.lena.state",
+          "do": "quests.lena.state = 'active'",
+          "to": "viejo_gracias"
+        },
+        {
+          "text": "¿Y el Carcelero?",
+          "if": "!quests.carcelero.state",
+          "to": "viejo_pide"
+        },
+        {
+          "text": "¿Qué es este lugar?",
+          "to": "viejo_lugar"
+        },
+        {
+          "text": "Adiós"
+        }
+      ]
+    },
+    "viejo_lugar": {
+      "speaker": "El viejo Tobías",
+      "text": "Vado Gris. Éramos barqueros. Desde que el rey bebió el agua negra, el río no devuelve a nadie.",
+      "next": [
+        {
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_carcelero_ok": {
+      "speaker": "El viejo Tobías",
+      "text": "Lo oí caer: hasta la lluvia aflojó. Tomá, es poco pero es todo lo que hay.",
+      "do": "quests.carcelero.state = 'done'; emit premio_carcelero",
+      "next": [
+        {
+          "to": "viejo"
+        }
+      ]
+    },
+    "viejo_lena_ok": {
+      "speaker": "El viejo Tobías",
+      "text": "Esto alcanza para el invierno. La hermana va a rezar por vos.",
+      "do": "quests.lena.state = 'done'; emit premio_lena",
+      "next": [
+        {
+          "to": "viejo"
+        }
+      ]
+    },
+    "medico": {
+      "speaker": "El médico de la peste",
+      "text": "Ecos... ecos por frascos. Yo no pregunto de dónde los sacás.",
+      "choices": [
+        {
+          "text": "Un frasco más ({precio_frasco} ecos)",
+          "if": "frascos_extra < frascos_max && ecos >= precio_frasco",
+          "do": "emit frasco",
+          "to": "medico_trato"
+        },
+        {
+          "text": "Un frasco más ({precio_frasco} ecos, no me alcanzan)",
+          "if": "frascos_extra < frascos_max && ecos < precio_frasco",
+          "to": "medico_pobre"
+        },
+        {
+          "text": "¿Quién sos?",
+          "to": "medico_quien"
+        },
+        {
+          "text": "Adiós"
+        }
+      ]
+    },
+    "medico_trato": {
+      "speaker": "El médico de la peste",
+      "text": "Trato hecho. Llenalo en cualquier altar."
+    },
+    "medico_pobre": {
+      "speaker": "El médico de la peste",
+      "text": "Sin ecos no hay frasco. La peste tampoco fía.",
+      "next": [
+        {
+          "to": "medico"
+        }
+      ]
+    },
+    "medico_quien": {
+      "speaker": "El médico de la peste",
+      "text": "Curaba la peste. Ahora la peste me cura a mí. No te acerques mucho.",
+      "next": [
+        {
+          "to": "medico"
+        }
+      ]
+    }
+  },
+  "en": {
+    "herrero": {
+      "speaker": "Osric the smith",
+      "text": "Fire, hammer and patience. You carry {ecos} echoes. What do you need?",
+      "choices": [
+        {
+          "text": "Show me your wares",
+          "do": "emit tienda"
+        },
+        {
+          "text": "Make everything like new ({costo_reparar} echoes)",
+          "if": "costo_reparar > 0 && ecos >= costo_reparar",
+          "do": "emit reparar",
+          "to": "herrero_listo"
+        },
+        {
+          "text": "Make everything like new ({costo_reparar} echoes, not enough)",
+          "if": "costo_reparar > 0 && ecos < costo_reparar",
+          "to": "herrero_fiado"
+        },
+        {
+          "text": "What about the forge?",
+          "to": "herrero_forja"
+        },
+        {
+          "text": "Farewell"
+        }
+      ]
+    },
+    "herrero_listo": {
+      "speaker": "Osric the smith",
+      "text": "There. Rust comes back, it always does: don't let it sleep wet.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_fiado": {
+      "speaker": "Osric the smith",
+      "text": "No credit here. Steel isn't forged with promises.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "herrero_forja": {
+      "speaker": "Osric the smith",
+      "text": "The bellows are broken and no coal lasts in this rain. Bring me real steel from down there someday and we'll see.",
+      "next": [
+        {
+          "to": "herrero"
+        }
+      ]
+    },
+    "hermana": {
+      "speaker": "Sister Ilse",
+      "text": "The Flame went out, but faith did not. Your faith is {fe}. Have you come to pray?",
+      "choices": [
+        {
+          "text": "Offer {costo_ofrenda} echoes",
+          "if": "ecos >= costo_ofrenda",
+          "do": "emit ofrenda",
+          "to": "hermana_gracias"
+        },
+        {
+          "text": "Offer {costo_ofrenda} echoes (not enough)",
+          "if": "ecos < costo_ofrenda",
+          "to": "hermana_pobre"
+        },
+        {
+          "text": "Ask for a blessing",
+          "if": "fe > 0",
+          "do": "emit bendicion",
+          "to": "hermana_bendice"
+        },
+        {
+          "text": "What is faith good for?",
+          "to": "hermana_fe"
+        },
+        {
+          "text": "Farewell"
+        }
+      ]
+    },
+    "hermana_gracias": {
+      "speaker": "Sister Ilse",
+      "text": "May the ash keep you. The townsfolk will notice."
+    },
+    "hermana_pobre": {
+      "speaker": "Sister Ilse",
+      "text": "The offering isn't about echoes: it's about what they cost you. Come back when you have them.",
+      "next": [
+        {
+          "to": "hermana"
+        }
+      ]
+    },
+    "hermana_bendice": {
+      "speaker": "Sister Ilse",
+      "text": "May the ash cleanse you: poison, blood and fire go with it."
+    },
+    "hermana_fe": {
+      "speaker": "Sister Ilse",
+      "text": "The faithful pay less and are paid better. And a blessing washes off what the black water sticks to you.",
+      "next": [
+        {
+          "to": "hermana"
+        }
+      ]
+    },
+    "viejo": {
+      "next": [
+        {
+          "if": "quests.carcelero.state == 'ready'",
+          "to": "viejo_carcelero_ok"
+        },
+        {
+          "if": "quests.lena.state == 'ready'",
+          "to": "viejo_lena_ok"
+        },
+        {
+          "if": "!quests.carcelero.state",
+          "to": "viejo_pide"
+        },
+        {
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_pide": {
+      "speaker": "Old Tobias",
+      "text": "In the flooded courtyard the Jailer rules. While he walks, not even the dead lie still. Silence him and I'll pay what I have.",
+      "choices": [
+        {
+          "text": "I will silence him",
+          "do": "quests.carcelero.state = 'active'",
+          "to": "viejo_gracias"
+        },
+        {
+          "text": "Not yet",
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_gracias": {
+      "speaker": "Old Tobias",
+      "text": "May the Order not abandon you, lad."
+    },
+    "viejo_charla": {
+      "speaker": "Old Tobias",
+      "text": "The firewood ran out and winter comes wet. The old crates down there burn well.",
+      "choices": [
+        {
+          "text": "I'll bring firewood (break crates)",
+          "if": "!quests.lena.state",
+          "do": "quests.lena.state = 'active'",
+          "to": "viejo_gracias"
+        },
+        {
+          "text": "And the Jailer?",
+          "if": "!quests.carcelero.state",
+          "to": "viejo_pide"
+        },
+        {
+          "text": "What is this place?",
+          "to": "viejo_lugar"
+        },
+        {
+          "text": "Farewell"
+        }
+      ]
+    },
+    "viejo_lugar": {
+      "speaker": "Old Tobias",
+      "text": "Greyford. We were ferrymen. Since the king drank the black water, the river gives no one back.",
+      "next": [
+        {
+          "to": "viejo_charla"
+        }
+      ]
+    },
+    "viejo_carcelero_ok": {
+      "speaker": "Old Tobias",
+      "text": "I heard him fall: even the rain eased. Here, it's little, but it's all there is.",
+      "do": "quests.carcelero.state = 'done'; emit premio_carcelero",
+      "next": [
+        {
+          "to": "viejo"
+        }
+      ]
+    },
+    "viejo_lena_ok": {
+      "speaker": "Old Tobias",
+      "text": "That's enough for the winter. The sister will pray for you.",
+      "do": "quests.lena.state = 'done'; emit premio_lena",
+      "next": [
+        {
+          "to": "viejo"
+        }
+      ]
+    },
+    "medico": {
+      "speaker": "The plague doctor",
+      "text": "Echoes... echoes for flasks. I don't ask where you get them.",
+      "choices": [
+        {
+          "text": "One more flask ({precio_frasco} echoes)",
+          "if": "frascos_extra < frascos_max && ecos >= precio_frasco",
+          "do": "emit frasco",
+          "to": "medico_trato"
+        },
+        {
+          "text": "One more flask ({precio_frasco} echoes, not enough)",
+          "if": "frascos_extra < frascos_max && ecos < precio_frasco",
+          "to": "medico_pobre"
+        },
+        {
+          "text": "Who are you?",
+          "to": "medico_quien"
+        },
+        {
+          "text": "Farewell"
+        }
+      ]
+    },
+    "medico_trato": {
+      "speaker": "The plague doctor",
+      "text": "Deal. Fill it at any altar."
+    },
+    "medico_pobre": {
+      "speaker": "The plague doctor",
+      "text": "No echoes, no flask. The plague gives no credit either.",
+      "next": [
+        {
+          "to": "medico"
+        }
+      ]
+    },
+    "medico_quien": {
+      "speaker": "The plague doctor",
+      "text": "I used to cure the plague. Now the plague cures me. Don't come too close.",
+      "next": [
+        {
+          "to": "medico"
+        }
+      ]
+    }
+  }
+}

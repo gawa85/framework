@@ -53,6 +53,25 @@ arco del arma de costado se dobla hacia abajo o hacia arriba, asi el tajo sale e
 diagonal. La misma cuenta en cada capa: el equipo sigue alineado. La caida, que
 LPC dibuja de frente, se espeja segun hacia donde miraba.
 
+**Vado Gris, el pueblo**: desde cualquier altar, **T** lleva al pueblo; su escalera
+baja otra vez al nivel más hondo al que se llegó (al altar). En el pueblo no se
+pelea: se habla con **E**.
+
+- **Osric, el herrero**: vende armas y armaduras y compra lo que le lleves (paga el
+  40%, menos si está gastado; lo vendido se puede recomprar al mismo precio).
+  También deja todo como nuevo, como el altar. Es `fw_shop` del motor.
+- **La hermana Ilse**, en la iglesia (con su altar): las ofrendas de ecos dan
+  **fe**. La fe abarata al herrero (5% por punto, hasta 30%) y permite pedir una
+  bendición que cura y limpia el veneno, la sangre y el fuego.
+- **El viejo Tobías** da misiones (`fw_quest`): silenciar al Carcelero y juntar
+  leña rompiendo cajas. Con el mapa abierto (Tab) se ven arriba a la derecha.
+- **El médico de la peste**, raro: vende frascos de más (hasta tres).
+- **Tu casa**, con un **baúl** para guardar lo que no se lleva.
+
+Las charlas están en `assets/dialogos.json` (castellano e inglés), con condiciones
+y variables (`{ecos}`, `fe`, el estado de las misiones). La moneda son los ecos: se
+pierden al morir, como siempre. Los jefes muertos quedan muertos aunque se vuelva.
+
 **Balancear**: todos los números están en `assets/reglas.json` (materiales,
 reglas y la sección `"juego"`: daños por segundo, cuánto busca el rayo el
 metal, cuánto envenena la peste, cuánto frena el peso). Con el juego abierto
@@ -119,6 +138,8 @@ del mouse o del joystick); queda guardado en `opciones.json`.
 | Botón "atrás" del mouse o 1 | tomar un frasco |
 | E | descansar en el altar (cura, recarga frascos, revive a los muertos) |
 | U | en el altar: subir de nivel con ecos |
+| T | en el altar: volver al pueblo (Vado Gris) |
+| E | en el pueblo: hablar, abrir el baúl |
 | F | en el altar: reparar el equipo con ecos |
 | I | equipo: vestir al portador (el juego queda quieto) |
 | Tab | el mapa de lo explorado, traslúcido encima del juego (como en Diablo) |

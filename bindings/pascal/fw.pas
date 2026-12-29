@@ -55,6 +55,7 @@ type
   FwWake = LongWord;
   FwStance = LongWord;
   FwMatter = LongWord;
+  FwShop = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -2380,6 +2381,25 @@ procedure fw_matter_add_spread(matter: FwMatter; const state: UTF8String; const 
 procedure fw_matter_set_wind(matter: FwMatter; dx: Single; dy: Single); cdecl; external FWLIB;
 procedure fw_matter_add_transform(matter: FwMatter; const material: UTF8String; const state: UTF8String; level: Single; const to_: UTF8String);
 function fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; const cause: UTF8String; intensity: Single; const property_: UTF8String; min_value: Single; keep: Single): LongInt;
+{ fw_shop.h }
+procedure fw_item_set_value(item: LongInt; value: LongInt); cdecl; external FWLIB;
+function fw_item_value(item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_shop_create(cols: LongInt; rows: LongInt): FwShop; cdecl; external FWLIB;
+procedure fw_shop_free(shop: FwShop); cdecl; external FWLIB;
+function fw_shop_stock(shop: FwShop): FwInventory; cdecl; external FWLIB;
+procedure fw_shop_set_rates(shop: FwShop; sells_at: Single; buys_at: Single); cdecl; external FWLIB;
+procedure fw_shop_set_discount(shop: FwShop; discount: Single); cdecl; external FWLIB;
+procedure fw_shop_set_buys(shop: FwShop; kinds: LongWord); cdecl; external FWLIB;
+function fw_shop_add(shop: FwShop; item: LongInt): FwBool; cdecl; external FWLIB;
+function fw_shop_remove(shop: FwShop; item: LongInt): FwBool; cdecl; external FWLIB;
+procedure fw_shop_clear(shop: FwShop); cdecl; external FWLIB;
+function fw_shop_price(shop: FwShop; item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_shop_offer(shop: FwShop; item: LongInt): LongInt; cdecl; external FWLIB;
+function fw_shop_is_buyback(shop: FwShop; item: LongInt): FwBool; cdecl; external FWLIB;
+function fw_shop_buy(shop: FwShop; item: LongInt; to_: FwInventory; money: LongInt): LongInt; cdecl; external FWLIB;
+function fw_shop_sell(shop: FwShop; item: LongInt; from: FwInventory; money: LongInt): LongInt; cdecl; external FWLIB;
+function fw_shop_to_data(shop: FwShop; data: FwData; const path: UTF8String): FwBool;
+function fw_shop_from_data(shop: FwShop; data: FwData; const path: UTF8String): FwBool;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -4346,6 +4366,14 @@ begin _fw_matter_add_transform(matter, PAnsiChar(material), PAnsiChar(state), le
 function _fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; cause: PAnsiChar; intensity: Single; property_: PAnsiChar; min_value: Single; keep: Single): LongInt; cdecl; external FWLIB name 'fw_matter_hit_connected';
 function fw_matter_hit_connected(matter: FwMatter; col: LongInt; row: LongInt; const cause: UTF8String; intensity: Single; const property_: UTF8String; min_value: Single; keep: Single): LongInt;
 begin Result := _fw_matter_hit_connected(matter, col, row, PAnsiChar(cause), intensity, PAnsiChar(property_), min_value, keep); end;
+
+function _fw_shop_to_data(shop: FwShop; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_shop_to_data';
+function fw_shop_to_data(shop: FwShop; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_shop_to_data(shop, data, PAnsiChar(path)); end;
+
+function _fw_shop_from_data(shop: FwShop; data: FwData; path: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_shop_from_data';
+function fw_shop_from_data(shop: FwShop; data: FwData; const path: UTF8String): FwBool;
+begin Result := _fw_shop_from_data(shop, data, PAnsiChar(path)); end;
 
 function _fw_net_connect(host: PAnsiChar; port: LongInt): FwBool; cdecl; external FWLIB name 'fw_net_connect';
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;

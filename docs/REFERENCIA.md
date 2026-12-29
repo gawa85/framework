@@ -118,6 +118,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
 - [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 24 funciones
 - [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 33 funciones
+- [fw_shop.h](#fw_shoph---comercio-comprar-vender-y-recomprar-estilo-diablo) — 18 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -1976,7 +1977,7 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 - `void fw_item_set_durability_left(int32_t item, float left)`
 - `float fw_item_durability(int32_t item)` — lo que queda · [ej. 90](../examples/90_vestir_al_portador)
 - `float fw_item_max_durability(int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
-- `float fw_item_condition(int32_t item)`
+- `float fw_item_condition(int32_t item)` · [ej. 98](../examples/98_tienda)
 - `FwBool fw_item_is_broken(int32_t item)` · [ej. 90](../examples/90_vestir_al_portador)
 - `FwBool fw_item_wear(int32_t item, float amount)` — verdadero: se rompio ahora · [ej. 90](../examples/90_vestir_al_portador)
 - `float fw_item_repair(int32_t item, float amount)` — devuelve lo reparado · [ej. 90](../examples/90_vestir_al_portador)
@@ -1984,7 +1985,7 @@ otro. Soltar sobre UN objeto los intercambia (el otro pasa a la mano).
 **Inventarios**
 
 - `FwInventory fw_inv_create(int32_t cols, int32_t rows)` · [ej. 26](../examples/26_danio_e_inventario)
-- `void fw_inv_free(FwInventory inv)`
+- `void fw_inv_free(FwInventory inv)` · [ej. 98](../examples/98_tienda)
 - `void fw_inv_set_layout(FwInventory inv, float x, float y, float cell_size)` · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_set_single(FwInventory inv, FwBool single)` — casilla = un objeto · [ej. 26](../examples/26_danio_e_inventario)
 - `void fw_inv_set_accept(FwInventory inv, uint32_t kinds)` — bits: 1 << tipo · [ej. 26](../examples/26_danio_e_inventario)
@@ -5501,6 +5502,66 @@ remedios:    whetstone (afilar) repair (arreglar lo roto)
 - `void fw_matter_set_wind(FwMatter matter, float dx, float dy)` — (1, 0) = al este · [ej. 95](../examples/95_fuego_por_casilla)
 - `void fw_matter_add_transform(FwMatter matter, const char *material, const char *state, float level, const char *to)` — to: una letra · [ej. 95](../examples/95_fuego_por_casilla)
 - `int32_t fw_matter_hit_connected(FwMatter matter, int32_t col, int32_t row, const char *cause, float intensity, const char *property, float min_value, float keep)` — cuantas · [ej. 95](../examples/95_fuego_por_casilla)
+
+
+---
+
+## fw_shop.h - Comercio: comprar, vender y recomprar (estilo Diablo).
+
+Una tienda tiene su mercaderia en un inventario por casillas (fw_inventory.h),
+asi se dibuja y se arrastra como cualquier otro. Los precios salen del VALOR
+de cada objeto (fw_item_set_value) y de las tasas de la tienda:
+
+
+```c
+precio  = valor x vende_a x (1 - descuento) x estado
+oferta  = valor x compra_a x (1 + descuento) x estado
+```
+
+donde estado va de 0.25 (roto) a 1 (sano) segun fw_item_condition: lo gastado
+vale menos. El descuento (-0.5 .. 0.5) es lo que el juego quiera: fe, fama,
+regateo. Cada tienda compra solo ciertos TIPOS de objeto (fw_item_set_kind):
+el herrero armas y armaduras, la curandera frascos.
+
+Lo que se le vende queda a la venta para RECOMPRARLO al mismo precio que se
+cobro (por si fue sin querer), hasta que se lo lleve otro o se renueve.
+
+
+```c
+fw_item_set_value(ESPADA, 120);
+FwShop herrero = fw_shop_create(6, 5);
+fw_shop_set_rates(herrero, 1.0f, 0.4f);        // vende al valor, paga el 40%
+fw_shop_set_buys(herrero, 1 << ARMA);
+fw_shop_add(herrero, ESPADA);
+fw_inv_set_layout(fw_shop_stock(herrero), 20, 40, 18);
+...
+int32_t queda = fw_shop_buy(herrero, ESPADA, mochila, oro);   // -1: no alcanza o no entra
+if (queda >= 0) oro = queda;
+int32_t ahora = fw_shop_sell(herrero, ESCUDO, mochila, oro);  // -1: no lo compra
+```
+
+Con inventario FW_NONE la mano (fw_inv_held) hace de inventario: comprar deja
+el objeto en la mano y vender toma el que esta en la mano. Asi se compra y se
+vende arrastrando.
+
+- `void fw_item_set_value(int32_t item, int32_t value)` · [ej. 98](../examples/98_tienda)
+- `int32_t fw_item_value(int32_t item)`
+- `FwShop fw_shop_create(int32_t cols, int32_t rows)` · [ej. 98](../examples/98_tienda)
+- `void fw_shop_free(FwShop shop)` · [ej. 98](../examples/98_tienda)
+- `FwInventory fw_shop_stock(FwShop shop)` — lo que tiene a la venta · [ej. 98](../examples/98_tienda)
+- `void fw_shop_set_rates(FwShop shop, float sells_at, float buys_at)` · [ej. 98](../examples/98_tienda)
+- `void fw_shop_set_discount(FwShop shop, float discount)` — -0.5 .. 0.5 · [ej. 98](../examples/98_tienda)
+- `void fw_shop_set_buys(FwShop shop, uint32_t kinds)` — bits: 1 << tipo; 0 nada · [ej. 98](../examples/98_tienda)
+- `FwBool fw_shop_add(FwShop shop, int32_t item)` — a la venta · [ej. 98](../examples/98_tienda)
+- `FwBool fw_shop_remove(FwShop shop, int32_t item)`
+- `void fw_shop_clear(FwShop shop)` — renovar: sin mercaderia · [ej. 98](../examples/98_tienda)
+- `int32_t fw_shop_price(FwShop shop, int32_t item)` · [ej. 98](../examples/98_tienda)
+- `int32_t fw_shop_offer(FwShop shop, int32_t item)` · [ej. 98](../examples/98_tienda)
+- `FwBool fw_shop_is_buyback(FwShop shop, int32_t item)` — se lo vendio el jugador · [ej. 98](../examples/98_tienda)
+- `int32_t fw_shop_buy(FwShop shop, int32_t item, FwInventory to, int32_t money)` · [ej. 98](../examples/98_tienda)
+- `int32_t fw_shop_sell(FwShop shop, int32_t item, FwInventory from, int32_t money)` · [ej. 98](../examples/98_tienda)
+- `FwBool fw_shop_to_data(FwShop shop, FwData data, const char *path)`
+- `FwBool fw_shop_from_data(FwShop shop, FwData data, const char *path)`
 
 
 ---

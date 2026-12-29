@@ -3609,6 +3609,42 @@ static int l_fw_matter_add_transform(lua_State *L)
 { fw_matter_add_transform((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4), luaL_optstring(L, 5, NULL)); return 0; }
 static int l_fw_matter_hit_connected(lua_State *L)
 { int32_t r = fw_matter_hit_connected((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), luaL_optstring(L, 4, NULL), (float)luaL_checknumber(L, 5), luaL_optstring(L, 6, NULL), (float)luaL_checknumber(L, 7), (float)luaL_checknumber(L, 8)); lua_pushinteger(L, r); return 1; }
+static int l_fw_item_set_value(lua_State *L)
+{ fw_item_set_value((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_item_value(lua_State *L)
+{ int32_t r = fw_item_value((int32_t)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_create(lua_State *L)
+{ FwShop r = fw_shop_create((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_free(lua_State *L)
+{ fw_shop_free((FwShop)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_shop_stock(lua_State *L)
+{ FwInventory r = fw_shop_stock((FwShop)luaL_checkinteger(L, 1)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_set_rates(lua_State *L)
+{ fw_shop_set_rates((FwShop)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_shop_set_discount(lua_State *L)
+{ fw_shop_set_discount((FwShop)luaL_checkinteger(L, 1), (float)luaL_checknumber(L, 2)); return 0; }
+static int l_fw_shop_set_buys(lua_State *L)
+{ fw_shop_set_buys((FwShop)luaL_checkinteger(L, 1), (uint32_t)luaL_checkinteger(L, 2)); return 0; }
+static int l_fw_shop_add(lua_State *L)
+{ FwBool r = fw_shop_add((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_shop_remove(lua_State *L)
+{ FwBool r = fw_shop_remove((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_shop_clear(lua_State *L)
+{ fw_shop_clear((FwShop)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_shop_price(lua_State *L)
+{ int32_t r = fw_shop_price((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_offer(lua_State *L)
+{ int32_t r = fw_shop_offer((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_is_buyback(lua_State *L)
+{ FwBool r = fw_shop_is_buyback((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_shop_buy(lua_State *L)
+{ int32_t r = fw_shop_buy((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (FwInventory)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_sell(lua_State *L)
+{ int32_t r = fw_shop_sell((FwShop)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (FwInventory)luaL_checkinteger(L, 3), (int32_t)luaL_checkinteger(L, 4)); lua_pushinteger(L, r); return 1; }
+static int l_fw_shop_to_data(lua_State *L)
+{ FwBool r = fw_shop_to_data((FwShop)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
+static int l_fw_shop_from_data(lua_State *L)
+{ FwBool r = fw_shop_from_data((FwShop)luaL_checkinteger(L, 1), (FwData)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_host(lua_State *L)
 { FwBool r = fw_net_host((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2)); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_net_connect(lua_State *L)
@@ -5444,6 +5480,24 @@ static const luaL_Reg k_funcs[] = {
     { "fw_matter_set_wind", l_fw_matter_set_wind },
     { "fw_matter_add_transform", l_fw_matter_add_transform },
     { "fw_matter_hit_connected", l_fw_matter_hit_connected },
+    { "fw_item_set_value", l_fw_item_set_value },
+    { "fw_item_value", l_fw_item_value },
+    { "fw_shop_create", l_fw_shop_create },
+    { "fw_shop_free", l_fw_shop_free },
+    { "fw_shop_stock", l_fw_shop_stock },
+    { "fw_shop_set_rates", l_fw_shop_set_rates },
+    { "fw_shop_set_discount", l_fw_shop_set_discount },
+    { "fw_shop_set_buys", l_fw_shop_set_buys },
+    { "fw_shop_add", l_fw_shop_add },
+    { "fw_shop_remove", l_fw_shop_remove },
+    { "fw_shop_clear", l_fw_shop_clear },
+    { "fw_shop_price", l_fw_shop_price },
+    { "fw_shop_offer", l_fw_shop_offer },
+    { "fw_shop_is_buyback", l_fw_shop_is_buyback },
+    { "fw_shop_buy", l_fw_shop_buy },
+    { "fw_shop_sell", l_fw_shop_sell },
+    { "fw_shop_to_data", l_fw_shop_to_data },
+    { "fw_shop_from_data", l_fw_shop_from_data },
     { "fw_net_host", l_fw_net_host },
     { "fw_net_connect", l_fw_net_connect },
     { "fw_net_close", l_fw_net_close },
