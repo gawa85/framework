@@ -17,7 +17,8 @@ typedef struct {
 typedef struct { int16_t cause, state, by; bool inv; float rate; } Rule;
 typedef struct { int16_t blocker, state; } Block;
 typedef struct { int16_t prop, state, by; bool inv; float factor; } Change;
-typedef struct { int16_t state, cause; float rate; } Spread;          /* a las casillas vecinas */
+typedef struct { int16_t state, cause; float rate; } Spread;
+typedef struct { int16_t state; char stat[NAME_LEN]; float percent; } StatEffect;          /* a las casillas vecinas */
 typedef struct { int16_t material, state; float level; int32_t to; } Transform;
 
 typedef struct {
@@ -48,6 +49,7 @@ typedef struct {
     Spread  *spreads;    int spread_count, spread_cap;
     Transform *transforms; int transform_count, transform_cap;
     float    wind_x, wind_y;
+    StatEffect *stat_effects; int stat_count, stat_cap;
 } Matter;
 
 static FwPool g_pool;
@@ -157,6 +159,7 @@ static void destroy(void *p)
     free(m->cell_thing);
     free(m->spreads);
     free(m->transforms);
+    free(m->stat_effects);
     free(m);
 }
 
@@ -172,7 +175,7 @@ FW_API void FW_CALL fw_matter_clear(FwMatter h)
     Matter *m = get(h, "fw_matter_clear");
     if (!m) return;
     m->rule_count = m->block_count = m->change_count = 0;
-    m->spread_count = m->transform_count = 0;
+    m->spread_count = m->transform_count = m->stat_count = 0;
     memset(m->fade, 0, sizeof m->fade);
     for (int i = 0; i < m->material_count; i++)            /* los nombres quedan: las cosas los usan */
         memset(m->materials[i].prop, 0, sizeof m->materials[i].prop);
@@ -439,6 +442,97 @@ FW_API void FW_CALL fw_matter_update(FwMatter h, float dt)
         memcpy(t->before, t->now, sizeof t->before);
     }
     transform_cells(m);
+}
+
+/* ---- golpes y atributos ---- */
+
+static float named(Matter *m, const Thing *t, const char *name)
+{
+    int p = name_index(m, name, false, "");
+    return p >= 0 ? value_of(m, t, p) : 0;
+}
+
+static float state_named(Matter *m, const Thing *t, const char *name)
+{
+    int s = name_index(m, name, false, "");
+    return s >= 0 ? t->now[s] : 0;
+}
+
+static float clamp_to(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+FW_API float FW_CALL fw_matter_strike(FwMatter h, int32_t target, int32_t weapon, float force, int32_t kind)
+{
+    FW_CHECK_INIT(0);
+    Matter *m = get(h, "fw_matter_strike");
+    if (!m) return 0;
+    Thing *t = thing_get(m, target, "fw_matter_strike");
+    Thing *w = weapon ? thing_get(m, weapon, "fw_matter_strike") : NULL;
+    if (!t || (weapon && !w) || force <= 0) return 0;
+    if (kind < FW_STRIKE_CUT || kind > FW_STRIKE_PIERCE) {
+        fw__set_error("fw_matter_strike: tipo de golpe invalido (%d)", (int)kind);
+        return 0;
+    }
+    float th = named(m, t, "hardness");
+    float tb = named(m, t, "brittle");
+    float wh = w ? named(m, w, "hardness") : 0.2f;               /* sin arma: la mano */
+    float edge = 1 - 0.7f * (w ? state_named(m, w, "dull") : 0);
+    float eff, resist, wear;
+    if (kind == FW_STRIKE_BLUNT) {
+        eff = 0.5f + 2 * tb;                                       /* lo quebradizo estalla */
+        resist = 0.2f + 6 * th * th * th * (1 - tb);             /* la piedra aguanta mucho */
+        wear = 0.01f + 0.05f * clamp_to(th - wh, 0, 1);
+    } else {
+        float margin = kind == FW_STRIKE_CUT ? 0.2f : 0.4f;
+        eff = clamp_to(wh - th + margin, 0, 1) * edge * (kind == FW_STRIKE_CUT ? 1 : 0.6f);
+        resist = 0.2f + 2 * th;
+        wear = 0.1f * clamp_to(th - wh + 0.3f, 0, 1) * (kind == FW_STRIKE_CUT ? 1 : 0.5f);
+    }
+    int broken = name_index(m, "broken", true, "fw_matter_strike");
+    if (broken < 0) return 0;
+    float before = t->now[broken];
+    t->now[broken] = clamp01(before + 0.25f * force * eff / resist);
+    if (w) {
+        bool living = named(m, w, "living") > 0;
+        int s = name_index(m, living ? "bleeding" : "dull", true, "fw_matter_strike");
+        if (s >= 0) w->now[s] = clamp01(w->now[s] + force * wear);
+    }
+    return t->now[broken] - before;
+}
+
+FW_API void FW_CALL fw_matter_add_stat_effect(FwMatter h, const char *state, const char *stat, float percent)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_add_stat_effect");
+    if (!m || !stat || !stat[0] || strlen(stat) >= NAME_LEN) return;
+    StatEffect e;
+    e.state = (int16_t)name_index(m, state, true, "fw_matter_add_stat_effect");
+    snprintf(e.stat, NAME_LEN, "%s", stat);
+    e.percent = percent;
+    if (e.state < 0) return;
+    if (!grow((void **)&m->stat_effects, &m->stat_cap, m->stat_count, sizeof e)) return;
+    m->stat_effects[m->stat_count++] = e;
+}
+
+FW_API void FW_CALL fw_matter_apply_stats(FwMatter h, int32_t thing, FwStats stats)
+{
+    FW_CHECK_INIT_VOID();
+    Matter *m = get(h, "fw_matter_apply_stats");
+    if (!m) return;
+    Thing *t = thing_get(m, thing, "fw_matter_apply_stats");
+    if (!t) return;
+    for (int i = 0; i < m->stat_count; i++) {
+        const char *stat = m->stat_effects[i].stat;
+        bool first = true;                                 /* cada atributo una vez, con todo sumado */
+        for (int j = 0; j < i; j++)
+            if (strcmp(m->stat_effects[j].stat, stat) == 0) first = false;
+        if (!first) continue;
+        float sum = 0;
+        for (int j = i; j < m->stat_count; j++)
+            if (strcmp(m->stat_effects[j].stat, stat) == 0)
+                sum += m->stat_effects[j].percent * t->now[m->stat_effects[j].state];
+        if (sum < -1) sum = -1;
+        fw_stats_add(stats, "matter", stat, 0, sum, 0);
+    }
 }
 
 /* ---- el mapa ---- */
@@ -789,6 +883,7 @@ static const struct { const char *cause, *state; float rate; const char *by; } R
     { "warmth", "chilled", -1, "" },     { "scrub", "rust", -0.3f, "" },
     /* lo que arde se consume; el agua quieta se congela con frio */
     { "burning", "charred", 0.12f, "" }, { "cold", "frozen", 0.3f, "water" },
+    { "whetstone", "dull", -1, "" },     { "repair", "broken", -0.5f, "" },
     { "fire", "frozen", -2, "" },        { "hot", "frozen", -1, "" },
     { "scrub", "muddy", -2, "" },        { "scrub", "bloody", -2, "" },
 };
@@ -806,7 +901,8 @@ static const struct { const char *prop, *state; float factor; const char *by; } 
     { "noise", "oiled", -0.3f, "" },     { "noise", "muddy", -0.2f, "" },
     { "noise", "rust", 0.3f, "" },       { "insulate", "wet", -0.7f, "absorb" },
     { "flammable", "charred", -1, "" },  { "hardness", "charred", -0.9f, "" },
-    { "shine", "charred", -0.8f, "" },
+    { "shine", "charred", -0.8f, "" },  { "hardness", "broken", -0.3f, "" },
+    { "brittle", "frozen", 1, "" },      { "hardness", "frozen", 0.5f, "water" },
 };
 static const struct { const char *state; float per_second; } FADES[] = {
     { "wet", 0.01f },     { "bloody", 0.002f }, { "muddy", 0.01f },   { "oiled", 0.005f },
@@ -833,6 +929,16 @@ FW_API void FW_CALL fw_matter_add_nature(FwMatter h)
         fw_matter_set_fade(h, FADES[i].state, FADES[i].per_second);
     fw_matter_set_property(h, "water", "water", 1);          /* el agua moja y apaga siempre */
     fw_matter_add_spread(h, "burning", "fire", 1);            /* el fuego pasa a la casilla de al lado */
+    static const struct { const char *state, *stat; float percent; } STATS[] = {
+        { "poisoned", "strength", -0.4f },  { "bleeding", "strength", -0.3f },
+        { "chilled", "dexterity", -0.4f },  { "chilled", "speed", -0.3f },
+        { "confused", "dexterity", -0.5f }, { "confused", "magic", -0.6f },
+        { "shocked", "dexterity", -0.5f },  { "stunned", "speed", -1 },
+        { "stunned", "dexterity", -1 },     { "burning", "dexterity", -0.3f },
+        { "wet", "speed", -0.1f },          { "poisoned", "magic", -0.2f },
+    };
+    for (int i = 0; i < COUNT(STATS); i++)
+        fw_matter_add_stat_effect(h, STATS[i].state, STATS[i].stat, STATS[i].percent);
 }
 
 static bool matter_init(void) { fw__pool_init(&g_pool); return true; }

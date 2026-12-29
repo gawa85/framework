@@ -3587,6 +3587,12 @@ static int l_fw_matter_value(lua_State *L)
 { float r = fw_matter_value((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), luaL_optstring(L, 3, NULL)); lua_pushnumber(L, r); return 1; }
 static int l_fw_matter_expose_all(lua_State *L)
 { fw_matter_expose_all((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), (float)luaL_checknumber(L, 3)); return 0; }
+static int l_fw_matter_strike(lua_State *L)
+{ float r = fw_matter_strike((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3), (float)luaL_checknumber(L, 4), (int32_t)luaL_checkinteger(L, 5)); lua_pushnumber(L, r); return 1; }
+static int l_fw_matter_add_stat_effect(lua_State *L)
+{ fw_matter_add_stat_effect((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL), (float)luaL_checknumber(L, 4)); return 0; }
+static int l_fw_matter_apply_stats(lua_State *L)
+{ fw_matter_apply_stats((FwMatter)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (FwStats)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_matter_set_cell(lua_State *L)
 { fw_matter_set_cell((FwMatter)luaL_checkinteger(L, 1), luaL_optstring(L, 2, NULL), luaL_optstring(L, 3, NULL)); return 0; }
 static int l_fw_matter_attach(lua_State *L)
@@ -5425,6 +5431,9 @@ static const luaL_Reg k_funcs[] = {
     { "fw_matter_fell", l_fw_matter_fell },
     { "fw_matter_value", l_fw_matter_value },
     { "fw_matter_expose_all", l_fw_matter_expose_all },
+    { "fw_matter_strike", l_fw_matter_strike },
+    { "fw_matter_add_stat_effect", l_fw_matter_add_stat_effect },
+    { "fw_matter_apply_stats", l_fw_matter_apply_stats },
     { "fw_matter_set_cell", l_fw_matter_set_cell },
     { "fw_matter_attach", l_fw_matter_attach },
     { "fw_matter_cell", l_fw_matter_cell },
@@ -5827,6 +5836,9 @@ static const struct { const char *name; lua_Integer value; } k_consts[] = {
     { "FW_LOAD_EASY", 0 },
     { "FW_LOAD_STRAIN", 1 },
     { "FW_LOAD_TOO_MUCH", 2 },
+    { "FW_STRIKE_CUT", 0 },
+    { "FW_STRIKE_BLUNT", 1 },
+    { "FW_STRIKE_PIERCE", 2 },
     { "FW_NET_NONE", 0 },
     { "FW_NET_CONNECTED", 1 },
     { "FW_NET_DISCONNECTED", 2 },

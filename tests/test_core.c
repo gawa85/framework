@@ -6343,6 +6343,47 @@ static void test_matter(void)
     fw_grid_free(campo);
     fw_grid_free(fila);
 
+    /* golpes: el filo corta la madera y se mella en la piedra; la maza rompe el vidrio */
+    int espada = fw_matter_thing(leyes, "steel");
+    int maza = fw_matter_thing(leyes, "iron");
+    int tabla = fw_matter_thing(leyes, "wood");
+    int muro = fw_matter_thing(leyes, "stone");
+    int vidrio = fw_matter_thing(leyes, "glass");
+    float corte_madera = fw_matter_strike(leyes, tabla, espada, 1, FW_STRIKE_CUT);
+    float corte_piedra = fw_matter_strike(leyes, muro, espada, 1, FW_STRIKE_CUT);
+    CHECK(corte_madera > 0.1f && corte_piedra < corte_madera * 0.2f);
+    CHECK(fw_matter_state(leyes, espada, "dull") > 0);                        /* se mello */
+    float maza_vidrio = fw_matter_strike(leyes, vidrio, maza, 1, FW_STRIKE_BLUNT);
+    float maza_piedra = fw_matter_strike(leyes, muro, maza, 1, FW_STRIKE_BLUNT);
+    CHECK(maza_vidrio > maza_piedra * 3);
+    CHECK(fw_matter_strike(leyes, muro, maza, 3, FW_STRIKE_BLUNT) > maza_piedra * 2.5f);   /* mas fuerza */
+    float mellada = fw_matter_strike(leyes, fw_matter_thing(leyes, "wood"), espada, 1, FW_STRIKE_CUT);
+    CHECK(mellada < corte_madera);                                            /* mellada corta peor */
+    fw_matter_hit(leyes, espada, "whetstone", 1);
+    CHECK(fw_matter_state(leyes, espada, "dull") == 0);                       /* afilada */
+    int puno = fw_matter_thing(leyes, "flesh");
+    fw_matter_strike(leyes, muro, puno, 1, FW_STRIKE_BLUNT);
+    CHECK(fw_matter_state(leyes, puno, "bleeding") > 0 && fw_matter_state(leyes, puno, "dull") == 0);
+    CHECK(fw_matter_strike(leyes, tabla, espada, 1, 7) == 0);                 /* tipo invalido */
+    for (int i = 0; i < 20; i++) fw_matter_strike(leyes, tabla, espada, 1, FW_STRIKE_CUT);
+    CHECK(fw_matter_state(leyes, tabla, "broken") == 1);
+
+    /* atributos: el veneno quita fuerza, el frio destreza */
+    FwStats atributos = fw_stats_create();
+    fw_stats_set_base(atributos, "strength", 10);
+    fw_stats_set_base(atributos, "dexterity", 10);
+    int cuerpo = fw_matter_thing(leyes, "flesh");
+    fw_matter_set_state(leyes, cuerpo, "poisoned", 0.5f);
+    fw_matter_apply_stats(leyes, cuerpo, atributos);
+    CHECK(fabsf(fw_stats_get(atributos, "strength") - 8) < 0.01f);           /* -40 % * 0.5 */
+    CHECK(fabsf(fw_stats_get(atributos, "dexterity") - 10) < 0.01f);
+    fw_matter_set_state(leyes, cuerpo, "poisoned", 0);
+    fw_matter_set_state(leyes, cuerpo, "stunned", 1);
+    fw_matter_apply_stats(leyes, cuerpo, atributos);
+    CHECK(fabsf(fw_stats_get(atributos, "strength") - 10) < 0.01f);          /* se le paso */
+    CHECK(fw_stats_get(atributos, "dexterity") == 0);                         /* aturdido */
+    fw_stats_free(atributos);
+
     /* tela mojada pesa el doble y abriga menos */
     int capa = fw_matter_thing(leyes, "cloth");
     float pesa = fw_matter_value(leyes, capa, "density");

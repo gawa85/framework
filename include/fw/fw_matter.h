@@ -63,6 +63,22 @@
  *   fw_matter_attach(leyes, mapa);
  *   fw_matter_hit(leyes, fw_matter_cell(leyes, col, fila), "fire", 1);   // una antorcha
  *
+ * GOLPEAR (fw_matter_strike): lo que rompe un golpe sale de los materiales.
+ *   FW_STRIKE_CUT    el filo corta lo que es mas blando que el (madera,
+ *                    enredadera, cuero) y casi nada lo mas duro; contra lo
+ *                    duro se mella ("dull": corta peor hasta afilarlo)
+ *   FW_STRIKE_BLUNT  el golpe rompe lo quebradizo (vidrio, hueso, hielo,
+ *                    piedra con mucha fuerza); casi no gasta el arma
+ *   FW_STRIKE_PIERCE la punta entra en lo blando
+ * force es del juego: la fuerza de quien pega por el peso del arma. Suma al
+ * estado "broken" del blanco (en 1 esta roto: con fw_matter_add_transform la
+ * puerta rota es piso). Si "el arma" esta viva (un puno), en vez de mellarse
+ * sangra. El oxido, lo quemado y el frio (en lo fragil) debilitan.
+ *
+ * ATRIBUTOS: los estados cambian los atributos de un FwStats (fw_stats.h):
+ *   fw_matter_add_stat_effect(leyes, "poisoned", "strength", -0.4f);  // -40 %
+ *   fw_matter_apply_stats(leyes, heroe, stats);   // cada cuadro: fuente "matter"
+ *
  * Para balancear, todo se puede cargar de un json (fw_matter_load):
  *   { "materials": { "iron": { "rusts": 0.8, "shine": 0.5 } },
  *     "rules":   [ { "cause": "wet", "state": "rust", "rate": 0.03, "by": "rusts" } ],
@@ -86,7 +102,12 @@
  *   estados:     wet bloody muddy oiled rust hot chilled burning shocked
  *                stunned poisoned confused bleeding charred (quemado: ya no
  *                arde) frozen (el agua se congela con frio)
+ *                dull (filo mellado) broken (roto)
  *   el fuego (burning) pasa a las casillas vecinas como "fire"
+ *   atributos:   strength dexterity speed magic (el veneno y la sangre
+ *                quitan fuerza; el frio, la confusion y el rayo, destreza;
+ *                aturdido no se mueve; confundido no se concentra)
+ *   remedios:    whetstone (afilar) repair (arreglar lo roto)
  */
 #ifndef FW_MATTER_H
 #define FW_MATTER_H
@@ -96,6 +117,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#define FW_STRIKE_CUT    0     /* filo: espada, hacha, daga */
+#define FW_STRIKE_BLUNT  1     /* contundente: maza, martillo, puno */
+#define FW_STRIKE_PIERCE 2     /* punta: lanza, flecha, estoque */
 
 FW_API FwMatter FW_CALL fw_matter_create(void);
 FW_API void     FW_CALL fw_matter_free(FwMatter matter);
@@ -133,6 +158,13 @@ FW_API FwBool      FW_CALL fw_matter_fell(FwMatter matter, int32_t thing, const 
 FW_API float       FW_CALL fw_matter_value(FwMatter matter, int32_t thing, const char *property);
 FW_API void        FW_CALL fw_matter_expose_all(FwMatter matter, const char *cause,
                                                 float intensity);   /* lluvia sobre todo */
+
+/* Golpear y atributos (ver arriba). Devuelve cuanto rompio (lo que subio "broken"). */
+FW_API float FW_CALL fw_matter_strike(FwMatter matter, int32_t target, int32_t weapon, float force,
+                                      int32_t kind);
+FW_API void  FW_CALL fw_matter_add_stat_effect(FwMatter matter, const char *state, const char *stat,
+                                               float percent);
+FW_API void  FW_CALL fw_matter_apply_stats(FwMatter matter, int32_t thing, FwStats stats);
 
 /* El mapa (ver arriba) */
 FW_API void    FW_CALL fw_matter_set_cell(FwMatter matter, const char *chars,
