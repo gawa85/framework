@@ -45,6 +45,12 @@ el altar deja todo limpio (y por ecos, sin óxido y afilado). Las cajas, la
 puerta de roble y la reja se rompen a golpes según el arma y la fuerza: la
 maza quiebra la reja, la espada se mella contra ella y el puño sangra.
 
+**Ocho direcciones**: LPC dibuja solo de frente, de espaldas y de costado. Las
+diagonales (caminar, quieto, golpe, estocada y magia, de todos los personajes y
+cada pieza de equipo) salen de `herramientas/diagonales_lpc.ps1`, que gira la
+vista de frente o de espaldas sobre un cilindro: la misma cuenta en cada capa,
+asi el equipo sigue alineado. Se camina, se pega y se rueda en diagonal.
+
 **Balancear**: todos los números están en `assets/reglas.json` (materiales,
 reglas y la sección `"juego"`: daños por segundo, cuánto busca el rayo el
 metal, cuánto envenena la peste, cuánto frena el peso). Con el juego abierto
