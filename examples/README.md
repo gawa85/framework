@@ -93,6 +93,7 @@ Están escritos para leerlos de arriba a abajo; las reglas están en [ESTILO.md]
 | 86 | [rebobinar](86_rebobinar) | Volver el tiempo atrás (con el azar incluido) y ver de nuevo la jugada (`fw_rewind_*`) |
 | 87 | [sonido en vivo](87_sonido_en_vivo) | Aturdido tras una explosión, música que baja cuando hablan, voces por radio o detrás de una pared, cámara lenta (`fw_audio_stun`, `fw_audio_set_ducking`, `fw_voice_set_radio`...) |
 | 88 | [golpe a tiempo](88_golpe_a_tiempo) | Un caballero con arte LPC: tres golpes de distinta duración sobre la misma animación y su reflejo en un charco (`fw_anim_set_progress`, `fw_water_reflect_anim`...) |
+| 89 | [mazmorra viva](89_mazmorra_viva) | Una mazmorra de 160x120 con salas dibujadas a mano adentro y 300 muertos: solo piensan los de cerca, el cazador piensa siempre (`fw_dungeon_reserve`, `fw_grid_stamp`, `fw_wake`...) |
 | 07 | [texto_y_menu](07_texto_y_menu) | Fuentes TTF, texto centrado, menú con teclado y mouse, escribir el nombre (UTF-8), estados |
 | 06 | [sonido](06_sonido) | Efectos con tono al azar y paneo, música en loop con fundido, pausa y volumen general |
 | 05 | [sprites](05_sprites) | Imágenes PNG, baldosas, animación por cuadros, rotación/escala/tinte, colisiones: mini juego de juntar monedas |

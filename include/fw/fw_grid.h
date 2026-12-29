@@ -176,7 +176,7 @@ FW_API void FW_CALL fw_grid_generate(FwGrid grid, uint32_t seed, float scale, co
 FW_API void FW_CALL fw_grid_noise(FwGrid grid, uint32_t seed, float scale, const char *chars);
 FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const char *wall, const char *floor_, int32_t steps);
 
-/* fw_grid_dungeon: mazmorra de salas unidas por pasillos. Hasta 'rooms' salas
+/* fw_grid_dungeon: mazmorra de salas unidas por pasillos. Hasta 'rooms' salas (256)
  * (de min_size a max_size casillas de lado) separadas por pared; devuelve
  * cuantas entraron. Las salas quedan en cadena: la 0 cerca de la esquina de
  * arriba y la ultima lejos (entrada y salida). El borde del mapa queda pared.
@@ -192,6 +192,29 @@ FW_API int32_t FW_CALL fw_room_cols(int32_t index);         /* tamano en casilla
 FW_API int32_t FW_CALL fw_room_rows(int32_t index);
 FW_API int32_t FW_CALL fw_room_center_col(int32_t index);
 FW_API int32_t FW_CALL fw_room_center_row(int32_t index);
+
+/* Salas hechas a mano dentro de una mazmorra generada --------------------------- *
+ * fw_dungeon_reserve: pide una sala de tamano fijo para el proximo
+ * fw_grid_dungeon (cuenta dentro de 'rooms'). Devuelve su numero de reserva
+ * (0, 1, ...). Se ubica antes que las de al azar; si no entra, no esta.
+ * Despues se busca con fw_room_find_reserved y se le estampa el dibujo:
+ *   FwGrid trono = fw_grid_load("salas/trono.txt");          // 12x9
+ *   fw_dungeon_reserve(fw_grid_cols(trono), fw_grid_rows(trono));
+ *   fw_grid_dungeon(mapa, semilla, 30, 5, 14, "#", ".");
+ *   int sala = fw_room_find_reserved(0);                       // -1: no entro
+ *   fw_grid_stamp(mapa, trono, fw_room_col(sala), fw_room_row(sala), " ");
+ * fw_room_reserved: numero de reserva de una sala (-1 = de las de al azar).
+ * fw_dungeon_set_corridor_width: ancho de los pasillos (1 a 4, 1 por defecto;
+ *   queda para las proximas mazmorras).
+ * fw_grid_stamp: copia una grilla chica (piece) en la grande, con su esquina
+ *   de arriba a la izquierda en col, row. Las casillas de piece que son uno
+ *   de los caracteres de skip no se copian (" ": lo que no esta dibujado
+ *   queda como estaba). Lo que cae fuera del mapa se ignora. */
+FW_API int32_t FW_CALL fw_dungeon_reserve(int32_t cols, int32_t rows);
+FW_API void    FW_CALL fw_dungeon_set_corridor_width(int32_t cells);
+FW_API int32_t FW_CALL fw_room_reserved(int32_t index);
+FW_API int32_t FW_CALL fw_room_find_reserved(int32_t number);
+FW_API FwBool  FW_CALL fw_grid_stamp(FwGrid grid, FwGrid piece, int32_t col, int32_t row, const char *skip);
 
 FW_EXTERN_C_END
 #endif /* FW_GRID_H */

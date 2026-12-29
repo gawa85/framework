@@ -113,10 +113,14 @@ FW_API void FW_CALL fw_grid_cave(FwGrid grid, uint32_t seed, float fill, const c
  *    cuatro salas) para que haya vueltas y no sea un solo camino.
  * Los pasillos van por columnas y filas: en cualquier forma de casilla son
  * vecinos, asi que todo queda conectado. */
-#define MAX_ROOMS 64
-typedef struct { int32_t c, r, w, h; } Room;
+#define MAX_ROOMS 256
+#define MAX_RESERVED 32
+typedef struct { int32_t c, r, w, h, tag; } Room;   /* tag: numero de reserva, -1 = al azar */
 static Room    g_rooms[MAX_ROOMS];
 static int32_t g_nrooms;
+static int32_t g_reserved_w[MAX_RESERVED], g_reserved_h[MAX_RESERVED];
+static int32_t g_nreserved;
+static int32_t g_corridor_width = 1;
 
 static uint32_t rnd_next(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return *s >> 8; }
 static int32_t  rnd_range(uint32_t *s, int32_t lo, int32_t hi) { return lo + (int32_t)(rnd_next(s) % (uint32_t)(hi - lo + 1)); }
@@ -126,16 +130,23 @@ static void carve(Grid *g, int32_t c, int32_t r, int32_t F)
     if (c > 0 && r > 0 && c < g->cols - 1 && r < g->rows - 1) g->cells[r * g->cols + c] = F;   /* el borde queda pared */
 }
 
+/* un tramo de pasillo: con ancho > 1 se ensancha hacia abajo y a la derecha */
+static void carve_wide(Grid *g, int32_t c, int32_t r, int32_t F)
+{
+    for (int32_t dr = 0; dr < g_corridor_width; dr++)
+        for (int32_t dc = 0; dc < g_corridor_width; dc++) carve(g, c + dc, r + dr, F);
+}
+
 static void corridor(Grid *g, uint32_t *s, const Room *a, const Room *b, int32_t F)
 {
     int32_t c0 = a->c + a->w / 2, r0 = a->r + a->h / 2, c1 = b->c + b->w / 2, r1 = b->r + b->h / 2;
     bool horizontal_first = rnd_next(s) & 1;
     int32_t codo_c = horizontal_first ? c1 : c0, codo_r = horizontal_first ? r0 : r1;
-    for (int32_t c = c0; c != codo_c; c += c0 < codo_c ? 1 : -1) carve(g, c, r0, F);
-    for (int32_t r = r0; r != codo_r; r += r0 < codo_r ? 1 : -1) carve(g, c0, r, F);
-    carve(g, codo_c, codo_r, F);
-    for (int32_t c = codo_c; c != c1; c += codo_c < c1 ? 1 : -1) carve(g, c, codo_r, F);
-    for (int32_t r = codo_r; r != r1; r += codo_r < r1 ? 1 : -1) carve(g, codo_c, r, F);
+    for (int32_t c = c0; c != codo_c; c += c0 < codo_c ? 1 : -1) carve_wide(g, c, r0, F);
+    for (int32_t r = r0; r != codo_r; r += r0 < codo_r ? 1 : -1) carve_wide(g, c0, r, F);
+    carve_wide(g, codo_c, codo_r, F);
+    for (int32_t c = codo_c; c != c1; c += codo_c < c1 ? 1 : -1) carve_wide(g, c, codo_r, F);
+    for (int32_t r = codo_r; r != r1; r += codo_r < r1 ? 1 : -1) carve_wide(g, codo_c, r, F);
 }
 
 static int32_t room_gap(const Room *a, const Room *b)       /* distancia entre centros (manhattan) */
@@ -158,14 +169,29 @@ FW_API int32_t FW_CALL fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms
     int32_t W = (unsigned char)wall[0], F = (unsigned char)floor_[0];
     for (int32_t i = 0; i < g->cols * g->rows; i++) g->cells[i] = W;
 
-    /* 1. salas */
+    /* 1. salas: primero las reservadas (tamano fijo), despues las de al azar */
     uint32_t s = seed * 2654435761u + 7;
     Room found[MAX_ROOMS];
     int32_t n = 0;
+    int32_t reservadas = g_nreserved;
+    g_nreserved = 0;                                     /* valen para una sola mazmorra */
     for (int32_t intento = 0; intento < rooms * 60 && n < rooms; intento++) {
         Room a;
-        a.w = rnd_range(&s, min_size, max_size < g->cols - 2 ? max_size : g->cols - 2);
-        a.h = rnd_range(&s, min_size, max_size < g->rows - 2 ? max_size : g->rows - 2);
+        int32_t cual = -1;                               /* la proxima reservada que falta */
+        for (int32_t k = 0; k < reservadas && cual < 0; k++) {
+            bool puesta = false;
+            for (int32_t j = 0; j < n; j++) puesta = puesta || found[j].tag == k;
+            if (!puesta && intento < (k + 1) * 200) cual = k;
+        }
+        if (cual >= 0) {
+            a.w = g_reserved_w[cual];
+            a.h = g_reserved_h[cual];
+            if (a.w > g->cols - 2 || a.h > g->rows - 2) continue;
+        } else {
+            a.w = rnd_range(&s, min_size, max_size < g->cols - 2 ? max_size : g->cols - 2);
+            a.h = rnd_range(&s, min_size, max_size < g->rows - 2 ? max_size : g->rows - 2);
+        }
+        a.tag = cual;
         a.c = rnd_range(&s, 1, g->cols - 1 - a.w);
         a.r = rnd_range(&s, 1, g->rows - 1 - a.h);
         bool libre = true;
@@ -202,6 +228,40 @@ FW_API int32_t FW_CALL fw_grid_dungeon(FwGrid grid, uint32_t seed, int32_t rooms
     return n;
 }
 
+FW_API int32_t FW_CALL fw_dungeon_reserve(int32_t cols, int32_t rows)
+{
+    FW_CHECK_INIT(-1);
+    if (cols < 2 || rows < 2) { fw__set_error("fw_dungeon_reserve: sala muy chica (%dx%d)", (int)cols, (int)rows); return -1; }
+    if (g_nreserved >= MAX_RESERVED) { fw__set_error("fw_dungeon_reserve: hasta %d salas reservadas", MAX_RESERVED); return -1; }
+    g_reserved_w[g_nreserved] = cols;
+    g_reserved_h[g_nreserved] = rows;
+    return g_nreserved++;
+}
+
+FW_API void FW_CALL fw_dungeon_set_corridor_width(int32_t cells)
+{
+    FW_CHECK_INIT_VOID();
+    g_corridor_width = cells < 1 ? 1 : (cells > 4 ? 4 : cells);
+}
+
+FW_API FwBool FW_CALL fw_grid_stamp(FwGrid grid, FwGrid piece, int32_t col, int32_t row, const char *skip)
+{
+    FW_CHECK_INIT(FW_FALSE);
+    Grid *g = get(grid, "fw_grid_stamp");
+    Grid *p = get(piece, "fw_grid_stamp");
+    if (!g || !p) return FW_FALSE;
+    for (int32_t r = 0; r < p->rows; r++)
+        for (int32_t c = 0; c < p->cols; c++) {
+            int32_t gc = col + c, gr = row + r;
+            if (gc < 0 || gr < 0 || gc >= g->cols || gr >= g->rows) continue;
+            int32_t v = p->cells[r * p->cols + c];
+            if (skip && v > 0 && v < 256 && strchr(skip, v)) continue;
+            g->cells[gr * g->cols + gc] = v;
+        }
+    fw__grid_touch(g);
+    return FW_TRUE;
+}
+
 static const Room *room(int32_t i) { return i >= 0 && i < g_nrooms ? &g_rooms[i] : NULL; }
 FW_API int32_t FW_CALL fw_room_count(void)       { return g_nrooms; }
 FW_API int32_t FW_CALL fw_room_col(int32_t i)    { const Room *a = room(i); return a ? a->c : -1; }
@@ -210,3 +270,9 @@ FW_API int32_t FW_CALL fw_room_cols(int32_t i)   { const Room *a = room(i); retu
 FW_API int32_t FW_CALL fw_room_rows(int32_t i)   { const Room *a = room(i); return a ? a->h : 0; }
 FW_API int32_t FW_CALL fw_room_center_col(int32_t i) { const Room *a = room(i); return a ? a->c + a->w / 2 : -1; }
 FW_API int32_t FW_CALL fw_room_center_row(int32_t i) { const Room *a = room(i); return a ? a->r + a->h / 2 : -1; }
+FW_API int32_t FW_CALL fw_room_reserved(int32_t i)   { const Room *a = room(i); return a ? a->tag : -1; }
+FW_API int32_t FW_CALL fw_room_find_reserved(int32_t number)
+{
+    for (int32_t i = 0; i < g_nrooms; i++) if (g_rooms[i].tag == number && number >= 0) return i;
+    return -1;
+}

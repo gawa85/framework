@@ -52,6 +52,7 @@ type
   FwNames = LongWord;
   FwJob = LongWord;
   FwSpace = LongWord;
+  FwWake = LongWord;
 
 const
   { FW_TRUE/FW_FALSE como LongBool para poder usarlos en if/while }
@@ -448,6 +449,10 @@ const
   FW_SPEECH_SUBTITLES = 2;
   FW_SPEECH_DIALOG = 4;
   FW_SPEECH_ALL = 7;
+  { fw_wake.h }
+  FW_WAKE_ASLEEP = 0;
+  FW_WAKE_DROWSY = 1;
+  FW_WAKE_AWAKE = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -750,6 +755,11 @@ function fw_room_cols(index: LongInt): LongInt; cdecl; external FWLIB;
 function fw_room_rows(index: LongInt): LongInt; cdecl; external FWLIB;
 function fw_room_center_col(index: LongInt): LongInt; cdecl; external FWLIB;
 function fw_room_center_row(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_dungeon_reserve(cols: LongInt; rows: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_dungeon_set_corridor_width(cells: LongInt); cdecl; external FWLIB;
+function fw_room_reserved(index: LongInt): LongInt; cdecl; external FWLIB;
+function fw_room_find_reserved(number: LongInt): LongInt; cdecl; external FWLIB;
+function fw_grid_stamp(grid: FwGrid; piece: FwGrid; col: LongInt; row: LongInt; const skip: UTF8String): FwBool;
 { fw_scene.h }
 procedure fw_scene_go(scene: LongInt); cdecl; external FWLIB;
 function fw_scene_current(): LongInt; cdecl; external FWLIB;
@@ -2251,6 +2261,24 @@ function fw_rewind_peek(frames_ago: LongInt; index: LongInt): Double; cdecl; ext
 function fw_rewind_count(): LongInt; cdecl; external FWLIB;
 function fw_rewind_position(): LongInt; cdecl; external FWLIB;
 function fw_rewind_seconds(): Single; cdecl; external FWLIB;
+{ fw_wake.h }
+function fw_wake_create(near_distance: Single; far_distance: Single): FwWake; cdecl; external FWLIB;
+procedure fw_wake_free(wake: FwWake); cdecl; external FWLIB;
+procedure fw_wake_set_distances(wake: FwWake; near_distance: Single; far_distance: Single); cdecl; external FWLIB;
+procedure fw_wake_set_interval(wake: FwWake; frames: LongInt); cdecl; external FWLIB;
+procedure fw_wake_set(wake: FwWake; id: LongInt; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_wake_remove(wake: FwWake; id: LongInt); cdecl; external FWLIB;
+procedure fw_wake_clear(wake: FwWake); cdecl; external FWLIB;
+procedure fw_wake_set_always(wake: FwWake; id: LongInt; always: FwBool); cdecl; external FWLIB;
+procedure fw_wake_alert(wake: FwWake; id: LongInt; seconds: Single); cdecl; external FWLIB;
+procedure fw_wake_add_focus(wake: FwWake; x: Single; y: Single); cdecl; external FWLIB;
+procedure fw_wake_update(wake: FwWake; x: Single; y: Single; dt: Single); cdecl; external FWLIB;
+function fw_wake_thinks(wake: FwWake; id: LongInt): FwBool; cdecl; external FWLIB;
+function fw_wake_dt(wake: FwWake; id: LongInt): Single; cdecl; external FWLIB;
+function fw_wake_level(wake: FwWake; id: LongInt): LongInt; cdecl; external FWLIB;
+function fw_wake_changed(wake: FwWake; id: LongInt): FwBool; cdecl; external FWLIB;
+function fw_wake_count(wake: FwWake; level: LongInt): LongInt; cdecl; external FWLIB;
+procedure fw_wake_draw_debug(wake: FwWake); cdecl; external FWLIB;
 { fw_net.h }
 function fw_net_host(port: LongInt; max_peers: LongInt): FwBool; cdecl; external FWLIB;
 function fw_net_connect(const host: UTF8String; port: LongInt): FwBool;
@@ -2509,6 +2537,10 @@ begin _fw_grid_cave(grid, seed, fill, PAnsiChar(wall), PAnsiChar(floor_), steps)
 function _fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; wall: PAnsiChar; floor_: PAnsiChar): LongInt; cdecl; external FWLIB name 'fw_grid_dungeon';
 function fw_grid_dungeon(grid: FwGrid; seed: LongWord; rooms: LongInt; min_size: LongInt; max_size: LongInt; const wall: UTF8String; const floor_: UTF8String): LongInt;
 begin Result := _fw_grid_dungeon(grid, seed, rooms, min_size, max_size, PAnsiChar(wall), PAnsiChar(floor_)); end;
+
+function _fw_grid_stamp(grid: FwGrid; piece: FwGrid; col: LongInt; row: LongInt; skip: PAnsiChar): FwBool; cdecl; external FWLIB name 'fw_grid_stamp';
+function fw_grid_stamp(grid: FwGrid; piece: FwGrid; col: LongInt; row: LongInt; const skip: UTF8String): FwBool;
+begin Result := _fw_grid_stamp(grid, piece, col, row, PAnsiChar(skip)); end;
 
 function _fw_tilemap_load(tmx_path: PAnsiChar): FwTilemap; cdecl; external FWLIB name 'fw_tilemap_load';
 function fw_tilemap_load(const tmx_path: UTF8String): FwTilemap;

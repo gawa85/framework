@@ -417,6 +417,10 @@ FW_SPEECH_UI = 1
 FW_SPEECH_SUBTITLES = 2
 FW_SPEECH_DIALOG = 4
 FW_SPEECH_ALL = 7
+# fw_wake.h
+FW_WAKE_ASLEEP = 0
+FW_WAKE_DROWSY = 1
+FW_WAKE_AWAKE = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -1284,6 +1288,21 @@ def fw_room_center_col(index): return _lib.fw_room_center_col(index)
 _lib.fw_room_center_row.argtypes = [ctypes.c_int32]
 _lib.fw_room_center_row.restype = ctypes.c_int32
 def fw_room_center_row(index): return _lib.fw_room_center_row(index)
+_lib.fw_dungeon_reserve.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_dungeon_reserve.restype = ctypes.c_int32
+def fw_dungeon_reserve(cols, rows): return _lib.fw_dungeon_reserve(cols, rows)
+_lib.fw_dungeon_set_corridor_width.argtypes = [ctypes.c_int32]
+_lib.fw_dungeon_set_corridor_width.restype = None
+def fw_dungeon_set_corridor_width(cells): return _lib.fw_dungeon_set_corridor_width(cells)
+_lib.fw_room_reserved.argtypes = [ctypes.c_int32]
+_lib.fw_room_reserved.restype = ctypes.c_int32
+def fw_room_reserved(index): return _lib.fw_room_reserved(index)
+_lib.fw_room_find_reserved.argtypes = [ctypes.c_int32]
+_lib.fw_room_find_reserved.restype = ctypes.c_int32
+def fw_room_find_reserved(number): return _lib.fw_room_find_reserved(number)
+_lib.fw_grid_stamp.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p]
+_lib.fw_grid_stamp.restype = ctypes.c_int32
+def fw_grid_stamp(grid, piece, col, row, skip): return _lib.fw_grid_stamp(grid, piece, col, row, _s(skip))
 # fw_scene.h
 _lib.fw_scene_go.argtypes = [ctypes.c_int32]
 _lib.fw_scene_go.restype = None
@@ -5633,6 +5652,58 @@ def fw_rewind_position(): return _lib.fw_rewind_position()
 _lib.fw_rewind_seconds.argtypes = []
 _lib.fw_rewind_seconds.restype = ctypes.c_float
 def fw_rewind_seconds(): return _lib.fw_rewind_seconds()
+# fw_wake.h
+_lib.fw_wake_create.argtypes = [ctypes.c_float, ctypes.c_float]
+_lib.fw_wake_create.restype = ctypes.c_uint32
+def fw_wake_create(near_distance, far_distance): return _lib.fw_wake_create(near_distance, far_distance)
+_lib.fw_wake_free.argtypes = [ctypes.c_uint32]
+_lib.fw_wake_free.restype = None
+def fw_wake_free(wake): return _lib.fw_wake_free(wake)
+_lib.fw_wake_set_distances.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_wake_set_distances.restype = None
+def fw_wake_set_distances(wake, near_distance, far_distance): return _lib.fw_wake_set_distances(wake, near_distance, far_distance)
+_lib.fw_wake_set_interval.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_set_interval.restype = None
+def fw_wake_set_interval(wake, frames): return _lib.fw_wake_set_interval(wake, frames)
+_lib.fw_wake_set.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float, ctypes.c_float]
+_lib.fw_wake_set.restype = None
+def fw_wake_set(wake, id, x, y): return _lib.fw_wake_set(wake, id, x, y)
+_lib.fw_wake_remove.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_remove.restype = None
+def fw_wake_remove(wake, id): return _lib.fw_wake_remove(wake, id)
+_lib.fw_wake_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_wake_clear.restype = None
+def fw_wake_clear(wake): return _lib.fw_wake_clear(wake)
+_lib.fw_wake_set_always.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32]
+_lib.fw_wake_set_always.restype = None
+def fw_wake_set_always(wake, id, always): return _lib.fw_wake_set_always(wake, id, always)
+_lib.fw_wake_alert.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_float]
+_lib.fw_wake_alert.restype = None
+def fw_wake_alert(wake, id, seconds): return _lib.fw_wake_alert(wake, id, seconds)
+_lib.fw_wake_add_focus.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_wake_add_focus.restype = None
+def fw_wake_add_focus(wake, x, y): return _lib.fw_wake_add_focus(wake, x, y)
+_lib.fw_wake_update.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float, ctypes.c_float]
+_lib.fw_wake_update.restype = None
+def fw_wake_update(wake, x, y, dt): return _lib.fw_wake_update(wake, x, y, dt)
+_lib.fw_wake_thinks.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_thinks.restype = ctypes.c_int32
+def fw_wake_thinks(wake, id): return _lib.fw_wake_thinks(wake, id)
+_lib.fw_wake_dt.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_dt.restype = ctypes.c_float
+def fw_wake_dt(wake, id): return _lib.fw_wake_dt(wake, id)
+_lib.fw_wake_level.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_level.restype = ctypes.c_int32
+def fw_wake_level(wake, id): return _lib.fw_wake_level(wake, id)
+_lib.fw_wake_changed.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_changed.restype = ctypes.c_int32
+def fw_wake_changed(wake, id): return _lib.fw_wake_changed(wake, id)
+_lib.fw_wake_count.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_wake_count.restype = ctypes.c_int32
+def fw_wake_count(wake, level): return _lib.fw_wake_count(wake, level)
+_lib.fw_wake_draw_debug.argtypes = [ctypes.c_uint32]
+_lib.fw_wake_draw_debug.restype = None
+def fw_wake_draw_debug(wake): return _lib.fw_wake_draw_debug(wake)
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

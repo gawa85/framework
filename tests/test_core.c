@@ -3804,6 +3804,43 @@ static void test_dungeon_iso(void)
     CHECK(fw_grid_dungeon(g, 1, 0, 3, 7, "#", ".") == 0 && fw_room_count() == 0);
     CHECK(fw_grid_dungeon(fw_grid_create(5, 5, '#'), 1, 3, 4, 6, "#", ".") == 0 && strstr(fw_last_error(), "chico"));
 
+    /* salas reservadas (hechas a mano) y estampar */
+    FwGrid grande = fw_grid_create(120, 90, '?');
+    FwGrid trono = fw_grid_from_text("#..#..#\n.......\n.. T ..\n.......");
+    CHECK(fw_grid_cols(trono) == 7 && fw_grid_rows(trono) == 4);
+    CHECK(fw_dungeon_reserve(7, 4) == 0 && fw_dungeon_reserve(16, 12) == 1);
+    CHECK(fw_dungeon_reserve(1, 5) == -1 && strstr(fw_last_error(), "chica"));
+    n = fw_grid_dungeon(grande, 3, 30, 4, 9, "#", ".");
+    int sala_trono = fw_room_find_reserved(0), sala_grande = fw_room_find_reserved(1);
+    CHECK(n >= 20 && sala_trono >= 0 && sala_grande >= 0 && fw_room_find_reserved(2) == -1);
+    CHECK(fw_room_cols(sala_trono) == 7 && fw_room_rows(sala_trono) == 4 && fw_room_reserved(sala_trono) == 0);
+    CHECK(fw_room_cols(sala_grande) == 16 && fw_room_rows(sala_grande) == 12 && fw_room_reserved(sala_grande) == 1);
+    int al_azar = 0;
+    for (int i = 0; i < n; i++) al_azar += fw_room_reserved(i) == -1;
+    CHECK(al_azar == n - 2 && fw_room_reserved(n) == -1);
+    int tc = fw_room_col(sala_trono), tr = fw_room_row(sala_trono);
+    CHECK(fw_grid_stamp(grande, trono, tc, tr, " "));
+    CHECK(fw_grid_get(grande, tc, tr) == '#' && fw_grid_get(grande, tc + 3, tr + 2) == 'T');
+    CHECK(fw_grid_get(grande, tc + 2, tr + 2) == '.');              /* el espacio no se copia */
+    CHECK(fw_grid_stamp(grande, trono, 117, 88, NULL));             /* lo de afuera se ignora */
+    CHECK(fw_grid_get(grande, 117, 88) == '#' && fw_grid_get(grande, 119, 89) == '.');
+    CHECK(!fw_grid_stamp(grande, 0, 0, 0, NULL));
+    n = fw_grid_dungeon(grande, 3, 30, 4, 9, "#", ".");          /* la reserva vale una vez */
+    CHECK(fw_room_find_reserved(0) == -1);
+    fw_dungeon_set_corridor_width(3);                                /* pasillos anchos y conectados */
+    n = fw_grid_dungeon(grande, 4, 25, 5, 10, "#", ".");
+    conectadas = true;
+    for (int i = 1; i < n; i++)
+        conectadas &= fw_grid_find_path(grande, fw_room_center_col(0), fw_room_center_row(0), fw_room_center_col(i), fw_room_center_row(i), ".", FW_FALSE) > 0;
+    int anchos = 0;
+    for (int r = 1; r < 88; r++)
+        for (int c = 1; c < 118; c++)
+            anchos += fw_grid_area_is(grande, c, r, 3, 3, ".");
+    CHECK(conectadas && anchos > 200);
+    fw_dungeon_set_corridor_width(1);
+    fw_grid_free(grande);
+    fw_grid_free(trono);
+
     /* azar con pesos */
     fw_random_seed(11);
     int veces[3] = { 0, 0, 0 };
@@ -6007,6 +6044,102 @@ static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex
                                             ph_sem, ph_post, ph_wait, ph_sem_free };
 #endif
 
+static void test_wake(void)
+{
+    CHECK(fw_init("WK", 320, 200, FW_INIT_HEADLESS));
+    FwWake w = fw_wake_create(100, 300);
+    for (int i = 0; i < 10; i++)
+        fw_wake_set(w, i, (float)(i * 50), 0);            /* 0, 50, ..., 450 */
+    fw_wake_set_always(w, 9, FW_TRUE);
+    fw_wake_update(w, 0, 0, 0.5f);
+    CHECK(fw_wake_level(w, 0) == FW_WAKE_AWAKE && fw_wake_level(w, 1) == FW_WAKE_AWAKE);
+    CHECK(fw_wake_level(w, 2) == FW_WAKE_DROWSY && fw_wake_level(w, 5) == FW_WAKE_DROWSY);
+    CHECK(fw_wake_level(w, 6) == FW_WAKE_ASLEEP && fw_wake_level(w, 9) == FW_WAKE_AWAKE);
+    CHECK(fw_wake_level(w, 10) == -1 && !fw_wake_thinks(w, 10));
+    CHECK(fw_wake_count(w, FW_WAKE_AWAKE) == 3 && fw_wake_count(w, FW_WAKE_DROWSY) == 4);
+    CHECK(fw_wake_count(w, FW_WAKE_ASLEEP) == 3);
+    CHECK(fw_wake_thinks(w, 0) && fw_wake_dt(w, 0) == 0.5f && !fw_wake_thinks(w, 7));
+    CHECK(fw_wake_changed(w, 0) && fw_wake_changed(w, 3) && !fw_wake_changed(w, 7));
+
+    /* los de a ratos piensan 1 de cada 4 frames, con el tiempo juntado */
+    int veces[10] = { 0 };
+    float tiempo[10] = { 0 };
+    for (int f = 0; f < 40; f++) {
+        fw_wake_update(w, 0, 0, 0.25f);
+        for (int i = 0; i < 10; i++)
+            if (fw_wake_thinks(w, i)) { veces[i]++; tiempo[i] += fw_wake_dt(w, i); }
+    }
+    CHECK(veces[0] == 40 && veces[9] == 40 && veces[7] == 0 && tiempo[7] == 0);
+    CHECK(veces[3] == 10 && veces[4] == 10 && fabsf(tiempo[3] - 10) <= 0.75f);
+    bool repartidos = false;                              /* no todos en el mismo frame */
+    for (int f = 0; f < 4; f++) {
+        fw_wake_update(w, 0, 0, 0.25f);
+        repartidos |= fw_wake_thinks(w, 2) != fw_wake_thinks(w, 3);
+    }
+    CHECK(repartidos);
+
+    /* margen: entrar a 100, salir recien pasando 110 */
+    fw_wake_set(w, 1, 105, 0);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 1) == FW_WAKE_AWAKE && !fw_wake_changed(w, 1));
+    fw_wake_set(w, 1, 115, 0);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 1) == FW_WAKE_DROWSY && fw_wake_changed(w, 1));
+    fw_wake_set(w, 1, 105, 0);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 1) == FW_WAKE_DROWSY);
+
+    /* alerta: despierto del todo unos segundos aunque este lejos */
+    fw_wake_alert(w, 8, 1.0f);
+    fw_wake_update(w, 0, 0, 0.6f);
+    CHECK(fw_wake_level(w, 8) == FW_WAKE_AWAKE && fw_wake_thinks(w, 8));
+    fw_wake_update(w, 0, 0, 0.6f);
+    CHECK(fw_wake_level(w, 8) == FW_WAKE_AWAKE);
+    fw_wake_update(w, 0, 0, 0.6f);
+    CHECK(fw_wake_level(w, 8) == FW_WAKE_ASLEEP);
+    fw_wake_alert(w, 55, 1);
+    CHECK(strstr(fw_last_error(), "no esta"));
+
+    /* otro punto que despierta, solo para un update */
+    fw_wake_add_focus(w, 400, 0);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 8) == FW_WAKE_AWAKE && fw_wake_level(w, 7) == FW_WAKE_AWAKE);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 8) == FW_WAKE_ASLEEP);
+
+    /* sacar, distancias, intervalo, errores */
+    fw_wake_remove(w, 0);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_level(w, 0) == -1 && !fw_wake_thinks(w, 0));
+    fw_wake_set_distances(w, 1000, 2000);
+    fw_wake_set_always(w, 9, FW_FALSE);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_count(w, FW_WAKE_AWAKE) == 9);
+    fw_wake_set_distances(w, 0, 1000);
+    fw_wake_set_interval(w, 1);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_count(w, FW_WAKE_DROWSY) == 9 && fw_wake_thinks(w, 5));
+    fw_wake_set(w, -1, 0, 0);
+    CHECK(strstr(fw_last_error(), "fuera de rango"));
+    fw_wake_set(w, 5000, 0, 0);                           /* ids grandes: crece */
+    CHECK(fw_wake_level(w, 5000) == FW_WAKE_ASLEEP);
+    fw_wake_clear(w);
+    fw_wake_update(w, 0, 0, 0.1f);
+    CHECK(fw_wake_count(w, FW_WAKE_DROWSY) == 0 && fw_wake_level(w, 5) == -1);
+    fw_wake_free(w);
+    CHECK(fw_wake_level(w, 5) == -1 && strstr(fw_last_error(), "invalido"));
+
+    /* 300 enemigos: cuesta poco aunque casi todos duerman */
+    FwWake muchos = fw_wake_create(320, 640);
+    for (int i = 0; i < 300; i++)
+        fw_wake_set(muchos, i, (float)((i * 97) % 6400), (float)((i * 53) % 6400));
+    fw_wake_update(muchos, 3200, 3200, 1.0f / 60);
+    CHECK(fw_wake_count(muchos, FW_WAKE_AWAKE) < 30);
+    CHECK(fw_wake_count(muchos, FW_WAKE_ASLEEP) > 200);
+    fw_wake_free(muchos);
+    fw_shutdown();
+}
+
 static void test_space_jobs(void)
 {
     CHECK(fw_init("SJ", 320, 200, FW_INIT_HEADLESS));
@@ -7563,6 +7696,7 @@ int main(void)
     RUN(test_interfaz);
     RUN(test_procgen);
     RUN(test_space_jobs);
+    RUN(test_wake);
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);
