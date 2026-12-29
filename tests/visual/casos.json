@@ -28,6 +28,7 @@
   {"ejemplo": "91_cuanta_lluvia_y_que_tan_fuerte", "partida": "partidas/91_cuanta_lluvia_y_que_tan_fuerte.rec", "cuadros": [100, 200, 300, 370]},
   {"ejemplo": "92_mas_pixeles_por_pixel", "partida": "partidas/92_mas_pixeles_por_pixel.rec", "cuadros": [50, 110, 200, 260]},
   {"ejemplo": "93_nadar_trepar_agacharse", "partida": "partidas/93_nadar_trepar_agacharse.rec", "cuadros": [125, 230, 330, 390]},
+  {"ejemplo": "94_materia", "partida": "partidas/94_materia.rec", "cuadros": [60, 110, 200, 250, 275, 303, 322, 327]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

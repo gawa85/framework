@@ -90,6 +90,7 @@ typedef uint32_t FwJob;            /* trabajo en segundo plano (fw_jobs.h) */
 typedef uint32_t FwSpace;          /* grilla espacial propia (fw_space.h) */
 typedef uint32_t FwWake;           /* quien piensa segun la distancia (fw_wake.h) */
 typedef uint32_t FwStance;         /* posturas segun el terreno (fw_stance.h) */
+typedef uint32_t FwMatter;         /* materiales, estados y leyes naturales (fw_matter.h) */
 
 #define FW_FALSE 0
 #define FW_TRUE  1

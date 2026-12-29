@@ -6194,6 +6194,150 @@ static const FwThreadApi k_prueba_hilos = { ph_cpus, ph_start, ph_join, ph_mutex
                                             ph_sem, ph_post, ph_wait, ph_sem_free };
 #endif
 
+static void test_matter(void)
+{
+    CHECK(fw_init("MA", 320, 200, FW_INIT_HEADLESS));
+    FwMatter leyes = fw_matter_create();
+    CHECK(leyes != 0);
+    fw_matter_add_nature(leyes);
+    CHECK(fw_matter_property(leyes, "steel", "conduct") > fw_matter_property(leyes, "leather", "conduct"));
+    CHECK(fw_matter_property(leyes, "nada", "conduct") == 0);
+    CHECK(fw_matter_thing(leyes, "nada") == 0);
+
+    /* oxido: el hierro se oxida mas que el templado; aceitado no se oxida */
+    int hierro = fw_matter_thing(leyes, "iron");
+    int templado = fw_matter_thing(leyes, "tempered_steel");
+    int aceitado = fw_matter_thing(leyes, "iron");
+    CHECK(hierro > 0 && templado > 0 && aceitado > 0 && hierro != aceitado);
+    CHECK(strcmp(fw_matter_material(leyes, templado), "tempered_steel") == 0);
+    fw_matter_set_state(leyes, aceitado, "oiled", 1);
+    float brillo_limpio = fw_matter_value(leyes, hierro, "shine");
+    for (int i = 0; i < 200; i++) {
+        fw_matter_expose(leyes, hierro, "rain", 1);
+        fw_matter_expose(leyes, templado, "rain", 1);
+        fw_matter_expose(leyes, aceitado, "rain", 1);
+        fw_matter_update(leyes, 0.25f);
+    }
+    float oxido = fw_matter_state(leyes, hierro, "rust");
+    CHECK(fw_matter_state(leyes, hierro, "wet") > 0.5f);
+    CHECK(oxido > 0.1f);
+    CHECK(fw_matter_state(leyes, templado, "rust") < oxido * 0.5f);
+    CHECK(fw_matter_state(leyes, aceitado, "rust") < oxido * 0.5f);
+    fw_matter_set_state(leyes, hierro, "wet", 0);
+    CHECK(fw_matter_value(leyes, hierro, "shine") < brillo_limpio);       /* el oxido apaga */
+
+    /* rayo: el acero conduce y mojado peor; el cuero casi nada; aturde a lo vivo */
+    int placas = fw_matter_thing(leyes, "steel");
+    int mojadas = fw_matter_thing(leyes, "steel");
+    int cuero = fw_matter_thing(leyes, "leather");
+    int persona = fw_matter_thing(leyes, "flesh");
+    fw_matter_set_state(leyes, mojadas, "wet", 1);
+    CHECK(fw_matter_value(leyes, mojadas, "conduct") > fw_matter_value(leyes, placas, "conduct"));
+    fw_matter_hit(leyes, placas, "lightning", 1);                         /* de una vez */
+    fw_matter_hit(leyes, mojadas, "lightning", 1);
+    fw_matter_hit(leyes, cuero, "lightning", 1);
+    fw_matter_hit(leyes, persona, "lightning", 1);
+    CHECK(fabsf(fw_matter_state(leyes, placas, "shocked") - 0.8f) < 0.001f);
+    CHECK(fw_matter_state(leyes, mojadas, "shocked") > fw_matter_state(leyes, placas, "shocked"));
+    CHECK(fw_matter_state(leyes, placas, "shocked") > 3 * fw_matter_state(leyes, cuero, "shocked"));
+    CHECK(fw_matter_rose(leyes, placas, "shocked", 0.2f));
+    CHECK(!fw_matter_rose(leyes, cuero, "shocked", 0.2f));
+    fw_matter_update(leyes, 0.1f);
+    CHECK(fw_matter_state(leyes, persona, "stunned") > 0.1f);                 /* shocked -> stunned */
+    CHECK(fw_matter_state(leyes, placas, "stunned") == 0);                 /* el acero no se aturde */
+
+    /* fuego: el cuero prende y el acero no (pero se calienta); mojado no prende; el agua apaga */
+    int cuero_mojado = fw_matter_thing(leyes, "leather");
+    fw_matter_set_state(leyes, cuero_mojado, "wet", 1);
+    for (int i = 0; i < 8; i++) {
+        fw_matter_expose(leyes, cuero, "fire", 1);
+        fw_matter_expose(leyes, placas, "fire", 1);
+        fw_matter_expose(leyes, cuero_mojado, "fire", 1);
+        fw_matter_update(leyes, 0.25f);
+    }
+    CHECK(fw_matter_state(leyes, cuero, "burning") > 0.5f);
+    CHECK(fw_matter_state(leyes, placas, "burning") == 0);
+    CHECK(fw_matter_state(leyes, placas, "hot") > 0.5f);
+    CHECK(fw_matter_state(leyes, cuero_mojado, "burning") < fw_matter_state(leyes, cuero, "burning") * 0.5f);
+    CHECK(fw_matter_state(leyes, cuero_mojado, "wet") < 1);                /* el fuego seca */
+    fw_matter_expose(leyes, cuero, "water", 1);
+    fw_matter_update(leyes, 0.25f);
+    CHECK(fw_matter_fell(leyes, cuero, "burning", 0.5f));
+
+    /* veneno y hongos: confunden a lo vivo, al hierro no; se va solo */
+    for (int i = 0; i < 4; i++) {
+        fw_matter_expose(leyes, persona, "spores", 1);
+        fw_matter_expose(leyes, hierro, "spores", 1);
+        fw_matter_update(leyes, 0.25f);
+    }
+    float confuso = fw_matter_state(leyes, persona, "confused");
+    CHECK(confuso > 0.5f && fw_matter_state(leyes, hierro, "confused") == 0);
+    fw_matter_update(leyes, 2);
+    CHECK(fw_matter_state(leyes, persona, "confused") < confuso);
+
+    /* remedios: el antidoto cura, tirarse al piso descarga y apaga */
+    int curado = fw_matter_thing(leyes, "flesh");
+    fw_matter_set_state(leyes, curado, "poisoned", 1);
+    fw_matter_set_state(leyes, curado, "shocked", 1);
+    fw_matter_set_state(leyes, curado, "burning", 1);
+    fw_matter_hit(leyes, curado, "antidote", 1);
+    fw_matter_hit(leyes, curado, "ground", 1);
+    CHECK(fw_matter_state(leyes, curado, "poisoned") == 0);
+    CHECK(fw_matter_state(leyes, curado, "shocked") == 0);
+    CHECK(fw_matter_state(leyes, curado, "burning") == 0);
+
+    /* tela mojada pesa el doble y abriga menos */
+    int capa = fw_matter_thing(leyes, "cloth");
+    float pesa = fw_matter_value(leyes, capa, "density");
+    float abriga = fw_matter_value(leyes, capa, "insulate");
+    fw_matter_set_state(leyes, capa, "wet", 1);
+    CHECK(fw_matter_value(leyes, capa, "density") > pesa * 1.8f);
+    CHECK(fw_matter_value(leyes, capa, "insulate") < abriga * 0.5f);
+
+    /* reglas a mano, '!' y lo que se va solo */
+    FwMatter mias = fw_matter_create();
+    fw_matter_set_property(mias, "lana", "abriga", 0.75f);
+    fw_matter_add_rule(mias, "nieve", "frio", 1, "!abriga");
+    fw_matter_set_fade(mias, "frio", 0.5f);
+    int pullover = fw_matter_thing(mias, "lana");
+    fw_matter_expose(mias, pullover, "nieve", 1);
+    fw_matter_update(mias, 1);
+    CHECK(fabsf(fw_matter_state(mias, pullover, "frio") - 0) < 0.001f);   /* 0.25 - 0.5: nada */
+    fw_matter_set_fade(mias, "frio", 0);
+    fw_matter_expose(mias, pullover, "nieve", 1);
+    fw_matter_update(mias, 1);
+    CHECK(fabsf(fw_matter_state(mias, pullover, "frio") - 0.25f) < 0.001f);
+    fw_matter_update(mias, 1);                                             /* sin nieve: no sube */
+    CHECK(fabsf(fw_matter_state(mias, pullover, "frio") - 0.25f) < 0.001f);
+
+    /* json: suma; clear borra reglas y propiedades, las cosas quedan */
+    FwData d = fw_data_parse("{\"materials\":{\"lana\":{\"abriga\":0.5}},"
+                             "\"rules\":[{\"cause\":\"frio\",\"state\":\"tos\",\"rate\":2}],"
+                             "\"blocks\":[{\"blocker\":\"abrigado\",\"state\":\"tos\"}],"
+                             "\"changes\":[{\"property\":\"abriga\",\"state\":\"frio\",\"factor\":-1}],"
+                             "\"fade\":{\"tos\":0.1}}");
+    CHECK(fw_matter_load(mias, d, ""));
+    CHECK(fw_matter_property(mias, "lana", "abriga") == 0.5f);
+    CHECK(fabsf(fw_matter_value(mias, pullover, "abriga") - 0.375f) < 0.001f);   /* 0.5 * (1 - 0.25) */
+    fw_matter_update(mias, 0.5f);
+    CHECK(fw_matter_state(mias, pullover, "tos") > 0.1f);
+    fw_matter_set_state(mias, pullover, "abrigado", 1);
+    float tos = fw_matter_state(mias, pullover, "tos");
+    fw_matter_update(mias, 0.5f);
+    CHECK(fw_matter_state(mias, pullover, "tos") < tos);                  /* bloqueado: solo baja */
+    fw_matter_clear(mias);
+    CHECK(fw_matter_property(mias, "lana", "abriga") == 0);
+    CHECK(strcmp(fw_matter_material(mias, pullover), "lana") == 0);
+    fw_matter_remove(mias, pullover);
+    CHECK(strcmp(fw_matter_material(mias, pullover), "") == 0);
+    CHECK(fw_matter_state(mias, pullover, "tos") == 0);                   /* cosa invalida */
+    fw_data_free(d);
+    fw_matter_free(mias);
+    fw_matter_free(leyes);
+    CHECK(fw_matter_thing(leyes, "iron") == 0);                           /* ya no existe */
+    fw_shutdown();
+}
+
 static void test_stance(void)
 {
     CHECK(fw_init("ST", 320, 200, FW_INIT_HEADLESS));
@@ -7940,6 +8084,7 @@ int main(void)
     RUN(test_space_jobs);
     RUN(test_wake);
     RUN(test_stance);
+    RUN(test_matter);
     RUN(test_accesibilidad);
     RUN(test_score);
     RUN(test_light_normals);

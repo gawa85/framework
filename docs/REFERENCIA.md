@@ -117,6 +117,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
 - [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
 - [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 24 funciones
+- [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 22 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -5308,6 +5309,108 @@ velocidad *= fw_stance_speed_loaded(reglas, postura, kilos, facil);
 - `float fw_stance_stamina_loaded(FwStance rules, int32_t stance, float load, float ease)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 - `int32_t fw_stance_at(FwStance rules, FwGrid grid, int32_t col, int32_t row, FwBool crouching)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
 - `FwBool fw_stance_covered(FwStance rules, FwGrid grid, int32_t col, int32_t row, int32_t from_col, int32_t from_row, FwBool crouching)` · [ej. 93](../examples/93_nadar_trepar_agacharse)
+
+
+---
+
+## fw_matter.h - Materia: materiales, estados y leyes naturales.
+
+En vez de escribir cada combinacion a mano ("acero + rayo", "cuero +
+fuego"), cada MATERIAL tiene unas pocas PROPIEDADES (conduce, inflamable,
+se oxida...) y cada COSA (un arma, una armadura, una persona) tiene ESTADOS
+entre 0 y 1 (mojado, oxidado, ardiendo, envenenado, confundido...). Las
+combinaciones salen solas de cuatro tipos de regla:
+
+
+```c
+REGLA    causa -> estado, por segundo, segun una propiedad
+         "agua" -> "wet" 1.5        "wet" -> "rust" 0.03 segun "rusts"
+         "poison" -> "poisoned" 0.6 segun "living"
+         La causa es algo del ambiente (fw_matter_expose) o un estado de
+         la misma cosa. Con ritmo negativo, baja ("water" -> "burning" -5).
+         Si la propiedad empieza con '!', cuenta 1 - propiedad
+         ("cold" -> "chilled" segun "!insulate": lo que abriga, protege).
+BLOQUEO  un estado frena lo que sube otro: aceitado no se oxida, mojado
+         no prende fuego (lo que sube se multiplica por 1 - bloqueador).
+CAMBIO   un estado cambia una propiedad: el oxido apaga el brillo, mojado
+         conduce el doble, la tela mojada pesa el doble.
+         valor = base * producto(1 + factor * estado [* propiedad])
+SE VA    lo que baja solo por segundo (el aturdimiento pasa rapido).
+```
+
+EXPONER es estar en algo (bajo la lluvia, en una nube de veneno): cuenta por
+segundo, en cada update. GOLPE es algo de un instante (un rayo, un balde de
+agua, un dardo): aplica de una vez lo que esa causa haria en un segundo.
+
+Las reglas usan las propiedades YA cambiadas: aceitado sube "flammable", y
+entonces prende mas. Asi, con armadura de acero el rayo electrocuta (y
+mojado, peor); el cuero prende y sigue ardiendo pegado al cuerpo; el acero
+no arde pero se calienta.
+
+
+```c
+FwMatter leyes = fw_matter_create();
+fw_matter_add_nature(leyes);                 // las leyes de base (abajo)
+int espada = fw_matter_thing(leyes, "iron");
+// cada cuadro:
+if (llueve) fw_matter_expose(leyes, espada, "rain", 1);
+fw_matter_update(leyes, dt);
+float brillo = fw_matter_value(leyes, espada, "shine");   // baja con el oxido
+if (fw_matter_rose(leyes, heroe, "burning", 0.5f)) ... "te prendiste fuego"
+```
+
+Para balancear, todo se puede cargar de un json (fw_matter_load):
+
+```c
+{ "materials": { "iron": { "rusts": 0.8, "shine": 0.5 } },
+  "rules":   [ { "cause": "wet", "state": "rust", "rate": 0.03, "by": "rusts" } ],
+  "blocks":  [ { "blocker": "oiled", "state": "rust" } ],
+  "changes": [ { "property": "shine", "state": "rust", "factor": -0.9 } ],
+  "fade":    { "shocked": 1 } }
+```
+
+Cargar suma; fw_matter_clear borra las reglas (no las cosas) para recargar.
+
+LEYES DE BASE (fw_matter_add_nature), nombres en ingles:
+
+```c
+propiedades: density hardness conduct flammable absorb rusts shine noise
+             insulate brittle living dries
+materiales:  iron steel tempered_steel bronze silver leather cloth wood
+             bone stone glass flesh
+ambiente:    water rain fire cold lightning blood mud oil poison spores
+             smoke
+remedios:    ground (tirarse al piso: apaga y descarga) sand antidote
+             blessing fresh_air rest bandage warmth scrub (lija, piedra)
+             y los de siempre: el agua apaga y lava, el fuego seca y
+             abriga, casi todo se va solo con el tiempo. La madera no
+             descarga: aisla (conduce poco), protege del rayo.
+estados:     wet bloody muddy oiled rust hot chilled burning shocked
+             stunned poisoned confused bleeding
+```
+
+- `FwMatter fw_matter_create(void)` · [ej. 94](../examples/94_materia)
+- `void fw_matter_free(FwMatter matter)` · [ej. 94](../examples/94_materia)
+- `void fw_matter_add_nature(FwMatter matter)` · [ej. 94](../examples/94_materia)
+- `FwBool fw_matter_load(FwMatter matter, FwData data, const char *path)` — "" = todo
+- `void fw_matter_clear(FwMatter matter)` — reglas y materiales; las cosas quedan
+- `void fw_matter_set_property(FwMatter matter, const char *material, const char *property, float value)`
+- `float fw_matter_property(FwMatter matter, const char *material, const char *property)`
+- `void fw_matter_add_rule(FwMatter matter, const char *cause, const char *state, float rate, const char *by_property)` — "" = sin propiedad
+- `void fw_matter_add_block(FwMatter matter, const char *blocker, const char *state)`
+- `void fw_matter_add_change(FwMatter matter, const char *property, const char *state, float factor, const char *by_property)`
+- `void fw_matter_set_fade(FwMatter matter, const char *state, float per_second)`
+- `int32_t fw_matter_thing(FwMatter matter, const char *material)` — 0 si falla · [ej. 94](../examples/94_materia)
+- `void fw_matter_remove(FwMatter matter, int32_t thing)` · [ej. 94](../examples/94_materia)
+- `const char *fw_matter_material(FwMatter matter, int32_t thing)` — "" si no esta
+- `void fw_matter_expose(FwMatter matter, int32_t thing, const char *cause, float intensity)` — hasta el proximo update · [ej. 94](../examples/94_materia)
+- `void fw_matter_hit(FwMatter matter, int32_t thing, const char *cause, float intensity)` — de una vez: rayo, salpicadura · [ej. 94](../examples/94_materia)
+- `void fw_matter_update(FwMatter matter, float dt)` · [ej. 94](../examples/94_materia)
+- `float fw_matter_state(FwMatter matter, int32_t thing, const char *state)` · [ej. 94](../examples/94_materia)
+- `void fw_matter_set_state(FwMatter matter, int32_t thing, const char *state, float value)` — curar, aceitar, mojar a mano · [ej. 94](../examples/94_materia)
+- `FwBool fw_matter_rose(FwMatter matter, int32_t thing, const char *state, float level)` · [ej. 94](../examples/94_materia)
+- `FwBool fw_matter_fell(FwMatter matter, int32_t thing, const char *state, float level)` · [ej. 94](../examples/94_materia)
+- `float fw_matter_value(FwMatter matter, int32_t thing, const char *property)` · [ej. 94](../examples/94_materia)
 
 
 ---
