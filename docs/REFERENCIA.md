@@ -117,7 +117,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 - [fw_rewind.h](#fw_rewindh---rebobinar-el-tiempo-volver-unos-segundos-atras-y-ver-de) — 14 funciones
 - [fw_wake.h](#fw_wakeh---que-piensen-los-que-estan-cerca-con-300-enemigos-en-un-mapa) — 17 funciones
 - [fw_stance.h](#fw_stanceh---posturas-de-pie-agachado-nadando-trepando) — 24 funciones
-- [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 30 funciones
+- [fw_matter.h](#fw_matterh---materia-materiales-estados-y-leyes-naturales) — 33 funciones
 - [fw_net.h](#fw_neth---red-mensajes-de-texto-entre-un-servidor-y-sus-clientes-tcp) — 13 funciones
 - [fw_script.h](#fw_scripth---scripting-con-lua-54-incluido-en-fwdll-sin-instalar-nada) — 18 funciones
 - [fw_profile.h](#fw_profileh---cuanto-tarda-cada-cosa-para-optimizar-mapas-grandes-ia) — 4 funciones
@@ -5386,6 +5386,29 @@ fw_matter_attach(leyes, mapa);
 fw_matter_hit(leyes, fw_matter_cell(leyes, col, fila), "fire", 1);   // una antorcha
 ```
 
+GOLPEAR (fw_matter_strike): lo que rompe un golpe sale de los materiales.
+
+```c
+FW_STRIKE_CUT    el filo corta lo que es mas blando que el (madera,
+                 enredadera, cuero) y casi nada lo mas duro; contra lo
+                 duro se mella ("dull": corta peor hasta afilarlo)
+FW_STRIKE_BLUNT  el golpe rompe lo quebradizo (vidrio, hueso, hielo,
+                 piedra con mucha fuerza); casi no gasta el arma
+FW_STRIKE_PIERCE la punta entra en lo blando
+```
+
+force es del juego: la fuerza de quien pega por el peso del arma. Suma al
+estado "broken" del blanco (en 1 esta roto: con fw_matter_add_transform la
+puerta rota es piso). Si "el arma" esta viva (un puno), en vez de mellarse
+sangra. El oxido, lo quemado y el frio (en lo fragil) debilitan.
+
+ATRIBUTOS: los estados cambian los atributos de un FwStats (fw_stats.h):
+
+```c
+fw_matter_add_stat_effect(leyes, "poisoned", "strength", -0.4f);  // -40 %
+fw_matter_apply_stats(leyes, heroe, stats);   // cada cuadro: fuente "matter"
+```
+
 Para balancear, todo se puede cargar de un json (fw_matter_load):
 
 ```c
@@ -5415,15 +5438,23 @@ remedios:    ground (tirarse al piso: apaga y descarga) sand antidote
 estados:     wet bloody muddy oiled rust hot chilled burning shocked
              stunned poisoned confused bleeding charred (quemado: ya no
              arde) frozen (el agua se congela con frio)
+             dull (filo mellado) broken (roto)
 el fuego (burning) pasa a las casillas vecinas como "fire"
+atributos:   strength dexterity speed magic (el veneno y la sangre
+             quitan fuerza; el frio, la confusion y el rayo, destreza;
+             aturdido no se mueve; confundido no se concentra)
+remedios:    whetstone (afilar) repair (arreglar lo roto)
 ```
 
+- `FW_STRIKE_CUT = 0` — filo: espada, hacha, daga
+- `FW_STRIKE_BLUNT = 1` — contundente: maza, martillo, puno
+- `FW_STRIKE_PIERCE = 2` — punta: lanza, flecha, estoque
 - `FwMatter fw_matter_create(void)` · [ej. 94](../examples/94_materia)
 - `void fw_matter_free(FwMatter matter)` · [ej. 94](../examples/94_materia)
 - `void fw_matter_add_nature(FwMatter matter)` · [ej. 94](../examples/94_materia)
 - `FwBool fw_matter_load(FwMatter matter, FwData data, const char *path)` — "" = todo
 - `void fw_matter_clear(FwMatter matter)` — reglas y materiales; las cosas quedan
-- `void fw_matter_set_property(FwMatter matter, const char *material, const char *property, float value)`
+- `void fw_matter_set_property(FwMatter matter, const char *material, const char *property, float value)` · [ej. 96](../examples/96_romper)
 - `float fw_matter_property(FwMatter matter, const char *material, const char *property)`
 - `void fw_matter_add_rule(FwMatter matter, const char *cause, const char *state, float rate, const char *by_property)` — "" = sin propiedad
 - `void fw_matter_add_block(FwMatter matter, const char *blocker, const char *state)`
@@ -5441,6 +5472,9 @@ el fuego (burning) pasa a las casillas vecinas como "fire"
 - `FwBool fw_matter_fell(FwMatter matter, int32_t thing, const char *state, float level)` · [ej. 94](../examples/94_materia)
 - `float fw_matter_value(FwMatter matter, int32_t thing, const char *property)` · [ej. 94](../examples/94_materia)
 - `void fw_matter_expose_all(FwMatter matter, const char *cause, float intensity)` — lluvia sobre todo · [ej. 95](../examples/95_fuego_por_casilla)
+- `float fw_matter_strike(FwMatter matter, int32_t target, int32_t weapon, float force, int32_t kind)` · [ej. 96](../examples/96_romper)
+- `void fw_matter_add_stat_effect(FwMatter matter, const char *state, const char *stat, float percent)`
+- `void fw_matter_apply_stats(FwMatter matter, int32_t thing, FwStats stats)` · [ej. 96](../examples/96_romper)
 - `void fw_matter_set_cell(FwMatter matter, const char *chars, const char *material)` — "" = de ninguno · [ej. 95](../examples/95_fuego_por_casilla)
 - `void fw_matter_attach(FwMatter matter, FwGrid grid)` — 0 = soltar; rearma todo · [ej. 95](../examples/95_fuego_por_casilla)
 - `int32_t fw_matter_cell(FwMatter matter, int32_t col, int32_t row)` — 0 si no hay · [ej. 95](../examples/95_fuego_por_casilla)

@@ -437,6 +437,10 @@ FW_CAN_USER = 256
 FW_LOAD_EASY = 0
 FW_LOAD_STRAIN = 1
 FW_LOAD_TOO_MUCH = 2
+# fw_matter.h
+FW_STRIKE_CUT = 0
+FW_STRIKE_BLUNT = 1
+FW_STRIKE_PIERCE = 2
 # fw_net.h
 FW_NET_NONE = 0
 FW_NET_CONNECTED = 1
@@ -5920,6 +5924,15 @@ def fw_matter_value(matter, thing, property): return _lib.fw_matter_value(matter
 _lib.fw_matter_expose_all.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_float]
 _lib.fw_matter_expose_all.restype = None
 def fw_matter_expose_all(matter, cause, intensity): return _lib.fw_matter_expose_all(matter, _s(cause), intensity)
+_lib.fw_matter_strike.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_float, ctypes.c_int32]
+_lib.fw_matter_strike.restype = ctypes.c_float
+def fw_matter_strike(matter, target, weapon, force, kind): return _lib.fw_matter_strike(matter, target, weapon, force, kind)
+_lib.fw_matter_add_stat_effect.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_float]
+_lib.fw_matter_add_stat_effect.restype = None
+def fw_matter_add_stat_effect(matter, state, stat, percent): return _lib.fw_matter_add_stat_effect(matter, _s(state), _s(stat), percent)
+_lib.fw_matter_apply_stats.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32]
+_lib.fw_matter_apply_stats.restype = None
+def fw_matter_apply_stats(matter, thing, stats): return _lib.fw_matter_apply_stats(matter, thing, stats)
 _lib.fw_matter_set_cell.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_char_p]
 _lib.fw_matter_set_cell.restype = None
 def fw_matter_set_cell(matter, chars, material): return _lib.fw_matter_set_cell(matter, _s(chars), _s(material))

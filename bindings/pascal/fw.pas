@@ -471,6 +471,10 @@ const
   FW_LOAD_EASY = 0;
   FW_LOAD_STRAIN = 1;
   FW_LOAD_TOO_MUCH = 2;
+  { fw_matter.h }
+  FW_STRIKE_CUT = 0;
+  FW_STRIKE_BLUNT = 1;
+  FW_STRIKE_PIERCE = 2;
   { fw_net.h }
   FW_NET_NONE = 0;
   FW_NET_CONNECTED = 1;
@@ -2365,6 +2369,9 @@ function fw_matter_rose(matter: FwMatter; thing: LongInt; const state: UTF8Strin
 function fw_matter_fell(matter: FwMatter; thing: LongInt; const state: UTF8String; level: Single): FwBool;
 function fw_matter_value(matter: FwMatter; thing: LongInt; const property_: UTF8String): Single;
 procedure fw_matter_expose_all(matter: FwMatter; const cause: UTF8String; intensity: Single);
+function fw_matter_strike(matter: FwMatter; target: LongInt; weapon: LongInt; force: Single; kind: LongInt): Single; cdecl; external FWLIB;
+procedure fw_matter_add_stat_effect(matter: FwMatter; const state: UTF8String; const stat: UTF8String; percent: Single);
+procedure fw_matter_apply_stats(matter: FwMatter; thing: LongInt; stats: FwStats); cdecl; external FWLIB;
 procedure fw_matter_set_cell(matter: FwMatter; const chars: UTF8String; const material: UTF8String);
 procedure fw_matter_attach(matter: FwMatter; grid: FwGrid); cdecl; external FWLIB;
 function fw_matter_cell(matter: FwMatter; col: LongInt; row: LongInt): LongInt; cdecl; external FWLIB;
@@ -4314,6 +4321,10 @@ begin Result := _fw_matter_value(matter, thing, PAnsiChar(property_)); end;
 procedure _fw_matter_expose_all(matter: FwMatter; cause: PAnsiChar; intensity: Single); cdecl; external FWLIB name 'fw_matter_expose_all';
 procedure fw_matter_expose_all(matter: FwMatter; const cause: UTF8String; intensity: Single);
 begin _fw_matter_expose_all(matter, PAnsiChar(cause), intensity); end;
+
+procedure _fw_matter_add_stat_effect(matter: FwMatter; state: PAnsiChar; stat: PAnsiChar; percent: Single); cdecl; external FWLIB name 'fw_matter_add_stat_effect';
+procedure fw_matter_add_stat_effect(matter: FwMatter; const state: UTF8String; const stat: UTF8String; percent: Single);
+begin _fw_matter_add_stat_effect(matter, PAnsiChar(state), PAnsiChar(stat), percent); end;
 
 procedure _fw_matter_set_cell(matter: FwMatter; chars: PAnsiChar; material: PAnsiChar); cdecl; external FWLIB name 'fw_matter_set_cell';
 procedure fw_matter_set_cell(matter: FwMatter; const chars: UTF8String; const material: UTF8String);
