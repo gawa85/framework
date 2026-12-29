@@ -1,13 +1,23 @@
 Creditos del arte
 =================
 
-Personajes, armas y baldosas (assets/*.png, assets/mazmorra.json):
+Personajes y baldosas (assets/lpc/):
+  Arte del Liberated Pixel Cup (LPC) y sus continuaciones, de muchos autores.
+  Los personajes se armaron por capas (cuerpo, cabeza, armadura, casco, capa,
+  arma) con piezas del Universal LPC Spritesheet Character Generator; las
+  baldosas, recortando el LPC Tile Atlas, LPC Castle y LPC Dungeon Elements.
+  Todo con herramientas/armar_lpc.ps1, que ademas oscurece los colores.
+  Licencias: segun la pieza, CC-BY-SA 3.0 / GPL 3.0 / OGA-BY 3.0 / CC-BY 3.0.
+  Las que piden compartir igual (CC-BY-SA, GPL) alcanzan al arte, no al codigo.
+  El detalle de autores y licencias de cada pieza esta en
+  assets/lpc/CREDITOS.txt (y assets/lpc/ATRIBUCION_ATLAS.txt para el atlas).
+
+Iconos del frasco y la calavera (assets/armas.png):
   "16x16 DungeonTileset II" de 0x72 (Robert)
   https://0x72.itch.io/dungeontileset-ii
   Licencia CC0 (dominio publico): se puede usar para lo que sea.
-  Las hojas se armaron con herramientas/empaquetar_0x72.ps1 a partir de
-  los cuadros sueltos del pack (v1.7): los dibujos son los mismos, con los
-  colores cambiados (mas oscuros y apagados) por el script.
+  La hoja se armo con herramientas/empaquetar_0x72.ps1 a partir de los
+  cuadros sueltos del pack (v1.7), con los colores oscurecidos por el script.
 
 Letra (assets/PressStart2P.ttf):
   Press Start 2P, de CodeMan38 (The Press Start 2P Project Authors)

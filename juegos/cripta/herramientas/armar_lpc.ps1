@@ -26,9 +26,10 @@ param(
     [Parameter(Mandatory = $true)][string]$atlas,
     [Parameter(Mandatory = $true)][string]$castillo,
     [Parameter(Mandatory = $true)][string]$mazmorra,
-    [string]$salida = (Join-Path $PSScriptRoot "..\assets\lpc")
+    [string]$salida = ""        # sin pasar: assets/lpc del juego
 )
 Add-Type -AssemblyName System.Drawing
+if (-not $salida) { $salida = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\assets\lpc" }
 $hojas = Join-Path $lpc "spritesheets"
 New-Item -ItemType Directory -Force $salida | Out-Null
 $Q = [char]34

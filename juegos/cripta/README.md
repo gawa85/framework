@@ -1,7 +1,7 @@
 # La cripta de los ahogados
 
 Prueba de concepto de un juego de acción oscuro, hecho solo con el motor
-(`fw`): pixel art crudo de 16x16, vista de arriba y click para caminar como
+(`fw`): pixel art del LPC en baldosas de 32 px, vista de arriba y click para caminar como
 los clásicos del género, con combate exigente estilo "souls" (aguante,
 guardia, desvío, rodar, enemigos que avisan, morir cuesta).
 
@@ -84,15 +84,35 @@ otra vez antes de recuperarlos, se pierden. Matar al jefe abre la salida.
 
 ## Arte
 
-Pack "16x16 DungeonTileset II" de [0x72](https://0x72.itch.io/dungeontileset-ii),
-CC0, y la letra Press Start 2P (OFL): ver [CREDITOS.txt](CREDITOS.txt).
-`herramientas/empaquetar_0x72.ps1` arma las hojas del juego con los cuadros
-sueltos del pack (las baldosas en un JSON de regiones para `fw_tileset_load`,
-cada personaje en una fila de cuadros iguales) y les cambia el tono: el pack
-es colorido y acá todo es sucio y oscuro (hierro negro y penacho de sangre
-seca para el portador, piel lavada para los ahogados, un demonio verdoso para
-el rey):
+Personajes y baldosas del [Liberated Pixel Cup](https://lpc.opengameart.org/)
+(LPC): proporciones de adulto, animaciones en 4 direcciones (caminar, golpe,
+estocada, caer) y armaduras de verdad. Las licencias son CC-BY-SA 3.0 / GPL 3.0
+/ OGA-BY / CC-BY según la pieza: piden nombrar a los autores (está todo en
+[assets/lpc/CREDITOS.txt](assets/lpc/CREDITOS.txt)) y que el arte cambiado se
+comparta igual; no alcanzan al código. Los iconos del frasco y la calavera son
+de [0x72](https://0x72.itch.io/dungeontileset-ii) (CC0) y la letra es Press
+Start 2P (OFL): ver [CREDITOS.txt](CREDITOS.txt).
+
+`herramientas/armar_lpc.ps1` arma todo y le apaga los colores (el LPC es alegre;
+acá todo es sucio y oscuro):
+
+- **Personajes por capas**, como el generador de LPC: cuerpo, cabeza,
+  armadura, casco, capa y arma, cada una a su profundidad. El portador va con
+  armadura de placas, capa rota y espadón; el Carcelero, con yelmo cerrado y
+  hacha de guerra; Aldric, ahogado, con corona y capa. Cada personaje queda en
+  una hoja con el formato de Aseprite (`fw_anim_load_aseprite`): los ataques con
+  armas largas usan cuadros más grandes, pero todos caen en un cuadro de
+  192x192 con los pies en el mismo lugar.
+- **Baldosas de 32 px** con los mismos números de pieza que usa el juego
+  (piso, paredes según de qué lado da el piso, columna, pila del altar,
+  frentes con ventana o estandarte).
+
+Los golpes no corren con el tiempo de la hoja: cada fase del combate
+(preparación, impacto, vuelta) recorre su tercio de la animación
+(`fw_anim_set_progress`), así un golpe pesado y uno liviano usan los mismos
+cuadros. Hace falta bajar el generador y tres hojas de OpenGameArt (las
+direcciones están arriba del script):
 
 ```powershell
-herramientas/empaquetar_0x72.ps1 -cuadros <carpeta frames del pack> -salida assets
+herramientas/armar_lpc.ps1 -lpc <generador> -atlas <terrain_atlas.png> -castillo <lpc_castle_2.png> -mazmorra <dungeonex.png>
 ```
