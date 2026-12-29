@@ -392,6 +392,7 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - **Otro reloj:** `fw_anim_set_progress` pone la animación actual en un momento (0..1); `fw_anim_progress` y `fw_anim_length` lo leen. Un golpe con preparación, impacto y vuelta (`fw_fighter`) dura lo que dice el combate, no lo que dice la hoja: cada fase recorre su parte de la animación. En las de dirección vale la de la dirección que toca; en la 1, una sin repetir queda terminada.
     - **Reflejo de un animador:** `fw_water_reflect_anim` espeja el cuadro actual desde el origen (los pies), con su tinte y su escala. Con cuadros recortados de Aseprite el borde de abajo del recorte no son los pies: por eso `fw_water_reflect` no alcanzaba.
     - **Arte LPC:** los personajes del Liberated Pixel Cup vienen en capas (cuerpo, armadura, casco, arma) y con los ataques en cuadros más grandes (armas largas). `juegos/cripta/herramientas/armar_lpc.ps1` junta las capas y escribe hojas con el formato de Aseprite: todos los cuadros caen en uno lógico de 192×192 con los pies en el pivote, así que no hizo falta nada nuevo en el motor para mezclar tamaños.
+    - **La cripta pasó a LPC:** baldosas de 32 px, lienzo de 640×360 y una sola función que saca la animación del estado de `fw_fighter` (dirección, golpe por fases, guardia, aturdido, muerte); las armas ya no se dibujan aparte.
     ✅ (ejemplo 88: un caballero LPC con tres golpes de distinta duración sobre la misma animación y su reflejo en un charco; mismo resultado en C, Python y Pascal)
 
 ### Orden isométrico automático

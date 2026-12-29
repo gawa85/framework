@@ -26,9 +26,10 @@ param(
     [Parameter(Mandatory = $true)][string]$atlas,
     [Parameter(Mandatory = $true)][string]$castillo,
     [Parameter(Mandatory = $true)][string]$mazmorra,
-    [string]$salida = (Join-Path $PSScriptRoot "..\assets\lpc")
+    [string]$salida = ""        # sin pasar: assets/lpc del juego
 )
 Add-Type -AssemblyName System.Drawing
+if (-not $salida) { $salida = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\assets\lpc" }
 $hojas = Join-Path $lpc "spritesheets"
 New-Item -ItemType Directory -Force $salida | Out-Null
 $Q = [char]34
@@ -36,12 +37,17 @@ $CUADRO = 192                  # el cuadro logico de todos los personajes
 $PIES_X = 96; $PIES_Y = 122    # donde caen los pies en ese cuadro (en uno de 64: 32, 58)
 
 # ---- Color: el LPC es alegre; el juego lo quiere sucio y oscuro --------------------
-function Matriz($oscuro, $gris) {
+# oscuro: 1 = igual, menos = mas oscuro; gris: 0 = igual, 1 = blanco y negro;
+# rojo, verde, azul: cuanto queda de cada canal al final (un tono frio: azul mas alto)
+function Matriz($oscuro, $gris, $rojo = 1, $verde = 1, $azul = 1) {
     $lr = 0.299 * $gris; $lg = 0.587 * $gris; $lb = 0.114 * $gris
     $m = New-Object System.Drawing.Imaging.ColorMatrix
-    $m.Matrix00 = ($lr + 1 - $gris) * $oscuro; $m.Matrix01 = $lr * $oscuro; $m.Matrix02 = $lr * $oscuro
-    $m.Matrix10 = $lg * $oscuro; $m.Matrix11 = ($lg + 1 - $gris) * $oscuro; $m.Matrix12 = $lg * $oscuro
-    $m.Matrix20 = $lb * $oscuro; $m.Matrix21 = $lb * $oscuro; $m.Matrix22 = ($lb + 1 - $gris) * $oscuro
+    $m.Matrix00 = ($lr + 1 - $gris) * $oscuro * $rojo; $m.Matrix01 = $lr * $oscuro * $verde
+    $m.Matrix02 = $lr * $oscuro * $azul
+    $m.Matrix10 = $lg * $oscuro * $rojo; $m.Matrix11 = ($lg + 1 - $gris) * $oscuro * $verde
+    $m.Matrix12 = $lg * $oscuro * $azul
+    $m.Matrix20 = $lb * $oscuro * $rojo; $m.Matrix21 = $lb * $oscuro * $verde
+    $m.Matrix22 = ($lb + 1 - $gris) * $oscuro * $azul
     $m.Matrix33 = 1; $m.Matrix44 = 1
     $a = New-Object System.Drawing.Imaging.ImageAttributes
     $a.SetColorMatrix($m)
@@ -86,8 +92,13 @@ $DIRECCIONES = @("N", "O", "S", "E")     # el orden de las filas en LPC
 
 # Una capa: z (profundidad, la de LPC), d = carpeta con <anim>.png o <anim>/<algo>.png
 # (v elige <algo>), o f = archivo fijo por animacion (las armas, que cambian de tamano).
-function Capa($z, $d, $v) { @{ z = $z; d = $d; v = $v; f = @{} } }
-function Fija($z, $archivos) { @{ z = $z; d = $null; v = $null; f = $archivos } }
+# Tenida: la misma capa con sus colores cambiados (Matriz), antes del color general.
+function Capa($z, $d, $v) { @{ z = $z; d = $d; v = $v; f = @{}; color = $null } }
+function Fija($z, $archivos) { @{ z = $z; d = $null; v = $null; f = $archivos; color = $null } }
+function Tenida($capa, $color) { $otra = $capa.Clone(); $otra.color = $color; return $otra }
+$trapo = Matriz 0.42 0.75 1.0 0.92 0.82          # ropa blanca de base: trapo gris pardo
+$ahogada = Matriz 0.85 0.45 0.88 1.0 0.94        # piel de ahogado: verdosa y lavada
+$oro_viejo = Matriz 0.62 0.55                     # la corona, sin brillo
 
 $espada_larga = @(
     (Capa 9 "weapon/sword/longsword/universal_behind"),
@@ -119,18 +130,21 @@ $sombra = Capa 0 "shadow/adult"
 $personajes = [ordered]@{
     heroe = @((Capa 10 "body/bodies/male")) + @($sombra, (Capa 5 "cape/tattered/bg"),
         (Capa 85 "cape/tattered/fg"), (Capa 100 "head/heads/human/male"),
-        (Capa 130 "hat/helmet/bascinet/adult")) + $armadura + $espada_larga
-    ahogado = @((Capa 10 "body/bodies/zombie")) + @($sombra, (Capa 20 "legs/pants/male"),
-        (Capa 100 "head/heads/zombie/adult"))
-    hueco = @((Capa 10 "body/bodies/skeleton")) + @($sombra, (Capa 100 "head/heads/skeleton/adult")) +
-        $espada_vieja
-    peste = @((Capa 10 "body/bodies/zombie")) + @($sombra, (Capa 20 "legs/pants/male"),
-        (Capa 100 "head/heads/zombie/adult"), (Capa 130 "hat/cloth/hood_sack/adult"))
+        (Capa 55 "torso/chainmail/male"), (Capa 130 "hat/helmet/greathelm/male")) + $armadura +
+        $espada_larga
+    ahogado = @((Tenida (Capa 10 "body/bodies/zombie") $ahogada)) + @($sombra,
+        (Tenida (Capa 20 "legs/pants/male") $trapo), (Tenida (Capa 100 "head/heads/zombie/adult") $ahogada),
+        (Tenida (Capa 130 "hat/cloth/hood/adult") $trapo))
+    hueco = @((Capa 10 "body/bodies/skeleton")) + @($sombra, (Capa 100 "head/heads/skeleton/adult"),
+        (Capa 130 "hat/helmet/kettle/adult")) + $espada_vieja
+    peste = @((Tenida (Capa 10 "body/bodies/zombie") $ahogada)) + @($sombra,
+        (Tenida (Capa 20 "legs/pants/male") $trapo), (Tenida (Capa 100 "head/heads/zombie/adult") $ahogada),
+        (Capa 130 "hat/cloth/hood_sack/adult"))
     carcelero = @((Capa 10 "body/bodies/male")) + @($sombra, (Capa 100 "head/heads/human/male_gaunt"),
-        (Capa 130 "hat/helmet/greathelm/male")) + $armadura + $hacha
-    rey = @((Capa 10 "body/bodies/zombie")) + @($sombra, (Capa 5 "cape/tattered/bg"),
-        (Capa 85 "cape/tattered/fg"), (Capa 100 "head/heads/zombie/adult"),
-        (Capa 130 "hat/formal/crown/adult")) + $armadura + $espada_larga
+        (Capa 55 "torso/chainmail/male"), (Capa 130 "hat/helmet/close/male")) + $armadura + $hacha
+    rey = @((Tenida (Capa 10 "body/bodies/zombie") $ahogada)) + @($sombra, (Capa 5 "cape/tattered/bg"),
+        (Capa 85 "cape/tattered/fg"), (Tenida (Capa 100 "head/heads/zombie/adult") $ahogada),
+        (Tenida (Capa 130 "hat/formal/crown/adult") $oro_viejo)) + $armadura + $espada_larga
 }
 
 function Archivo($capa, $juego, $lpc_anim) {
@@ -157,7 +171,7 @@ function Animacion($capas, $juego, $lpc_anim, $filas) {
         if (-not $ruta) { continue }
         $img = [System.Drawing.Image]::FromFile($ruta)
         $lado = [int]($img.Height / $filas)
-        $partes += @{ img = $img; lado = $lado; cuadros = [int]($img.Width / $lado) }
+        $partes += @{ img = $img; lado = $lado; cuadros = [int]($img.Width / $lado); color = $c.color }
         $script:usadas[$ruta.Substring($hojas.Length + 1).Replace('\', '/')] = $true
     }
     $lado = [int]($partes | ForEach-Object { $_.lado } | Measure-Object -Maximum).Maximum
@@ -170,7 +184,7 @@ function Animacion($capas, $juego, $lpc_anim, $filas) {
         for ($fila = 0; $fila -lt $filas; $fila++) {
             for ($i = 0; $i -lt [math]::Min($cuadros, $p.cuadros); $i++) {
                 Pegar $l[1] $p.img ($i * $p.lado) ($fila * $p.lado) $p.lado $p.lado `
-                      ($i * $lado + $borde) ($fila * $lado + $borde)
+                      ($i * $lado + $borde) ($fila * $lado + $borde) $p.color
             }
         }
         $p.img.Dispose()
@@ -188,7 +202,7 @@ function Cuadro($x, $y, $lado, $borde, $ms) {
     ", " + (C "h") + $CUADRO + " }, " + (C "duration") + $ms + " }"
 }
 
-$color_personajes = Matriz 0.82 0.30
+$color_personajes = Matriz 0.74 0.58 0.96 0.98 1.06     # apagados y frios
 $script:usadas = @{}
 foreach ($nombre in $personajes.Keys) {
     $capas = $personajes[$nombre]
@@ -264,7 +278,8 @@ function Pieza($id, $ancho, $alto, $ax, $ay) {
     $script:x += $ancho
     return ($script:x - $ancho)
 }
-$piso = @(@(512, 832), @(544, 832), @(576, 832), @(608, 832), @(512, 864), @(544, 864), @(576, 864), @(512, 896))
+# losas de castillo (juntas finas, se repiten sin que se note la grilla); las ultimas, rotas
+$piso = @(@(928, 352), @(928, 320), @(960, 320), @(960, 352), @(960, 416), @(992, 416), @(960, 448), @(992, 480))
 for ($i = 0; $i -lt 8; $i++) {
     $px = Pieza $i 32 32 16 16
     Pegar $g $img_atlas $piso[$i][0] $piso[$i][1] 32 32 $px 0
@@ -304,7 +319,7 @@ $img_atlas.Dispose(); $img_castillo.Dispose(); $img_mazmorra.Dispose(); $tira.Di
 
 $ancho = $x
 $m = Lienzo $ancho 128
-Pegar $m[1] $l[0] 0 0 $ancho 128 0 0 (Matriz 0.62 0.40)
+Pegar $m[1] $l[0] 0 0 $ancho 128 0 0 (Matriz 0.56 0.72 1.0 1.0 1.05)
 $m[1].Dispose(); $l[0].Dispose()
 Guardar $m[0] "baldosas.png"
 $m[0].Dispose()
