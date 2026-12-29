@@ -21,6 +21,8 @@
  *   Z                     vista lejana o cercana
  *   I                     equipo
  *   U                     en el altar: subir de nivel con ecos
+ *   T                     en el altar: volver al pueblo
+ *   E                     en el pueblo: hablar, abrir el baul
  *   Esc                   pausa
  *
  * Leyes naturales (fw_matter, assets/reglas.json): la lluvia moja y el hierro
@@ -31,6 +33,13 @@
  * rompen segun el arma (el filo se mella contra el hierro, la maza lo quiebra)
  * y la fuerza; el veneno la baja. Con armadura pesada, el agua y el barro
  * frenan mas. reglas.json se recarga al guardarlo: sirve para balancear.
+ *
+ * Vado Gris, el pueblo, se alcanza desde cualquier altar (T): ahi esta el herrero
+ * (compra, vende y repara: fw_shop), la hermana de la iglesia (ofrendas que dan
+ * fe; la fe abarata y bendice), el viejo que da misiones (fw_quest), un medico de
+ * la peste que vende frascos y tu casa con un baul. Las charlas estan en
+ * assets/dialogos.json (fw_dialog). La moneda son los ecos. La salida del pueblo
+ * lleva al nivel mas hondo al que se llego.
  *
  * Al morir dejas tus ecos en el piso y volves al ultimo altar: si llegas de
  * nuevo hasta la mancha, los recuperas; si moris antes, se pierden. Los
@@ -89,7 +98,19 @@
 #define PISADA             0.3f    /* segundos entre huellas u ondas */
 #define TOQUE              0.3f    /* segundos: soltar antes es un tajo; despues, cargado */
 #define MAX_MANCHAS_ALTAS  64      /* sangre en paredes y columnas */
-#define MAX_NIVELES        3
+#define MAX_NIVELES        4
+#define ULTIMO_NIVEL       2       /* la cripta: su salida es el final */
+#define PUEBLO             3       /* Vado Gris: se llega desde cualquier altar */
+#define MAX_VECINOS        8
+#define ALCANCE_CHARLA     1.6f    /* casillas para hablar o abrir el baul */
+#define DIALOGOS           "assets/dialogos.json"
+#define COSTO_OFRENDA      100     /* ecos por punto de fe, por la fe que se tiene + 1 */
+#define PRECIO_FRASCO      300     /* ecos por un frasco mas, por los que ya se compraron + 1 */
+#define FRASCOS_EXTRA      3       /* los que vende el medico, como mucho */
+#define DESCUENTO_FE       0.05f   /* por punto de fe, hasta 0.3 */
+#define PREMIO_CARCELERO   400
+#define PREMIO_LENA        150
+#define CAJAS_LENA         6
 #define PIENSA_CERCA       14      /* casillas: a menos de esto, piensan siempre */
 #define PIENSA_LEJOS       28      /* mas lejos, duermen; en el medio, de a ratos */
 #define OLFATO_CAZADOR     16      /* casillas: el cazador te encuentra sin verte */
@@ -119,7 +140,10 @@ enum {
     AHOGADO, HUECO, PESTE, CARCELERO, REY, PENITENTE, MACEADOR, CABALLERO, CAZADOR, OSARIO,
     HEROE, FIGURAS
 };
-enum { MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS, EQUIPO };
+enum {
+    MENU, HISTORIA, JUGANDO, CAIDO, PAUSA, EPILOGO, CONTROLES, OPCIONES, LOGROS, EQUIPO,
+    HABLANDO, TIENDA
+};
 
 /* Las hojas de los personajes (assets/lpc2, formato de Aseprite), en el orden de FIGURAS */
 static const char *HOJAS[] = {
@@ -293,6 +317,32 @@ static const char *SALA_OSARIO[] = {       /* el guardian y la bajada a la cript
     "     x   x     ",
     "               ",
 };
+/* Vado Gris: casas de piedra alrededor de una plaza con un pozo. Arriba la herreria (1)
+ * y la casa del viejo (3); en el medio la iglesia, con su altar y la hermana (2); abajo
+ * tu casa con el baul (5) y la del medico de la peste (4). La escalera baja al patio */
+static const char *VADO_GRIS[] = {
+    "############################################",
+    "#,,,,.........b............b..........,,,,,#",
+    "#,....########........~~.......########....#",
+    "#.....#......#.......~~~~......#......#....#",
+    "#.....#..1...#........~~.......#..3...#....#",
+    "#.....#......#.................#......#....#",
+    "#.....###..###........b........###..###....#",
+    "#..........,,,,,,,,,,,,,,,,,,,,,,,.........#",
+    "#..b.......,.....................,.....b...#",
+    "#..........,..################...,.........#",
+    "#..........,..#..............#...,.........#",
+    "#..#####...,..#..B...A....B..#...,.#####...#",
+    "#..#...#...,..#..............#...,.#...#...#",
+    "#..#.5.#...,..#......2.......#...,.#.4.#...#",
+    "#..#...#...,..#..............#...,.#...#...#",
+    "#..##.##...,..#######..#######...,.##.##...#",
+    "#..........,,,,,,,,,,,,,,,,,,,,,,,,........#",
+    "#..b.....H.....................b...........#",
+    "#..........................,,,,............#",
+    "#~~~......................,,P,,..........~~#",
+    "############################################",
+};
 #define LARGO(lista) ((int)(sizeof lista / sizeof lista[0]))
 
 static const Nivel NIVELES[MAX_NIVELES] = {
@@ -302,7 +352,20 @@ static const Nivel NIVELES[MAX_NIVELES] = {
       0x0E0C14FF, 2 },
     { "nivel.cripta", CRIPTA, (int)(sizeof CRIPTA / sizeof CRIPTA[0]), false,
       0x100C16FF, 9 },
+    { "nivel.pueblo", VADO_GRIS, LARGO(VADO_GRIS), true,
+      0x6A6E86FF, 0 },
 };
+
+/* ---- El pueblo ------------------------------------------------------------------------
+ * Los vecinos no pelean: se paran, miran al heroe cuando se acerca y hablan
+ * (assets/dialogos.json, un nodo por vecino). Los de figura de heroe se visten con
+ * piezas del equipo; el medico es de la peste. */
+typedef struct {
+    const char *nombre;        /* su nodo en dialogos.json y su clave vecino.<nombre> */
+    int         figura;
+    int         ropa[3];       /* piezas puestas (solo la figura del heroe); -1: nada */
+    FwColor     tinte;
+} TipoVecino;
 
 /* ---- Equipo -------------------------------------------------------------------------
  * El heroe es un cuerpo (equipo/cuerpo.json) con lo que lleva puesto pegado encima
@@ -322,6 +385,7 @@ typedef struct {
     const char *material;      /* fw_matter: de que esta hecha (se oxida, conduce, arde) */
     int   peso;                /* decimas de kilo */
     int   golpe;               /* las armas: FW_STRIKE_CUT o FW_STRIKE_BLUNT */
+    int   valor;               /* en ecos, nueva (fw_shop) */
 } Pieza;
 
 enum {
@@ -330,23 +394,32 @@ enum {
 };
 
 static const Pieza PIEZAS[CUANTAS_PIEZAS] = {
-    /* nombre        ranura   adelante atras durab. protege filo   material   peso golpe */
-    { "capucha",      CABEZA,  130, 0,    40,  2,  0,     "cloth",   5,   0 },
-    { "capacete",     CABEZA,  130, 0,    120, 4,  0,     "iron",    15,  0 },
-    { "yelmo",        CABEZA,  130, 0,    160, 5,  0,     "steel",   25,  0 },
-    { "gran_yelmo",   CABEZA,  130, 0,    220, 7,  0,     "steel",   40,  0 },
-    { "cuero",        TORSO,   60,  0,    100, 6,  0,     "leather", 50,  0 },
-    { "cota",         TORSO,   55,  0,    180, 9,  0,     "iron",    100, 0 },
-    { "coraza",       TORSO,   60,  0,    300, 14, 0,     "steel",   150, 0 },
-    { "grebas",       PIERNAS, 15,  0,    200, 5,  0,     "iron",    40,  0 },
-    { "capa",         ESPALDA, 85,  -5,   70,  2,  0,     "cloth",   15,  0 },
-    { "espada_vieja", ARMA,    140, -2,   80,  0,  0.85f, "iron",    12,  FW_STRIKE_CUT },
-    { "espada_larga", ARMA,    140, -1,   200, 0,  1.0f,  "steel",   15,  FW_STRIKE_CUT },
-    { "hacha",        ARMA,    140, -2,   220, 0,  1.2f,  "steel",   25,  FW_STRIKE_CUT },
-    { "maza",         ARMA,    140, -2,   300, 0,  1.15f, "iron",    30,  FW_STRIKE_BLUNT },
-    { "mayal",        ARMA,    140, -2,   150, 0,  1.3f,  "iron",    35,  FW_STRIKE_BLUNT },
+    /* nombre        ranura   adelante atras durab. protege filo   material   peso golpe valor */
+    { "capucha",      CABEZA,  130, 0,    40,  2,  0,     "cloth",   5,   0, 40 },
+    { "capacete",     CABEZA,  130, 0,    120, 4,  0,     "iron",    15,  0, 120 },
+    { "yelmo",        CABEZA,  130, 0,    160, 5,  0,     "steel",   25,  0, 200 },
+    { "gran_yelmo",   CABEZA,  130, 0,    220, 7,  0,     "steel",   40,  0, 320 },
+    { "cuero",        TORSO,   60,  0,    100, 6,  0,     "leather", 50,  0, 110 },
+    { "cota",         TORSO,   55,  0,    180, 9,  0,     "iron",    100, 0, 260 },
+    { "coraza",       TORSO,   60,  0,    300, 14, 0,     "steel",   150, 0, 480 },
+    { "grebas",       PIERNAS, 15,  0,    200, 5,  0,     "iron",    40,  0, 150 },
+    { "capa",         ESPALDA, 85,  -5,   70,  2,  0,     "cloth",   15,  0, 60 },
+    { "espada_vieja", ARMA,    140, -2,   80,  0,  0.85f, "iron",    12,  FW_STRIKE_CUT, 80 },
+    { "espada_larga", ARMA,    140, -1,   200, 0,  1.0f,  "steel",   15,  FW_STRIKE_CUT, 260 },
+    { "hacha",        ARMA,    140, -2,   220, 0,  1.2f,  "steel",   25,  FW_STRIKE_CUT, 300 },
+    { "maza",         ARMA,    140, -2,   300, 0,  1.15f, "iron",    30,  FW_STRIKE_BLUNT, 280 },
+    { "mayal",        ARMA,    140, -2,   150, 0,  1.3f,  "iron",    35,  FW_STRIKE_BLUNT, 340 },
+};
+static const TipoVecino VECINOS[] = {
+    /* nombre     figura  ropa                          tinte */
+    { "herrero",  HEROE,  { CUERO, GREBAS, MAZA },       0xD8C0A8FF },
+    { "hermana",  HEROE,  { CAPUCHA, CAPA, -1 },         0xC4C4DCFF },
+    { "viejo",    HEROE,  { CAPUCHA, CUERO, -1 },        0xA8A090FF },
+    { "medico",   PESTE,  { -1, -1, -1 },                0xD0D0C0FF },
 };
 static const int EQUIPO_INICIAL[] = { YELMO, COTA, CAPA, ESPADA_LARGA };
+/* Lo que tiene el herrero (si no lo tiene el heroe): se renueva al volver al pueblo */
+static const int HERRERO_VENDE[] = { CAPACETE, CUERO, GREBAS, ESPADA_VIEJA, HACHA, MAZA, CORAZA };
 /* Lo que se encuentra tirado, en orden: 2 en el patio, 7 en las catacumbas, 1 en la cripta */
 static const int HALLAZGOS[] = {
     GREBAS, HACHA, CAPUCHA, CUERO, CAPACETE, MAZA, MAYAL, CORAZA, ESPADA_VIEJA, GRAN_YELMO,
@@ -432,6 +505,26 @@ static float      vista = VISTA_LEJOS;       /* zoom de la camara (Z) */
 static FwFog      explorado;                 /* lo que el heroe ya vio del nivel: el mapa */
 static bool       mapa_abierto;              /* Tab */
 static FwRng      azar_rayo;                 /* aparte: el rayo no cambia lo demas */
+
+/* El pueblo */
+static int        cantidad_vecinos;
+static int        vecino_tipo[MAX_VECINOS];
+static float      vecino_col[MAX_VECINOS], vecino_fila[MAX_VECINOS];
+static FwAnimator vecino_anim[MAX_VECINOS];
+static FwAnimator vecino_ropa[MAX_VECINOS * 6];  /* copias de las piezas que lleva puestas */
+static int        cantidad_ropa;
+static int        baul_col = -1, baul_fila = -1;
+static FwInventory baul;                     /* en tu casa: lo que no se lleva */
+static bool       con_baul;                  /* la pantalla de equipo, abierta en el baul */
+static FwShop     herrero;
+static FwDialog   charla;
+static FwData     dialogos;
+static FwData     memoria;                   /* variables de las charlas y misiones */
+static FwQuests   misiones;
+static int        fe;
+static int        frascos_extra;             /* comprados al medico */
+static int        hondo;                     /* el nivel mas hondo al que se llego */
+static uint32_t   jefes_caidos[MAX_NIVELES]; /* bit por jefe (en el orden del mapa) */
 static struct {
     float fuerza, destreza;
     float dano_fuego, dano_calor, dano_veneno, dano_sangrado, dano_rayo;
@@ -440,6 +533,7 @@ static struct {
 } regla;
 static void limpiar_heroe(void);
 static void enganchar_mapa(void);
+static void ir_a(int numero);
 /* Lo malo que se le puede pegar a alguien: se cura en el altar */
 static const char *MALES[] = {
     "wet", "muddy", "bloody", "hot", "chilled", "burning", "shocked", "stunned", "poisoned",
@@ -816,6 +910,34 @@ static void armar_catacumbas(void)
     fw_grid_free(grilla);
 }
 
+/* Un vecino: una copia de su figura, vestida con copias de sus piezas */
+static void agregar_vecino(int tipo, int col, int fila)
+{
+    if (cantidad_vecinos == MAX_VECINOS)
+        return;
+    int numero = cantidad_vecinos++;
+    const TipoVecino *v = &VECINOS[tipo];
+    vecino_tipo[numero] = tipo;
+    vecino_col[numero] = col + 0.5f;
+    vecino_fila[numero] = fila + 0.5f;
+    vecino_anim[numero] = fw_anim_copy(plantillas[v->figura]);
+    fw_anim_set_angle(vecino_anim[numero], 90);
+    fw_anim_play(vecino_anim[numero], "quieto");
+    for (int i = 0; i < 3 && v->figura == HEROE; i++) {
+        int pieza = v->ropa[i];
+        if (pieza < 0)
+            continue;
+        FwAnimator puesta = fw_anim_copy(pieza_puesta[pieza]);
+        vecino_ropa[cantidad_ropa++] = puesta;
+        fw_anim_attach(vecino_anim[numero], puesta, PIEZAS[pieza].profundidad);
+        if (!pieza_atras[pieza])
+            continue;
+        FwAnimator atras = fw_anim_copy(pieza_atras[pieza]);
+        vecino_ropa[cantidad_ropa++] = atras;
+        fw_anim_attach(vecino_anim[numero], atras, PIEZAS[pieza].profundidad_atras);
+    }
+}
+
 /* Lee el mapa: las letras de cosas se cambian por lo que va en la casilla */
 static void preparar_mapa(const Nivel *n)
 {
@@ -850,6 +972,11 @@ static void preparar_mapa(const Nivel *n)
             }
             if (letra_mapa == 'A') { altar_col = col; altar_fila = fila; casilla = 'a'; }
             if (letra_mapa == 'P') { salida_col = col; salida_fila = fila; }
+            if (letra_mapa >= '1' && letra_mapa <= '4') {
+                agregar_vecino(letra_mapa - '1', col, fila);
+                casilla = '.';
+            }
+            if (letra_mapa == '5') { baul_col = col; baul_fila = fila; casilla = '.'; }
             if (letra_mapa == 'B') {
                 braseros_col[cantidad_braseros] = col;
                 braseros_fila[cantidad_braseros] = fila;
@@ -912,6 +1039,8 @@ static int pieza_en(int ranura)
 static bool la_tiene(int pieza)
 {
     if (fw_inv_contains(mochila, objeto_de(pieza)) || fw_inv_held() == objeto_de(pieza))
+        return true;
+    if (baul && fw_inv_contains(baul, objeto_de(pieza)))
         return true;
     return fw_inv_contains(ranuras[PIEZAS[pieza].ranura], objeto_de(pieza));
 }
@@ -1028,6 +1157,29 @@ static void preparar_inventarios(void)
         fw_item_set_kind(objeto_de(pieza), PIEZAS[pieza].ranura);
 }
 
+/* El herrero (fw_shop: cobra el valor, paga el 40% y compra de todo), el baul de tu
+ * casa y las charlas y misiones del pueblo */
+static void preparar_pueblo(void)
+{
+    for (int pieza = 0; pieza < CUANTAS_PIEZAS; pieza++)
+        fw_item_set_value(objeto_de(pieza), PIEZAS[pieza].valor);
+    herrero = fw_shop_create(6, 5);
+    fw_shop_set_rates(herrero, 1.0f, 0.4f);
+    fw_inv_set_layout(fw_shop_stock(herrero), 40, 70, LADO_INVENTARIO);
+    baul = fw_inv_create(6, 5);
+    fw_inv_set_layout(baul, 40, 70, LADO_INVENTARIO);
+    dialogos = fw_data_load(DIALOGOS);
+    memoria = fw_data_create();
+    charla = fw_dialog_create();
+    fw_dialog_set_variables(charla, memoria);
+    fw_dialog_set_speed(charla, 60);
+    fw_dialog_set_colors(fw_rgba(14, 10, 12, 235), fw_rgb(200, 180, 150), fw_rgb(230, 200, 120),
+                         fw_rgb(240, 150, 90));
+    misiones = fw_quests_create(memoria);
+    fw_quest_define(misiones, "carcelero", "mision.carcelero", "", 1);
+    fw_quest_define(misiones, "lena", "mision.lena", "", CAJAS_LENA);
+}
+
 /* Al empezar: lo que trae puesto, todo nuevo */
 static void equipo_inicial(void)
 {
@@ -1142,7 +1294,7 @@ static void descansar(void)
 {
     fw_fighter_heal(heroe, fw_fighter_max_health(heroe));
     limpiar_heroe();
-    frascos = FRASCOS;
+    frascos = FRASCOS + frascos_extra;
     heroe_col = altar_col + 1.5f;
     heroe_fila = altar_fila + 1.5f;
     revivir_enemigos();
@@ -1160,6 +1312,14 @@ static void liberar_nivel(void)
         fw_senses_free(enemigos[i].sentidos);
     }
     cantidad_enemigos = 0;
+    for (int i = 0; i < cantidad_vecinos; i++)
+        fw_anim_free(vecino_anim[i]);
+    for (int i = 0; i < cantidad_ropa; i++)
+        fw_anim_free(vecino_ropa[i]);
+    cantidad_vecinos = 0;
+    cantidad_ropa = 0;
+    baul_col = -1;
+    baul_fila = -1;
     for (int i = 0; i < cantidad_braseros; i++)
         fw_emitter_free(fuegos[i]);
     cantidad_braseros = 0;
@@ -1218,6 +1378,39 @@ static void poner_clima(bool afuera, bool fuerte)
     }
 }
 
+/* Los jefes de un nivel, en el orden del mapa: su numero de jefe (para jefes_caidos) */
+static int numero_de_jefe(int enemigo)
+{
+    int numero = 0;
+    for (int i = 0; i < enemigo; i++) {
+        if (TIPOS[enemigos[i].tipo].jefe)
+            numero++;
+    }
+    return numero;
+}
+
+/* Un jefe muerto queda muerto aunque se vuelva al pueblo y se baje de nuevo */
+static void tumbar_jefes_caidos(void)
+{
+    for (int i = 0; i < cantidad_enemigos; i++) {
+        Enemigo *e = &enemigos[i];
+        if (!TIPOS[e->tipo].jefe || !(jefes_caidos[nivel_actual] >> numero_de_jefe(i) & 1))
+            continue;
+        fw_fighter_damage(e->luchador, 0, 0, fw_fighter_max_health(e->luchador) * 10, 0, false);
+        e->dio_ecos = true;                       /* sus ecos ya se cobraron */
+    }
+}
+
+/* Lo que tiene el herrero: lo de siempre que el heroe no tenga (y lo que le vendio) */
+static void renovar_herrero(void)
+{
+    for (int i = 0; i < LARGO(HERRERO_VENDE); i++) {
+        int pieza = HERRERO_VENDE[i];
+        if (!la_tiene(pieza) && !fw_inv_contains(baul, objeto_de(pieza)))
+            fw_shop_add(herrero, objeto_de(pieza));
+    }
+}
+
 static void cargar_nivel(int numero)
 {
     liberar_nivel();
@@ -1240,9 +1433,14 @@ static void cargar_nivel(int numero)
     poner_clima(n->afuera, false);
     fw_weather_set_transition(6);                   /* lo que cambie despues, de a poco */
     revivir_enemigos();
+    tumbar_jefes_caidos();
     heroe_col = inicio_col + 0.5f;
     heroe_fila = inicio_fila + 0.5f;
     fw_popup_clear();
+    if (numero == PUEBLO)
+        renovar_herrero();
+    else if (numero > hondo)
+        hondo = numero;
 }
 
 /* Cuando despierta un jefe, el cielo (o la cripta) se pone peor */
@@ -1257,6 +1455,55 @@ static void empeorar_clima(void)
 /* ---- Partida guardada -------------------------------------------------------------- */
 /* Se guarda al descansar en un altar y al bajar de nivel (como en los souls):
  * el nivel, los ecos, los jefes muertos y la mancha de ecos perdidos. */
+
+/* Las misiones, por su estado y lo que llevan */
+static const char *MISIONES[] = { "carcelero", "lena" };
+
+static void guardar_misiones(FwData datos)
+{
+    for (int i = 0; i < LARGO(MISIONES); i++) {
+        char clave[48];
+        snprintf(clave, sizeof clave, "misiones.%s.estado", MISIONES[i]);
+        fw_data_set_number(datos, clave, fw_quest_state(misiones, MISIONES[i]));
+        snprintf(clave, sizeof clave, "misiones.%s.lleva", MISIONES[i]);
+        fw_data_set_number(datos, clave, fw_quest_progress(misiones, MISIONES[i]));
+    }
+}
+
+static void cargar_misiones(FwData datos)
+{
+    static const char *NOMBRE_ESTADO[] = { "", "active", "ready", "done", "failed" };
+    for (int i = 0; i < LARGO(MISIONES); i++) {
+        char clave[48];
+        char destino[48];
+        snprintf(clave, sizeof clave, "misiones.%s.estado", MISIONES[i]);
+        int estado_mision = (int)fw_data_get_number(datos, clave, 0);
+        snprintf(destino, sizeof destino, "quests.%s.state", MISIONES[i]);
+        if (estado_mision > 0 && estado_mision < LARGO(NOMBRE_ESTADO))
+            fw_data_set_text(memoria, destino, NOMBRE_ESTADO[estado_mision]);
+        else
+            fw_data_remove(memoria, destino);
+        snprintf(clave, sizeof clave, "misiones.%s.lleva", MISIONES[i]);
+        snprintf(destino, sizeof destino, "quests.%s.progress", MISIONES[i]);
+        fw_data_set_number(memoria, destino, fw_data_get_number(datos, clave, 0));
+    }
+}
+
+/* Todo lo del pueblo, como al empezar */
+static void pueblo_inicial(void)
+{
+    fe = 0;
+    frascos_extra = 0;
+    hondo = 0;
+    memset(jefes_caidos, 0, sizeof jefes_caidos);
+    fw_inv_clear(baul);
+    fw_shop_clear(herrero);
+    for (int i = 0; i < LARGO(MISIONES); i++) {
+        char clave[48];
+        snprintf(clave, sizeof clave, "quests.%s", MISIONES[i]);
+        fw_data_remove(memoria, clave);
+    }
+}
 
 static void guardar_partida(void)
 {
@@ -1283,6 +1530,17 @@ static void guardar_partida(void)
     }
     fw_inv_to_data(mochila, datos, "equipo.mochila");
     fw_fog_to_data(explorado, datos, "explorado");
+    fw_inv_to_data(baul, datos, "baul");
+    fw_shop_to_data(herrero, datos, "herrero");
+    fw_data_set_number(datos, "fe", fe);
+    fw_data_set_number(datos, "frascos_extra", frascos_extra);
+    fw_data_set_number(datos, "hondo", hondo);
+    for (int n = 0; n < MAX_NIVELES; n++) {
+        char clave[24];
+        snprintf(clave, sizeof clave, "jefes_caidos.n%d", n);
+        fw_data_set_number(datos, clave, jefes_caidos[n]);
+    }
+    guardar_misiones(datos);
     fw_savegame_write(RANURA, datos, NIVELES[nivel_actual].titulo);   /* la clave del titulo */
     fw_data_free(datos);
 }
@@ -1298,6 +1556,20 @@ static void cargar_partida(void)
     nivel = (int)fw_data_get_number(datos, "nivel", 0);
     ecos = (int)fw_data_get_number(datos, "ecos", 0);
     equipo_inicial();
+    pueblo_inicial();
+    fe = (int)fw_data_get_number(datos, "fe", 0);
+    frascos_extra = (int)fw_data_get_number(datos, "frascos_extra", 0);
+    hondo = (int)fw_data_get_number(datos, "hondo", 0);
+    for (int n = 0; n < MAX_NIVELES; n++) {
+        char clave[24];
+        snprintf(clave, sizeof clave, "jefes_caidos.n%d", n);
+        jefes_caidos[n] = (uint32_t)fw_data_get_number(datos, clave, 0);
+    }
+    if (fw_data_has(datos, "baul"))
+        fw_inv_from_data(baul, datos, "baul");
+    if (fw_data_has(datos, "herrero"))
+        fw_shop_from_data(herrero, datos, "herrero");
+    cargar_misiones(datos);
     if (fw_data_has(datos, "equipo.mochila")) {     /* las partidas viejas no lo tienen */
         for (int ranura = 0; ranura < RANURAS; ranura++) {
             char clave[24];
@@ -1319,7 +1591,10 @@ static void cargar_partida(void)
             continue;
         fw_fighter_damage(e->luchador, 0, 0, fw_fighter_max_health(e->luchador) * 10, 0, false);
         e->dio_ecos = true;                       /* sus ecos ya se cobraron */
+        jefes_caidos[nivel_actual] |= 1u << numero_de_jefe(i);   /* partidas viejas */
     }
+    if (hondo < nivel_actual && nivel_actual != PUEBLO)
+        hondo = nivel_actual;
     hay_mancha = fw_data_get_bool(datos, "mancha.hay", false);
     mancha_col = (float)fw_data_get_number(datos, "mancha.col", 0);
     mancha_fila = (float)fw_data_get_number(datos, "mancha.fila", 0);
@@ -1343,6 +1618,7 @@ static void empezar_partida(void)
     ecos = 0;
     frascos = FRASCOS;
     equipo_inicial();
+    pueblo_inicial();
     aplicar_nivel();
     cargar_nivel(0);
     estado = JUGANDO;
@@ -1581,6 +1857,14 @@ static void usar_altar(void)
     avisar(fw_tr("aviso.descanso"));
 }
 
+/* Desde cualquier altar se vuelve al pueblo */
+static void volver_al_pueblo(void)
+{
+    if (!cerca_del_altar() || nivel_actual == PUEBLO)
+        return;
+    ir_a(PUEBLO);
+}
+
 static void subir_nivel(void)
 {
     int costo = COSTO_NIVEL * (nivel + 1);
@@ -1596,11 +1880,11 @@ static void subir_nivel(void)
     avisar(fw_tr("aviso.subiste"));
 }
 
-/* En el altar se deja todo como nuevo, por ecos */
-static void reparar(void)
+/* En el altar (o con el herrero) se deja todo como nuevo, por ecos */
+static void dejar_como_nuevo(void)
 {
     int costo = costo_reparar();
-    if (!cerca_del_altar() || costo == 0)
+    if (costo == 0)
         return;
     if (ecos < costo) {
         avisar(fw_tr("aviso.sin_ecos"));
@@ -1619,6 +1903,12 @@ static void reparar(void)
     avisar(fw_tr("aviso.reparado"));
 }
 
+static void reparar(void)
+{
+    if (cerca_del_altar())
+        dejar_como_nuevo();
+}
+
 /* Pasar por encima de una pieza tirada la guarda en la mochila */
 static void revisar_hallazgos(void)
 {
@@ -1628,6 +1918,7 @@ static void revisar_hallazgos(void)
         float fila = hallazgos_fila[i] + 0.5f;
         if (la_tiene(pieza) || fw_distance(heroe_col, heroe_fila, col, fila) > 0.7f)
             continue;
+        fw_shop_remove(herrero, objeto_de(pieza));   /* lo tenia el herrero: ya no */
         if (!fw_inv_add(mochila, objeto_de(pieza))) {
             avisar(fw_tr("aviso.mochila_llena"));
             continue;
@@ -1636,6 +1927,152 @@ static void revisar_hallazgos(void)
         snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.encontraste"), nombre_pieza(pieza));
         avisar(texto);
         fw_sound_play(sonido.frasco);
+    }
+}
+
+/* ---- El pueblo: charlas, tienda y baul ------------------------------------------- */
+
+static void abrir_equipo(void);
+
+/* El vecino a mano (-1 si no hay ninguno) */
+static int vecino_cerca(void)
+{
+    for (int i = 0; i < cantidad_vecinos; i++) {
+        if (fw_distance(heroe_col, heroe_fila, vecino_col[i], vecino_fila[i]) < ALCANCE_CHARLA)
+            return i;
+    }
+    return -1;
+}
+
+static bool cerca_del_baul(void)
+{
+    return baul_col >= 0 &&
+           fw_distance(heroe_col, heroe_fila, baul_col + 0.5f, baul_fila + 0.5f) < ALCANCE_CHARLA;
+}
+
+static int costo_ofrenda(void) { return COSTO_OFRENDA * (fe + 1); }
+static int precio_frasco(void) { return PRECIO_FRASCO * (frascos_extra + 1); }
+
+/* Lo que las charlas pueden preguntar: {ecos}, "if": "ecos >= costo_ofrenda" */
+static void contar_a_las_charlas(void)
+{
+    fw_data_set_number(memoria, "ecos", ecos);
+    fw_data_set_number(memoria, "fe", fe);
+    fw_data_set_number(memoria, "costo_ofrenda", costo_ofrenda());
+    fw_data_set_number(memoria, "costo_reparar", costo_reparar());
+    fw_data_set_number(memoria, "precio_frasco", precio_frasco());
+    fw_data_set_number(memoria, "frascos_extra", frascos_extra);
+    fw_data_set_number(memoria, "frascos_max", FRASCOS_EXTRA);
+}
+
+/* E en el pueblo: hablar con quien este cerca o abrir el baul. Falso si no habia nada */
+static bool usar_pueblo(void)
+{
+    if (cerca_del_baul()) {
+        con_baul = true;
+        abrir_equipo();
+        return true;
+    }
+    int vecino = vecino_cerca();
+    if (vecino < 0)
+        return false;
+    contar_a_las_charlas();
+    fw_dialog_load(charla, dialogos, fw_lang_current());   /* en el idioma de ahora */
+    if (!fw_dialog_start(charla, VECINOS[vecino_tipo[vecino]].nombre))
+        return false;
+    estado = HABLANDO;
+    fw_set_time_scale(0);
+    return true;
+}
+
+static void abrir_tienda(void)
+{
+    fw_shop_set_discount(herrero, fminf(0.3f, fe * DESCUENTO_FE));   /* la fe abarata */
+    estado = TIENDA;
+    fw_set_time_scale(0);
+}
+
+/* Lo que una charla pide que haga el juego ("do": "emit tienda") */
+static void hacer(const char *evento)
+{
+    if (strcmp(evento, "tienda") == 0) {
+        fw_dialog_end(charla);
+        abrir_tienda();
+    } else if (strcmp(evento, "reparar") == 0) {
+        dejar_como_nuevo();
+    } else if (strcmp(evento, "ofrenda") == 0 && ecos >= costo_ofrenda()) {
+        ecos -= costo_ofrenda();
+        fe++;
+        fw_sound_play(sonido.altar);
+        fw_post_flash(fw_rgba(200, 200, 255, 60), 0.5f);
+    } else if (strcmp(evento, "bendicion") == 0) {
+        limpiar_heroe();
+        fw_fighter_heal(heroe, fw_fighter_max_health(heroe));
+        fw_sound_play(sonido.altar);
+        fw_post_flash(fw_rgba(200, 200, 255, 80), 0.6f);
+    } else if (strcmp(evento, "frasco") == 0 && ecos >= precio_frasco() &&
+               frascos_extra < FRASCOS_EXTRA) {
+        ecos -= precio_frasco();
+        frascos_extra++;
+        frascos = FRASCOS + frascos_extra;
+        fw_sound_play(sonido.frasco);
+    } else if (strcmp(evento, "premio_carcelero") == 0) {
+        ecos += PREMIO_CARCELERO;
+        avisar(fw_tr_count("aviso.premio", PREMIO_CARCELERO));
+    } else if (strcmp(evento, "premio_lena") == 0) {
+        ecos += PREMIO_LENA;
+        fe++;
+        avisar(fw_tr_count("aviso.premio", PREMIO_LENA));
+    }
+    contar_a_las_charlas();                       /* lo que cambio, ya en la charla */
+}
+
+/* Mientras se habla, el juego queda quieto */
+static void hablar(void)
+{
+    fw_dialog_update(charla);
+    const char *evento = fw_dialog_next_event(charla);
+    while (evento[0]) {
+        hacer(evento);
+        evento = fw_dialog_next_event(charla);
+    }
+    bool carcelero_muerto = jefes_caidos[0] & 1;      /* si lo mato antes de que se lo pidan */
+    if (carcelero_muerto && fw_quest_state(misiones, "carcelero") == FW_QUEST_ACTIVE)
+        fw_quest_advance(misiones, "carcelero", 1);
+    if (estado == HABLANDO && !fw_dialog_is_active(charla)) {
+        estado = JUGANDO;
+        fw_set_time_scale(1);
+    }
+}
+
+/* Comprar (click en lo del herrero) o vender (click en la mochila) */
+static void comerciar(void)
+{
+    if (fw_action_pressed("pausa") || fw_action_pressed("altar")) {
+        estado = JUGANDO;
+        fw_set_time_scale(1);
+        return;
+    }
+    if (!fw_was_mouse_pressed(FW_MOUSE_LEFT))
+        return;
+    int suyo = fw_inv_hovered_item(fw_shop_stock(herrero));
+    int mio = fw_inv_hovered_item(mochila);
+    if (suyo) {
+        int queda = fw_shop_buy(herrero, suyo, mochila, ecos);
+        if (queda < 0) {
+            avisar(fw_tr(ecos < fw_shop_price(herrero, suyo) ? "aviso.sin_ecos" :
+                                                               "aviso.mochila_llena"));
+        } else {
+            ecos = queda;
+            fw_sound_play(sonido.frasco);
+        }
+    }
+    if (mio) {
+        int ahora = fw_shop_sell(herrero, mio, mochila, ecos);
+        if (ahora >= 0) {
+            ecos = ahora;
+            fw_sound_play(sonido.frasco);
+        }
     }
 }
 
@@ -1980,6 +2417,8 @@ static void golpear_mapa(void)
     if (fw_matter_state(leyes, blanco, "broken") >= 1) {
         snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.rompiste"), nombre);
         avisar(texto);
+        if (fw_grid_is(mapa, col, fila, "c"))
+            fw_quest_advance(misiones, "lena", 1);   /* leña para el viejo */
         for (int i = 0; i < 5; i++)
             fw_decal_splat(mundo_x(col + 0.5f) + fw_random_float(-12, 12),
                            mundo_y(fila + 0.5f) + fw_random_float(-10, 10),
@@ -2035,6 +2474,7 @@ static void preparar_acciones(void)
     fw_action_bind_key("frasco", FW_KEY_1);
     fw_action_bind_key("altar", FW_KEY_E);
     fw_action_bind_key("subir", FW_KEY_U);
+    fw_action_bind_key("pueblo", FW_KEY_T);
     fw_action_bind_key("reparar", FW_KEY_F);
     fw_action_bind_key("equipo", FW_KEY_I);
     fw_action_bind_key("mapa", FW_KEY_TAB);
@@ -2099,7 +2539,8 @@ static void entrada_heroe(void)
     if (fw_action_pressed("rodar"))
         rodar(mouse_col, mouse_fila);
     if (fw_action_pressed("frasco")) tomar_frasco();
-    if (fw_action_pressed("altar")) usar_altar();
+    if (fw_action_pressed("altar") && !usar_pueblo()) usar_altar();
+    if (fw_action_pressed("pueblo")) volver_al_pueblo();
     if (fw_action_pressed("subir")) subir_nivel();
     if (fw_action_pressed("reparar")) reparar();
     if (fw_action_pressed("mapa")) mapa_abierto = !mapa_abierto;
@@ -2375,7 +2816,14 @@ static void cobrar(Enemigo *e)
     const char *texto = fw_tr_count("aviso.ganaste", TIPOS[e->tipo].ecos);
     mostrar(e->col, e->fila - 0.4f, texto, fw_rgb(160, 230, 255), 1);
     if (TIPOS[e->tipo].jefe) {
-        static const char *ABRE[MAX_NIVELES] = { "aviso.bajada", "aviso.puertas", "aviso.aquieta" };
+        jefes_caidos[nivel_actual] |= 1u << numero_de_jefe((int)(e - enemigos));
+        if (e->tipo == CARCELERO)
+            fw_quest_advance(misiones, "carcelero", 1);
+    }
+    if (TIPOS[e->tipo].jefe) {
+        static const char *ABRE[MAX_NIVELES] = {
+            "aviso.bajada", "aviso.puertas", "aviso.aquieta", "aviso.aquieta",
+        };
         avisar(fw_tr(ABRE[nivel_actual]));
         tormenta_fuerte = false;
         poner_clima(NIVELES[nivel_actual].afuera, false);
@@ -2516,6 +2964,18 @@ static bool jefes_muertos(void)
 
 static void contar(const char **paginas, int cantidad, int despues);
 
+/* Ir a otro lugar: se llega al altar (o al pueblo, a la entrada), descansado */
+static void ir_a(int numero)
+{
+    cargar_nivel(numero);
+    if (numero != PUEBLO)
+        descansar();
+    guardar_partida();
+    fw_post_flash(FW_BLACK, 1.5f);
+    fw_effects_pulse(FW_EFFECT_PIXELATE, 10, 1.0f);
+    avisar(fw_tr(NIVELES[numero].titulo));
+}
+
 /* La salida lleva al nivel siguiente; la ultima, al final de la historia */
 static void revisar_salida(void)
 {
@@ -2523,7 +2983,11 @@ static void revisar_salida(void)
         return;
     if ((int)heroe_col != salida_col || (int)heroe_fila != salida_fila)
         return;
-    if (nivel_actual + 1 < MAX_NIVELES) {
+    if (nivel_actual == PUEBLO) {
+        ir_a(hondo);
+        return;
+    }
+    if (nivel_actual < ULTIMO_NIVEL) {
         cargar_nivel(nivel_actual + 1);
         guardar_partida();
         fw_post_flash(FW_BLACK, 2.0f);
@@ -2611,6 +3075,29 @@ static void dibujar_salud_enemigos(void)
         fw_fill_rect(floorf(x - ancho / 2), floorf(y), floorf(ancho * vida / maxima), alto,
                      fw_rgb(170, 26, 30));
     }
+}
+
+/* Los vecinos, de pie; el baul, una caja con herrajes */
+static void dibujar_pueblo(void)
+{
+    for (int i = 0; i < cantidad_vecinos; i++) {
+        float x = mundo_x(vecino_col[i]);
+        float y = mundo_y(vecino_fila[i]);
+        if (!en_pantalla(x, y, 96))
+            continue;
+        fw_sort_depth(y);
+        fw_anim_set_tint(vecino_anim[i], VECINOS[vecino_tipo[i]].tinte);
+        fw_anim_draw(vecino_anim[i], floorf(x), floorf(y), FW_FLIP_NONE);
+    }
+    if (baul_col < 0)
+        return;
+    float x = mundo_x(baul_col + 0.5f);
+    float y = mundo_y(baul_fila + 0.5f);
+    fw_sort_depth(y + 6);
+    fw_fill_rect(x - 13, y - 14, 26, 18, fw_rgb(58, 38, 24));
+    fw_fill_rect(x - 13, y - 14, 26, 4, fw_rgb(76, 52, 32));
+    fw_fill_rect(x - 13, y - 6, 26, 2, fw_rgb(90, 84, 80));      /* herrajes */
+    fw_fill_rect(x - 2, y - 8, 4, 5, fw_rgb(150, 130, 80));
 }
 
 static void dibujar_enemigos(void)
@@ -2816,6 +3303,7 @@ static void dibujar_mundo(void)
                            fw_color_lerp(fw_rgb(40, 90, 90), fw_rgb(120, 255, 230), brillo));
     }
     dibujar_hallazgos();
+    dibujar_pueblo();
     dibujar_enemigos();
     dibujar_heroe();
     fw_sort_end();
@@ -2922,6 +3410,33 @@ static void dibujar_desgaste(void)
     }
 }
 
+/* Arriba a la derecha, con el mapa abierto: las misiones que hay */
+static void dibujar_misiones(void)
+{
+    float y = 40;
+    for (int i = 0; i < LARGO(MISIONES); i++) {
+        int estado_mision = fw_quest_state(misiones, MISIONES[i]);
+        if (estado_mision == FW_QUEST_NONE || estado_mision == FW_QUEST_DONE)
+            continue;
+        char clave[48];
+        char texto[96];
+        snprintf(clave, sizeof clave, "mision.%s", MISIONES[i]);
+        if (estado_mision == FW_QUEST_READY)
+            snprintf(texto, sizeof texto, "%s  %s", fw_tr(clave), fw_tr("mision.lista"));
+        else if (fw_quest_goal(misiones, MISIONES[i]) > 1)
+            snprintf(texto, sizeof texto, "%s  %d/%d", fw_tr(clave),
+                     fw_quest_progress(misiones, MISIONES[i]),
+                     fw_quest_goal(misiones, MISIONES[i]));
+        else
+            snprintf(texto, sizeof texto, "%s", fw_tr(clave));
+        FwColor color = fw_rgb(190, 180, 160);
+        if (estado_mision == FW_QUEST_READY)
+            color = fw_rgb(230, 200, 90);
+        fw_draw_text(letra, texto, ANCHO_PANTALLA - 8 - fw_text_width(letra, texto), y, color);
+        y += 12;
+    }
+}
+
 /* Una marca en el mapa encima, si ese lugar ya se vio */
 static void marcar_en_mapa(int col, int fila, FwColor color)
 {
@@ -2940,6 +3455,11 @@ static void dibujar_mapa_encima(void)
                             ESCALA_MAPA, TAPA_EN_MAPA, fw_rgba(210, 190, 150, 170));
     marcar_en_mapa(altar_col, altar_fila, fw_rgba(120, 160, 255, 220));
     marcar_en_mapa(salida_col, salida_fila, fw_rgba(200, 140, 255, 220));
+    for (int i = 0; i < cantidad_vecinos; i++)
+        marcar_en_mapa((int)vecino_col[i], (int)vecino_fila[i], fw_rgba(230, 200, 90, 220));
+    if (baul_col >= 0)
+        marcar_en_mapa(baul_col, baul_fila, fw_rgba(170, 120, 70, 220));
+    dibujar_misiones();
     fw_fill_rect(ANCHO_PANTALLA / 2 - 2, ALTO_PANTALLA / 2 - 2, 5, 5, fw_rgb(230, 70, 50));
 }
 
@@ -2983,9 +3503,21 @@ static void dibujar_interfaz(float dt)
     dibujar_desgaste();
     dibujar_estados();
 
+    int vecino = vecino_cerca();
+    if (estado == JUGANDO && vecino >= 0) {
+        char clave[40];
+        snprintf(clave, sizeof clave, "vecino.%s", VECINOS[vecino_tipo[vecino]].nombre);
+        snprintf(texto, sizeof texto, "%s: %s", fw_tr("aviso.hablar"), fw_tr(clave));
+        texto_centrado(letra, texto, ALTO_PANTALLA - 48, fw_rgb(230, 200, 140));
+    } else if (estado == JUGANDO && cerca_del_baul()) {
+        texto_centrado(letra, fw_tr("aviso.baul"), ALTO_PANTALLA - 48, fw_rgb(230, 200, 140));
+    }
     if (cerca_del_altar() && estado == JUGANDO) {
         const char *altar = fw_tr_count("aviso.altar", COSTO_NIVEL * (nivel + 1));
-        texto_centrado(letra, altar, ALTO_PANTALLA - 48, fw_rgb(150, 170, 240));
+        texto_centrado(letra, altar, ALTO_PANTALLA - 60, fw_rgb(150, 170, 240));
+        if (nivel_actual != PUEBLO)
+            texto_centrado(letra, fw_tr("aviso.al_pueblo"), ALTO_PANTALLA - 48,
+                           fw_rgb(150, 170, 240));
         int costo = costo_reparar();
         if (costo > 0)
             texto_centrado(letra, fw_tr_count("aviso.reparar", costo), ALTO_PANTALLA - 36,
@@ -3074,6 +3606,7 @@ static void preparar_opciones(void)
     static const char *ACCIONES[] = {
         "arriba", "abajo", "izquierda", "derecha", "atacar", "guardia", "desviar", "rodar",
         "fuerte", "frasco", "altar", "subir", "reparar", "equipo", "mapa", "vista",
+        "pueblo",
     };
     char clave[48];
     for (int i = 0; i < (int)(sizeof ACCIONES / sizeof ACCIONES[0]); i++) {
@@ -3241,17 +3774,12 @@ static void dibujar_inventario(FwInventory inventario)
     }
 }
 
-/* Lo que dice la pieza que esta bajo el mouse */
-static void dibujar_ficha_pieza(void)
+/* Lo que dice una pieza: nombre, filo o proteccion, material, peso y como esta */
+static void dibujar_ficha(int objeto, float x, float y)
 {
-    int objeto = fw_inv_hovered_item(mochila);
-    for (int ranura = 0; ranura < RANURAS && objeto == 0; ranura++)
-        objeto = fw_inv_hovered_item(ranuras[ranura]);
-    if (objeto == 0)
-        return;
     int pieza = objeto - 1;
     char texto[96];
-    fw_draw_text(letra, nombre_pieza(pieza), 300, 290, fw_rgb(230, 210, 170));
+    fw_draw_text(letra, nombre_pieza(pieza), x, y, fw_rgb(230, 210, 170));
     if (fw_item_is_broken(objeto))
         snprintf(texto, sizeof texto, "%s", fw_tr("equipo.rota"));
     else if (PIEZAS[pieza].ranura == ARMA)
@@ -3261,7 +3789,7 @@ static void dibujar_ficha_pieza(void)
         snprintf(texto, sizeof texto, "%s %d%%  %d/%d", fw_tr("equipo.protege"),
                  PIEZAS[pieza].proteccion, (int)ceilf(fw_item_durability(objeto)),
                  (int)fw_item_max_durability(objeto));
-    fw_draw_text(letra, texto, 300, 304, fw_rgb(170, 160, 150));
+    fw_draw_text(letra, texto, x, y + 14, fw_rgb(170, 160, 150));
     char clave[40];
     snprintf(clave, sizeof clave, "material.%s", PIEZAS[pieza].material);
     snprintf(texto, sizeof texto, "%s, %.1f kg", fw_tr(clave), PIEZAS[pieza].peso / 10.0f);
@@ -3274,7 +3802,59 @@ static void dibujar_ficha_pieza(void)
     if (mellada > 0 && largo < sizeof texto)
         snprintf(texto + largo, sizeof texto - largo, "  %s %d%%", fw_tr("equipo.mellada"),
                  mellada);
-    fw_draw_text(letra, texto, 300, 318, fw_rgb(150, 140, 130));
+    fw_draw_text(letra, texto, x, y + 28, fw_rgb(150, 140, 130));
+}
+
+/* La pieza que esta bajo el mouse */
+static void dibujar_ficha_pieza(void)
+{
+    int objeto = fw_inv_hovered_item(mochila);
+    for (int ranura = 0; ranura < RANURAS && objeto == 0; ranura++)
+        objeto = fw_inv_hovered_item(ranuras[ranura]);
+    if (objeto == 0 && con_baul)
+        objeto = fw_inv_hovered_item(baul);
+    if (objeto != 0)
+        dibujar_ficha(objeto, 300, 290);
+}
+
+/* La herreria: lo suyo a la izquierda, la mochila a la derecha; abajo, el precio */
+static void pantalla_tienda(void)
+{
+    char texto[96];
+    fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 200));
+    texto_centrado(letra_grande, fw_tr("vecino.herrero"), 24, fw_rgb(200, 180, 150));
+    fw_draw_text(letra, fw_tr("tienda.vende"), 40, 56, fw_rgb(170, 160, 150));
+    fw_draw_text(letra, fw_tr("equipo.mochila"), 460, 56, fw_rgb(170, 160, 150));
+    dibujar_inventario(fw_shop_stock(herrero));
+    dibujar_inventario(mochila);
+    snprintf(texto, sizeof texto, "%s %d", fw_tr("tienda.ecos"), ecos);
+    fw_draw_text(letra, texto, 460, 210, fw_rgb(160, 220, 240));
+    if (fe > 0) {
+        snprintf(texto, sizeof texto, "%s %d", fw_tr("tienda.fe"), fe);
+        fw_draw_text(letra, texto, 460, 224, fw_rgb(190, 190, 240));
+    }
+    int suyo = fw_inv_hovered_item(fw_shop_stock(herrero));
+    int mio = fw_inv_hovered_item(mochila);
+    if (suyo) {
+        dibujar_ficha(suyo, 40, 262);
+        const char *clave = fw_shop_is_buyback(herrero, suyo) ? "tienda.recompra" : "tienda.cuesta";
+        snprintf(texto, sizeof texto, "%s %d", fw_tr(clave), fw_shop_price(herrero, suyo));
+        fw_draw_text(letra, texto, 40, 304, fw_rgb(230, 200, 120));
+    }
+    if (mio) {
+        dibujar_ficha(mio, 40, 262);
+        int oferta = fw_shop_offer(herrero, mio);
+        snprintf(texto, sizeof texto, "%s %d", fw_tr("tienda.paga"), oferta);
+        fw_draw_text(letra, texto, 40, 304, fw_rgb(140, 210, 230));
+    }
+    texto_centrado(letra, fw_tr("tienda.ayuda"), ALTO_PANTALLA - 18, fw_rgb(90, 80, 80));
+}
+
+/* Una charla: la caja del motor, abajo */
+static void pantalla_charla(void)
+{
+    dibujar_interfaz(0);
+    fw_dialog_draw(charla, letra, 60, ALTO_PANTALLA - 122, ANCHO_PANTALLA - 120, 104);
 }
 
 /* Vestir al heroe: arrastrar piezas entre la mochila y lo puesto. El juego queda quieto. */
@@ -3286,23 +3866,33 @@ static void pantalla_equipo(void)
     for (int ranura = 0; ranura < RANURAS; ranura++)
         fw_inv_update(ranuras[ranura]);
     fw_inv_update(mochila);
+    if (con_baul)
+        fw_inv_update(baul);
     aplicar_equipo();
 
     fw_fill_rect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA, fw_rgba(0, 0, 0, 200));
     texto_centrado(letra_grande, fw_tr("equipo.titulo"), 24, fw_rgb(200, 180, 150));
-    fw_fill_rect(40, 60, 220, 250, fw_rgba(20, 18, 22, 230));          /* el heroe, grande */
+    if (con_baul) {                                 /* en casa: el baul en vez del retrato */
+        fw_draw_text(letra, fw_tr("equipo.baul"), 40, 56, fw_rgb(170, 160, 150));
+        dibujar_inventario(baul);
+    } else {
+        fw_fill_rect(40, 60, 220, 250, fw_rgba(20, 18, 22, 230));      /* el heroe, grande */
+    }
     vestir_heroe();
     fw_anim_set_scale(heroe_anim, 3 * ESCALA_FIGURA);
     fw_anim_set_angle(heroe_anim, 90);
     fw_anim_play(heroe_anim, "quieto");
     fw_anim_set_tint(heroe_anim, FW_WHITE);
-    fw_anim_draw(heroe_anim, 150, 270, FW_FLIP_NONE);
+    if (!con_baul)
+        fw_anim_draw(heroe_anim, 150, 270, FW_FLIP_NONE);
     fw_anim_set_scale(heroe_anim, ESCALA_FIGURA);
     char texto[64];
     snprintf(texto, sizeof texto, "%s %d%%", fw_tr("equipo.protege"), (int)proteccion());
-    fw_draw_text(letra, texto, 52, 286, fw_rgb(170, 160, 150));
+    if (!con_baul)
+        fw_draw_text(letra, texto, 52, 286, fw_rgb(170, 160, 150));
     snprintf(texto, sizeof texto, "%s x%.2f", fw_tr("equipo.filo"), filo());
-    fw_draw_text(letra, texto, 52, 298, fw_rgb(170, 160, 150));
+    if (!con_baul)
+        fw_draw_text(letra, texto, 52, 298, fw_rgb(170, 160, 150));
 
     for (int ranura = 0; ranura < RANURAS; ranura++) {
         dibujar_inventario(ranuras[ranura]);
@@ -3328,6 +3918,7 @@ static void cerrar_equipo(void)
 {
     fw_inv_return_held();                           /* lo que estaba en la mano vuelve */
     aplicar_equipo();
+    con_baul = false;
     estado = JUGANDO;
     fw_set_time_scale(1);
 }
@@ -3426,6 +4017,11 @@ static void jugar(float dt)
     revisar_mancha();
     revisar_hallazgos();
     revisar_salida();
+    for (int i = 0; i < cantidad_vecinos; i++) {
+        if (fw_distance(heroe_col, heroe_fila, vecino_col[i], vecino_fila[i]) < 4)
+            fw_anim_set_angle(vecino_anim[i], fw_angle_to(vecino_col[i], vecino_fila[i],
+                                                          heroe_col, heroe_fila));
+    }
 }
 
 /* Detras del menu y del relato, el patio de noche, con la camara que pasea */
@@ -3490,6 +4086,7 @@ int main(void)
     armar_catacumbas();
     preparar_leyes();
     preparar_inventarios();
+    preparar_pueblo();
     equipo_inicial();
     preparar_heroe();
     aplicar_nivel();
@@ -3512,6 +4109,10 @@ int main(void)
                 en_escena = false;
                 fw_set_time_scale(1);
             }
+        } else if (estado == HABLANDO) {
+            hablar();
+        } else if (estado == TIENDA) {
+            comerciar();
         } else if (estado == EQUIPO) {
             if (fw_action_pressed("pausa") || fw_action_pressed("equipo"))
                 cerrar_equipo();
@@ -3532,7 +4133,8 @@ int main(void)
 
         /* dibujo */
         bool en_juego = estado == JUGANDO || estado == CAIDO || estado == PAUSA ||
-                        estado == EQUIPO || estado == EPILOGO;
+                        estado == EQUIPO || estado == EPILOGO || estado == HABLANDO ||
+                        estado == TIENDA;
         bool camara_de_escena = en_escena && fw_cutscene_camera(escena_jefe);
         if (en_juego && !camara_de_escena && fw_camera_zoom() != vista)
             fw_camera_set(fw_camera_x(), fw_camera_y(), vista, 0);      /* Z: lejos o cerca */
@@ -3560,6 +4162,8 @@ int main(void)
         case EPILOGO:   pantalla_relato(); break;
         case PAUSA:     dibujar_interfaz(0); menu_pausa(); break;
         case EQUIPO:    pantalla_equipo(); break;
+        case HABLANDO:  pantalla_charla(); break;
+        case TIENDA:    pantalla_tienda(); break;
         default:        dibujar_interfaz(dt); break;
         }
         if (en_escena)
@@ -3569,6 +4173,11 @@ int main(void)
 
     fw_stats_free(atributos);
     fw_matter_free(leyes);
+    fw_dialog_free(charla);
+    fw_quests_free(misiones);
+    fw_data_free(memoria);
+    fw_data_free(dialogos);
+    fw_shop_free(herrero);
     fw_shutdown();
     return 0;
 }

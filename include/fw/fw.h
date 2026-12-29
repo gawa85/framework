@@ -98,6 +98,7 @@
 #include "fw_wake.h"
 #include "fw_stance.h"
 #include "fw_matter.h"
+#include "fw_shop.h"
 #include "fw_net.h"
 #include "fw_script.h"
 #include "fw_profile.h"

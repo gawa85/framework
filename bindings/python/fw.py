@@ -5957,6 +5957,61 @@ def fw_matter_add_transform(matter, material, state, level, to): return _lib.fw_
 _lib.fw_matter_hit_connected.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_int32, ctypes.c_char_p, ctypes.c_float, ctypes.c_char_p, ctypes.c_float, ctypes.c_float]
 _lib.fw_matter_hit_connected.restype = ctypes.c_int32
 def fw_matter_hit_connected(matter, col, row, cause, intensity, property, min_value, keep): return _lib.fw_matter_hit_connected(matter, col, row, _s(cause), intensity, _s(property), min_value, keep)
+# fw_shop.h
+_lib.fw_item_set_value.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_item_set_value.restype = None
+def fw_item_set_value(item, value): return _lib.fw_item_set_value(item, value)
+_lib.fw_item_value.argtypes = [ctypes.c_int32]
+_lib.fw_item_value.restype = ctypes.c_int32
+def fw_item_value(item): return _lib.fw_item_value(item)
+_lib.fw_shop_create.argtypes = [ctypes.c_int32, ctypes.c_int32]
+_lib.fw_shop_create.restype = ctypes.c_uint32
+def fw_shop_create(cols, rows): return _lib.fw_shop_create(cols, rows)
+_lib.fw_shop_free.argtypes = [ctypes.c_uint32]
+_lib.fw_shop_free.restype = None
+def fw_shop_free(shop): return _lib.fw_shop_free(shop)
+_lib.fw_shop_stock.argtypes = [ctypes.c_uint32]
+_lib.fw_shop_stock.restype = ctypes.c_uint32
+def fw_shop_stock(shop): return _lib.fw_shop_stock(shop)
+_lib.fw_shop_set_rates.argtypes = [ctypes.c_uint32, ctypes.c_float, ctypes.c_float]
+_lib.fw_shop_set_rates.restype = None
+def fw_shop_set_rates(shop, sells_at, buys_at): return _lib.fw_shop_set_rates(shop, sells_at, buys_at)
+_lib.fw_shop_set_discount.argtypes = [ctypes.c_uint32, ctypes.c_float]
+_lib.fw_shop_set_discount.restype = None
+def fw_shop_set_discount(shop, discount): return _lib.fw_shop_set_discount(shop, discount)
+_lib.fw_shop_set_buys.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+_lib.fw_shop_set_buys.restype = None
+def fw_shop_set_buys(shop, kinds): return _lib.fw_shop_set_buys(shop, kinds)
+_lib.fw_shop_add.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_add.restype = ctypes.c_int32
+def fw_shop_add(shop, item): return _lib.fw_shop_add(shop, item)
+_lib.fw_shop_remove.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_remove.restype = ctypes.c_int32
+def fw_shop_remove(shop, item): return _lib.fw_shop_remove(shop, item)
+_lib.fw_shop_clear.argtypes = [ctypes.c_uint32]
+_lib.fw_shop_clear.restype = None
+def fw_shop_clear(shop): return _lib.fw_shop_clear(shop)
+_lib.fw_shop_price.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_price.restype = ctypes.c_int32
+def fw_shop_price(shop, item): return _lib.fw_shop_price(shop, item)
+_lib.fw_shop_offer.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_offer.restype = ctypes.c_int32
+def fw_shop_offer(shop, item): return _lib.fw_shop_offer(shop, item)
+_lib.fw_shop_is_buyback.argtypes = [ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_is_buyback.restype = ctypes.c_int32
+def fw_shop_is_buyback(shop, item): return _lib.fw_shop_is_buyback(shop, item)
+_lib.fw_shop_buy.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_buy.restype = ctypes.c_int32
+def fw_shop_buy(shop, item, to, money): return _lib.fw_shop_buy(shop, item, to, money)
+_lib.fw_shop_sell.argtypes = [ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32, ctypes.c_int32]
+_lib.fw_shop_sell.restype = ctypes.c_int32
+def fw_shop_sell(shop, item, from_, money): return _lib.fw_shop_sell(shop, item, from_, money)
+_lib.fw_shop_to_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_shop_to_data.restype = ctypes.c_int32
+def fw_shop_to_data(shop, data, path): return _lib.fw_shop_to_data(shop, data, _s(path))
+_lib.fw_shop_from_data.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_char_p]
+_lib.fw_shop_from_data.restype = ctypes.c_int32
+def fw_shop_from_data(shop, data, path): return _lib.fw_shop_from_data(shop, data, _s(path))
 # fw_net.h
 _lib.fw_net_host.argtypes = [ctypes.c_int32, ctypes.c_int32]
 _lib.fw_net_host.restype = ctypes.c_int32

@@ -17,7 +17,8 @@
     "nivel": {
       "patio": "I. El patio de los ahogados",
       "catacumbas": "II. Las catacumbas",
-      "cripta": "III. La cripta inundada"
+      "cripta": "III. La cripta inundada",
+      "pueblo": "Vado Gris"
     },
     "historia": {
       "p0": "Hubo un tiempo en que la Llama de Vhal ardía sobre el valle, y los muertos dormían.",
@@ -57,7 +58,11 @@
       "mano": "Te sangra la mano",
       "mella": "se mella",
       "casi_nada": "Casi nada: hace falta algo mas fuerte",
-      "reglas": "Reglas recargadas"
+      "reglas": "Reglas recargadas",
+      "hablar": "E hablar",
+      "baul": "E abrir el baúl",
+      "al_pueblo": "T volver al pueblo",
+      "premio": "+{n} ecos de premio"
     },
     "titulo": {
       "arriba": "LA CRIPTA",
@@ -85,8 +90,8 @@
       "c3": "Click derecho     guardia     Q / rueda  desviar",
       "c4": "Espacio           rodar hacia donde caminás",
       "c5": "1 / botón atrás   frasco",
-      "c6": "E altar   U nivel   F reparar   I equipo   Tab mapa   Z vista",
-      "c7": "Todo se cambia en Opciones > Teclas"
+      "c6": "E altar/hablar  T pueblo  U nivel  F reparar  I equipo  Tab mapa",
+      "c7": "Z vista    Todo se cambia en Opciones > Teclas"
     },
     "opciones": {
       "titulo": "OPCIONES",
@@ -123,7 +128,8 @@
       "atacar": "Atacar",
       "guardia": "Guardia",
       "mapa": "Mapa",
-      "vista": "Vista lejos/cerca"
+      "vista": "Vista lejos/cerca",
+      "pueblo": "Volver al pueblo"
     },
     "logros": {
       "titulo": "LOGROS",
@@ -154,7 +160,8 @@
       "rota": "Rota: no sirve hasta repararla",
       "cerrar": "I o Esc: volver   arrastrá las piezas con el mouse",
       "oxido": "óxido",
-      "mellada": "mellada"
+      "mellada": "mellada",
+      "baul": "Baúl"
     },
     "pieza": {
       "capucha": "Capucha de arpillera",
@@ -202,6 +209,26 @@
       "iron": "Hierro",
       "steel": "Acero",
       "leather": "Cuero"
+    },
+    "vecino": {
+      "herrero": "Osric, el herrero",
+      "hermana": "Hermana Ilse",
+      "viejo": "El viejo Tobías",
+      "medico": "El médico de la peste"
+    },
+    "mision": {
+      "carcelero": "Silenciar al Carcelero",
+      "lena": "Leña para el viejo",
+      "lista": "(volver)"
+    },
+    "tienda": {
+      "vende": "Vende",
+      "ecos": "Ecos",
+      "fe": "Fe",
+      "cuesta": "Cuesta",
+      "recompra": "Recompra",
+      "paga": "Te paga",
+      "ayuda": "click: comprar o vender   Esc: salir"
     }
   },
   "en": {
@@ -222,7 +249,8 @@
     "nivel": {
       "patio": "I. The yard of the drowned",
       "catacumbas": "II. The catacombs",
-      "cripta": "III. The flooded crypt"
+      "cripta": "III. The flooded crypt",
+      "pueblo": "Greyford"
     },
     "historia": {
       "p0": "There was a time when the Flame of Vhal burned over the valley, and the dead slept.",
@@ -262,7 +290,11 @@
       "mano": "Your hand bleeds",
       "mella": "gets notched",
       "casi_nada": "Barely a dent: you need something stronger",
-      "reglas": "Rules reloaded"
+      "reglas": "Rules reloaded",
+      "hablar": "E talk",
+      "baul": "E open the chest",
+      "al_pueblo": "T back to town",
+      "premio": "+{n} echoes reward"
     },
     "titulo": {
       "arriba": "THE CRYPT",
@@ -290,7 +322,7 @@
       "c3": "Right click       guard       Q / wheel  parry",
       "c4": "Space             roll where you walk",
       "c5": "1 / back button   flask",
-      "c6": "E altar   U level   F repair   I gear   Tab map   Z view",
+      "c6": "E altar/talk  T town  U level  F repair  I gear  Tab map  Z view",
       "c7": "Everything can be changed in Options > Keys"
     },
     "opciones": {
@@ -328,7 +360,8 @@
       "atacar": "Attack",
       "guardia": "Guard",
       "mapa": "Map",
-      "vista": "Far/near view"
+      "vista": "Far/near view",
+      "pueblo": "Back to town"
     },
     "logros": {
       "titulo": "ACHIEVEMENTS",
@@ -359,7 +392,8 @@
       "rota": "Broken: useless until repaired",
       "cerrar": "I or Esc: back   drag pieces with the mouse",
       "oxido": "rust",
-      "mellada": "notched"
+      "mellada": "notched",
+      "baul": "Chest"
     },
     "pieza": {
       "capucha": "Sackcloth hood",
@@ -407,6 +441,26 @@
       "iron": "Iron",
       "steel": "Steel",
       "leather": "Leather"
+    },
+    "vecino": {
+      "herrero": "Osric the smith",
+      "hermana": "Sister Ilse",
+      "viejo": "Old Tobias",
+      "medico": "The plague doctor"
+    },
+    "mision": {
+      "carcelero": "Silence the Jailer",
+      "lena": "Firewood for the old man",
+      "lista": "(return)"
+    },
+    "tienda": {
+      "vende": "For sale",
+      "ecos": "Echoes",
+      "fe": "Faith",
+      "cuesta": "Costs",
+      "recompra": "Buy back",
+      "paga": "Pays you",
+      "ayuda": "click: buy or sell   Esc: leave"
     }
   }
 }

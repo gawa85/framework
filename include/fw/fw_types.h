@@ -91,6 +91,7 @@ typedef uint32_t FwSpace;          /* grilla espacial propia (fw_space.h) */
 typedef uint32_t FwWake;           /* quien piensa segun la distancia (fw_wake.h) */
 typedef uint32_t FwStance;         /* posturas segun el terreno (fw_stance.h) */
 typedef uint32_t FwMatter;         /* materiales, estados y leyes naturales (fw_matter.h) */
+typedef uint32_t FwShop;           /* comprar, vender y recomprar (fw_shop.h) */
 
 #define FW_FALSE 0
 #define FW_TRUE  1
