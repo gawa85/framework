@@ -24,6 +24,7 @@
   {"ejemplo": "87_sonido_en_vivo", "partida": "partidas/87_sonido_en_vivo.rec", "cuadros": [30, 120, 170, 280]},
   {"ejemplo": "88_golpe_a_tiempo", "partida": "partidas/88_golpe_a_tiempo.rec", "cuadros": [80, 120, 210, 272, 330]},
   {"ejemplo": "89_mazmorra_viva", "partida": "partidas/89_mazmorra_viva.rec", "cuadros": [60, 150, 210, 300, 400]},
+  {"ejemplo": "90_vestir_al_portador", "partida": "partidas/90_vestir_al_portador.rec", "cuadros": [100, 200, 250, 290]},
   {"ejemplo": "cripta", "carpeta": "juegos/cripta", "lenguajes": ["c"], "partida": "../../juegos/cripta/demo.rec", "cuadros": [120, 288, 450]}
  ]
 }

@@ -99,6 +99,8 @@ function Tenida($capa, $color) { $otra = $capa.Clone(); $otra.color = $color; re
 $trapo = Matriz 0.42 0.75 1.0 0.92 0.82          # ropa blanca de base: trapo gris pardo
 $ahogada = Matriz 0.85 0.45 0.88 1.0 0.94        # piel de ahogado: verdosa y lavada
 $oro_viejo = Matriz 0.62 0.55                     # la corona, sin brillo
+$invisible = New-Object System.Drawing.Imaging.ImageAttributes   # da la medida, no se ve
+$invisible.SetColorMatrix((New-Object System.Drawing.Imaging.ColorMatrix -Property @{ Matrix33 = 0 }))
 
 $espada_larga = @(
     (Capa 9 "weapon/sword/longsword/universal_behind"),
@@ -119,6 +121,19 @@ $espada_vieja = @(
     (Capa 140 "weapon/sword/arming/universal/fg" "iron"),
     (Fija 8 @{ golpe = "weapon/sword/arming/attack_slash/bg/iron.png" }),
     (Fija 150 @{ golpe = "weapon/sword/arming/attack_slash/fg/iron.png" })
+)
+$maza = @(
+    (Capa 9 "weapon/blunt/mace/universal_behind"),
+    (Capa 140 "weapon/blunt/mace"),
+    (Fija 8 @{ golpe = "weapon/blunt/mace/attack_slash/behind/mace.png" }),
+    (Fija 150 @{ golpe = "weapon/blunt/mace/attack_slash/mace.png";
+                 estocada = "weapon/blunt/mace/thrust/mace.png" })
+)
+$mayal = @(
+    (Capa 9 "weapon/blunt/flail/behind"),
+    (Capa 140 "weapon/blunt/flail"),
+    (Fija 8 @{ golpe = "weapon/blunt/flail/attack_slash/behind/flail.png" }),
+    (Fija 150 @{ golpe = "weapon/blunt/flail/attack_slash/flail.png" })
 )
 $armadura = @(
     (Capa 15 "feet/armour/plate/male"), (Capa 20 "legs/armour/plate/male"),
@@ -142,6 +157,20 @@ $personajes = [ordered]@{
         (Capa 130 "hat/cloth/hood_sack/adult"))
     carcelero = @((Capa 10 "body/bodies/male")) + @($sombra, (Capa 100 "head/heads/human/male_gaunt"),
         (Capa 55 "torso/chainmail/male"), (Capa 130 "hat/helmet/close/male")) + $armadura + $hacha
+    penitente = @((Tenida (Capa 10 "body/bodies/zombie") $ahogada)) + @($sombra,
+        (Tenida (Capa 20 "legs/pants/male") $trapo), (Tenida (Capa 100 "head/heads/zombie/adult") $ahogada),
+        (Capa 130 "hat/cloth/hood_sack/adult"), (Tenida (Capa 55 "torso/chainmail/male") $trapo)) + $mayal
+    maceador = @((Capa 10 "body/bodies/skeleton")) + @($sombra, (Capa 100 "head/heads/skeleton/adult"),
+        (Capa 55 "torso/chainmail/male"), (Capa 130 "hat/helmet/barbuta/male")) + $maza
+    caballero_hueco = @((Capa 10 "body/bodies/skeleton")) + @($sombra, (Capa 100 "head/heads/skeleton/adult"),
+        (Capa 130 "hat/helmet/greathelm/male"), (Capa 5 "cape/tattered/bg"),
+        (Capa 85 "cape/tattered/fg")) + $armadura + $espada_larga
+    cazador = @((Capa 10 "body/bodies/male")) + @($sombra, (Capa 100 "head/heads/human/male_gaunt"),
+        (Tenida (Capa 20 "legs/pants/male") $trapo), (Capa 60 "torso/armour/leather/male"),
+        (Tenida (Capa 130 "hat/cloth/hood/adult") $trapo)) + $espada_vieja
+    osario = @((Capa 10 "body/bodies/skeleton")) + @($sombra, (Capa 100 "head/heads/skeleton/adult"),
+        (Tenida (Capa 130 "hat/formal/crown/adult") $oro_viejo), (Capa 5 "cape/tattered/bg"),
+        (Capa 85 "cape/tattered/fg")) + $armadura + $hacha
     rey = @((Tenida (Capa 10 "body/bodies/zombie") $ahogada)) + @($sombra, (Capa 5 "cape/tattered/bg"),
         (Capa 85 "cape/tattered/fg"), (Tenida (Capa 100 "head/heads/zombie/adult") $ahogada),
         (Tenida (Capa 130 "hat/formal/crown/adult") $oro_viejo)) + $armadura + $espada_larga
@@ -163,27 +192,37 @@ function Archivo($capa, $juego, $lpc_anim) {
     if ($primero) { return $primero.FullName } else { return $null }
 }
 
-# Una animacion: todas sus capas en orden, en una hoja de $filas x $cuadros
+# Una animacion: todas sus capas en orden, en una hoja de $filas x $cuadros.
+# Cuantos cuadros tiene la manda el cuerpo (la primera capa de la lista). Una capa
+# sin "quieto" usa el primer cuadro de caminar (si no, la espada desaparece al parar).
 function Animacion($capas, $juego, $lpc_anim, $filas) {
+    $medida = [System.Drawing.Image]::FromFile((Archivo $capas[0] $juego $lpc_anim))
+    $cuadros = [int]($medida.Width / [int]($medida.Height / $filas))
+    $medida.Dispose()
     $partes = @()
     foreach ($c in ($capas | Sort-Object { $_.z })) {
         $ruta = Archivo $c $juego $lpc_anim
+        $quieta = $false
+        if (-not $ruta -and $juego -eq "quieto") {
+            $ruta = Archivo $c "caminar" "walk"
+            $quieta = $true
+        }
         if (-not $ruta) { continue }
         $img = [System.Drawing.Image]::FromFile($ruta)
         $lado = [int]($img.Height / $filas)
-        $partes += @{ img = $img; lado = $lado; cuadros = [int]($img.Width / $lado); color = $c.color }
+        $partes += @{ img = $img; lado = $lado; cuadros = [int]($img.Width / $lado); color = $c.color;
+                      quieta = $quieta }
         $script:usadas[$ruta.Substring($hojas.Length + 1).Replace('\', '/')] = $true
     }
     $lado = [int]($partes | ForEach-Object { $_.lado } | Measure-Object -Maximum).Maximum
-    $cuadros = ($partes | Where-Object { $_.lado -eq 64 } | Select-Object -First 1).cuadros
-    if (-not $cuadros) { $cuadros = $partes[0].cuadros }
-    $cuadros = [int]$cuadros
     $l = Lienzo ($lado * $cuadros) ($lado * $filas)
     foreach ($p in $partes) {
         $borde = [int](($lado - $p.lado) / 2)                         # centrado en el cuadro
         for ($fila = 0; $fila -lt $filas; $fila++) {
-            for ($i = 0; $i -lt [math]::Min($cuadros, $p.cuadros); $i++) {
-                Pegar $l[1] $p.img ($i * $p.lado) ($fila * $p.lado) $p.lado $p.lado `
+            $hasta = if ($p.quieta) { $cuadros } else { [math]::Min($cuadros, $p.cuadros) }
+            for ($i = 0; $i -lt $hasta; $i++) {
+                $columna = if ($p.quieta) { 0 } else { $i }
+                Pegar $l[1] $p.img ($columna * $p.lado) ($fila * $p.lado) $p.lado $p.lado `
                       ($i * $lado + $borde) ($fila * $lado + $borde) $p.color
             }
         }
@@ -204,8 +243,9 @@ function Cuadro($x, $y, $lado, $borde, $ms) {
 
 $color_personajes = Matriz 0.74 0.58 0.96 0.98 1.06     # apagados y frios
 $script:usadas = @{}
-foreach ($nombre in $personajes.Keys) {
-    $capas = $personajes[$nombre]
+# Una hoja con todas las animaciones que tiene el cuerpo (la primera capa).
+# nombre puede llevar carpeta ("equipo/yelmo"): la imagen va al lado del json.
+function HacerHoja($nombre, $capas) {
     $hechas = @()
     foreach ($a in $animaciones) {
         if (-not (Archivo $capas[0] $a[0] $a[1])) { continue }      # el cuerpo no la tiene
@@ -252,13 +292,62 @@ foreach ($nombre in $personajes.Keys) {
               ": 0, " + $Q + "w" + $Q + ": $CUADRO, " + $Q + "h" + $Q + ": $CUADRO }, " + $Q + "pivot" + $Q +
               ": { " + $Q + "x" + $Q + ": $PIES_X, " + $Q + "y" + $Q + ": $PIES_Y } } ] }"
     $json = "{`n  " + $Q + "frames" + $Q + ": [`n" + ($cuadros -join ",`n") + "`n  ],`n  " + $Q + "meta" + $Q +
-            ": {`n    " + $Q + "image" + $Q + ": " + $Q + "$nombre.png" + $Q + ",`n    " + $Q + "frameTags" + $Q +
+            ": {`n    " + $Q + "image" + $Q + ": " + $Q + (Split-Path -Leaf "$nombre.png") + $Q + ",`n    " + $Q + "frameTags" + $Q +
             ": [`n" + ($textos -join ",`n") + "`n    ],`n    " + $Q + "slices" + $Q + ": [`n" + $pivote +
             "`n    ]`n  }`n}`n"
     Escribir "$nombre.json" $json
     Write-Output ("{0,-10} {1} cuadros, {2} animaciones, hoja de {3}x{4}" -f $nombre, $cuadros.Count,
                   $etiquetas.Count, $ancho, $alto)
 }
+
+foreach ($nombre in $personajes.Keys) { HacerHoja $nombre $personajes[$nombre] }
+
+# =====================================================================================
+# Equipo: el portador desnudo (cuerpo, cabeza y calzas) y cada pieza en su hoja, con
+# los mismos cuadros, para pegarlas con fw_anim_attach. Lo que en LPC va detras del
+# cuerpo (z < 10: la capa, la parte de atras del arma) sale en otra hoja "_atras".
+# equipo/indice.json dice que hojas tiene cada pieza y a que profundidad van.
+# =====================================================================================
+$cuerpo_base = Capa 10 "body/bodies/male"
+$equipo = [ordered]@{
+    capucha    = @((Tenida (Capa 130 "hat/cloth/hood/adult") $trapo))
+    capacete   = @((Capa 130 "hat/helmet/kettle/adult"))
+    yelmo      = @((Capa 130 "hat/helmet/close/male"))
+    gran_yelmo = @((Capa 130 "hat/helmet/greathelm/male"))
+    cuero      = @((Capa 60 "torso/armour/leather/male"))
+    cota       = @((Capa 55 "torso/chainmail/male"))
+    coraza     = @((Capa 60 "torso/armour/plate/male"), (Capa 60 "arms/armour/plate/male"))
+    grebas     = @((Capa 15 "feet/armour/plate/male"), (Capa 20 "legs/armour/plate/male"))
+    capa       = @((Capa 5 "cape/tattered/bg"), (Capa 85 "cape/tattered/fg"))
+    espada_larga = $espada_larga
+    espada_vieja = $espada_vieja
+    hacha      = $hacha
+    maza       = $maza
+    mayal      = $mayal
+}
+New-Item -ItemType Directory -Force (Join-Path $salida "equipo") | Out-Null
+HacerHoja "equipo/cuerpo" (@($cuerpo_base, $sombra, (Capa 100 "head/heads/human/male"),
+                            (Tenida (Capa 20 "legs/pants/male") $trapo)))
+$indice = @()
+foreach ($pieza in $equipo.Keys) {
+    $medida = Tenida $cuerpo_base $invisible               # da los cuadros, no se ve
+    $atras = @($equipo[$pieza] | Where-Object { $_.z -lt 10 })
+    $adelante = @($equipo[$pieza] | Where-Object { $_.z -ge 10 })
+    $hojas_pieza = @()
+    if ($adelante.Count) {
+        HacerHoja "equipo/$pieza" (@($medida) + $adelante)
+        $z = ($adelante | ForEach-Object { $_.z } | Measure-Object -Minimum).Minimum
+        $hojas_pieza += "{ " + $Q + "hoja" + $Q + ": " + $Q + "$pieza.json" + $Q + ", " + $Q + "profundidad" + $Q + ": $z }"
+    }
+    if ($atras.Count) {
+        HacerHoja "equipo/${pieza}_atras" (@($medida) + $atras)
+        $z = ($atras | ForEach-Object { $_.z } | Measure-Object -Minimum).Minimum - 10
+        $hojas_pieza += "{ " + $Q + "hoja" + $Q + ": " + $Q + "${pieza}_atras.json" + $Q + ", " + $Q + "profundidad" + $Q + ": $z }"
+    }
+    $indice += "    { " + $Q + "nombre" + $Q + ": " + $Q + $pieza + $Q + ", " + $Q + "hojas" + $Q + ": [ " +
+               ($hojas_pieza -join ", ") + " ] }"
+}
+Escribir "equipo/indice.json" ("{`n  " + $Q + "piezas" + $Q + ": [`n" + ($indice -join ",`n") + "`n  ]`n}`n")
 
 # =====================================================================================
 # Baldosas (32 px). Los numeros son los mismos de la hoja anterior:

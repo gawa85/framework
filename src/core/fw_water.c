@@ -144,6 +144,7 @@ FW_API void FW_CALL fw_water_reflect(FwTexture tex, float sx, float sy, float sw
 bool fw__anim_region(FwAnimator h, bool feet, int32_t extra_flip, FwTexture *tex,
                      float *sx, float *sy, float *sw, float *sh, float *dx, float *dy, int32_t *flip);
 void fw__anim_look(FwAnimator h, FwColor *tint, float *scale);
+int32_t fw__anim_layers(FwAnimator h, FwAnimator *out, FwColor *tints, int32_t max);
 
 /* El cuadro actual del animador, espejado hacia abajo desde (x, y): su origen
  * (los pies), aunque el cuadro venga recortado */
@@ -155,11 +156,16 @@ FW_API void FW_CALL fw_water_reflect_anim(FwAnimator anim, float x, float y)
     float sx, sy, sw, sh, dx, dy, scale;
     int32_t fl;
     FwColor tint;
-    if (!fw__anim_region(anim, false, FW_FLIP_NONE, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) return;
-    fw__anim_look(anim, &tint, &scale);
-    float alto = sh * scale;
-    fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y - dy - alto, sw * scale, alto, 0, 0, 0,
-                       fl ^ FW_FLIP_V, tint);
+    FwAnimator capas[17];
+    FwColor tintes[17];
+    int32_t n = fw__anim_layers(anim, capas, tintes, 17);   /* con sus capas pegadas */
+    for (int32_t i = 0; i < n; i++) {
+        if (!fw__anim_region(capas[i], false, FW_FLIP_NONE, &tex, &sx, &sy, &sw, &sh, &dx, &dy, &fl)) continue;
+        fw__anim_look(capas[i], &tint, &scale);
+        float alto = sh * scale;
+        fw_draw_texture_ex(tex, sx, sy, sw, sh, x + dx, y - dy - alto, sw * scale, alto, 0, 0, 0,
+                           fl ^ FW_FLIP_V, tintes[i]);
+    }
 }
 
 /* Rectangulo del mundo a pantalla (sin rotacion de camara) */

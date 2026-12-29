@@ -1,0 +1,18 @@
+{
+  "piezas": [
+    { "nombre": "capucha", "hojas": [ { "hoja": "capucha.json", "profundidad": 130 } ] },
+    { "nombre": "capacete", "hojas": [ { "hoja": "capacete.json", "profundidad": 130 } ] },
+    { "nombre": "yelmo", "hojas": [ { "hoja": "yelmo.json", "profundidad": 130 } ] },
+    { "nombre": "gran_yelmo", "hojas": [ { "hoja": "gran_yelmo.json", "profundidad": 130 } ] },
+    { "nombre": "cuero", "hojas": [ { "hoja": "cuero.json", "profundidad": 60 } ] },
+    { "nombre": "cota", "hojas": [ { "hoja": "cota.json", "profundidad": 55 } ] },
+    { "nombre": "coraza", "hojas": [ { "hoja": "coraza.json", "profundidad": 60 } ] },
+    { "nombre": "grebas", "hojas": [ { "hoja": "grebas.json", "profundidad": 15 } ] },
+    { "nombre": "capa", "hojas": [ { "hoja": "capa.json", "profundidad": 85 }, { "hoja": "capa_atras.json", "profundidad": -5 } ] },
+    { "nombre": "espada_larga", "hojas": [ { "hoja": "espada_larga.json", "profundidad": 140 }, { "hoja": "espada_larga_atras.json", "profundidad": -11 } ] },
+    { "nombre": "espada_vieja", "hojas": [ { "hoja": "espada_vieja.json", "profundidad": 140 }, { "hoja": "espada_vieja_atras.json", "profundidad": -2 } ] },
+    { "nombre": "hacha", "hojas": [ { "hoja": "hacha.json", "profundidad": 140 }, { "hoja": "hacha_atras.json", "profundidad": -2 } ] },
+    { "nombre": "maza", "hojas": [ { "hoja": "maza.json", "profundidad": 140 }, { "hoja": "maza_atras.json", "profundidad": -2 } ] },
+    { "nombre": "mayal", "hojas": [ { "hoja": "mayal.json", "profundidad": 140 }, { "hoja": "mayal_atras.json", "profundidad": -2 } ] }
+  ]
+}
