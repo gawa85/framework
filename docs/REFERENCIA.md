@@ -27,7 +27,7 @@ esta en `fw_last_error()`. Un handle liberado deja de valer (nunca apunta a otra
 
 - [fw_types.h](#fw_typesh---tipos-base-y-reglas-de-abi-compartidas-por-todos-los-modulos) — 0 funciones
 - [fw_core.h](#fw_coreh---ciclo-de-vida-y-bucle-principal) — 11 funciones
-- [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 13 funciones
+- [fw_window.h](#fw_windowh---ventana-y-resolucion-logica) — 17 funciones
 - [fw_graphics.h](#fw_graphicsh---dibujo-2d-inmediato-primitivas-color-camara-recorte) — 21 funciones
 - [fw_texture.h](#fw_textureh---imagenes-carga-dibujo-y-render-targets) — 15 funciones
 - [fw_input.h](#fw_inputh---teclado-mouse-gamepads-y-texto) — 23 funciones
@@ -217,7 +217,7 @@ en, por ej., 320x180 y fw escala/letterboxea a la ventana real.
 - `FW_SCALE_OVERSCAN = 3` — mantiene aspecto, recorta bordes
 - `FW_SCALE_PIXEL = 4`
 - `void fw_window_set_title(const char *title)`
-- `void fw_window_set_size(int32_t width, int32_t height)`
+- `void fw_window_set_size(int32_t width, int32_t height)` · [ej. 92](../examples/92_mas_pixeles_por_pixel)
 - `int32_t fw_window_width(void)`
 - `int32_t fw_window_height(void)`
 - `void fw_window_set_fullscreen(FwBool on)` · [ej. 17](../examples/17_interfaz)
@@ -225,9 +225,13 @@ en, por ej., 320x180 y fw escala/letterboxea a la ventana real.
 - `FwBool fw_window_has_focus(void)`
 - `FwBool fw_window_was_resized(void)` — en este frame
 - `void fw_window_set_icon(const char *image_path)` · [ej. 05](../examples/05_sprites)
+- `int32_t fw_window_display_width(void)` · [ej. 92](../examples/92_mas_pixeles_por_pixel)
+- `int32_t fw_window_display_height(void)` · [ej. 92](../examples/92_mas_pixeles_por_pixel)
 - `void fw_set_logical_size(int32_t width, int32_t height, int32_t scale_mode)` · [ej. 03](../examples/03_objeto_en_movimiento)
 - `int32_t fw_screen_width(void)` — ancho logico de dibujo · [ej. 03](../examples/03_objeto_en_movimiento)
 - `int32_t fw_screen_height(void)` — alto logico de dibujo · [ej. 03](../examples/03_objeto_en_movimiento)
+- `void fw_set_pixel_detail(int32_t pixels)` · [ej. 92](../examples/92_mas_pixeles_por_pixel)
+- `int32_t fw_pixel_detail(void)` · [ej. 92](../examples/92_mas_pixeles_por_pixel)
 - `void fw_cursor_show(FwBool visible)`
 
 
@@ -1285,7 +1289,7 @@ Los estados se calculan una vez por frame, despues de leer los eventos.
 - `void fw_action_bind_mouse_mod(const char *action, int32_t button, int32_t modifier_key)` · [ej. 47](../examples/47_sangre_y_mouse)
 - `void fw_action_clear(const char *action)` — sin asignaciones · [ej. 15](../examples/15_acciones_y_animaciones)
 - `int32_t fw_action_binding_count(const char *action)`
-- `FwBool fw_action_down(const char *action)` — apretada ahora
+- `FwBool fw_action_down(const char *action)` — apretada ahora · [ej. 92](../examples/92_mas_pixeles_por_pixel)
 - `FwBool fw_action_pressed(const char *action)` — recien apretada · [ej. 15](../examples/15_acciones_y_animaciones)
 - `FwBool fw_action_released(const char *action)` — recien soltada · [ej. 15](../examples/15_acciones_y_animaciones)
 - `float fw_action_value(const char *action)` — 0..1 (analogica con stick)
@@ -3494,7 +3498,10 @@ if (en_opciones && fw_options_menu("Opciones"))  // true al cerrar
 ```
 
 Valores de siempre (0..1): "volumen", "musica", "efectos", "voces",
-"pantalla_completa" (0 o 1). Texto: "idioma". El juego puede guardar los
+"pantalla_completa" (0 o 1). Con resolucion logica (fw_set_logical_size): "ventana"
+(la ventana mide k veces la logica; 0 = como arranco) y, con FW_SCALE_PIXEL,
+"resolucion" (k pixeles de verdad por pixel logico, ver fw_set_pixel_detail; 0 = la
+del juego). Texto: "idioma". El juego puede guardar los
 suyos con fw_options_set / fw_options_set_text (no salen en el menu).
 Los textos del menu salen de fw_lang si existen las claves
 "opciones.sonido", "opciones.volver", etc.; si no, en castellano.

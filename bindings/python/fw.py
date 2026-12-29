@@ -492,6 +492,12 @@ def fw_window_was_resized(): return _lib.fw_window_was_resized()
 _lib.fw_window_set_icon.argtypes = [ctypes.c_char_p]
 _lib.fw_window_set_icon.restype = None
 def fw_window_set_icon(image_path): return _lib.fw_window_set_icon(_s(image_path))
+_lib.fw_window_display_width.argtypes = []
+_lib.fw_window_display_width.restype = ctypes.c_int32
+def fw_window_display_width(): return _lib.fw_window_display_width()
+_lib.fw_window_display_height.argtypes = []
+_lib.fw_window_display_height.restype = ctypes.c_int32
+def fw_window_display_height(): return _lib.fw_window_display_height()
 _lib.fw_set_logical_size.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
 _lib.fw_set_logical_size.restype = None
 def fw_set_logical_size(width, height, scale_mode): return _lib.fw_set_logical_size(width, height, scale_mode)
@@ -501,6 +507,12 @@ def fw_screen_width(): return _lib.fw_screen_width()
 _lib.fw_screen_height.argtypes = []
 _lib.fw_screen_height.restype = ctypes.c_int32
 def fw_screen_height(): return _lib.fw_screen_height()
+_lib.fw_set_pixel_detail.argtypes = [ctypes.c_int32]
+_lib.fw_set_pixel_detail.restype = None
+def fw_set_pixel_detail(pixels): return _lib.fw_set_pixel_detail(pixels)
+_lib.fw_pixel_detail.argtypes = []
+_lib.fw_pixel_detail.restype = ctypes.c_int32
+def fw_pixel_detail(): return _lib.fw_pixel_detail()
 _lib.fw_cursor_show.argtypes = [ctypes.c_int32]
 _lib.fw_cursor_show.restype = None
 def fw_cursor_show(visible): return _lib.fw_cursor_show(visible)

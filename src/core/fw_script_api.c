@@ -45,12 +45,20 @@ static int l_fw_window_was_resized(lua_State *L)
 { FwBool r = fw_window_was_resized(); lua_pushboolean(L, r != 0); return 1; }
 static int l_fw_window_set_icon(lua_State *L)
 { fw_window_set_icon(luaL_optstring(L, 1, NULL)); return 0; }
+static int l_fw_window_display_width(lua_State *L)
+{ int32_t r = fw_window_display_width(); lua_pushinteger(L, r); return 1; }
+static int l_fw_window_display_height(lua_State *L)
+{ int32_t r = fw_window_display_height(); lua_pushinteger(L, r); return 1; }
 static int l_fw_set_logical_size(lua_State *L)
 { fw_set_logical_size((int32_t)luaL_checkinteger(L, 1), (int32_t)luaL_checkinteger(L, 2), (int32_t)luaL_checkinteger(L, 3)); return 0; }
 static int l_fw_screen_width(lua_State *L)
 { int32_t r = fw_screen_width(); lua_pushinteger(L, r); return 1; }
 static int l_fw_screen_height(lua_State *L)
 { int32_t r = fw_screen_height(); lua_pushinteger(L, r); return 1; }
+static int l_fw_set_pixel_detail(lua_State *L)
+{ fw_set_pixel_detail((int32_t)luaL_checkinteger(L, 1)); return 0; }
+static int l_fw_pixel_detail(lua_State *L)
+{ int32_t r = fw_pixel_detail(); lua_pushinteger(L, r); return 1; }
 static int l_fw_cursor_show(lua_State *L)
 { fw_cursor_show(arg_bool(L, 1)); return 0; }
 static int l_fw_rgba(lua_State *L)
@@ -3538,9 +3546,13 @@ static const luaL_Reg k_funcs[] = {
     { "fw_window_has_focus", l_fw_window_has_focus },
     { "fw_window_was_resized", l_fw_window_was_resized },
     { "fw_window_set_icon", l_fw_window_set_icon },
+    { "fw_window_display_width", l_fw_window_display_width },
+    { "fw_window_display_height", l_fw_window_display_height },
     { "fw_set_logical_size", l_fw_set_logical_size },
     { "fw_screen_width", l_fw_screen_width },
     { "fw_screen_height", l_fw_screen_height },
+    { "fw_set_pixel_detail", l_fw_set_pixel_detail },
+    { "fw_pixel_detail", l_fw_pixel_detail },
     { "fw_cursor_show", l_fw_cursor_show },
     { "fw_rgba", l_fw_rgba },
     { "fw_rgb", l_fw_rgb },

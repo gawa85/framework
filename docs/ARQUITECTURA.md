@@ -413,6 +413,8 @@ Makefile             make / make c / make python / make pascal / make run EJ=NN
     - El click con el que se asigna un botón del mouse ya no aprieta también el botón que está debajo (los botones responden al soltar: se ignora hasta soltarlo).
     - El texto de `fw_ui` se dibuja en pixeles enteros: centrado en medio pixel, la letra de pixel salía corrida.
     - La cripta: se camina con WASD y se pelea hacia el mouse (el click ya no hace las dos cosas); las 14 acciones, movimiento incluido, se cambian en Opciones > Teclas.
+99. **Más pixeles por pixel** (`fw_window.c`, backend): con `FW_SCALE_PIXEL`, `fw_set_pixel_detail(k)` hace que el lienzo tenga k pixeles de verdad por pixel lógico (1..4). Todo se sigue midiendo en la resolución lógica; lo que se dibuja a medio pixel, o una figura dibujada al doble a escala 0.5, se ve con todo su detalle. Las capturas de pantalla completa (`fw_shader_screen_begin`, filtro de daltonismo) usan el mismo detalle. ✅ (ejemplo 92)
+    - Opciones > Pantalla suma "Ventana" (k veces la resolución lógica, solo los tamaños que entran en el monitor: `fw_window_display_width/height`) y "Resolución" (el detalle; lo que elige el jugador manda sobre lo que pide el juego).
 
 ### Orden isométrico automático
 Las llamadas `fw_iso_draw_*` no dibujan: se encolan. La cola se ordena (piso primero en orden de llamada; después bloques y sprites por `col+fila`) y se dibuja apenas se llama a otra función de dibujo, se cambia la cámara o termina el frame (`FwSubsystem.end_frame`). Así el HUD queda siempre encima y el juego no ordena nada.

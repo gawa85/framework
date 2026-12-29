@@ -169,6 +169,16 @@ static void test_dibujo_y_camara(void)
     fw_set_logical_size(320, 180, FW_SCALE_LETTERBOX);
     CHECK(fw_screen_width() == 320 && fw_screen_height() == 180);
 
+    /* detalle de pixel: va de 1 a 4 y no cambia las medidas logicas */
+    CHECK(fw_pixel_detail() == 1);
+    fw_set_pixel_detail(2);
+    CHECK(fw_pixel_detail() == 2);
+    CHECK(fw_screen_width() == 320 && fw_screen_height() == 180);
+    fw_set_pixel_detail(9);
+    CHECK(fw_pixel_detail() == 4);
+    fw_set_pixel_detail(0);
+    CHECK(fw_pixel_detail() == 1);
+
     /* camara: el punto (100,50) del mundo queda en el centro de la pantalla */
     fw_camera_set(100, 50, 2.0f, 0.0f);
     CHECK(near(fw_screen_to_world_x(160, 90), 100) && near(fw_screen_to_world_y(160, 90), 50));
@@ -3031,6 +3041,18 @@ static void test_opciones(void)
     CHECK(fabsf(fw_audio_master_volume() - 0.5f) < 0.001f);
     fw_options_set("dificultad", 3);                                    /* uno del juego */
     fw_options_set_text("apodo", "Rodrigo");
+    /* resolucion: el jugador manda sobre el detalle del juego; 0 vuelve al del juego */
+    fw_set_logical_size(320, 180, FW_SCALE_PIXEL);
+    fw_set_pixel_detail(2);
+    fw_options_set("resolucion", 3);
+    CHECK(fw_pixel_detail() == 3);
+    fw_options_set("resolucion", 0);
+    CHECK(fw_pixel_detail() == 2);
+    fw_set_pixel_detail(1);
+    fw_options_set("ventana", 2);                                       /* 640x360 */
+    CHECK(fw_window_width() == 640 && fw_window_height() == 360);
+    fw_options_set("ventana", 0);
+    fw_set_logical_size(0, 0, FW_SCALE_LETTERBOX);
     fw_action_set_bindings("saltar", "k22");
     fw_options_menu("Opciones");                                       /* el menu se dibuja */
     fw_options_menu_reset();
